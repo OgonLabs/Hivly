@@ -2815,28 +2815,33 @@
       }
       updateBestDisplay();
 
-      function setScreen(bgClass, title, subtitle) {
-        btn.className = `w-full min-h-[22rem] sm:min-h-[26rem] flex flex-col items-center justify-center p-6 text-center select-none transition-colors rounded-2xl ${bgClass}`;
+      function setScreen(bgColor, title, subtitle, isCard = false) {
+        btn.className = `w-full min-h-[22rem] sm:min-h-[26rem] flex flex-col items-center justify-center p-6 text-center select-none transition-colors rounded-2xl ${isCard ? 'border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)]' : 'text-white'}`;
+        if (!isCard) {
+          btn.style.backgroundColor = bgColor;
+        } else {
+          btn.style.backgroundColor = '';
+        }
         btn.innerHTML = `
-          <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">${title}</span>
-          <span class="mt-2 text-sm sm:text-base text-white/90 max-w-md">${subtitle}</span>
+          <span class="text-3xl sm:text-4xl font-extrabold tracking-tight">${title}</span>
+          <span class="mt-2 text-sm sm:text-base max-w-md ${isCard ? 'text-[var(--muted)]' : 'text-white/90'}">${subtitle}</span>
         `;
       }
 
       btn.onclick = () => {
         if (state === 'idle' || state === 'result' || state === 'early') {
           state = 'waiting';
-          setScreen('bg-rose-500', 'Wait for green...', 'Click as soon as the screen turns green');
+          setScreen('#e11d48', 'Wait for green...', 'Click as soon as the screen turns green');
           const delay = 1500 + Math.random() * 3200;
           timer = setTimeout(() => {
             state = 'green';
             greenTime = performance.now();
-            setScreen('bg-emerald-500', 'CLICK NOW!', 'Hit anywhere as fast as you can!');
+            setScreen('#10b981', 'CLICK NOW!', 'Hit anywhere as fast as you can!');
           }, delay);
         } else if (state === 'waiting') {
           clearTimeout(timer);
           state = 'early';
-          setScreen('bg-amber-500', 'Too soon!', 'You clicked before green. Click to retry this try.');
+          setScreen('#f59e0b', 'Too soon!', 'You clicked before green. Click to retry this try.');
         } else if (state === 'green') {
           const diff = Math.round(performance.now() - greenTime);
           tries.push(diff);
@@ -2851,16 +2856,17 @@
             updateHeaderStats('5 tries', `${isNewBest ? avg : best} ms`);
 
             setScreen(
-              'bg-[var(--card)] border border-[var(--rule)] !text-[var(--ink)]',
+              '',
               `<span class="text-[var(--accent)]">${avg} ms</span>`,
-              `Average across 5 tries. Runs: ${tries.join(', ')} ms.<br><span class="mt-4 inline-block font-semibold underline text-[var(--accent-deep)] cursor-pointer">Click anywhere to test again</span>`
+              `Average across 5 tries. Runs: ${tries.join(', ')} ms.<br><span class="mt-4 inline-block font-semibold underline text-[var(--accent-deep)] cursor-pointer">Click anywhere to test again</span>`,
+              true
             );
             tries = [];
             state = 'idle';
           } else {
             state = 'result';
             updateHeaderStats(`Try ${tries.length + 1} of ${totalTries}`, null);
-            setScreen('bg-blue-600', `${diff} ms`, `Try ${tries.length} of ${totalTries}. Click to continue.`);
+            setScreen('#2563eb', `${diff} ms`, `Try ${tries.length} of ${totalTries}. Click to continue.`);
           }
         }
       };
@@ -2875,10 +2881,10 @@
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const colors = [
-        { name: 'RED', hex: '#ef4444', class: 'bg-red-500 hover:bg-red-600' },
-        { name: 'BLUE', hex: '#3b82f6', class: 'bg-blue-500 hover:bg-blue-600' },
-        { name: 'GREEN', hex: '#10b981', class: 'bg-emerald-500 hover:bg-emerald-600' },
-        { name: 'YELLOW', hex: '#eab308', class: 'bg-yellow-500 hover:bg-yellow-600' }
+        { name: 'RED', hex: '#ef4444', text: '#ffffff' },
+        { name: 'BLUE', hex: '#2563eb', text: '#ffffff' },
+        { name: 'GREEN', hex: '#059669', text: '#ffffff' },
+        { name: 'YELLOW', hex: '#fbbf24', text: '#451a03' }
       ];
 
       const totalRounds = 20;
@@ -2924,7 +2930,7 @@
               </div>
               <div class="grid grid-cols-2 gap-3 w-full">
                 ${colors.map(c => `
-                  <button type="button" data-name="${c.name}" class="stroop-choice-btn py-3 px-4 rounded-xl font-bold text-white shadow-sm active:scale-95 transition-all text-base ${c.class}">
+                  <button type="button" data-name="${c.name}" class="stroop-choice-btn py-3 px-4 rounded-xl font-bold shadow-sm active:scale-95 transition-all text-base" style="background-color: ${c.hex}; color: ${c.text};">
                     ${c.name}
                   </button>
                 `).join('')}
@@ -3043,9 +3049,11 @@
       function flashTile(idx, duration = 300) {
         const tile = area.querySelector(`.seq-tile[data-tile="${idx}"]`);
         if (tile) {
-          tile.classList.add('!bg-emerald-400', '!border-emerald-300', 'shadow-[0_0_15px_rgba(52,211,153,0.8)]');
+          tile.style.backgroundColor = '#ffffff';
+          tile.style.boxShadow = '0 0 16px rgba(255,255,255,0.8)';
           setTimeout(() => {
-            tile.classList.remove('!bg-emerald-400', '!border-emerald-300', 'shadow-[0_0_15px_rgba(52,211,153,0.8)]');
+            tile.style.backgroundColor = '';
+            tile.style.boxShadow = '';
           }, duration);
         }
       }
@@ -3611,10 +3619,10 @@
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const pads = [
-        { id: 0, color: 'bg-emerald-500', glow: 'bg-emerald-300 shadow-[0_0_20px_#34d399]', freq: 329.63 }, // E4
-        { id: 1, color: 'bg-rose-500', glow: 'bg-rose-300 shadow-[0_0_20px_#f87171]', freq: 440.00 },        // A4
-        { id: 2, color: 'bg-amber-400', glow: 'bg-amber-200 shadow-[0_0_20px_#fbbf24]', freq: 554.37 },      // C#5
-        { id: 3, color: 'bg-blue-500', glow: 'bg-blue-300 shadow-[0_0_20px_#60a5fa]', freq: 659.25 }         // E5
+        { id: 0, color: '#10b981', glow: '#34d399', freq: 329.63 }, // E4
+        { id: 1, color: '#f43f5e', glow: '#fb7185', freq: 440.00 }, // A4
+        { id: 2, color: '#f59e0b', glow: '#fde047', freq: 554.37 }, // C#5
+        { id: 3, color: '#3b82f6', glow: '#93c5fd', freq: 659.25 }  // E5
       ];
 
       let sequence = [];
@@ -3635,10 +3643,12 @@
         const padEl = area.querySelector(`.simon-pad[data-pad="${padId}"]`);
         const padObj = pads[padId];
         if (padEl && padObj) {
-          padEl.className = `simon-pad aspect-square rounded-2xl transform active:scale-95 transition-all cursor-pointer ${padObj.glow}`;
+          padEl.style.backgroundColor = padObj.glow;
+          padEl.style.boxShadow = `0 0 25px ${padObj.glow}`;
           if (soundEnabled) playBeep(padObj.freq, 'sine', duration / 1000, 0.25);
           setTimeout(() => {
-            padEl.className = `simon-pad aspect-square rounded-2xl transform active:scale-95 transition-all cursor-pointer ${padObj.color}`;
+            padEl.style.backgroundColor = padObj.color;
+            padEl.style.boxShadow = '';
           }, duration);
         }
       }
@@ -3672,7 +3682,7 @@
             </div>
             <div class="grid grid-cols-2 gap-4 p-4 bg-[var(--card)] rounded-3xl border border-[var(--rule)] shadow-sm max-w-[280px]">
               ${pads.map(p => `
-                <button type="button" data-pad="${p.id}" class="simon-pad aspect-square w-28 rounded-2xl ${p.color} shadow-md transition-all active:scale-95 cursor-pointer"></button>
+                <button type="button" data-pad="${p.id}" class="simon-pad aspect-square w-28 rounded-2xl shadow-md transition-all active:scale-95 cursor-pointer" style="background-color: ${p.color};"></button>
               `).join('')}
             </div>
           </div>
@@ -4327,7 +4337,9 @@
               if (num === nextExpected) {
                 if (nextExpected === 1) startTime = performance.now();
                 playBeep(450 + num * 25, 'sine', 0.08, 0.15);
-                btn.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600');
+                btn.style.backgroundColor = '#10b981';
+                btn.style.color = '#ffffff';
+                btn.style.borderColor = '#059669';
 
                 const curPos = positions.find(p => p.num === num);
                 if (prevPos && curPos && linesSvg) {
@@ -4801,7 +4813,9 @@
 
           const keyEl = area.querySelector(`.kb-key[data-key="${keyName}"]`) || area.querySelector(`.kb-key[data-key="${e.key.toLowerCase()}"]`);
           if (keyEl) {
-            keyEl.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600', 'shadow-sm');
+            keyEl.style.backgroundColor = '#10b981';
+            keyEl.style.color = '#ffffff';
+            keyEl.style.borderColor = '#059669';
           }
           if (countEl) countEl.textContent = testedKeys.size.toString();
           if (lastEl) lastEl.textContent = lastKey;
@@ -6405,7 +6419,7 @@
               display.textContent = formatTimeMS(elapsed);
             }, 10);
             startBtn.textContent = 'Pause';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow';
+            startBtn.className = 'px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm shadow hover:border-[var(--accent)]';
             lapBtn.disabled = false;
             lapBtn.classList.remove('opacity-50');
             resetBtn.disabled = false;
@@ -6414,7 +6428,7 @@
             clearInterval(timer);
             timer = null;
             startBtn.textContent = 'Resume';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shadow';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
             lapBtn.disabled = true;
             lapBtn.classList.add('opacity-50');
           }
@@ -6527,12 +6541,12 @@
               }
             }, 1000);
             startBtn.textContent = 'Pause';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow';
+            startBtn.className = 'px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm shadow hover:border-[var(--accent)]';
           } else {
             clearInterval(interval);
             interval = null;
             startBtn.textContent = 'Resume';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shadow';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
           }
         };
 
@@ -6623,12 +6637,12 @@
               }
             }, 1000);
             startBtn.textContent = 'Pause';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow';
+            startBtn.className = 'px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm shadow hover:border-[var(--accent)]';
           } else {
             clearInterval(timer);
             timer = null;
             startBtn.textContent = 'Resume';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shadow';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
           }
         };
 
@@ -8355,25 +8369,26 @@
         if (bitsText) bitsText.textContent = `${entropy} bits entropy`;
 
         if (strengthText && bar) {
+          bar.className = 'h-full rounded-full transition-all duration-300';
           if (entropy < 40) {
             strengthText.textContent = 'Weak';
-            strengthText.className = 'text-rose-500 font-bold';
-            bar.className = 'bg-rose-500 h-full rounded-full transition-all duration-300';
+            strengthText.style.color = '#ef4444';
+            bar.style.backgroundColor = '#ef4444';
             bar.style.width = '25%';
           } else if (entropy < 65) {
             strengthText.textContent = 'Moderate';
-            strengthText.className = 'text-amber-500 font-bold';
-            bar.className = 'bg-amber-500 h-full rounded-full transition-all duration-300';
+            strengthText.style.color = '#f59e0b';
+            bar.style.backgroundColor = '#f59e0b';
             bar.style.width = '55%';
           } else if (entropy < 85) {
             strengthText.textContent = 'Strong';
-            strengthText.className = 'text-emerald-500 font-bold';
-            bar.className = 'bg-emerald-500 h-full rounded-full transition-all duration-300';
+            strengthText.style.color = '#10b981';
+            bar.style.backgroundColor = '#10b981';
             bar.style.width = '80%';
           } else {
             strengthText.textContent = 'Very Strong';
-            strengthText.className = 'text-emerald-600 font-bold';
-            bar.className = 'bg-emerald-600 h-full rounded-full transition-all duration-300';
+            strengthText.style.color = '#059669';
+            bar.style.backgroundColor = '#059669';
             bar.style.width = '100%';
           }
         }
@@ -8694,7 +8709,9 @@
           askBtn.parentElement.appendChild(box);
         }
 
-        box.className = `p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all ${isYes ? 'border-emerald-500 bg-emerald-500/10' : 'border-rose-500 bg-rose-500/10'}`;
+        box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all';
+          box.style.borderColor = isYes ? '#10b981' : '#ef4444';
+          box.style.backgroundColor = isYes ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)';
         box.innerHTML = `
           <span class="text-xs font-semibold uppercase tracking-wider ${isYes ? 'text-emerald-600' : 'text-rose-500'}">The Oracle Has Decided</span>
           <div class="text-6xl sm:text-7xl font-extrabold ${isYes ? 'text-emerald-600' : 'text-rose-500'} mt-2 select-none">${isYes ? 'YES' : 'NO'}</div>
@@ -9589,8 +9606,8 @@
 
         btn.className = 'w-8 h-8 sm:w-9 sm:h-9 text-xs font-bold rounded border border-[var(--rule)] bg-[var(--bg)] flex items-center justify-center';
         if (grid[r][c] > 0) {
-          const colors = ['', 'text-blue-500', 'text-emerald-500', 'text-rose-500', 'text-purple-500', 'text-amber-500', 'text-teal-500'];
-          btn.innerHTML = `<span class="${colors[grid[r][c]] || ''}">${grid[r][c]}</span>`;
+          const numHex = ['', '#2563eb', '#16a34a', '#dc2626', '#7c3aed', '#b91c1c', '#0891b2', '#111827', '#6b7280'];
+          btn.innerHTML = `<span style="color: ${numHex[grid[r][c]] || '#111827'}; font-weight: 800;">${grid[r][c]}</span>`;
         } else {
           btn.textContent = '';
           for (let dr = -1; dr <= 1; dr++) {
@@ -9618,25 +9635,29 @@
       let best = parseInt(localStorage.getItem('hivly_2048_best') || '0', 10);
       if (bestEl) bestEl.textContent = best.toLocaleString();
 
-      const tileColors = {
-        2: 'bg-amber-100 text-amber-900 border-amber-200',
-        4: 'bg-amber-200 text-amber-950 border-amber-300',
-        8: 'bg-orange-300 text-white font-bold',
-        16: 'bg-orange-400 text-white font-bold',
-        32: 'bg-rose-400 text-white font-bold',
-        64: 'bg-rose-500 text-white font-bold',
-        128: 'bg-yellow-400 text-white font-bold text-xl',
-        256: 'bg-yellow-500 text-white font-bold text-xl',
-        512: 'bg-yellow-600 text-white font-bold text-xl',
-        1024: 'bg-emerald-500 text-white font-bold text-lg',
-        2048: 'bg-emerald-600 text-white font-bold text-lg shadow-lg'
+      const TILE_STYLES_MAP = {
+        0: { bg: '', color: '' },
+        2: { bg: '#efe9dc', color: '#1e293b' },
+        4: { bg: '#ece2c8', color: '#1e293b' },
+        8: { bg: '#f4b17a', color: '#ffffff' },
+        16: { bg: '#f69664', color: '#ffffff' },
+        32: { bg: '#f67c5f', color: '#ffffff' },
+        64: { bg: '#f65e3b', color: '#ffffff' },
+        128: { bg: '#edcf72', color: '#ffffff' },
+        256: { bg: '#edcc61', color: '#ffffff' },
+        512: { bg: '#edc850', color: '#ffffff' },
+        1024: { bg: '#edc53f', color: '#ffffff' },
+        2048: { bg: '#edc22e', color: '#ffffff' }
       };
 
       function renderBoard() {
         tileSlots.forEach((slot, i) => {
           const val = board[i];
           slot.textContent = val > 0 ? val : '';
-          slot.className = `grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-all duration-100 text-2xl sm:text-3xl ${val > 0 ? (tileColors[val] || 'bg-teal-600 text-white') : 'bg-[var(--card)]'}`;
+          const s = TILE_STYLES_MAP[val] || (val > 0 ? { bg: '#0d9488', color: '#ffffff' } : { bg: '', color: '' });
+          slot.className = 'grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-all duration-100 text-2xl sm:text-3xl ' + (val > 0 ? 'shadow-sm' : 'bg-[var(--card)]');
+          slot.style.backgroundColor = s.bg;
+          slot.style.color = s.color;
         });
         if (scoreEl) scoreEl.textContent = score.toLocaleString();
         if (score > best) {
@@ -10494,7 +10515,10 @@
             const disc = document.createElement('div');
             const isRed = piece > 0;
             const isKing = Math.abs(piece) === 2;
-            disc.className = `w-4/5 h-4/5 rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform ${isRed ? 'bg-rose-600 border-rose-700 text-white' : 'bg-zinc-900 border-zinc-950 text-amber-300'}`;
+            disc.className = 'w-4/5 h-4/5 rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform';
+            disc.style.backgroundColor = isRed ? '#dc2626' : '#18181b';
+            disc.style.borderColor = isRed ? '#991b1b' : '#09090b';
+            disc.style.color = isRed ? '#ffffff' : '#fbbf24';
             if (isKing) disc.textContent = '👑';
             sq.appendChild(disc);
           }
@@ -10993,7 +11017,7 @@
     // ==========================================
     if (ctx.path.includes('solitaire')) {
       const area = island.querySelector('.overflow-hidden > :nth-child(2)');
-      const draw1Btn = island.querySelector('button[aria-pressed="true"], button:has-text("Draw 1")');
+      const draw1Btn = Array.from(island.querySelectorAll('button')).find(b => b.getAttribute('aria-pressed') === 'true' || (b.textContent || '').includes('Draw 1'));
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
 
       const suits = ['♠', '♥', '♦', '♣'];
@@ -11043,7 +11067,7 @@
             <!-- Top row: Deck, Waste, Foundations -->
             <div class="flex items-center justify-between gap-4">
               <div class="flex items-center gap-3">
-                <button id="sol-deck" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border-2 border-dashed border-[var(--rule)] bg-blue-950 flex items-center justify-center font-bold text-white shadow-md cursor-pointer active:scale-95">
+                <button id="sol-deck" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border-2 border-dashed border-[var(--rule)] flex items-center justify-center font-bold text-white shadow-md cursor-pointer active:scale-95" style="background-color: #172554;">
                   ${deck.length > 0 ? `🂠 (${deck.length})` : '↺'}
                 </button>
                 <div id="sol-waste" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center justify-center font-bold text-lg shadow-sm">
@@ -11072,7 +11096,7 @@
               ${tableau.map((col, colIdx) => `
                 <div data-col="${colIdx}" class="sol-col flex flex-col items-center gap-1.5 p-1 rounded-xl bg-[var(--card)]/40 min-h-[220px]">
                   ${col.map((card, cardIdx) => `
-                    <div data-cidx="${cardIdx}" class="sol-card w-full py-2 rounded-lg border border-[var(--rule)] font-bold text-xs sm:text-sm text-center shadow-sm cursor-pointer transition-all ${card.faceUp ? 'bg-white' : 'bg-blue-900 text-blue-200'}" style="color: ${card.faceUp ? (card.color === 'red' ? '#ef4444' : '#111827') : ''}">
+                    <div data-cidx="${cardIdx}" class="sol-card w-full py-2 rounded-lg font-bold text-xs sm:text-sm text-center shadow-sm cursor-pointer transition-all" style="${card.faceUp ? `background-color: #ffffff; color: ${card.color === 'red' ? '#dc2626' : '#111827'}; border: 1px solid #cbd5e1;` : 'background-color: #1e3a8a; color: #93c5fd; border: 1px solid #172554;'}">
                       ${card.faceUp ? `${card.value}${card.suit}` : '🂠'}
                     </div>
                   `).join('')}

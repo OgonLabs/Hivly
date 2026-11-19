@@ -193,14 +193,24 @@
         cell.textContent = val || '';
         const isWinCell = winningLine.includes(idx);
 
+        cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)]';
         if (isWinCell) {
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-emerald-500 bg-emerald-500/20 text-emerald-500 shadow-md animate-pulse';
+          cell.style.borderColor = '#10b981';
+          cell.style.backgroundColor = 'rgba(16, 185, 129, 0.2)';
+          cell.style.color = '#10b981';
         } else if (val === 'X') {
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--accent-deep,#f59e0b)]';
+          cell.style.borderColor = '';
+          cell.style.backgroundColor = '';
+          cell.style.color = '#2563eb';
         } else if (val === 'O') {
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--tile-teal,#0d9488)]';
+          cell.style.borderColor = '';
+          cell.style.backgroundColor = '';
+          cell.style.color = '#e11d48';
         } else {
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] enabled:hover:border-[var(--accent)] cursor-pointer';
+          cell.style.borderColor = '';
+          cell.style.backgroundColor = '';
+          cell.style.color = '';
+          cell.classList.add('cursor-pointer', 'enabled:hover:border-[var(--accent)]');
         }
       });
     }
@@ -1001,16 +1011,18 @@
           const val = board[r][c];
           const isWin = winningSlots.some(([wr, wc]) => wr === r && wc === c);
 
-          if (isWin) {
-            slot.className = `aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform ring-4 ring-white shadow-lg animate-pulse ${
-              val === 'R' ? 'bg-[#e74c3c] border-[#c0392b]' : 'bg-[#f1c40f] border-[#d4ac0d]'
-            }`;
-          } else if (val === 'R') {
-            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform bg-[#e74c3c] border-[#c0392b] shadow-inner';
+          slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform';
+          if (val === 'R') {
+            slot.style.backgroundColor = '#ef4444';
+            slot.style.borderColor = '#dc2626';
+            if (isWin) slot.classList.add('ring-4', 'ring-white', 'shadow-lg', 'animate-pulse');
           } else if (val === 'Y') {
-            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform bg-[#f1c40f] border-[#d4ac0d] shadow-inner';
+            slot.style.backgroundColor = '#f59e0b';
+            slot.style.borderColor = '#d97706';
+            if (isWin) slot.classList.add('ring-4', 'ring-white', 'shadow-lg', 'animate-pulse');
           } else {
-            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform border-[var(--rule-navy)] bg-[var(--bg)]';
+            slot.style.backgroundColor = '#0f172a';
+            slot.style.borderColor = '#1e293b';
           }
         }
       }
@@ -1872,19 +1884,19 @@
       return true;
     }
 
-    const tileColors = {
-      0: 'bg-[var(--card)]',
-      2: 'bg-[#efe9dc] text-[var(--ink)]',
-      4: 'bg-[#ece2c8] text-[var(--ink)]',
-      8: 'bg-[#f4b17a] text-white',
-      16: 'bg-[#f69664] text-white',
-      32: 'bg-[#f67c5f] text-white',
-      64: 'bg-[#f65e3b] text-white',
-      128: 'bg-[#edcf72] text-white',
-      256: 'bg-[#edcc61] text-white',
-      512: 'bg-[#edc850] text-white',
-      1024: 'bg-[#edc53f] text-white',
-      2048: 'bg-[#edc22e] text-white shadow-lg'
+    const TILE_HEX_MAP = {
+      0: { bg: '', color: '' },
+      2: { bg: '#efe9dc', color: '#1e293b' },
+      4: { bg: '#ece2c8', color: '#1e293b' },
+      8: { bg: '#f4b17a', color: '#ffffff' },
+      16: { bg: '#f69664', color: '#ffffff' },
+      32: { bg: '#f67c5f', color: '#ffffff' },
+      64: { bg: '#f65e3b', color: '#ffffff' },
+      128: { bg: '#edcf72', color: '#ffffff' },
+      256: { bg: '#edcc61', color: '#ffffff' },
+      512: { bg: '#edc850', color: '#ffffff' },
+      1024: { bg: '#edc53f', color: '#ffffff' },
+      2048: { bg: '#edc22e', color: '#ffffff' }
     };
 
     function render() {
@@ -1896,8 +1908,10 @@
           if (!cell) continue;
           const val = board[r][c];
           cell.textContent = val > 0 ? val : '';
-          cell.className = 'grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-colors text-2xl sm:text-3xl ' +
-            (tileColors[val] || 'bg-[#3c3a32] text-white');
+          const s = TILE_HEX_MAP[val] || (val > 0 ? { bg: '#3c3a32', color: '#ffffff' } : { bg: '', color: '' });
+          cell.className = 'grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-colors text-2xl sm:text-3xl ' + (val > 0 ? 'shadow-sm' : 'bg-[var(--card)]');
+          cell.style.backgroundColor = s.bg;
+          cell.style.color = s.color;
         }
       }
     }
@@ -2021,12 +2035,29 @@
 
       for (let i = 0; i < 5; i++) {
         const char = guess[i];
+        cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase text-white shadow-sm';
         if (char === secret[i]) {
-          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-emerald-500 text-white border-emerald-600';
+          cells[i].style.backgroundColor = '#059669';
+          cells[i].style.borderColor = '#047857';
         } else if (secret.includes(char)) {
-          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-amber-500 text-white border-amber-600';
+          cells[i].style.backgroundColor = '#d97706';
+          cells[i].style.borderColor = '#b45309';
         } else {
-          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-slate-700 text-slate-300 border-slate-800';
+          cells[i].style.backgroundColor = '#4b5563';
+          cells[i].style.borderColor = '#374151';
+        }
+        const keyBtn = Array.from(document.querySelectorAll('[data-key], button')).find(b => (b.getAttribute('data-key') || b.textContent.trim()).toUpperCase() === char);
+        if (keyBtn) {
+          if (char === secret[i]) {
+            keyBtn.style.backgroundColor = '#059669';
+            keyBtn.style.color = '#ffffff';
+          } else if (secret.includes(char) && keyBtn.style.backgroundColor !== '#059669') {
+            keyBtn.style.backgroundColor = '#d97706';
+            keyBtn.style.color = '#ffffff';
+          } else if (!keyBtn.style.backgroundColor) {
+            keyBtn.style.backgroundColor = '#4b5563';
+            keyBtn.style.color = '#ffffff';
+          }
         }
       }
 
