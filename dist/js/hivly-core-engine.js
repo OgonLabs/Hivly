@@ -111,11 +111,62 @@
     URL.revokeObjectURL(url);
   }
 
-  // Safe setter that NEVER overwrites heading elements
-  function setSafeText(el, val) {
-    if (el && !el.matches('h1, h2, h3, h4, h5, h6')) {
-      el.textContent = val;
+  // Safe setter that NEVER overwrites heading elements and completely prevents NaN / Infinity leaks
+  function setSafeText(el, val, fallback) {
+    if (!el || el.matches('h1, h2, h3, h4, h5, h6')) return;
+    if (val === undefined || val === null) {
+      el.textContent = fallback !== undefined ? fallback : '—';
+      return;
     }
+    const str = String(val);
+    if (str.includes('NaN') || str.includes('Infinity') || str.includes('undefined') || str.includes('null')) {
+      if (fallback !== undefined) {
+        el.textContent = fallback;
+      } else if (str.startsWith('$')) {
+        el.textContent = '$0.00';
+      } else if (str.endsWith('%')) {
+        el.textContent = '0.00%';
+      } else if (str.includes('cal')) {
+        el.textContent = '0 cal';
+      } else if (str.includes('yr') || str.includes('mo')) {
+        el.textContent = '—';
+      } else if (str.endsWith('kg') || str.endsWith('L') || str.endsWith('oz') || str.endsWith('cups')) {
+        const unit = str.split(' ').pop();
+        el.textContent = '0 ' + unit;
+      } else {
+        el.textContent = '0';
+      }
+      return;
+    }
+    el.textContent = str;
+  }
+
+  // Universal NaN / Infinity sanitizers
+  function safeNum(val, def = 0) {
+    if (val === undefined || val === null) return def;
+    const n = typeof val === 'number' ? val : parseFloat(String(val).replace(/[^0-9.-]/g, ''));
+    return isNaN(n) || !isFinite(n) ? def : n;
+  }
+
+  function safeInt(val, def = 0) {
+    if (val === undefined || val === null) return def;
+    const n = typeof val === 'number' ? Math.floor(val) : parseInt(String(val).replace(/[^0-9-]/g, ''), 10);
+    return isNaN(n) || !isFinite(n) ? def : n;
+  }
+
+  function formatMoney(n, decimals = 2) {
+    const val = safeNum(n, 0);
+    return '$' + val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+
+  function formatMoneyRound(n) {
+    const val = safeNum(n, 0);
+    return '$' + Math.round(val).toLocaleString('en-US');
+  }
+
+  function formatPct(n, dec = 2) {
+    const val = safeNum(n, 0);
+    return val.toFixed(dec) + '%';
   }
 
   // ------------------------------------------
@@ -991,31 +1042,29 @@
       const freqSelect = island.querySelector('select');
       function calcCompound() {
         if (inputs.length < 4) return;
-        const P = parseFloat(inputs[0].value) || 0;
-        const PMT = parseFloat(inputs[1].value) || 0;
-        const r = (parseFloat(inputs[2].value) || 0) / 100;
-        const t = parseFloat(inputs[3].value) || 0;
+        const P = safeNum(inputs[0].value, 0);
+        const PMT = safeNum(inputs[1].value, 0);
+        const r = safeNum(inputs[2].value, 0) / 100;
+        const t = Math.max(0, safeNum(inputs[3].value, 0));
         const n = freqSelect ? (freqSelect.value.includes('quarter') ? 4 : freqSelect.value.includes('annu') ? 1 : 12) : 12;
 
-        const ratePerPeriod = r / n;
+        const ratePerPeriod = n > 0 ? r / n : 0;
         const totalPeriods = n * t;
         const compoundFactor = Math.pow(1 + ratePerPeriod, totalPeriods);
 
         const fvInitial = P * compoundFactor;
-        const fvAnnuity = ratePerPeriod > 0 ? (PMT * (n / 12) * (compoundFactor - 1)) / ratePerPeriod : (PMT * 12 * t);
-        const totalFV = fvInitial + fvAnnuity;
-        const totalContrib = P + (PMT * 12 * t);
+        const fvAnnuity = (ratePerPeriod > 0 && compoundFactor > 1) ? (PMT * (n / 12) * (compoundFactor - 1)) / ratePerPeriod : (PMT * 12 * t);
+        const totalFV = safeNum(fvInitial + fvAnnuity, 0);
+        const totalContrib = safeNum(P + (PMT * 12 * t), 0);
         const totalInterest = Math.max(0, totalFV - totalContrib);
 
-        setSafeText(heroVal, '$' + Math.round(totalFV).toLocaleString());
+        setSafeText(heroVal, formatMoneyRound(totalFV));
         if (heroSub) heroSub.textContent = `After ${t} years at ${(r * 100).toFixed(1)}%`;
-        if (dds.length > 0) setSafeText(dds[0], '$' + Math.round(totalContrib).toLocaleString());
-        if (dds.length > 1) setSafeText(dds[1], '$' + Math.round(totalInterest).toLocaleString());
+        if (dds.length > 0) setSafeText(dds[0], formatMoneyRound(totalContrib));
+        if (dds.length > 1) setSafeText(dds[1], formatMoneyRound(totalInterest));
 
-        if (totalFV > 0) {
-          const cPct = (totalContrib / totalFV) * 100;
-          updateDonut(cPct, 100 - cPct);
-        }
+        const cPct = totalFV > 0 ? Math.min(100, Math.max(0, (totalContrib / totalFV) * 100)) : 100;
+        updateDonut(cPct, 100 - cPct);
       }
       inputs.forEach(i => i.addEventListener('input', calcCompound));
       if (freqSelect) freqSelect.addEventListener('change', calcCompound);
@@ -1027,36 +1076,38 @@
     if (ctx.path.includes('mortgage')) {
       function calcMortgage() {
         if (inputs.length < 4) return;
-        const price = parseFloat(inputs[0].value) || 0;
-        const down = parseFloat(inputs[1].value) || 0;
-        const rate = (parseFloat(inputs[2].value) || 0) / 100 / 12;
-        const years = parseFloat(inputs[3].value) || 30;
+        const price = safeNum(inputs[0].value, 0);
+        const down = safeNum(inputs[1].value, 0);
+        const rate = safeNum(inputs[2].value, 0) / 100 / 12;
+        const years = Math.max(1, safeNum(inputs[3].value, 30));
         const n = years * 12;
         const P = Math.max(0, price - down);
 
         let monthlyPI = 0;
         if (rate > 0 && n > 0) {
-          monthlyPI = (P * rate * Math.pow(1 + rate, n)) / (Math.pow(1 + rate, n) - 1);
+          const pow = Math.pow(1 + rate, n);
+          monthlyPI = pow > 1 ? (P * rate * pow) / (pow - 1) : P / n;
         } else if (n > 0) {
           monthlyPI = P / n;
         }
+        monthlyPI = safeNum(monthlyPI, 0);
 
-        const propTaxAnnual = inputs.length > 4 ? (parseFloat(inputs[4].value) || 0) : 0;
-        const insuranceAnnual = inputs.length > 5 ? (parseFloat(inputs[5].value) || 0) : 0;
-        const pmiMonthly = inputs.length > 6 ? (parseFloat(inputs[6].value) || 0) : 0;
-        const hoaMonthly = inputs.length > 7 ? (parseFloat(inputs[7].value) || 0) : 0;
+        const propTaxAnnual = inputs.length > 4 ? safeNum(inputs[4].value, 0) : 0;
+        const insuranceAnnual = inputs.length > 5 ? safeNum(inputs[5].value, 0) : 0;
+        const pmiMonthly = inputs.length > 6 ? safeNum(inputs[6].value, 0) : 0;
+        const hoaMonthly = inputs.length > 7 ? safeNum(inputs[7].value, 0) : 0;
 
-        const taxesIns = (propTaxAnnual / 12) + (insuranceAnnual / 12) + pmiMonthly + hoaMonthly;
-        const totalMonthly = monthlyPI + taxesIns;
-        const totalInterest = (monthlyPI * n) - P;
-        const totalCost = (monthlyPI * n) + down + (propTaxAnnual * years) + (insuranceAnnual * years);
+        const taxesIns = safeNum((propTaxAnnual / 12) + (insuranceAnnual / 12) + pmiMonthly + hoaMonthly, 0);
+        const totalMonthly = safeNum(monthlyPI + taxesIns, 0);
+        const totalInterest = Math.max(0, (monthlyPI * n) - P);
+        const totalCost = safeNum((monthlyPI * n) + down + (propTaxAnnual * years) + (insuranceAnnual * years), 0);
 
-        setSafeText(heroVal, '$' + totalMonthly.toFixed(2));
+        setSafeText(heroVal, formatMoney(totalMonthly));
         if (heroSub) heroSub.textContent = 'Principal, interest, taxes & insurance';
-        if (dds.length > 0) setSafeText(dds[0], '$' + monthlyPI.toFixed(2));
-        if (dds.length > 1) setSafeText(dds[1], '$' + taxesIns.toFixed(2));
-        if (dds.length > 2) setSafeText(dds[2], '$' + Math.round(totalInterest).toLocaleString());
-        if (dds.length > 3) setSafeText(dds[3], '$' + Math.round(totalCost).toLocaleString());
+        if (dds.length > 0) setSafeText(dds[0], formatMoney(monthlyPI));
+        if (dds.length > 1) setSafeText(dds[1], formatMoney(taxesIns));
+        if (dds.length > 2) setSafeText(dds[2], formatMoneyRound(totalInterest));
+        if (dds.length > 3) setSafeText(dds[3], formatMoneyRound(totalCost));
       }
       inputs.forEach(i => i.addEventListener('input', calcMortgage));
       calcMortgage();
@@ -1067,33 +1118,35 @@
     if (ctx.path.includes('auto-loan')) {
       function calcAutoLoan() {
         if (inputs.length < 7) return;
-        const price = parseFloat(inputs[0].value) || 0;
-        const down = parseFloat(inputs[1].value) || 0;
-        const tradeIn = parseFloat(inputs[2].value) || 0;
-        const salesTaxPct = (parseFloat(inputs[3].value) || 0) / 100;
-        const fees = parseFloat(inputs[4].value) || 0;
-        const apr = (parseFloat(inputs[5].value) || 0) / 100 / 12;
-        const termMonths = parseFloat(inputs[6].value) || 60;
+        const price = safeNum(inputs[0].value, 0);
+        const down = safeNum(inputs[1].value, 0);
+        const tradeIn = safeNum(inputs[2].value, 0);
+        const salesTaxPct = safeNum(inputs[3].value, 0) / 100;
+        const fees = safeNum(inputs[4].value, 0);
+        const apr = safeNum(inputs[5].value, 0) / 100 / 12;
+        const termMonths = Math.max(1, safeNum(inputs[6].value, 60));
 
         const taxAmount = Math.max(0, price - tradeIn) * salesTaxPct;
         const loanAmount = Math.max(0, price - down - tradeIn + taxAmount + fees);
 
         let monthly = 0;
         if (apr > 0 && termMonths > 0) {
-          monthly = (loanAmount * apr * Math.pow(1 + apr, termMonths)) / (Math.pow(1 + apr, termMonths) - 1);
+          const pow = Math.pow(1 + apr, termMonths);
+          monthly = pow > 1 ? (loanAmount * apr * pow) / (pow - 1) : loanAmount / termMonths;
         } else if (termMonths > 0) {
           monthly = loanAmount / termMonths;
         }
+        monthly = safeNum(monthly, 0);
 
         const totalInterest = Math.max(0, (monthly * termMonths) - loanAmount);
-        const totalPurchaseCost = (monthly * termMonths) + down + tradeIn;
+        const totalPurchaseCost = safeNum((monthly * termMonths) + down + tradeIn, 0);
 
-        setSafeText(heroVal, '$' + monthly.toFixed(2));
+        setSafeText(heroVal, formatMoney(monthly));
         if (heroSub) heroSub.textContent = `${termMonths} monthly payments`;
-        if (dds.length > 0) setSafeText(dds[0], '$' + Math.round(taxAmount).toLocaleString());
-        if (dds.length > 1) setSafeText(dds[1], '$' + Math.round(loanAmount).toLocaleString());
-        if (dds.length > 2) setSafeText(dds[2], '$' + Math.round(totalInterest).toLocaleString());
-        if (dds.length > 3) setSafeText(dds[3], '$' + Math.round(totalPurchaseCost).toLocaleString());
+        if (dds.length > 0) setSafeText(dds[0], formatMoneyRound(taxAmount));
+        if (dds.length > 1) setSafeText(dds[1], formatMoneyRound(loanAmount));
+        if (dds.length > 2) setSafeText(dds[2], formatMoneyRound(totalInterest));
+        if (dds.length > 3) setSafeText(dds[3], formatMoneyRound(totalPurchaseCost));
       }
       inputs.forEach(i => i.addEventListener('input', calcAutoLoan));
       calcAutoLoan();
@@ -1491,24 +1544,33 @@
     if (ctx.path.includes('bmi')) {
       function calcBmi() {
         if (inputs.length < 2) return;
-        const w = parseFloat(inputs[0].value) || 0;
-        const h = (parseFloat(inputs[1].value) || 0) / 100;
-        if (w > 0 && h > 0) {
-          const bmi = w / (h * h);
-          setSafeText(heroVal, bmi.toFixed(1));
+        const w = safeNum(inputs[0].value, 0);
+        const h = safeNum(inputs[1].value, 0) / 100;
+        if (w <= 0 || h <= 0) {
+          setSafeText(heroVal, '—');
+          if (heroSub) heroSub.textContent = 'Enter weight & height';
+          if (dds.length > 0) setSafeText(dds[0], '—');
+          if (dds.length > 1) setSafeText(dds[1], '—');
+          return;
+        }
+        const bmi = w / (h * h);
+        if (!isFinite(bmi) || isNaN(bmi)) {
+          setSafeText(heroVal, '—');
+          return;
+        }
+        setSafeText(heroVal, bmi.toFixed(1));
 
-          let cat = 'Normal';
-          if (bmi < 18.5) cat = 'Underweight';
-          else if (bmi >= 25 && bmi < 30) cat = 'Overweight';
-          else if (bmi >= 30) cat = 'Obese';
+        let cat = 'Normal';
+        if (bmi < 18.5) cat = 'Underweight';
+        else if (bmi >= 25 && bmi < 30) cat = 'Overweight';
+        else if (bmi >= 30) cat = 'Obese';
 
-          if (heroSub) heroSub.textContent = cat;
-          if (dds.length > 0) setSafeText(dds[0], cat);
-          if (dds.length > 1) {
-            const minHealthy = (18.5 * h * h).toFixed(1);
-            const maxHealthy = (24.9 * h * h).toFixed(1);
-            setSafeText(dds[1], `${minHealthy} kg – ${maxHealthy} kg`);
-          }
+        if (heroSub) heroSub.textContent = cat;
+        if (dds.length > 0) setSafeText(dds[0], cat);
+        if (dds.length > 1) {
+          const minHealthy = (18.5 * h * h).toFixed(1);
+          const maxHealthy = (24.9 * h * h).toFixed(1);
+          setSafeText(dds[1], `${minHealthy} kg – ${maxHealthy} kg`);
         }
       }
       inputs.forEach(i => i.addEventListener('input', calcBmi));
