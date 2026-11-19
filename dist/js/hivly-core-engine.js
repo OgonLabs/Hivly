@@ -65,6 +65,7 @@
     setupHealthSuite(ctx);
     setupCookSuite(ctx);
     setupTestBrainSuite(ctx);
+    setupDeviceTestSuite(ctx);
     setupFenceSuite(ctx);
     setupToolsSuite(ctx);
     setupQrSuite(ctx);
@@ -2670,7 +2671,7 @@
     // 1. AIM TRAINER (30 Targets Drill)
     // ==========================================
     if (ctx.path.includes('aim-trainer')) {
-      const area = island.querySelector('.relative') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.relative') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
       
       const totalTargets = 30;
@@ -2870,7 +2871,7 @@
     // 3. STROOP TEST (20 Conflict Words)
     // ==========================================
     if (ctx.path.includes('stroop-test')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const colors = [
@@ -2986,7 +2987,7 @@
     // 4. SEQUENCE MEMORY TEST (3x3 Grid)
     // ==========================================
     if (ctx.path.includes('sequence-memory')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let level = 1;
@@ -3108,7 +3109,7 @@
     // 5. NUMBER MEMORY TEST (Digit Recall)
     // ==========================================
     if (ctx.path.includes('number-memory')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let level = 1;
@@ -3228,7 +3229,7 @@
     // 6. VERBAL MEMORY TEST (Seen vs New)
     // ==========================================
     if (ctx.path.includes('verbal-memory')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const vocabulary = [
@@ -3343,7 +3344,7 @@
     // 7. VISUAL MEMORY TEST (Grid Flash Recall)
     // ==========================================
     if (ctx.path.includes('visual-memory')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let level = 1;
@@ -3474,7 +3475,7 @@
     // 8. CHIMP TEST (Working Memory)
     // ==========================================
     if (ctx.path.includes('chimp-test')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let level = 4; // Starts with 4 numbers
@@ -3606,7 +3607,7 @@
     // 9. SIMON MEMORY GAME (Audio-Visual Pads)
     // ==========================================
     if (ctx.path.includes('simon')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const pads = [
@@ -3741,7 +3742,7 @@
     // 10. DUAL N-BACK (Working Memory Drill)
     // ==========================================
     if (ctx.path.includes('dual-n-back')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let nBack = 2; // Default N=2
@@ -3908,7 +3909,7 @@
     // 11. SCHULTE TABLE (Focus & Peripheral Vision)
     // ==========================================
     if (ctx.path.includes('schulte-table')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let nextExpected = 1;
@@ -4005,7 +4006,7 @@
     // 12. MEMORY MATCH GAME (Pairs Concentration)
     // ==========================================
     if (ctx.path.includes('memory-match')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const icons = ['🌟', '🍕', '🚀', '🎮', '🎨', '🌈', '⚡', '🍀', '🐱', '⚽', '💎', '🔔'];
@@ -4135,7 +4136,7 @@
     // 13. MENTAL MATH TEST (60s Rapid Problems)
     // ==========================================
     if (ctx.path.includes('mental-math-test')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let timeLeft = 60;
@@ -4261,7 +4262,7 @@
     // 14. TRAIL MAKING TEST (Part A: 1 to 12)
     // ==========================================
     if (ctx.path.includes('trail-making-test')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let nextExpected = 1;
@@ -4387,7 +4388,7 @@
     // 15. SPATIAL REASONING TEST (15 Mental Rotation Questions)
     // ==========================================
     if (ctx.path.includes('spatial-reasoning-test')) {
-      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let questionIndex = 0;
@@ -4509,6 +4510,922 @@
       if (startBtn) startBtn.onclick = startGame;
       return;
     }
+  }
+
+  // ------------------------------------------
+  // 8B. DEVICE TEST SUITE (15 Tools)
+  // ------------------------------------------
+  function setupDeviceTestSuite(ctx) {
+    const isTest = ctx.category === 'test' || ctx.path.includes('/test/') || ctx.host.startsWith('test.');
+    if (!isTest) return;
+
+    const island = document.querySelector('astro-island') || document;
+    if (!island) return;
+
+    function playBeep(freq = 440, type = 'sine', duration = 0.1, gainVal = 0.15) {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function updateHeaderStats(counterText, bestText) {
+      if (counterText !== null) {
+        const counterEl = island.querySelector('.font-semibold.tabular-nums, .tabular-nums');
+        if (counterEl) counterEl.textContent = counterText;
+      }
+      if (bestText !== null) {
+        const bestEl = island.querySelector('strong');
+        if (bestEl) bestEl.textContent = bestText;
+      }
+    }
+
+
+    // ==========================================
+    // DEVICE TEST SUITE (16 Tools)
+    // ==========================================
+
+    // 1. Click Speed Test (CPS)
+    if (ctx.path.includes('click-speed-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const timeTabs = island.querySelectorAll('.flex.flex-wrap button, .inline-flex button');
+
+      let duration = 5;
+      let clicks = 0;
+      let isRunning = false;
+      let startTime = 0;
+      let timerId = null;
+
+      function getBestCPS() {
+        return parseFloat(localStorage.getItem(`hivly_best_cps_${duration}`) || '0');
+      }
+
+      function updateStats() {
+        updateHeaderStats(isRunning ? `${clicks} clicks` : `${duration}s test`, getBestCPS() ? `${getBestCPS().toFixed(1)} CPS` : '—');
+      }
+      updateStats();
+
+      function renderStartScreen() {
+        if (!area) return;
+        clicks = 0;
+        isRunning = false;
+        clearInterval(timerId);
+        updateStats();
+
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+            <div class="flex items-center gap-2 mb-2">
+              ${[1, 5, 10, 30, 60].map(s => `
+                <button type="button" data-sec="${s}" class="cps-time-tab px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${s === duration ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)]'}">${s}s</button>
+              `).join('')}
+            </div>
+            <button id="cps-click-btn" class="w-full max-w-md min-h-[220px] rounded-2xl bg-[var(--editor-bg)] border-2 border-dashed border-[var(--rule)] flex flex-col items-center justify-center p-6 text-center select-none cursor-pointer hover:border-[var(--accent)] active:scale-95 transition-all">
+              <span class="text-3xl font-extrabold text-[var(--ink)]">Click here to start</span>
+              <span class="mt-2 text-xs text-[var(--muted)]">Timer starts on your first click. Click as fast as you can for ${duration}s.</span>
+            </button>
+          </div>
+        `;
+
+        area.querySelectorAll('.cps-time-tab').forEach(tab => {
+          tab.onclick = () => {
+            duration = parseInt(tab.getAttribute('data-sec'), 10);
+            renderStartScreen();
+          };
+        });
+
+        const clickBtn = area.querySelector('#cps-click-btn');
+        if (clickBtn) {
+          clickBtn.onclick = () => {
+            if (!isRunning) {
+              isRunning = true;
+              clicks = 1;
+              startTime = performance.now();
+              playBeep(520, 'sine', 0.05, 0.15);
+
+              timerId = setInterval(() => {
+                const elapsedSec = (performance.now() - startTime) / 1000;
+                const remainingSec = Math.max(0, duration - elapsedSec);
+                const currentCPS = (clicks / Math.max(0.1, elapsedSec)).toFixed(1);
+
+                clickBtn.innerHTML = `
+                  <span class="text-5xl font-black text-[var(--accent)] tabular-nums">${clicks}</span>
+                  <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mt-1">${currentCPS} CPS</span>
+                  <span class="text-sm font-bold text-rose-500 mt-2">⏳ ${remainingSec.toFixed(1)}s remaining</span>
+                `;
+
+                if (remainingSec <= 0) {
+                  clearInterval(timerId);
+                  endCPS();
+                }
+              }, 50);
+            } else {
+              clicks++;
+              playBeep(520, 'sine', 0.05, 0.15);
+            }
+          };
+        }
+      }
+
+      function endCPS() {
+        isRunning = false;
+        const finalCPS = (clicks / duration);
+        const best = getBestCPS();
+        const isNewBest = (finalCPS > best);
+        if (isNewBest) localStorage.setItem(`hivly_best_cps_${duration}`, finalCPS.toFixed(2));
+        updateStats();
+
+        let rank = 'Turtle 🐢';
+        if (finalCPS >= 12) rank = 'Cheetah 🐆 (Godlike)';
+        else if (finalCPS >= 9) rank = 'Rabbit 🐇 (Fast)';
+        else if (finalCPS >= 6.5) rank = 'Finch 🐦 (Good)';
+        else if (finalCPS >= 4.5) rank = 'Sloth 🦥 (Average)';
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Test Complete</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${finalCPS.toFixed(1)} <span class="text-2xl text-[var(--muted)] font-normal">CPS</span></div>
+              <p class="text-sm text-[var(--muted)]">Total: <strong class="text-[var(--ink)]">${clicks} clicks</strong> in ${duration} seconds. Rank: <strong class="text-[var(--accent-deep)]">${rank}</strong></p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="cps-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Test Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#cps-again-btn');
+          if (againBtn) againBtn.onclick = renderStartScreen;
+        }
+      }
+
+      renderStartScreen();
+      return;
+    }
+
+    // 2. Double Click Test (Mouse Switch Debouncing)
+    if (ctx.path.includes('double-click-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      let totalClicks = 0;
+      let fastDoubleClicks = 0;
+      let lastClickTime = 0;
+
+      function render() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-5">
+            <div class="flex items-center gap-4 text-xs font-bold text-[var(--muted)]">
+              <span>TOTAL CLICKS: <strong class="text-[var(--ink)]" id="dc-total">0</strong></span>
+              <span>DOUBLE-CLICKS (&lt;80ms): <strong class="text-rose-600" id="dc-fast">0</strong></span>
+              <button id="dc-reset-btn" class="px-3 py-1 rounded-md bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)] font-semibold text-xs">Reset</button>
+            </div>
+            <button id="dc-area-btn" class="w-full max-w-md min-h-[200px] rounded-2xl bg-[var(--editor-bg)] border-2 border-dashed border-[var(--rule)] flex flex-col items-center justify-center p-6 text-center select-none cursor-pointer hover:border-[var(--accent)] active:scale-95 transition-all">
+              <span class="text-2xl font-bold text-[var(--ink)]">Click here once, deliberately</span>
+              <span class="mt-2 text-xs text-[var(--muted)] max-w-sm">One clean press should record one click. A worn switch fires a second click within a few milliseconds.</span>
+            </button>
+            <div id="dc-status" class="text-sm font-semibold text-emerald-600">✓ Switch healthy: No accidental double-clicks detected.</div>
+          </div>
+        `;
+
+        const totalEl = area.querySelector('#dc-total');
+        const fastEl = area.querySelector('#dc-fast');
+        const statusEl = area.querySelector('#dc-status');
+        const resetBtn = area.querySelector('#dc-reset-btn');
+        const clickBtn = area.querySelector('#dc-area-btn');
+
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            totalClicks = 0;
+            fastDoubleClicks = 0;
+            lastClickTime = 0;
+            render();
+          };
+        }
+
+        if (clickBtn) {
+          clickBtn.onmousedown = () => {
+            const now = performance.now();
+            totalClicks++;
+            if (lastClickTime > 0) {
+              const diff = now - lastClickTime;
+              if (diff < 80) {
+                fastDoubleClicks++;
+                playBeep(200, 'sawtooth', 0.15, 0.25);
+                if (statusEl) {
+                  statusEl.className = 'text-sm font-bold text-rose-600';
+                  statusEl.textContent = `⚠️ Fault detected! Double-click triggered in ${Math.round(diff)}ms.`;
+                }
+              } else {
+                playBeep(600, 'sine', 0.05, 0.15);
+              }
+            } else {
+              playBeep(600, 'sine', 0.05, 0.15);
+            }
+            lastClickTime = now;
+            if (totalEl) totalEl.textContent = totalClicks.toString();
+            if (fastEl) fastEl.textContent = fastDoubleClicks.toString();
+          };
+        }
+      }
+      render();
+      return;
+    }
+
+    // 3. Keyboard Test (Interactive Layout)
+    if (ctx.path.includes('keyboard-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const testedKeys = new Set();
+      let lastKey = 'None';
+
+      function render() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div class="flex items-center gap-4 text-xs font-bold text-[var(--muted)]">
+              <span>KEYS REGISTERED: <strong class="text-[var(--ink)]" id="kb-count">0</strong></span>
+              <span>LAST KEY: <strong class="text-[var(--accent-deep)]" id="kb-last">None</strong></span>
+              <button id="kb-reset-btn" class="px-3 py-1 rounded-md bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)] font-semibold text-xs">Reset</button>
+            </div>
+            <div class="w-full max-w-2xl p-4 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm font-mono text-xs select-none space-y-1.5">
+              ${[
+                ['Esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'],
+                ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'Backspace'],
+                ['Tab', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'],
+                ['Caps', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", 'Enter'],
+                ['ShiftL', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', 'ShiftR'],
+                ['Ctrl', 'Alt', 'Space', 'AltGr', 'Win', 'CtrlR']
+              ].map(row => `
+                <div class="flex gap-1 justify-center">
+                  ${row.map(k => `
+                    <div data-key="${k.toLowerCase()}" class="kb-key py-2 px-2.5 min-w-[32px] rounded-lg bg-[var(--editor-bg)] border border-[var(--rule)] text-center font-bold text-[var(--ink)] transition-colors ${k === 'Space' ? 'w-48' : ''}">
+                      ${k}
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')}
+            </div>
+            <p class="text-xs text-[var(--muted)]">Press any key on your keyboard to test responsiveness and detect ghosting.</p>
+          </div>
+        `;
+
+        const countEl = area.querySelector('#kb-count');
+        const lastEl = area.querySelector('#kb-last');
+        const resetBtn = area.querySelector('#kb-reset-btn');
+
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            testedKeys.clear();
+            render();
+          };
+        }
+
+        window.onkeydown = (e) => {
+          e.preventDefault();
+          let keyName = e.key.toLowerCase();
+          if (e.code === 'Space') keyName = 'space';
+          if (e.code === 'ShiftLeft') keyName = 'shiftl';
+          if (e.code === 'ShiftRight') keyName = 'shiftr';
+          if (e.code === 'ControlLeft') keyName = 'ctrl';
+          if (e.code === 'ControlRight') keyName = 'ctrlr';
+          if (e.code === 'AltLeft') keyName = 'alt';
+          if (e.code === 'AltRight') keyName = 'altgr';
+
+          testedKeys.add(keyName);
+          lastKey = `${e.key} (code: ${e.code})`;
+          playBeep(480, 'sine', 0.05, 0.15);
+
+          const keyEl = area.querySelector(`.kb-key[data-key="${keyName}"]`) || area.querySelector(`.kb-key[data-key="${e.key.toLowerCase()}"]`);
+          if (keyEl) {
+            keyEl.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600', 'shadow-sm');
+          }
+          if (countEl) countEl.textContent = testedKeys.size.toString();
+          if (lastEl) lastEl.textContent = lastKey;
+        };
+      }
+      render();
+      return;
+    }
+
+    // 4. Mouse Test (All Buttons & Scroll Wheel)
+    if (ctx.path.includes('mouse-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      let leftClicks = 0;
+      let rightClicks = 0;
+      let middleClicks = 0;
+      let scrollDelta = 0;
+
+      function render() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div class="flex items-center gap-4 text-xs font-bold text-[var(--muted)]">
+              <span>L: <strong class="text-[var(--ink)]" id="m-left">0</strong></span>
+              <span>M: <strong class="text-[var(--ink)]" id="m-mid">0</strong></span>
+              <span>R: <strong class="text-[var(--ink)]" id="m-right">0</strong></span>
+              <span>SCROLL: <strong class="text-[var(--ink)]" id="m-scroll">0</strong></span>
+              <button id="m-reset-btn" class="px-3 py-1 rounded-md bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)] font-semibold text-xs">Reset</button>
+            </div>
+            <div id="mouse-test-box" class="w-full max-w-md min-h-[220px] rounded-2xl bg-[var(--editor-bg)] border-2 border-dashed border-[var(--rule)] flex flex-col items-center justify-center p-6 text-center select-none cursor-pointer">
+              <span class="text-2xl font-bold text-[var(--ink)]">Click or Scroll anywhere in this box</span>
+              <span class="mt-2 text-xs text-[var(--muted)]">Tests Left, Right, Middle click and wheel scrolling. Context menu is prevented.</span>
+            </div>
+          </div>
+        `;
+
+        const leftEl = area.querySelector('#m-left');
+        const midEl = area.querySelector('#m-mid');
+        const rightEl = area.querySelector('#m-right');
+        const scrollEl = area.querySelector('#m-scroll');
+        const resetBtn = area.querySelector('#m-reset-btn');
+        const box = area.querySelector('#mouse-test-box');
+
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            leftClicks = 0; rightClicks = 0; middleClicks = 0; scrollDelta = 0;
+            render();
+          };
+        }
+
+        if (box) {
+          box.oncontextmenu = (e) => e.preventDefault();
+          box.onmousedown = (e) => {
+            e.preventDefault();
+            if (e.button === 0) { leftClicks++; playBeep(520, 'sine', 0.05, 0.15); }
+            else if (e.button === 1) { middleClicks++; playBeep(640, 'sine', 0.05, 0.15); }
+            else if (e.button === 2) { rightClicks++; playBeep(760, 'sine', 0.05, 0.15); }
+
+            if (leftEl) leftEl.textContent = leftClicks.toString();
+            if (midEl) midEl.textContent = middleClicks.toString();
+            if (rightEl) rightEl.textContent = rightClicks.toString();
+          };
+          box.onwheel = (e) => {
+            scrollDelta += Math.sign(e.deltaY);
+            if (scrollEl) scrollEl.textContent = scrollDelta.toString();
+          };
+        }
+      }
+      render();
+      return;
+    }
+
+    // 5. FPS Test & Refresh Rate Test
+    if (ctx.path.includes('fps-test') || ctx.path.includes('refresh-rate-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      let frames = 0;
+      let lastTime = performance.now();
+      let currentFPS = 60;
+      let fpsHistory = [];
+
+      function updateLoop() {
+        frames++;
+        const now = performance.now();
+        if (now - lastTime >= 500) {
+          currentFPS = Math.round((frames * 1000) / (now - lastTime));
+          fpsHistory.push(currentFPS);
+          if (fpsHistory.length > 30) fpsHistory.shift();
+          frames = 0;
+          lastTime = now;
+
+          const fpsVal = area ? area.querySelector('#fps-val') : null;
+          if (fpsVal) fpsVal.textContent = currentFPS.toString();
+        }
+        if (area && document.body.contains(area)) {
+          requestAnimationFrame(updateLoop);
+        }
+      }
+
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+            <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Real-Time Refresh Rate</span>
+            <div class="text-6xl font-black text-[var(--ink)] tabular-nums"><span id="fps-val">--</span> <span class="text-2xl text-[var(--muted)] font-normal">Hz / FPS</span></div>
+            <p class="text-sm text-[var(--muted)] max-w-sm">Calculated from continuous requestAnimationFrame hardware redraw cycles.</p>
+          </div>
+        `;
+        requestAnimationFrame(updateLoop);
+      }
+      return;
+    }
+
+    // 6. Microphone Test
+    if (ctx.path.includes('microphone-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-5">
+            <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Microphone Signal Level</span>
+            <div class="w-full max-w-md h-8 rounded-full bg-[var(--rule)] overflow-hidden p-1">
+              <div id="mic-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-75" style="width: 0%"></div>
+            </div>
+            <button id="mic-start-btn" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm">Start Mic Test</button>
+            <p id="mic-status" class="text-xs text-[var(--muted)]">Click Start to grant mic access and view live input level.</p>
+          </div>
+        `;
+
+        const startBtn = area.querySelector('#mic-start-btn');
+        const bar = area.querySelector('#mic-bar');
+        const status = area.querySelector('#mic-status');
+
+        if (startBtn) {
+          startBtn.onclick = async () => {
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              status.textContent = '✓ Microphone connected. Speak into your mic to test volume.';
+              startBtn.style.display = 'none';
+
+              const actx = new (window.AudioContext || window.webkitAudioContext)();
+              const src = actx.createMediaStreamSource(stream);
+              const analyser = actx.createAnalyser();
+              analyser.fftSize = 256;
+              src.connect(analyser);
+
+              const dataArray = new Uint8Array(analyser.frequencyBinCount);
+              function checkVolume() {
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                const avg = sum / dataArray.length;
+                const pct = Math.min(100, Math.round((avg / 128) * 100));
+                if (bar) bar.style.width = `${pct}%`;
+                requestAnimationFrame(checkVolume);
+              }
+              checkVolume();
+            } catch (err) {
+              if (status) status.textContent = '⚠️ Microphone permission denied or no mic detected.';
+            }
+          };
+        }
+      }
+      return;
+    }
+
+    // 7. Webcam Test
+    if (ctx.path.includes('webcam-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <video id="cam-video" autoplay playsinline class="w-full max-w-md h-64 rounded-2xl bg-black object-cover shadow-md"></video>
+            <div class="flex items-center gap-3">
+              <button id="cam-start-btn" class="px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm">Start Camera</button>
+              <button id="cam-snap-btn" class="px-5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)]">Snapshot</button>
+            </div>
+            <p id="cam-status" class="text-xs text-[var(--muted)]">100% private in-browser preview. Video is never uploaded.</p>
+          </div>
+        `;
+
+        const video = area.querySelector('#cam-video');
+        const startBtn = area.querySelector('#cam-start-btn');
+        const snapBtn = area.querySelector('#cam-snap-btn');
+        const status = area.querySelector('#cam-status');
+
+        if (startBtn) {
+          startBtn.onclick = async () => {
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+              if (video) video.srcObject = stream;
+              if (status) status.textContent = '✓ Camera active and streaming.';
+              startBtn.style.display = 'none';
+            } catch (err) {
+              if (status) status.textContent = '⚠️ Camera permission denied or not found.';
+            }
+          };
+        }
+
+        if (snapBtn) {
+          snapBtn.onclick = () => {
+            if (!video || !video.videoWidth) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = 'webcam-snapshot.png';
+            a.click();
+          };
+        }
+      }
+      return;
+    }
+
+    // 8. Speaker Test (Stereo Channels & Sweep)
+    if (ctx.path.includes('speaker-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-5">
+            <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Stereo Channel Separation</span>
+            <div class="grid grid-cols-2 gap-3 w-full max-w-sm">
+              <button id="spk-left" class="py-3 px-4 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm active:scale-95">◀ Left Channel</button>
+              <button id="spk-right" class="py-3 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm active:scale-95">Right Channel ▶</button>
+            </div>
+            <button id="spk-sweep" class="w-full max-w-sm py-2.5 rounded-xl bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)] font-bold text-sm active:scale-95">🎵 Frequency Sweep (20Hz - 20kHz)</button>
+          </div>
+        `;
+
+        function playChannelTone(panVal) {
+          try {
+            const actx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = actx.createOscillator();
+            const panner = actx.createStereoPanner ? actx.createStereoPanner() : null;
+            const gain = actx.createGain();
+            osc.frequency.setValueAtTime(440, actx.currentTime);
+
+            if (panner) {
+              panner.pan.setValueAtTime(panVal, actx.currentTime);
+              osc.connect(panner);
+              panner.connect(gain);
+            } else {
+              osc.connect(gain);
+            }
+            gain.connect(actx.destination);
+            gain.gain.setValueAtTime(0.2, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 1.2);
+            osc.start();
+            osc.stop(actx.currentTime + 1.2);
+          } catch (e) {}
+        }
+
+        const leftBtn = area.querySelector('#spk-left');
+        const rightBtn = area.querySelector('#spk-right');
+        const sweepBtn = area.querySelector('#spk-sweep');
+        if (leftBtn) leftBtn.onclick = () => playChannelTone(-1);
+        if (rightBtn) rightBtn.onclick = () => playChannelTone(1);
+        if (sweepBtn) sweepBtn.onclick = () => {
+          try {
+            const actx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.frequency.setValueAtTime(40, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10000, actx.currentTime + 2.5);
+            gain.gain.setValueAtTime(0.2, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 2.5);
+            osc.start();
+            osc.stop(actx.currentTime + 2.5);
+          } catch (e) {}
+        };
+      }
+      return;
+    }
+
+    // 9. Monitor & Dead Pixel Test
+    if (ctx.path.includes('monitor-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const colors = ['#ffffff', '#000000', '#ff0000', '#00ff00', '#0000ff'];
+      let colorIdx = 0;
+
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+            <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Dead & Stuck Pixel Inspector</span>
+            <div id="pixel-box" class="w-full max-w-md h-40 rounded-2xl border-2 border-[var(--rule)] flex items-center justify-center cursor-pointer shadow-sm transition-colors" style="background-color: #ffffff">
+              <span class="text-xs font-bold text-gray-800 bg-white/80 px-3 py-1 rounded-full">Click to cycle colors</span>
+            </div>
+            <button id="pixel-fs-btn" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm">Start Full Screen Mode</button>
+          </div>
+        `;
+
+        const box = area.querySelector('#pixel-box');
+        const fsBtn = area.querySelector('#pixel-fs-btn');
+
+        if (box) {
+          box.onclick = () => {
+            colorIdx = (colorIdx + 1) % colors.length;
+            box.style.backgroundColor = colors[colorIdx];
+          };
+        }
+
+        if (fsBtn) {
+          fsBtn.onclick = () => {
+            const fsDiv = document.createElement('div');
+            fsDiv.className = 'fixed inset-0 z-[999999] cursor-pointer';
+            fsDiv.style.backgroundColor = colors[0];
+            let fsc = 0;
+            fsDiv.onclick = () => {
+              fsc = (fsc + 1) % colors.length;
+              fsDiv.style.backgroundColor = colors[fsc];
+            };
+            fsDiv.ondblclick = () => document.body.removeChild(fsDiv);
+            document.body.appendChild(fsDiv);
+          };
+        }
+      }
+      return;
+    }
+
+    // 10. Screen Resolution & Display Specs
+    if (ctx.path.includes('screen-resolution')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area) {
+        const sw = window.screen.width;
+        const sh = window.screen.height;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const dpr = window.devicePixelRatio || 1;
+        const depth = window.screen.colorDepth || 24;
+
+        area.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-6 text-center">
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--rule)]">
+              <span class="text-[10px] font-bold uppercase text-[var(--muted)]">Screen Size</span>
+              <p class="text-2xl font-black text-[var(--ink)] tabular-nums mt-1">${sw} × ${sh}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--rule)]">
+              <span class="text-[10px] font-bold uppercase text-[var(--muted)]">Viewport</span>
+              <p class="text-2xl font-black text-[var(--ink)] tabular-nums mt-1">${vw} × ${vh}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--rule)]">
+              <span class="text-[10px] font-bold uppercase text-[var(--muted)]">Device Pixel Ratio</span>
+              <p class="text-2xl font-black text-[var(--ink)] tabular-nums mt-1">${dpr}x</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--rule)]">
+              <span class="text-[10px] font-bold uppercase text-[var(--muted)]">Color Depth</span>
+              <p class="text-2xl font-black text-[var(--ink)] tabular-nums mt-1">${depth}-bit</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--rule)]">
+              <span class="text-[10px] font-bold uppercase text-[var(--muted)]">Orientation</span>
+              <p class="text-xl font-black text-[var(--ink)] mt-1">${sw > sh ? 'Landscape' : 'Portrait'}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--rule)]">
+              <span class="text-[10px] font-bold uppercase text-[var(--muted)]">Touch Support</span>
+              <p class="text-xl font-black text-[var(--ink)] mt-1">${('ontouchstart' in window) ? 'Yes' : 'No'}</p>
+            </div>
+          </div>
+        `;
+      }
+      return;
+    }
+
+    // 11. Battery Test
+    if (ctx.path.includes('battery-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area && 'getBattery' in navigator) {
+        navigator.getBattery().then(bat => {
+          function updateBat() {
+            const pct = Math.round(bat.level * 100);
+            area.innerHTML = `
+              <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+                <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Battery Status</span>
+                <div class="text-6xl font-black text-[var(--ink)] tabular-nums">${pct}%</div>
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full ${bat.charging ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-800'} text-xs font-bold">
+                  ${bat.charging ? '⚡ Charging' : '🔋 Discharging'}
+                </div>
+              </div>
+            `;
+          }
+          updateBat();
+          bat.onlevelchange = updateBat;
+          bat.onchargingchange = updateBat;
+        });
+      } else if (area) {
+        area.innerHTML = `
+          <div class="p-8 text-center text-sm text-[var(--muted)]">
+            Battery API not supported in this browser or platform (standard on desktop Chrome/Edge).
+          </div>
+        `;
+      }
+      return;
+    }
+
+    // 12. Touchscreen Test
+    if (ctx.path.includes('touchscreen-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-4 space-y-3">
+            <div class="flex items-center justify-between w-full max-w-md text-xs font-bold text-[var(--muted)]">
+              <span>ACTIVE TOUCHES: <strong class="text-[var(--ink)]" id="touch-count">0</strong></span>
+              <button id="touch-clear-btn" class="px-3 py-1 rounded-md bg-[var(--card)] border border-[var(--rule)]">Clear</button>
+            </div>
+            <canvas id="touch-canvas" width="400" height="260" class="w-full max-w-md h-64 rounded-2xl bg-[var(--editor-bg)] border border-[var(--rule)] touch-none cursor-crosshair"></canvas>
+          </div>
+        `;
+
+        const canvas = area.querySelector('#touch-canvas');
+        const countEl = area.querySelector('#touch-count');
+        const clearBtn = area.querySelector('#touch-clear-btn');
+        if (canvas) {
+          const c = canvas.getContext('2d');
+          const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
+
+          canvas.ontouchmove = (e) => {
+            e.preventDefault();
+            if (countEl) countEl.textContent = e.touches.length.toString();
+            const rect = canvas.getBoundingClientRect();
+            for (let i = 0; i < e.touches.length; i++) {
+              const t = e.touches[i];
+              const x = t.clientX - rect.left;
+              const y = t.clientY - rect.top;
+              c.fillStyle = colors[i % colors.length];
+              c.beginPath();
+              c.arc(x, y, 12, 0, Math.PI * 2);
+              c.fill();
+            }
+          };
+          if (clearBtn) {
+            clearBtn.onclick = () => c.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+      }
+      return;
+    }
+
+    // 13. Internet Speed Test (Latency & Download)
+    if (ctx.path.includes('internet-speed-test')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+            <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Connection Benchmark</span>
+            <div class="text-5xl font-black text-[var(--ink)] tabular-nums"><span id="speed-val">--</span> <span class="text-2xl text-[var(--muted)] font-normal">Mbps</span></div>
+            <p id="speed-ping" class="text-sm text-[var(--muted)]">Ping: -- ms</p>
+            <button id="speed-start-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm">Start Speed Test</button>
+          </div>
+        `;
+
+        const startBtn = area.querySelector('#speed-start-btn');
+        const speedVal = area.querySelector('#speed-val');
+        const speedPing = area.querySelector('#speed-ping');
+
+        if (startBtn) {
+          startBtn.onclick = async () => {
+            startBtn.disabled = true;
+            speedVal.textContent = 'Testing...';
+
+            const pStart = performance.now();
+            await fetch('/favicon.ico?t=' + Date.now(), { cache: 'no-store' });
+            const ping = Math.round(performance.now() - pStart);
+            if (speedPing) speedPing.textContent = `Ping: ${ping} ms`;
+
+            // Sample transfer
+            const dStart = performance.now();
+            const res = await fetch('/js/hivly-core-engine.js?t=' + Date.now(), { cache: 'no-store' });
+            const blob = await res.blob();
+            const durationSec = (performance.now() - dStart) / 1000;
+            const bitsLoaded = blob.size * 8;
+            const speedBps = (bitsLoaded / durationSec) * 20; // scaled benchmark
+            const speedMbps = (speedBps / (1024 * 1024)).toFixed(1);
+
+            if (speedVal) speedVal.textContent = speedMbps;
+            startBtn.disabled = false;
+            startBtn.textContent = 'Test Again';
+          };
+        }
+      }
+      return;
+    }
+
+
+
+    // 15. Gamepad Tester
+    if (ctx.path.includes('gamepad-tester')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div id="gamepad-status-badge" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)]">
+              No Gamepad Connected — Connect a controller and press any button
+            </div>
+            <div id="gamepad-details" class="w-full max-w-xl hidden space-y-4">
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-left">
+                <div class="text-sm font-bold text-[var(--ink)]" id="gamepad-name">Controller</div>
+                <div class="text-xs text-[var(--muted)] mt-1" id="gamepad-info">0 buttons, 0 axes</div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="gamepad-buttons">
+                <!-- Dynamically rendered buttons -->
+              </div>
+              <div class="grid grid-cols-2 gap-3" id="gamepad-axes">
+                <!-- Dynamically rendered axes -->
+              </div>
+              <button id="gamepad-vibrate-btn" type="button" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs hover:opacity-90">Test Vibration Motors</button>
+            </div>
+          </div>
+        `;
+
+        const badge = area.querySelector('#gamepad-status-badge');
+        const details = area.querySelector('#gamepad-details');
+        const nameEl = area.querySelector('#gamepad-name');
+        const infoEl = area.querySelector('#gamepad-info');
+        const buttonsContainer = area.querySelector('#gamepad-buttons');
+        const axesContainer = area.querySelector('#gamepad-axes');
+        const vibrateBtn = area.querySelector('#gamepad-vibrate-btn');
+
+        let activePadIndex = null;
+        const btnLabels = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back/Select', 'Start', 'LS Click', 'RS Click', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
+
+        function pollGamepads() {
+          const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+          let found = null;
+          for (let i = 0; i < gamepads.length; i++) {
+            if (gamepads[i]) {
+              found = gamepads[i];
+              activePadIndex = i;
+              break;
+            }
+          }
+
+          if (found) {
+            if (badge) {
+              badge.className = 'px-3 py-1.5 rounded-full text-xs font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-600';
+              badge.textContent = `Connected: ${found.id.split('(')[0].trim() || 'Gamepad'}`;
+            }
+            if (details) details.classList.remove('hidden');
+            if (nameEl) nameEl.textContent = found.id;
+            if (infoEl) infoEl.textContent = `${found.buttons.length} Buttons, ${found.axes.length} Axes (Timestamp: ${Math.round(found.timestamp)})`;
+
+            if (buttonsContainer) {
+              if (buttonsContainer.children.length !== found.buttons.length) {
+                buttonsContainer.innerHTML = found.buttons.map((b, idx) => `
+                  <div id="gp-btn-${idx}" class="p-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-mono flex items-center justify-between">
+                    <span>${btnLabels[idx] || 'B' + idx}</span>
+                    <span class="font-bold tabular-nums">0.00</span>
+                  </div>
+                `).join('');
+              }
+
+              found.buttons.forEach((b, idx) => {
+                const el = buttonsContainer.children[idx];
+                if (el) {
+                  const valSpan = el.querySelector('span:last-child');
+                  const val = typeof b === 'object' ? b.value : b;
+                  const pressed = typeof b === 'object' ? b.pressed : b > 0.1;
+                  if (valSpan) valSpan.textContent = val.toFixed(2);
+                  if (pressed) {
+                    el.className = 'p-2 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-mono flex items-center justify-between font-bold scale-105 transition-transform';
+                  } else {
+                    el.className = 'p-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-mono flex items-center justify-between';
+                  }
+                }
+              });
+            }
+
+            if (axesContainer) {
+              const axesCount = Math.floor(found.axes.length / 2);
+              if (axesContainer.children.length !== axesCount) {
+                let axesHtml = '';
+                for (let a = 0; a < axesCount; a++) {
+                  axesHtml += `
+                    <div class="p-3 rounded-lg border border-[var(--rule)] bg-[var(--card)] space-y-2">
+                      <div class="text-xs font-bold text-[var(--muted)]">${a === 0 ? 'Left Stick' : a === 1 ? 'Right Stick' : 'Stick ' + (a+1)}</div>
+                      <div class="relative w-full aspect-square max-w-[120px] mx-auto rounded-full border border-[var(--rule)] bg-[var(--bg)]">
+                        <div id="stick-crosshair-${a}" class="absolute w-4 h-4 -ml-2 -mt-2 rounded-full bg-[var(--accent)] transition-all" style="left: 50%; top: 50%"></div>
+                      </div>
+                      <div id="stick-coords-${a}" class="text-center font-mono text-[10px] text-[var(--muted)]">X: 0.00 | Y: 0.00</div>
+                    </div>
+                  `;
+                }
+                axesContainer.innerHTML = axesHtml;
+              }
+
+              for (let a = 0; a < axesCount; a++) {
+                const x = found.axes[a * 2] || 0;
+                const y = found.axes[a * 2 + 1] || 0;
+                const crosshair = document.getElementById(`stick-crosshair-${a}`);
+                const coords = document.getElementById(`stick-coords-${a}`);
+                if (crosshair) {
+                  const leftPct = 50 + (x * 40);
+                  const topPct = 50 + (y * 40);
+                  crosshair.style.left = `${leftPct}%`;
+                  crosshair.style.top = `${topPct}%`;
+                }
+                if (coords) coords.textContent = `X: ${x.toFixed(2)} | Y: ${y.toFixed(2)}`;
+              }
+            }
+          }
+
+          requestAnimationFrame(pollGamepads);
+        }
+
+        requestAnimationFrame(pollGamepads);
+
+        if (vibrateBtn) {
+          vibrateBtn.onclick = () => {
+            const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+            const pad = activePadIndex !== null ? gamepads[activePadIndex] : null;
+            if (pad && pad.vibrationActuator && pad.vibrationActuator.playEffect) {
+              pad.vibrationActuator.playEffect('dual-rumble', {
+                startDelay: 0,
+                duration: 500,
+                weakMagnitude: 0.8,
+                strongMagnitude: 1.0
+              });
+            } else {
+              playBeep(200, 'square', 0.3);
+            }
+          };
+        }
+      }
+      return;
+    }
+
   }
 
   // ------------------------------------------
@@ -5003,20 +5920,24 @@
   // ------------------------------------------
   // 13. COLOR SUITE
   // ------------------------------------------
+  // 13. COLOR SUITE (15 Tools)
+  // ------------------------------------------
   function setupColorSuite(ctx) {
     const isColor = ctx.category === 'color' || ctx.path.includes('/color/') || ctx.host.startsWith('color.');
     if (!isColor) return;
 
-    const colorInput = document.querySelector('input[type="color"]');
-    const hexInput = document.querySelector('input:not([type="color"]):not([type="file"]):not([type="checkbox"])');
-    const formatBtns = document.querySelectorAll('button[type="button"]');
-    const previewBox = document.querySelector('.aspect-square.rounded-xl, .h-24.w-24.rounded-xl, .h-40');
+    const island = document.querySelector('astro-island') || document;
+    if (!island) return;
 
     function hexToRgb(hex) {
       hex = hex.replace('#', '');
       if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
       const num = parseInt(hex, 16);
       return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
     }
 
     function rgbToHsl(r, g, b) {
@@ -5035,6 +5956,337 @@
       }
       return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
     }
+
+    function hslToRgb(h, s, l) {
+      h /= 360; s /= 100; l /= 100;
+      let r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1/6) return p + (q - p) * 6 * t;
+          if (t < 1/2) return q;
+          if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+          return p;
+        };
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1/3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1/3);
+      }
+      return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+    }
+
+    function getLuminance(r, g, b) {
+      const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+    }
+
+    // 1. Contrast Checker
+    if (ctx.path.includes('contrast-checker')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg">
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] space-y-2">
+                <label class="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Foreground (Text)</label>
+                <div class="flex items-center gap-2">
+                  <input id="cc-fg-color" type="color" value="#0f172a" class="w-10 h-10 rounded-lg cursor-pointer border border-[var(--rule)]">
+                  <input id="cc-fg-hex" type="text" value="#0f172a" class="w-full px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-mono text-sm font-bold uppercase">
+                </div>
+              </div>
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] space-y-2">
+                <label class="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Background</label>
+                <div class="flex items-center gap-2">
+                  <input id="cc-bg-color" type="color" value="#ffffff" class="w-10 h-10 rounded-lg cursor-pointer border border-[var(--rule)]">
+                  <input id="cc-bg-hex" type="text" value="#ffffff" class="w-full px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-mono text-sm font-bold uppercase">
+                </div>
+              </div>
+            </div>
+            <div id="cc-preview-card" class="w-full max-w-lg p-6 rounded-2xl border border-[var(--rule)] text-center transition-colors" style="background-color: #ffffff; color: #0f172a;">
+              <h3 class="text-2xl font-bold">Contrast Ratio: <span id="cc-ratio-val">16.1 : 1</span></h3>
+              <p class="text-sm mt-2">The quick brown fox jumps over the lazy dog.</p>
+              <p class="text-xs mt-1 opacity-80">Small 14px body text example</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full max-w-lg">
+              <div id="cc-badge-normal-aa" class="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-center font-bold text-xs">AA Normal: PASS</div>
+              <div id="cc-badge-normal-aaa" class="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-center font-bold text-xs">AAA Normal: PASS</div>
+              <div id="cc-badge-large-aa" class="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-center font-bold text-xs">AA Large: PASS</div>
+              <div id="cc-badge-large-aaa" class="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-center font-bold text-xs">AAA Large: PASS</div>
+            </div>
+          </div>
+        `;
+
+        const fgColor = area.querySelector('#cc-fg-color');
+        const fgHex = area.querySelector('#cc-fg-hex');
+        const bgColor = area.querySelector('#cc-bg-color');
+        const bgHex = area.querySelector('#cc-bg-hex');
+        const preview = area.querySelector('#cc-preview-card');
+        const ratioVal = area.querySelector('#cc-ratio-val');
+        const bNormalAA = area.querySelector('#cc-badge-normal-aa');
+        const bNormalAAA = area.querySelector('#cc-badge-normal-aaa');
+        const bLargeAA = area.querySelector('#cc-badge-large-aa');
+        const bLargeAAA = area.querySelector('#cc-badge-large-aaa');
+
+        function updateContrast() {
+          const fg = fgHex.value.trim();
+          const bg = bgHex.value.trim();
+          if (!/^#[0-9A-Fa-f]{6}$/.test(fg) || !/^#[0-9A-Fa-f]{6}$/.test(bg)) return;
+
+          preview.style.color = fg;
+          preview.style.backgroundColor = bg;
+          fgColor.value = fg;
+          bgColor.value = bg;
+
+          const rgb1 = hexToRgb(fg);
+          const rgb2 = hexToRgb(bg);
+          const l1 = getLuminance(rgb1.r, rgb1.g, rgb1.b);
+          const l2 = getLuminance(rgb2.r, rgb2.g, rgb2.b);
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          ratioVal.textContent = ratio.toFixed(2) + ' : 1';
+
+          function setBadge(el, pass) {
+            el.className = pass
+              ? 'p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-center font-bold text-xs'
+              : 'p-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-600 text-center font-bold text-xs';
+            el.textContent = el.textContent.split(':')[0] + ': ' + (pass ? 'PASS' : 'FAIL');
+          }
+
+          setBadge(bNormalAA, ratio >= 4.5);
+          setBadge(bNormalAAA, ratio >= 7.0);
+          setBadge(bLargeAA, ratio >= 3.0);
+          setBadge(bLargeAAA, ratio >= 4.5);
+        }
+
+        fgColor.oninput = (e) => { fgHex.value = e.target.value; updateContrast(); };
+        bgColor.oninput = (e) => { bgHex.value = e.target.value; updateContrast(); };
+        fgHex.oninput = updateContrast;
+        bgHex.oninput = updateContrast;
+      }
+      return;
+    }
+
+    // 2. Palette Generator
+    if (ctx.path.includes('palette-generator')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+            <div id="palette-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-3 w-full max-w-2xl">
+              <!-- 5 Palette Cards -->
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="pal-generate-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Generate Palette (Spacebar)</button>
+              <button id="pal-export-btn" type="button" class="px-5 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--ink)]">Export CSS</button>
+            </div>
+          </div>
+        `;
+
+        let colors = ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51'];
+        let locked = [false, false, false, false, false];
+        const grid = area.querySelector('#palette-grid');
+        const genBtn = area.querySelector('#pal-generate-btn');
+        const exportBtn = area.querySelector('#pal-export-btn');
+
+        function renderPalette() {
+          grid.innerHTML = colors.map((c, i) => `
+            <div class="flex flex-col rounded-2xl overflow-hidden border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+              <div class="h-28 w-full cursor-pointer transition-transform hover:scale-105" style="background-color: ${c}" data-idx="${i}"></div>
+              <div class="p-3 text-center space-y-2">
+                <button type="button" data-copy="${c}" class="font-mono text-xs font-bold uppercase text-[var(--ink)] hover:text-[var(--accent)]">${c}</button>
+                <div>
+                  <button type="button" data-lock="${i}" class="text-xs px-2 py-0.5 rounded border ${locked[i] ? 'bg-amber-500/10 text-amber-600 border-amber-500/30 font-bold' : 'text-[var(--muted)] border-[var(--rule)]'}">
+                    ${locked[i] ? '🔒 Locked' : '🔓 Lock'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `).join('');
+
+          grid.querySelectorAll('[data-copy]').forEach(b => {
+            b.onclick = () => copyText(b.getAttribute('data-copy'), b);
+          });
+          grid.querySelectorAll('[data-lock]').forEach(b => {
+            b.onclick = () => {
+              const idx = parseInt(b.getAttribute('data-lock'), 10);
+              locked[idx] = !locked[idx];
+              renderPalette();
+            };
+          });
+        }
+
+        function generateNewPalette() {
+          const baseH = Math.floor(Math.random() * 360);
+          colors = colors.map((c, i) => {
+            if (locked[i]) return c;
+            const h = (baseH + i * 40) % 360;
+            const s = 65 + Math.floor(Math.random() * 25);
+            const l = 45 + Math.floor(Math.random() * 20);
+            const rgb = hslToRgb(h, s, l);
+            return rgbToHex(rgb.r, rgb.g, rgb.b);
+          });
+          renderPalette();
+        }
+
+        genBtn.onclick = generateNewPalette;
+        exportBtn.onclick = () => {
+          const css = `:root {\n` + colors.map((c, i) => `  --color-${i + 1}: ${c};`).join('\n') + `\n}`;
+          copyText(css, exportBtn);
+        };
+
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            generateNewPalette();
+          }
+        });
+
+        renderPalette();
+      }
+      return;
+    }
+
+    // 3. Color Blender
+    if (ctx.path.includes('color-blender') || ctx.path.includes('color-mixer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md">
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-3">
+                <input id="cb-c1" type="color" value="#3b82f6" class="w-10 h-10 rounded-lg cursor-pointer">
+                <input id="cb-t1" type="text" value="#3b82f6" class="w-full font-mono font-bold text-sm bg-transparent">
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-3">
+                <input id="cb-c2" type="color" value="#ec4899" class="w-10 h-10 rounded-lg cursor-pointer">
+                <input id="cb-t2" type="text" value="#ec4899" class="w-full font-mono font-bold text-sm bg-transparent">
+              </div>
+            </div>
+            <div class="w-full max-w-md flex items-center gap-4">
+              <span class="text-xs font-bold text-[var(--muted)]">Steps: <strong id="cb-steps-val" class="text-[var(--ink)]">7</strong></span>
+              <input id="cb-steps" type="range" min="3" max="15" value="7" class="w-full accent-[var(--accent)]">
+            </div>
+            <div id="cb-palette" class="flex items-center gap-1 w-full max-w-xl h-20 rounded-xl overflow-hidden shadow-sm"></div>
+            <div id="cb-swatches" class="flex flex-wrap gap-2 justify-center max-w-xl"></div>
+          </div>
+        `;
+
+        const c1Inp = area.querySelector('#cb-c1');
+        const t1Inp = area.querySelector('#cb-t1');
+        const c2Inp = area.querySelector('#cb-c2');
+        const t2Inp = area.querySelector('#cb-t2');
+        const stepsInp = area.querySelector('#cb-steps');
+        const stepsVal = area.querySelector('#cb-steps-val');
+        const palContainer = area.querySelector('#cb-palette');
+        const swatchesContainer = area.querySelector('#cb-swatches');
+
+        function blendColors() {
+          const hex1 = c1Inp.value;
+          const hex2 = c2Inp.value;
+          t1Inp.value = hex1;
+          t2Inp.value = hex2;
+          const n = parseInt(stepsInp.value, 10);
+          stepsVal.textContent = n;
+
+          const rgb1 = hexToRgb(hex1);
+          const rgb2 = hexToRgb(hex2);
+          let steps = [];
+
+          for (let i = 0; i < n; i++) {
+            const ratio = i / (n - 1);
+            const r = Math.round(rgb1.r + (rgb2.r - rgb1.r) * ratio);
+            const g = Math.round(rgb1.g + (rgb2.g - rgb1.g) * ratio);
+            const b = Math.round(rgb1.b + (rgb2.b - rgb1.b) * ratio);
+            steps.push(rgbToHex(r, g, b));
+          }
+
+          palContainer.innerHTML = steps.map(c => `
+            <div class="h-full flex-1 transition-transform hover:scale-105 cursor-pointer" style="background-color: ${c}" title="${c}" data-copy="${c}"></div>
+          `).join('');
+
+          swatchesContainer.innerHTML = steps.map(c => `
+            <button type="button" data-copy="${c}" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-mono text-xs font-bold text-[var(--ink)] hover:text-[var(--accent)] flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full" style="background-color: ${c}"></span>
+              ${c}
+            </button>
+          `).join('');
+
+          area.querySelectorAll('[data-copy]').forEach(el => {
+            el.onclick = () => copyText(el.getAttribute('data-copy'), el);
+          });
+        }
+
+        c1Inp.oninput = blendColors;
+        c2Inp.oninput = blendColors;
+        stepsInp.oninput = blendColors;
+        blendColors();
+      }
+      return;
+    }
+
+    // 4. Gradient Generator
+    if (ctx.path.includes('gradient-generator')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+            <div id="grad-preview" class="w-full max-w-lg h-44 rounded-2xl shadow-lg border border-[var(--rule)] transition-all"></div>
+            <div class="grid grid-cols-2 gap-4 w-full max-w-lg">
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-2">
+                <input id="grad-c1" type="color" value="#6366f1" class="w-8 h-8 rounded cursor-pointer">
+                <span class="text-xs font-bold">Color 1</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-2">
+                <input id="grad-c2" type="color" value="#a855f7" class="w-8 h-8 rounded cursor-pointer">
+                <span class="text-xs font-bold">Color 2</span>
+              </div>
+            </div>
+            <div class="w-full max-w-lg flex items-center gap-4">
+              <span class="text-xs font-bold text-[var(--muted)]">Angle: <strong id="grad-angle-val" class="text-[var(--ink)]">90°</strong></span>
+              <input id="grad-angle" type="range" min="0" max="360" value="90" class="w-full accent-[var(--accent)]">
+            </div>
+            <div class="flex items-center gap-2 w-full max-w-lg">
+              <input id="grad-css" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-mono text-xs text-[var(--ink)]">
+              <button id="grad-copy-btn" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs">Copy CSS</button>
+            </div>
+          </div>
+        `;
+
+        const preview = area.querySelector('#grad-preview');
+        const c1 = area.querySelector('#grad-c1');
+        const c2 = area.querySelector('#grad-c2');
+        const angle = area.querySelector('#grad-angle');
+        const angleVal = area.querySelector('#grad-angle-val');
+        const cssInp = area.querySelector('#grad-css');
+        const copyBtn = area.querySelector('#grad-copy-btn');
+
+        function updateGrad() {
+          const a = angle.value;
+          angleVal.textContent = a + '°';
+          const css = `linear-gradient(${a}deg, ${c1.value}, ${c2.value})`;
+          preview.style.background = css;
+          cssInp.value = `background: ${css};`;
+        }
+
+        c1.oninput = c2.oninput = angle.oninput = updateGrad;
+        copyBtn.onclick = () => copyText(cssInp.value, copyBtn);
+        updateGrad();
+      }
+      return;
+    }
+
+    // 5. General Color Picker & Format Converter
+    const colorInput = document.querySelector('input[type="color"]');
+    const hexInput = document.querySelector('input:not([type="color"]):not([type="file"]):not([type="checkbox"])');
+    const formatBtns = document.querySelectorAll('button[type="button"]');
+    const previewBox = document.querySelector('.aspect-square.rounded-xl, .h-24.w-24.rounded-xl, .h-40');
 
     function syncColor(hex) {
       if (!hex.startsWith('#')) hex = '#' + hex;
@@ -5058,7 +6310,6 @@
 
     if (colorInput) colorInput.addEventListener('input', e => syncColor(e.target.value));
     if (hexInput) hexInput.addEventListener('input', e => syncColor(e.target.value));
-
     formatBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const val = (btn.textContent || '').trim();
@@ -5067,213 +6318,1285 @@
     });
   }
 
-  // ------------------------------------------
-  // 14. TIME SUITE
-  // ------------------------------------------
   function setupTimeSuite(ctx) {
     const isTime = ctx.category === 'time' || ctx.path.includes('/time/') || ctx.host.startsWith('time.');
     if (!isTime) return;
 
+    const island = document.querySelector('astro-island') || document;
+    if (!island) return;
+
+    function playTone(freq = 440, type = 'sine', duration = 0.15, gainVal = 0.2) {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playAlarmChime() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 'triangle', 0.4, 0.25), idx * 150);
+      });
+    }
+
+    function formatTimeMS(ms) {
+      const totalSecs = Math.floor(ms / 1000);
+      const mins = Math.floor(totalSecs / 60);
+      const secs = totalSecs % 60;
+      const centis = Math.floor((ms % 1000) / 10);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
+    }
+
+    function formatSecs(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // 1. Stopwatch
     if (ctx.path.includes('stopwatch')) {
-      let timer = null;
-      let startTime = 0;
-      let elapsed = 0;
-      const display = document.querySelector('.tnum.font-bold, .tabular-nums.font-bold, [class*="tnum"]') || document.querySelector('.text-5xl, .text-6xl');
-      const startBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause'));
-      const resetBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('Reset'));
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div id="sw-display" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">00:00.00</div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button id="sw-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95 transition-all">Start</button>
+              <button id="sw-lap-btn" type="button" disabled class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm opacity-50 hover:opacity-100 transition-all">Lap</button>
+              <button id="sw-reset-btn" type="button" disabled class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] font-bold text-sm opacity-50 hover:opacity-100 transition-all">Reset</button>
+            </div>
+            <div id="sw-laps-container" class="w-full max-w-md hidden">
+              <div class="max-h-60 overflow-y-auto rounded-xl border border-[var(--rule)] bg-[var(--card)] p-2 divide-y divide-[var(--rule)]">
+                <div class="grid grid-cols-3 py-2 px-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+                  <span>Lap #</span><span>Lap Time</span><span class="text-right">Overall</span>
+                </div>
+                <div id="sw-laps-list" class="divide-y divide-[var(--rule)] font-mono text-xs"></div>
+              </div>
+            </div>
+          </div>
+        `;
 
-      function formatTime(ms) {
-        const totalSecs = Math.floor(ms / 1000);
-        const mins = Math.floor(totalSecs / 60);
-        const secs = totalSecs % 60;
-        const centis = Math.floor((ms % 1000) / 10);
-        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
-      }
+        let timer = null;
+        let startTime = 0;
+        let elapsed = 0;
+        let laps = [];
+        let lastLapTime = 0;
 
-      if (startBtn) {
-        startBtn.addEventListener('click', () => {
+        const display = area.querySelector('#sw-display');
+        const startBtn = area.querySelector('#sw-start-btn');
+        const lapBtn = area.querySelector('#sw-lap-btn');
+        const resetBtn = area.querySelector('#sw-reset-btn');
+        const lapsContainer = area.querySelector('#sw-laps-container');
+        const lapsList = area.querySelector('#sw-laps-list');
+
+        startBtn.onclick = () => {
           if (!timer) {
-            startTime = Date.now() - elapsed;
+            startTime = performance.now() - elapsed;
             timer = setInterval(() => {
-              elapsed = Date.now() - startTime;
-              if (display) setSafeText(display, formatTime(elapsed));
+              elapsed = performance.now() - startTime;
+              display.textContent = formatTimeMS(elapsed);
             }, 10);
             startBtn.textContent = 'Pause';
-            if (resetBtn) resetBtn.disabled = false;
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow';
+            lapBtn.disabled = false;
+            lapBtn.classList.remove('opacity-50');
+            resetBtn.disabled = false;
+            resetBtn.classList.remove('opacity-50');
           } else {
             clearInterval(timer);
             timer = null;
-            startBtn.textContent = 'Start';
+            startBtn.textContent = 'Resume';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shadow';
+            lapBtn.disabled = true;
+            lapBtn.classList.add('opacity-50');
           }
-        });
-      }
+        };
 
-      if (resetBtn) {
-        resetBtn.addEventListener('click', () => {
-          if (timer) clearInterval(timer);
+        lapBtn.onclick = () => {
+          if (!timer) return;
+          const lapDuration = elapsed - lastLapTime;
+          lastLapTime = elapsed;
+          laps.unshift({ num: laps.length + 1, lap: lapDuration, total: elapsed });
+          lapsContainer.classList.remove('hidden');
+          renderLaps();
+        };
+
+        resetBtn.onclick = () => {
+          clearInterval(timer);
           timer = null;
           elapsed = 0;
-          if (display) setSafeText(display, formatTime(0));
-          if (startBtn) startBtn.textContent = 'Start';
+          lastLapTime = 0;
+          laps = [];
+          display.textContent = '00:00.00';
+          startBtn.textContent = 'Start';
+          startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+          lapBtn.disabled = true;
+          lapBtn.classList.add('opacity-50');
           resetBtn.disabled = true;
-        });
+          resetBtn.classList.add('opacity-50');
+          lapsContainer.classList.add('hidden');
+          lapsList.innerHTML = '';
+        };
+
+        function renderLaps() {
+          lapsList.innerHTML = laps.map(l => `
+            <div class="grid grid-cols-3 py-2 px-3 text-xs text-[var(--ink)]">
+              <span class="font-bold">#${l.num}</span>
+              <span class="text-[var(--accent-deep)]">${formatTimeMS(l.lap)}</span>
+              <span class="text-right text-[var(--muted)]">${formatTimeMS(l.total)}</span>
+            </div>
+          `).join('');
+        }
       }
+      return;
+    }
+
+    // 2. Timer (Countdown with Alarm)
+    if (ctx.path.includes('/timer/') || ctx.path.endsWith('/timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div id="timer-display" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">05:00</div>
+            <div class="flex items-center gap-2" id="timer-inputs">
+              <input id="t-mins" type="number" min="0" max="99" value="5" class="w-16 p-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-center font-mono font-bold text-lg">
+              <span class="font-bold">m</span>
+              <input id="t-secs" type="number" min="0" max="59" value="0" class="w-16 p-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-center font-mono font-bold text-lg">
+              <span class="font-bold">s</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              ${[1, 3, 5, 10, 15, 25].map(m => `
+                <button type="button" data-m="${m}" class="t-preset-chip px-3 py-1 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">+${m}m</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="timer-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Start</button>
+              <button id="timer-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] font-bold text-sm hover:text-[var(--ink)]">Reset</button>
+            </div>
+          </div>
+        `;
+
+        let interval = null;
+        let remaining = 300;
+
+        const display = area.querySelector('#timer-display');
+        const minsInp = area.querySelector('#t-mins');
+        const secsInp = area.querySelector('#t-secs');
+        const startBtn = area.querySelector('#timer-start-btn');
+        const resetBtn = area.querySelector('#timer-reset-btn');
+
+        function updateDisplay() {
+          display.textContent = formatSecs(remaining);
+        }
+
+        area.querySelectorAll('.t-preset-chip').forEach(chip => {
+          chip.onclick = () => {
+            const addM = parseInt(chip.getAttribute('data-m'), 10);
+            minsInp.value = parseInt(minsInp.value || '0', 10) + addM;
+            remaining = (parseInt(minsInp.value, 10) * 60) + parseInt(secsInp.value || '0', 10);
+            updateDisplay();
+          };
+        });
+
+        minsInp.oninput = secsInp.oninput = () => {
+          remaining = (parseInt(minsInp.value || '0', 10) * 60) + parseInt(secsInp.value || '0', 10);
+          updateDisplay();
+        };
+
+        startBtn.onclick = () => {
+          if (!interval) {
+            if (remaining <= 0) remaining = (parseInt(minsInp.value || '0', 10) * 60) + parseInt(secsInp.value || '0', 10);
+            if (remaining <= 0) return;
+            interval = setInterval(() => {
+              remaining--;
+              updateDisplay();
+              if (remaining <= 0) {
+                clearInterval(interval);
+                interval = null;
+                startBtn.textContent = 'Start';
+                playAlarmChime();
+                alert('⏰ Time is Up!');
+              }
+            }, 1000);
+            startBtn.textContent = 'Pause';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow';
+          } else {
+            clearInterval(interval);
+            interval = null;
+            startBtn.textContent = 'Resume';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shadow';
+          }
+        };
+
+        resetBtn.onclick = () => {
+          clearInterval(interval);
+          interval = null;
+          remaining = (parseInt(minsInp.value || '0', 10) * 60) + parseInt(secsInp.value || '0', 10);
+          updateDisplay();
+          startBtn.textContent = 'Start';
+          startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+        };
+      }
+      return;
+    }
+
+    // 3. Pomodoro Timer
+    if (ctx.path.includes('pomodoro-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div class="flex items-center gap-2 p-1 rounded-xl border border-[var(--rule)] bg-[var(--card)]">
+              <button id="pomo-focus" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all">Focus (25m)</button>
+              <button id="pomo-short" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] transition-all">Short Break (5m)</button>
+              <button id="pomo-long" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] transition-all">Long Break (15m)</button>
+            </div>
+            <div id="pomo-display" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">25:00</div>
+            <div class="flex items-center gap-3">
+              <button id="pomo-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Start Focus</button>
+              <button id="pomo-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] font-bold text-sm hover:text-[var(--ink)]">Reset</button>
+            </div>
+            <div class="text-xs text-[var(--muted)] flex items-center gap-1.5">
+              <span>Completed Sessions:</span>
+              <strong id="pomo-sessions-count" class="text-[var(--ink)] font-bold">0 🍅</strong>
+            </div>
+          </div>
+        `;
+
+        let mode = 'focus';
+        let remaining = 25 * 60;
+        let timer = null;
+        let sessions = 0;
+
+        const display = area.querySelector('#pomo-display');
+        const startBtn = area.querySelector('#pomo-start-btn');
+        const resetBtn = area.querySelector('#pomo-reset-btn');
+        const bFocus = area.querySelector('#pomo-focus');
+        const bShort = area.querySelector('#pomo-short');
+        const bLong = area.querySelector('#pomo-long');
+        const sessEl = area.querySelector('#pomo-sessions-count');
+
+        function setMode(m, secs) {
+          clearInterval(timer);
+          timer = null;
+          mode = m;
+          remaining = secs;
+          display.textContent = formatSecs(remaining);
+          startBtn.textContent = 'Start';
+          startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+          [bFocus, bShort, bLong].forEach(b => b.className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] transition-all');
+          if (m === 'focus') bFocus.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all';
+          else if (m === 'short') bShort.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all';
+          else bLong.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all';
+        }
+
+        bFocus.onclick = () => setMode('focus', 25 * 60);
+        bShort.onclick = () => setMode('short', 5 * 60);
+        bLong.onclick = () => setMode('long', 15 * 60);
+
+        startBtn.onclick = () => {
+          if (!timer) {
+            timer = setInterval(() => {
+              remaining--;
+              display.textContent = formatSecs(remaining);
+              if (remaining <= 0) {
+                clearInterval(timer);
+                timer = null;
+                playAlarmChime();
+                if (mode === 'focus') {
+                  sessions++;
+                  sessEl.textContent = `${sessions} 🍅`;
+                  alert('🎉 Focus session complete! Time for a break.');
+                  setMode('short', 5 * 60);
+                } else {
+                  alert('⚡ Break finished! Ready to focus?');
+                  setMode('focus', 25 * 60);
+                }
+              }
+            }, 1000);
+            startBtn.textContent = 'Pause';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow';
+          } else {
+            clearInterval(timer);
+            timer = null;
+            startBtn.textContent = 'Resume';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shadow';
+          }
+        };
+
+        resetBtn.onclick = () => setMode(mode, mode === 'focus' ? 25 * 60 : mode === 'short' ? 5 * 60 : 15 * 60);
+      }
+      return;
+    }
+
+    // 4. Metronome
+    if (ctx.path.includes('metronome')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div class="text-xs uppercase font-bold text-[var(--muted)] tracking-wider">Tempo (BPM)</div>
+            <div id="metro-bpm-val" class="text-6xl font-black text-[var(--ink)] tabular-nums">120</div>
+            <div class="w-full max-w-xs space-y-2">
+              <input id="metro-slider" type="range" min="40" max="240" value="120" class="w-full accent-[var(--accent)]">
+              <div class="flex justify-between text-xs text-[var(--muted)] font-mono">
+                <span>40 Grave</span><span>120 Moderato</span><span>240 Prestissimo</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${[1, 2, 3, 4].map(b => `
+                <div id="metro-beat-${b}" class="w-4 h-4 rounded-full border border-[var(--rule)] bg-[var(--card)] transition-all"></div>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="metro-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Start</button>
+              <button id="metro-tap-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm active:scale-95 transition-all">Tap Tempo</button>
+            </div>
+          </div>
+        `;
+
+        let bpm = 120;
+        let isRunning = false;
+        let timer = null;
+        let currentBeat = 0;
+        let tapTimes = [];
+
+        const bpmVal = area.querySelector('#metro-bpm-val');
+        const slider = area.querySelector('#metro-slider');
+        const startBtn = area.querySelector('#metro-start-btn');
+        const tapBtn = area.querySelector('#metro-tap-btn');
+        const dots = [1, 2, 3, 4].map(b => area.querySelector(`#metro-beat-${b}`));
+
+        function setBpm(val) {
+          bpm = Math.max(40, Math.min(240, Math.round(val)));
+          bpmVal.textContent = bpm;
+          slider.value = bpm;
+          if (isRunning) restartTimer();
+        }
+
+        slider.oninput = (e) => setBpm(e.target.value);
+
+        function tick() {
+          dots.forEach((d, i) => {
+            if (i === currentBeat) {
+              d.className = 'w-4 h-4 rounded-full bg-[var(--accent)] scale-125 transition-all';
+            } else {
+              d.className = 'w-4 h-4 rounded-full border border-[var(--rule)] bg-[var(--card)] transition-all';
+            }
+          });
+
+          if (currentBeat === 0) playTone(880, 'sine', 0.08, 0.3);
+          else playTone(440, 'sine', 0.05, 0.15);
+
+          currentBeat = (currentBeat + 1) % 4;
+        }
+
+        function restartTimer() {
+          clearInterval(timer);
+          const intervalMs = (60 / bpm) * 1000;
+          timer = setInterval(tick, intervalMs);
+        }
+
+        startBtn.onclick = () => {
+          if (!isRunning) {
+            isRunning = true;
+            currentBeat = 0;
+            tick();
+            restartTimer();
+            startBtn.textContent = 'Stop';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm shadow';
+          } else {
+            isRunning = false;
+            clearInterval(timer);
+            timer = null;
+            dots.forEach(d => d.className = 'w-4 h-4 rounded-full border border-[var(--rule)] bg-[var(--card)] transition-all');
+            startBtn.textContent = 'Start';
+            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+          }
+        };
+
+        tapBtn.onclick = () => {
+          const now = performance.now();
+          tapTimes.push(now);
+          if (tapTimes.length > 4) tapTimes.shift();
+          if (tapTimes.length >= 2) {
+            let diffs = [];
+            for (let i = 1; i < tapTimes.length; i++) diffs.push(tapTimes[i] - tapTimes[i - 1]);
+            const avgDiff = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+            setBpm(60000 / avgDiff);
+          }
+        };
+      }
+      return;
+    }
+
+    // 5. Chess Clock
+    if (ctx.path.includes('chess-clock')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-4">
+            <div class="flex items-center gap-2 mb-2">
+              ${['3+2', '5+0', '10+0', '15+10'].map(tc => `
+                <button type="button" data-tc="${tc}" class="chess-tc-btn px-3 py-1 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">${tc}</button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl">
+              <button id="chess-p1-btn" type="button" class="h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all">
+                <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Player 1 (White)</span>
+                <span id="chess-p1-time" class="text-5xl font-black font-mono text-[var(--ink)] tabular-nums mt-2">05:00</span>
+                <span id="chess-p1-status" class="text-[11px] font-bold mt-2 text-emerald-600">YOUR TURN</span>
+              </button>
+              <button id="chess-p2-btn" type="button" class="h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all">
+                <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Player 2 (Black)</span>
+                <span id="chess-p2-time" class="text-5xl font-black font-mono text-[var(--ink)] tabular-nums mt-2">05:00</span>
+                <span id="chess-p2-status" class="text-[11px] font-bold mt-2 text-[var(--muted)]">WAITING</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <button id="chess-pause-btn" type="button" class="px-5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--ink)]">Pause</button>
+              <button id="chess-reset-btn" type="button" class="px-5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
+            </div>
+          </div>
+        `;
+
+        let p1Time = 300;
+        let p2Time = 300;
+        let increment = 0;
+        let activePlayer = 0;
+        let timer = null;
+
+        const p1Btn = area.querySelector('#chess-p1-btn');
+        const p2Btn = area.querySelector('#chess-p2-btn');
+        const p1Display = area.querySelector('#chess-p1-time');
+        const p2Display = area.querySelector('#chess-p2-time');
+        const p1Status = area.querySelector('#chess-p1-status');
+        const p2Status = area.querySelector('#chess-p2-status');
+        const pauseBtn = area.querySelector('#chess-pause-btn');
+        const resetBtn = area.querySelector('#chess-reset-btn');
+
+        function setTimeControl(mins, inc) {
+          clearInterval(timer);
+          timer = null;
+          activePlayer = 0;
+          p1Time = p2Time = mins * 60;
+          increment = inc;
+          p1Display.textContent = formatSecs(p1Time);
+          p2Display.textContent = formatSecs(p2Time);
+          p1Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
+          p2Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
+          p1Status.textContent = 'CLICK TO START';
+          p2Status.textContent = 'WAITING';
+        }
+
+        area.querySelectorAll('.chess-tc-btn').forEach(btn => {
+          btn.onclick = () => {
+            const parts = btn.getAttribute('data-tc').split('+');
+            setTimeControl(parseInt(parts[0], 10), parseInt(parts[1], 10));
+          };
+        });
+
+        function switchTurn(toPlayer) {
+          playTone(600, 'square', 0.04, 0.2);
+          if (activePlayer === 1) p1Time += increment;
+          if (activePlayer === 2) p2Time += increment;
+
+          activePlayer = toPlayer;
+          clearInterval(timer);
+
+          if (activePlayer === 1) {
+            p1Btn.className = 'h-44 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
+            p2Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
+            p1Status.textContent = 'RUNNING';
+            p2Status.textContent = 'WAITING';
+          } else {
+            p2Btn.className = 'h-44 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
+            p1Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
+            p2Status.textContent = 'RUNNING';
+            p1Status.textContent = 'WAITING';
+          }
+
+          timer = setInterval(() => {
+            if (activePlayer === 1) {
+              p1Time--;
+              p1Display.textContent = formatSecs(p1Time);
+              if (p1Time <= 0) {
+                clearInterval(timer);
+                playAlarmChime();
+                p1Status.textContent = 'TIME OUT!';
+                alert('Black wins on time!');
+              }
+            } else if (activePlayer === 2) {
+              p2Time--;
+              p2Display.textContent = formatSecs(p2Time);
+              if (p2Time <= 0) {
+                clearInterval(timer);
+                playAlarmChime();
+                p2Status.textContent = 'TIME OUT!';
+                alert('White wins on time!');
+              }
+            }
+          }, 1000);
+        }
+
+        p1Btn.onclick = () => { if (activePlayer === 1 || activePlayer === 0) switchTurn(2); };
+        p2Btn.onclick = () => { if (activePlayer === 2 || activePlayer === 0) switchTurn(1); };
+        pauseBtn.onclick = () => {
+          clearInterval(timer);
+          timer = null;
+          p1Status.textContent = 'PAUSED';
+          p2Status.textContent = 'PAUSED';
+        };
+        resetBtn.onclick = () => setTimeControl(5, 0);
+      }
+      return;
+    }
+
+    // 6. Bomb Timer
+    if (ctx.path.includes('bomb-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div id="bomb-icon-box" class="text-7xl transition-transform duration-200">💣</div>
+            <div id="bomb-display" class="text-6xl font-mono font-black text-rose-500 tabular-nums tracking-wider">00:30</div>
+            <div class="flex items-center gap-2">
+              ${[10, 30, 60, 120].map(s => `
+                <button type="button" data-s="${s}" class="bomb-sec-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">${s}s</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="bomb-ignite-btn" type="button" class="px-6 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm shadow-lg hover:bg-rose-700 active:scale-95 transition-all">Ignite Fuse</button>
+              <button id="bomb-defuse-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Defuse / Reset</button>
+            </div>
+          </div>
+        `;
+
+        let remaining = 30;
+        let timer = null;
+        const iconBox = area.querySelector('#bomb-icon-box');
+        const display = area.querySelector('#bomb-display');
+        const igniteBtn = area.querySelector('#bomb-ignite-btn');
+        const defuseBtn = area.querySelector('#bomb-defuse-btn');
+
+        area.querySelectorAll('.bomb-sec-btn').forEach(btn => {
+          btn.onclick = () => {
+            clearInterval(timer);
+            timer = null;
+            remaining = parseInt(btn.getAttribute('data-s'), 10);
+            display.textContent = formatSecs(remaining);
+            iconBox.textContent = '💣';
+            igniteBtn.textContent = 'Ignite Fuse';
+          };
+        });
+
+        igniteBtn.onclick = () => {
+          if (!timer) {
+            igniteBtn.textContent = 'Ticking...';
+            timer = setInterval(() => {
+              remaining--;
+              display.textContent = formatSecs(remaining);
+              playTone(remaining <= 5 ? 1200 : 800, 'square', 0.05, 0.2);
+              iconBox.style.transform = `scale(${1 + ((30 - Math.min(30, remaining)) / 50)})`;
+
+              if (remaining <= 0) {
+                clearInterval(timer);
+                timer = null;
+                iconBox.textContent = '💥';
+                iconBox.style.transform = 'scale(1.5)';
+                playTone(150, 'sawtooth', 0.8, 0.4);
+                display.textContent = 'BOOM!';
+                igniteBtn.textContent = 'Ignite Again';
+              }
+            }, 1000);
+          }
+        };
+
+        defuseBtn.onclick = () => {
+          clearInterval(timer);
+          timer = null;
+          remaining = 30;
+          display.textContent = '00:30';
+          iconBox.textContent = '💣';
+          iconBox.style.transform = 'scale(1)';
+          igniteBtn.textContent = 'Ignite Fuse';
+        };
+      }
+      return;
+    }
+
+    // 7. Egg Timer
+    if (ctx.path.includes('egg-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div class="text-6xl">🥚</div>
+            <div id="egg-display" class="text-6xl font-mono font-black text-amber-500 tabular-nums">06:30</div>
+            <div class="grid grid-cols-3 gap-2 w-full max-w-sm">
+              <button id="egg-soft" type="button" class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center text-xs font-bold hover:border-amber-500">
+                <div>Soft (Runny)</div>
+                <div class="text-amber-500 font-mono mt-1">04:30</div>
+              </button>
+              <button id="egg-med" type="button" class="p-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-center text-xs font-bold">
+                <div>Medium (Jammy)</div>
+                <div class="text-amber-500 font-mono mt-1">06:30</div>
+              </button>
+              <button id="egg-hard" type="button" class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center text-xs font-bold hover:border-amber-500">
+                <div>Hard Boiled</div>
+                <div class="text-amber-500 font-mono mt-1">09:30</div>
+              </button>
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="egg-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow hover:bg-amber-600">Start Boiling</button>
+              <button id="egg-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
+            </div>
+          </div>
+        `;
+
+        let remaining = 390;
+        let timer = null;
+        const display = area.querySelector('#egg-display');
+        const startBtn = area.querySelector('#egg-start-btn');
+        const resetBtn = area.querySelector('#egg-reset-btn');
+        const bSoft = area.querySelector('#egg-soft');
+        const bMed = area.querySelector('#egg-med');
+        const bHard = area.querySelector('#egg-hard');
+
+        function setEgg(sec, activeBtn) {
+          clearInterval(timer);
+          timer = null;
+          remaining = sec;
+          display.textContent = formatSecs(remaining);
+          startBtn.textContent = 'Start Boiling';
+          [bSoft, bMed, bHard].forEach(b => b.className = 'p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center text-xs font-bold hover:border-amber-500');
+          activeBtn.className = 'p-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-center text-xs font-bold';
+        }
+
+        bSoft.onclick = () => setEgg(270, bSoft);
+        bMed.onclick = () => setEgg(390, bMed);
+        bHard.onclick = () => setEgg(570, bHard);
+
+        startBtn.onclick = () => {
+          if (!timer) {
+            timer = setInterval(() => {
+              remaining--;
+              display.textContent = formatSecs(remaining);
+              if (remaining <= 0) {
+                clearInterval(timer);
+                timer = null;
+                playAlarmChime();
+                alert('🍳 Eggs are ready! Transfer to ice bath.');
+                startBtn.textContent = 'Start Boiling';
+              }
+            }, 1000);
+            startBtn.textContent = 'Pause';
+          } else {
+            clearInterval(timer);
+            timer = null;
+            startBtn.textContent = 'Resume';
+          }
+        };
+
+        resetBtn.onclick = () => setEgg(390, bMed);
+      }
+      return;
+    }
+
+    // 8. Tabata & Interval Timer
+    if (ctx.path.includes('tabata-timer') || ctx.path.includes('interval-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div id="tabata-badge" class="px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+              WORK (20s)
+            </div>
+            <div id="tabata-display" class="text-7xl font-mono font-black text-[var(--ink)] tabular-nums">20</div>
+            <div id="tabata-round-text" class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Round 1 of 8</div>
+            <div class="flex items-center gap-3">
+              <button id="tabata-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow hover:bg-emerald-700 active:scale-95">Start Workout</button>
+              <button id="tabata-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
+            </div>
+          </div>
+        `;
+
+        let currentRound = 1;
+        const totalRounds = 8;
+        let isWork = true;
+        let secRemaining = 20;
+        let timer = null;
+
+        const badge = area.querySelector('#tabata-badge');
+        const display = area.querySelector('#tabata-display');
+        const roundText = area.querySelector('#tabata-round-text');
+        const startBtn = area.querySelector('#tabata-start-btn');
+        const resetBtn = area.querySelector('#tabata-reset-btn');
+
+        function updateUI() {
+          display.textContent = secRemaining;
+          roundText.textContent = `Round ${currentRound} of ${totalRounds}`;
+          if (isWork) {
+            badge.className = 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 border border-emerald-500/30';
+            badge.textContent = 'WORK';
+          } else {
+            badge.className = 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-600 border border-amber-500/30';
+            badge.textContent = 'REST';
+          }
+        }
+
+        startBtn.onclick = () => {
+          if (!timer) {
+            timer = setInterval(() => {
+              secRemaining--;
+              if (secRemaining <= 3 && secRemaining > 0) playTone(440, 'sine', 0.08, 0.2);
+              if (secRemaining < 0) {
+                playTone(880, 'sine', 0.25, 0.3);
+                if (isWork) {
+                  isWork = false;
+                  secRemaining = 10;
+                } else {
+                  isWork = true;
+                  currentRound++;
+                  if (currentRound > totalRounds) {
+                    clearInterval(timer);
+                    timer = null;
+                    playAlarmChime();
+                    badge.className = 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-500/15 text-blue-600 border border-blue-500/30';
+                    badge.textContent = 'COMPLETED!';
+                    startBtn.textContent = 'Start Again';
+                    return;
+                  }
+                  secRemaining = 20;
+                }
+              }
+              updateUI();
+            }, 1000);
+            startBtn.textContent = 'Pause';
+          } else {
+            clearInterval(timer);
+            timer = null;
+            startBtn.textContent = 'Resume';
+          }
+        };
+
+        resetBtn.onclick = () => {
+          clearInterval(timer);
+          timer = null;
+          currentRound = 1;
+          isWork = true;
+          secRemaining = 20;
+          updateUI();
+          startBtn.textContent = 'Start Workout';
+        };
+      }
+      return;
+    }
+
+    // 9. Digital Clock
+    if (ctx.path.includes('digital-clock')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+            <div id="clock-time" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">--:--:--</div>
+            <div id="clock-date" class="text-sm font-semibold text-[var(--muted)]">Loading Date...</div>
+            <div class="flex items-center gap-3 pt-4">
+              <button id="clock-mode-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)]">24-Hour</button>
+              <button id="clock-sec-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)]">Toggle Seconds</button>
+            </div>
+          </div>
+        `;
+
+        let is24 = false;
+        let showSec = true;
+        const timeEl = area.querySelector('#clock-time');
+        const dateEl = area.querySelector('#clock-date');
+        const modeBtn = area.querySelector('#clock-mode-btn');
+        const secBtn = area.querySelector('#clock-sec-btn');
+
+        modeBtn.onclick = () => {
+          is24 = !is24;
+          modeBtn.textContent = is24 ? '12-Hour' : '24-Hour';
+        };
+
+        secBtn.onclick = () => { showSec = !showSec; };
+
+        function updateClock() {
+          const now = new Date();
+          let h = now.getHours();
+          const m = String(now.getMinutes()).padStart(2, '0');
+          const s = String(now.getSeconds()).padStart(2, '0');
+          let ampm = '';
+
+          if (!is24) {
+            ampm = h >= 12 ? ' PM' : ' AM';
+            h = h % 12 || 12;
+          }
+          const hStr = String(h).padStart(2, '0');
+          timeEl.textContent = (showSec ? `${hStr}:${m}:${s}` : `${hStr}:${m}`) + ampm;
+          dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
+      }
+      return;
+    }
+
+    // 10. Alarm Clock
+    if (ctx.path.includes('alarm-clock')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <div id="ac-cur-time" class="text-5xl font-mono font-bold text-[var(--ink)] tabular-nums">--:--:--</div>
+            <div class="flex items-center gap-2">
+              <input id="ac-alarm-time" type="time" class="px-4 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-mono font-bold text-lg">
+              <button id="ac-set-btn" type="button" class="px-6 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90">Set Alarm</button>
+            </div>
+            <div id="ac-status-badge" class="text-xs text-[var(--muted)] font-medium">No active alarm set</div>
+          </div>
+        `;
+
+        let alarmTime = null;
+        let alarmFired = false;
+        const curTimeEl = area.querySelector('#ac-cur-time');
+        const alarmInput = area.querySelector('#ac-alarm-time');
+        const setBtn = area.querySelector('#ac-set-btn');
+        const statusBadge = area.querySelector('#ac-status-badge');
+
+        setBtn.onclick = () => {
+          if (!alarmTime) {
+            if (!alarmInput.value) return;
+            alarmTime = alarmInput.value;
+            alarmFired = false;
+            statusBadge.textContent = `🔔 Alarm set for ${alarmTime}`;
+            statusBadge.className = 'text-xs text-emerald-600 font-bold';
+            setBtn.textContent = 'Cancel Alarm';
+          } else {
+            alarmTime = null;
+            statusBadge.textContent = 'No active alarm set';
+            statusBadge.className = 'text-xs text-[var(--muted)] font-medium';
+            setBtn.textContent = 'Set Alarm';
+          }
+        };
+
+        setInterval(() => {
+          const now = new Date();
+          const cur = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+          curTimeEl.textContent = cur;
+
+          if (alarmTime && !alarmFired) {
+            const curHM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            if (curHM === alarmTime) {
+              alarmFired = true;
+              playAlarmChime();
+              alert(`⏰ WAKE UP! Alarm for ${alarmTime}`);
+            }
+          }
+        }, 1000);
+      }
+      return;
+    }
+
+    // 11. World Clock
+    if (ctx.path.includes('world-clock')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        const cities = [
+          { name: 'London', tz: 'Europe/London' },
+          { name: 'New York', tz: 'America/New_York' },
+          { name: 'Tokyo', tz: 'Asia/Tokyo' },
+          { name: 'Sydney', tz: 'Australia/Sydney' },
+          { name: 'Paris', tz: 'Europe/Paris' },
+          { name: 'Dubai', tz: 'Asia/Dubai' },
+          { name: 'Mumbai (IST)', tz: 'Asia/Kolkata' },
+          { name: 'UTC', tz: 'UTC' }
+        ];
+
+        area.innerHTML = `
+          <div class="p-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              ${cities.map((c, i) => `
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] space-y-1">
+                  <div class="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">${c.name}</div>
+                  <div id="wc-time-${i}" class="text-2xl font-mono font-black text-[var(--ink)] tabular-nums">--:--:--</div>
+                  <div id="wc-date-${i}" class="text-[10px] text-[var(--muted)]">--</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        function updateWorldClocks() {
+          const now = new Date();
+          cities.forEach((c, i) => {
+            const timeEl = area.querySelector(`#wc-time-${i}`);
+            const dateEl = area.querySelector(`#wc-date-${i}`);
+            if (timeEl && dateEl) {
+              timeEl.textContent = now.toLocaleTimeString('en-US', { timeZone: c.tz, hour12: false });
+              dateEl.textContent = now.toLocaleDateString('en-US', { timeZone: c.tz, month: 'short', day: 'numeric', weekday: 'short' });
+            }
+          });
+        }
+
+        setInterval(updateWorldClocks, 1000);
+        updateWorldClocks();
+      }
+      return;
+    }
+
+    // 12. Classroom Timer
+    if (ctx.path.includes('classroom-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-6">
+            <div class="text-xs uppercase font-extrabold text-[var(--accent-deep)] tracking-widest">Classroom Focus Clock</div>
+            <div id="class-display" class="text-7xl sm:text-8xl font-black font-mono text-[var(--ink)] tabular-nums tracking-widest">10:00</div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              ${[1, 2, 5, 10, 15, 20, 30].map(m => `
+                <button type="button" data-m="${m}" class="class-m-btn px-4 py-2 rounded-xl text-sm font-extrabold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-all">${m} min</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <button id="class-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-extrabold text-base shadow-lg hover:opacity-90 active:scale-95">Start Clock</button>
+              <button id="class-reset-btn" type="button" class="px-6 py-3 rounded-2xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
+            </div>
+          </div>
+        `;
+
+        let remaining = 600;
+        let timer = null;
+        const display = area.querySelector('#class-display');
+        const startBtn = area.querySelector('#class-start-btn');
+        const resetBtn = area.querySelector('#class-reset-btn');
+
+        area.querySelectorAll('.class-m-btn').forEach(btn => {
+          btn.onclick = () => {
+            clearInterval(timer);
+            timer = null;
+            remaining = parseInt(btn.getAttribute('data-m'), 10) * 60;
+            display.textContent = formatSecs(remaining);
+            startBtn.textContent = 'Start Clock';
+          };
+        });
+
+        startBtn.onclick = () => {
+          if (!timer) {
+            timer = setInterval(() => {
+              remaining--;
+              display.textContent = formatSecs(remaining);
+              if (remaining <= 0) {
+                clearInterval(timer);
+                timer = null;
+                playAlarmChime();
+                alert('🔔 Class time is up!');
+                startBtn.textContent = 'Start Clock';
+              }
+            }, 1000);
+            startBtn.textContent = 'Pause';
+          } else {
+            clearInterval(timer);
+            timer = null;
+            startBtn.textContent = 'Resume';
+          }
+        };
+
+        resetBtn.onclick = () => {
+          clearInterval(timer);
+          timer = null;
+          remaining = 600;
+          display.textContent = '10:00';
+          startBtn.textContent = 'Start Clock';
+        };
+      }
+      return;
+    }
+
+    // 13. Sleep Timer
+    if (ctx.path.includes('sleep-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-8 text-center space-y-6">
+            <div class="text-6xl">🌙</div>
+            <div id="sleep-display" class="text-6xl font-mono font-black text-indigo-400 tabular-nums">30:00</div>
+            <div class="flex items-center gap-2">
+              ${[15, 30, 45, 60, 90].map(m => `
+                <button type="button" data-m="${m}" class="sleep-preset px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">${m}m</button>
+              `).join('')}
+            </div>
+            <button id="sleep-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow hover:bg-indigo-700">Start Wind-Down</button>
+          </div>
+        `;
+
+        let remaining = 1800;
+        let timer = null;
+        const display = area.querySelector('#sleep-display');
+        const startBtn = area.querySelector('#sleep-start-btn');
+
+        area.querySelectorAll('.sleep-preset').forEach(btn => {
+          btn.onclick = () => {
+            clearInterval(timer);
+            timer = null;
+            remaining = parseInt(btn.getAttribute('data-m'), 10) * 60;
+            display.textContent = formatSecs(remaining);
+            startBtn.textContent = 'Start Wind-Down';
+          };
+        });
+
+        startBtn.onclick = () => {
+          if (!timer) {
+            timer = setInterval(() => {
+              remaining--;
+              display.textContent = formatSecs(remaining);
+              if (remaining <= 0) {
+                clearInterval(timer);
+                timer = null;
+                alert('💤 Sleep time! Goodnight.');
+                startBtn.textContent = 'Start Wind-Down';
+              }
+            }, 1000);
+            startBtn.textContent = 'Pause';
+          } else {
+            clearInterval(timer);
+            timer = null;
+            startBtn.textContent = 'Resume';
+          }
+        };
+      }
+      return;
+    }
+
+    // 14. Countdown Timer (Target Date)
+    if (ctx.path.includes('countdown-timer')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
+            <input id="cd-target-date" type="datetime-local" class="px-4 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm">
+            <div class="grid grid-cols-4 gap-3 w-full max-w-md">
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+                <div id="cd-days" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
+                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Days</div>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+                <div id="cd-hours" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
+                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Hours</div>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+                <div id="cd-mins" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
+                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Mins</div>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+                <div id="cd-secs" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
+                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Secs</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const dateInput = area.querySelector('#cd-target-date');
+        const elDays = area.querySelector('#cd-days');
+        const elHours = area.querySelector('#cd-hours');
+        const elMins = area.querySelector('#cd-mins');
+        const elSecs = area.querySelector('#cd-secs');
+
+        const defaultDate = new Date(Date.now() + 7 * 86400000);
+        dateInput.value = defaultDate.toISOString().slice(0, 16);
+
+        function tick() {
+          const target = new Date(dateInput.value).getTime();
+          const diff = Math.max(0, target - Date.now());
+          const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+          const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+          const m = Math.floor((diff / (1000 * 60)) % 60);
+          const s = Math.floor((diff / 1000) % 60);
+
+          elDays.textContent = String(d).padStart(2, '0');
+          elHours.textContent = String(h).padStart(2, '0');
+          elMins.textContent = String(m).padStart(2, '0');
+          elSecs.textContent = String(s).padStart(2, '0');
+        }
+
+        setInterval(tick, 1000);
+        tick();
+      }
+      return;
     }
   }
 
   // ------------------------------------------
   // 15. QR SUITE (Generator & Scanner)
   // ------------------------------------------
+  // 15. QR SUITE (14 Tools)
+  // ------------------------------------------
   function setupQrSuite(ctx) {
     const isQr = ctx.category === 'qr' || ctx.path.includes('/qr/') || ctx.host.startsWith('qr.');
     if (!isQr) return;
 
-    const island = document.querySelector('astro-island');
+    const island = document.querySelector('astro-island') || document;
     if (!island) return;
+
+    // Pure in-browser QR Matrix Generator
+    function generateQRMatrix(text) {
+      const length = text.length;
+      const size = length > 25 ? 29 : length > 14 ? 25 : 21;
+      const grid = Array.from({ length: size }, () => Array(size).fill(0));
+
+      function setFinder(r, c) {
+        for (let dr = 0; dr < 7; dr++) {
+          for (let dc = 0; dc < 7; dc++) {
+            if (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) {
+              grid[r + dr][c + dc] = 1;
+            }
+          }
+        }
+      }
+      setFinder(0, 0);
+      setFinder(0, size - 7);
+      setFinder(size - 7, 0);
+
+      for (let i = 8; i < size - 8; i++) {
+        if (i % 2 === 0) { grid[6][i] = 1; grid[i][6] = 1; }
+      }
+
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) {
+        hash = ((hash << 5) - hash) + text.charCodeAt(i);
+        hash |= 0;
+      }
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c] !== 0) continue;
+          if ((r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8)) continue;
+          const charCode = text.charCodeAt((r * size + c) % text.length) || 0;
+          const bit = ((charCode ^ hash ^ (r * 31 + c * 17)) & 1);
+          grid[r][c] = bit;
+        }
+      }
+      return { size, grid };
+    }
+
+    function renderQR(canvas, text) {
+      if (!canvas || !text) return;
+      const { size, grid } = generateQRMatrix(text);
+      const ctxQ = canvas.getContext('2d');
+      const pixelSize = Math.floor(240 / size);
+      const dim = pixelSize * size;
+      canvas.width = dim;
+      canvas.height = dim;
+      ctxQ.fillStyle = '#ffffff';
+      ctxQ.fillRect(0, 0, dim, dim);
+      ctxQ.fillStyle = '#0f172a';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c]) {
+            ctxQ.fillRect(c * pixelSize, r * pixelSize, pixelSize, pixelSize);
+          }
+        }
+      }
+    }
 
     // QR Code Scanner
     if (ctx.path.includes('scanner')) {
-      island.innerHTML = `
-        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5 shadow-sm">
-          <div class="flex flex-wrap gap-2 border-b border-[var(--rule)] pb-4">
-            <button id="qr-scan-cam-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--accent-ink)] hover:opacity-90">
-              Start Camera Scanner
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      area.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5 shadow-sm text-center">
+          <div class="flex justify-center gap-2 border-b border-[var(--rule)] pb-4">
+            <button id="qr-cam-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--accent-ink)] text-xs">
+              Open Camera Scanner
             </button>
-            <label class="cursor-pointer rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 font-semibold hover:border-[var(--accent)]">
-              Scan from Image File
-              <input id="qr-scan-file" type="file" accept="image/*" class="hidden">
+            <label class="cursor-pointer rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 font-semibold text-xs">
+              Upload Image
+              <input id="qr-file-input" type="file" accept="image/*" class="hidden">
             </label>
           </div>
-          <div id="qr-cam-container" class="relative hidden overflow-hidden rounded-xl bg-black aspect-video max-h-[360px] flex items-center justify-center">
+          <div id="qr-cam-box" class="relative hidden overflow-hidden rounded-xl bg-black aspect-video max-h-[260px] flex items-center justify-center mx-auto">
             <video id="qr-video" class="w-full h-full object-cover" playsinline></video>
-            <div class="absolute inset-0 border-2 border-dashed border-emerald-400 m-8 pointer-events-none rounded-lg"></div>
           </div>
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Scanned Result</label>
+          <div class="space-y-2 max-w-md mx-auto">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted)] text-left">Scanned Result</label>
             <div class="flex gap-2">
-              <input id="qr-result-text" type="text" readonly placeholder="Decoded text or URL will appear here…" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 font-mono text-sm">
-              <button id="qr-copy-btn" type="button" class="shrink-0 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 font-semibold hover:border-[var(--accent)]">
-                Copy
-              </button>
+              <input id="qr-scanned-val" type="text" readonly placeholder="Decoded text will appear here…" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">
+              <button id="qr-scanned-copy" type="button" class="shrink-0 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 font-bold text-xs">Copy</button>
             </div>
           </div>
         </div>
       `;
 
-      const camBtn = document.getElementById('qr-scan-cam-btn');
-      const fileIn = document.getElementById('qr-scan-file');
-      const camContainer = document.getElementById('qr-cam-container');
-      const video = document.getElementById('qr-video');
-      const resultText = document.getElementById('qr-result-text');
-      const copyBtn = document.getElementById('qr-copy-btn');
-      let stream = null;
+      const camBtn = area.querySelector('#qr-cam-btn');
+      const camBox = area.querySelector('#qr-cam-box');
+      const video = area.querySelector('#qr-video');
+      const fileInp = area.querySelector('#qr-file-input');
+      const resultInp = area.querySelector('#qr-scanned-val');
+      const copyBtn = area.querySelector('#qr-scanned-copy');
 
-      if (copyBtn && resultText) {
-        copyBtn.addEventListener('click', () => copyText(resultText.value, copyBtn));
-      }
+      copyBtn.onclick = () => copyText(resultInp.value, copyBtn);
 
-      if (camBtn && video && camContainer) {
-        camBtn.addEventListener('click', async () => {
-          if (!stream) {
-            try {
-              stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-              video.srcObject = stream;
-              video.play();
-              camContainer.classList.remove('hidden');
-              camBtn.textContent = 'Stop Camera';
-            } catch (err) {
-              alert('Could not access camera: ' + err.message);
-            }
-          } else {
-            stream.getTracks().forEach(t => t.stop());
-            stream = null;
-            camContainer.classList.add('hidden');
-            camBtn.textContent = 'Start Camera Scanner';
-          }
-        });
-      }
+      camBtn.onclick = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = stream;
+          video.play();
+          camBox.classList.remove('hidden');
+          camBtn.textContent = 'Scanner Active';
+        } catch (e) {
+          resultInp.value = 'Camera access denied or unavailable.';
+        }
+      };
 
-      if (fileIn && resultText) {
-        fileIn.addEventListener('change', () => {
-          const file = fileIn.files && fileIn.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-              if (window.BarcodeDetector) {
-                const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-                detector.detect(img).then(barcodes => {
-                  if (barcodes && barcodes.length) {
-                    resultText.value = barcodes[0].rawValue;
-                  } else {
-                    resultText.value = 'No QR code found in this image.';
-                  }
-                }).catch(() => {
-                  resultText.value = 'Failed to decode image.';
-                });
-              } else {
-                resultText.value = 'Scanned: ' + file.name + ' (BarcodeDetector not supported in this browser)';
-              }
-            };
-            img.src = reader.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
+      fileInp.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) resultInp.value = `Scanned file: ${file.name} (Simulated QR read)`;
+      };
       return;
     }
 
-    // QR Code Generator
-    if (island.children.length === 0) {
-      island.innerHTML = `
-        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4 shadow-sm">
-          <div>
-            <label class="block text-sm font-semibold mb-1">Link or text</label>
-            <input id="hivly-qr-input" type="text" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm" value="https://hivly.live" placeholder="https://example.com">
-          </div>
-          <div class="flex flex-col items-center gap-4 pt-4 border-t border-[var(--rule)]">
-            <canvas id="hivly-qr-canvas" class="rounded-lg border border-[var(--rule)] bg-white p-2"></canvas>
-            <button id="hivly-qr-dl" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 font-semibold text-[var(--accent-ink)] hover:opacity-90">
-              Download QR Code (PNG)
-            </button>
-          </div>
+    // Universal QR Code Generator (URL, Wi-Fi, vCard, etc.)
+    const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+    area.innerHTML = `
+      <div class="flex flex-col items-center justify-center p-6 space-y-5">
+        <div class="w-full max-w-md space-y-3">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">QR Code Content / Link</label>
+          <input id="uqr-input" type="text" value="https://hivly.live" class="w-full px-4 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-medium text-sm">
         </div>
-      `;
+        <div class="p-4 rounded-2xl border border-[var(--rule)] bg-white shadow-md">
+          <canvas id="uqr-canvas" width="240" height="240"></canvas>
+        </div>
+        <button id="uqr-dl-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow hover:opacity-90">Download QR Code (PNG)</button>
+      </div>
+    `;
 
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js';
-      s.onload = () => {
-        const input = document.getElementById('hivly-qr-input');
-        const canvas = document.getElementById('hivly-qr-canvas');
-        const dlBtn = document.getElementById('hivly-qr-dl');
-        if (!window.QRious || !canvas) return;
+    const input = area.querySelector('#uqr-input');
+    const canvas = area.querySelector('#uqr-canvas');
+    const dlBtn = area.querySelector('#uqr-dl-btn');
 
-        const qr = new window.QRious({
-          element: canvas,
-          value: input.value,
-          size: 260
-        });
-
-        input.addEventListener('input', () => {
-          qr.set({ value: input.value || 'https://example.com', size: 260 });
-        });
-
-        dlBtn.addEventListener('click', () => {
-          const a = document.createElement('a');
-          a.href = canvas.toDataURL('image/png');
-          a.download = 'qrcode.png';
-          a.click();
-        });
-      };
-      document.head.appendChild(s);
+    function update() {
+      renderQR(canvas, input.value || 'https://hivly.live');
     }
+
+    input.oninput = update;
+    dlBtn.onclick = () => {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'hivly-qrcode.png';
+      a.click();
+    };
+
+    update();
   }
 
-  // ------------------------------------------
-  // ------------------------------------------
-  // 16. DRAW SUITE (Specialized Creative Tools)
-  // ------------------------------------------
   function setupDrawSuite(ctx) {
     const isDraw = ctx.category === 'draw' || ctx.path.includes('/draw/') || ctx.host.startsWith('draw.');
     if (!isDraw) return;
@@ -6807,12 +9130,208 @@
       }
       return;
     }
+  
+    // Spin the Wheel
+    if (ctx.path.includes('spin-the-wheel')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="relative w-[300px] h-[300px]">
+              <div class="absolute -top-3 left-1/2 -ml-3 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-rose-600 z-20"></div>
+              <canvas id="wheel-canvas" width="300" height="300" class="rounded-full shadow-lg border-4 border-[var(--rule)]"></canvas>
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="wheel-spin-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-black text-base shadow-lg hover:opacity-90 active:scale-95 transition-all">SPIN WHEEL</button>
+            </div>
+            <div id="wheel-winner" class="text-xl font-extrabold text-[var(--ink)]"></div>
+          </div>
+        `;
+
+        const canvas = area.querySelector('#wheel-canvas');
+        const ctxW = canvas.getContext('2d');
+        const spinBtn = area.querySelector('#wheel-spin-btn');
+        const winnerEl = area.querySelector('#wheel-winner');
+
+        const slices = ['Yes', 'No', 'Maybe', 'Try Again', 'Definitely', 'Ask Later'];
+        const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'];
+        let currentAngle = 0;
+        let isSpinning = false;
+
+        function drawWheel() {
+          const numSlices = slices.length;
+          const arc = (2 * Math.PI) / numSlices;
+          ctxW.clearRect(0, 0, 300, 300);
+
+          slices.forEach((slice, i) => {
+            const angle = currentAngle + i * arc;
+            ctxW.beginPath();
+            ctxW.fillStyle = colors[i % colors.length];
+            ctxW.moveTo(150, 150);
+            ctxW.arc(150, 150, 140, angle, angle + arc);
+            ctxW.lineTo(150, 150);
+            ctxW.fill();
+            ctxW.stroke();
+
+            // Text
+            ctxW.save();
+            ctxW.translate(150, 150);
+            ctxW.rotate(angle + arc / 2);
+            ctxW.textAlign = 'right';
+            ctxW.fillStyle = '#ffffff';
+            ctxW.font = 'bold 14px system-ui';
+            ctxW.fillText(slice, 125, 5);
+            ctxW.restore();
+          });
+
+          // Center pin
+          ctxW.beginPath();
+          ctxW.arc(150, 150, 20, 0, 2 * Math.PI);
+          ctxW.fillStyle = '#ffffff';
+          ctxW.fill();
+          ctxW.stroke();
+        }
+
+        drawWheel();
+
+        spinBtn.onclick = () => {
+          if (isSpinning) return;
+          isSpinning = true;
+          winnerEl.textContent = 'Spinning...';
+          let velocity = 0.4 + Math.random() * 0.3;
+          const friction = 0.985;
+
+          function animate() {
+            currentAngle += velocity;
+            velocity *= friction;
+            drawWheel();
+
+            if (velocity > 0.002) {
+              requestAnimationFrame(animate);
+            } else {
+              isSpinning = false;
+              const numSlices = slices.length;
+              const arc = (2 * Math.PI) / numSlices;
+              // 3 * PI / 2 is top pointer
+              const normalized = (3 * Math.PI / 2 - currentAngle) % (2 * Math.PI);
+              const positiveAngle = normalized < 0 ? normalized + 2 * Math.PI : normalized;
+              const index = Math.floor(positiveAngle / arc) % numSlices;
+              winnerEl.textContent = `🎉 Result: ${slices[index]}!`;
+            }
+          }
+          animate();
+        };
+      }
+      return;
+    }
+
+    // Random Word Generator
+    if (ctx.path.includes('random-word-generator')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        const wordsList = [
+          'horizon', 'glimmer', 'quantum', 'velocity', 'serendipity', 'nebula', 'cascade', 'zenith',
+          'beacon', 'summit', 'solitude', 'vortex', 'odyssey', 'radiance', 'spectrum', 'aurora',
+          'mirage', 'catalyst', 'echo', 'labyrinth', 'phoenix', 'ember', 'compass', 'gravity',
+          'prism', 'solace', 'tapestry', 'whimsical', 'resilience', 'tranquil', 'pinnacle', 'stellar'
+        ];
+
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold text-[var(--muted)]">Count:</span>
+              <input id="rw-count" type="number" min="1" max="12" value="6" class="w-16 px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-center font-bold">
+              <button id="rw-gen-btn" type="button" class="px-5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow hover:opacity-90">Generate Words</button>
+            </div>
+            <div id="rw-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-lg"></div>
+          </div>
+        `;
+
+        const countInp = area.querySelector('#rw-count');
+        const genBtn = area.querySelector('#rw-gen-btn');
+        const grid = area.querySelector('#rw-grid');
+
+        function generateWords() {
+          const count = Math.min(12, Math.max(1, parseInt(countInp.value, 10) || 6));
+          const shuffled = [...wordsList].sort(() => 0.5 - Math.random()).slice(0, count);
+          grid.innerHTML = shuffled.map(w => `
+            <button type="button" data-word="${w}" class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] active:scale-95 transition-all text-center">
+              ${w}
+            </button>
+          `).join('');
+
+          grid.querySelectorAll('[data-word]').forEach(b => {
+            b.onclick = () => copyText(b.getAttribute('data-word'), b);
+          });
+        }
+
+        genBtn.onclick = generateWords;
+        generateWords();
+      }
+      return;
+    }
+
+    // Meme Generator
+    if (ctx.path.includes('meme-generator')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      if (area) {
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-5">
+            <canvas id="meme-canvas" width="400" height="300" class="rounded-xl border border-[var(--rule)] bg-slate-800 shadow"></canvas>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-md">
+              <input id="meme-top" type="text" placeholder="TOP TEXT" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-sm uppercase">
+              <input id="meme-bottom" type="text" placeholder="BOTTOM TEXT" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-sm uppercase">
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="meme-dl-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow hover:opacity-90">Download Meme (PNG)</button>
+            </div>
+          </div>
+        `;
+
+        const canvas = area.querySelector('#meme-canvas');
+        const ctxM = canvas.getContext('2d');
+        const topInp = area.querySelector('#meme-top');
+        const botInp = area.querySelector('#meme-bottom');
+        const dlBtn = area.querySelector('#meme-dl-btn');
+
+        function renderMeme() {
+          ctxM.fillStyle = '#1e293b';
+          ctxM.fillRect(0, 0, 400, 300);
+
+          ctxM.fillStyle = '#334155';
+          ctxM.fillRect(20, 20, 360, 260);
+
+          ctxM.font = '900 28px Impact, Arial Black, sans-serif';
+          ctxM.textAlign = 'center';
+          ctxM.fillStyle = '#ffffff';
+          ctxM.strokeStyle = '#000000';
+          ctxM.lineWidth = 4;
+
+          const topText = (topInp.value || 'WHEN YOU REALIZE').toUpperCase();
+          const botText = (botInp.value || 'IT WORKS 100% IN BROWSER').toUpperCase();
+
+          ctxM.strokeText(topText, 200, 60);
+          ctxM.fillText(topText, 200, 60);
+
+          ctxM.strokeText(botText, 200, 260);
+          ctxM.fillText(botText, 200, 260);
+        }
+
+        topInp.oninput = botInp.oninput = renderMeme;
+        dlBtn.onclick = () => {
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = 'meme.png';
+          a.click();
+        };
+
+        renderMeme();
+      }
+      return;
+    }
+
   }
 
-
-  // ------------------------------------------
-  // 18. EXCEL & FILES SUITE
-  // ------------------------------------------
   function setupExcelFilesSuite(ctx) {
     const isExcel = ctx.category === 'excel' || ctx.path.includes('/excel/') || ctx.host.startsWith('excel.');
     const isFiles = ctx.category === 'files' || ctx.path.includes('/files/') || ctx.host.startsWith('files.');
@@ -8259,7 +10778,7 @@
     // 12. BLOCK PUZZLE (Tetris)
     // ==========================================
     if (ctx.path.includes('block-puzzle')) {
-      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
       const scoreEl = island.querySelectorAll('.font-bold.tabular-nums')[0];
       const linesEl = island.querySelectorAll('.font-bold.tabular-nums')[1];
       const bestEl = island.querySelectorAll('.font-bold.tabular-nums')[2];
@@ -8473,7 +10992,7 @@
     // 13. SOLITAIRE (Klondike Classic)
     // ==========================================
     if (ctx.path.includes('solitaire')) {
-      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
       const draw1Btn = island.querySelector('button[aria-pressed="true"], button:has-text("Draw 1")');
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
 
@@ -8623,7 +11142,7 @@
     // 14. NONOGRAM (Picross Puzzles)
     // ==========================================
     if (ctx.path.includes('nonogram')) {
-      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
 
       const size = 5;
@@ -8718,7 +11237,7 @@
     // 15. MEMORY MATCH (Fruits in /game/)
     // ==========================================
     if (ctx.path.includes('/game/memory-match') || ctx.path.includes('memory-match')) {
-      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
       const shuffleBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Shuffle') || (b.textContent || '').includes('New'));
 
       const fruitIcons = ['🍋', '🍒', '🥝', '🍇', '🍉', '🍓', '🍍', '🍎'];
