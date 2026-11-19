@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+* Standardized inline color rendering and state styling across dynamic tools (Stroop Test, Reaction Time, Simon, 2048, Solitaire, Minesweeper, Checkers, and Time tools) without modifying global stylesheets.
+* Resolved non-standard `:has-text(...)` pseudo-class syntax error in Solitaire DOM queries.
+
 ## [1.0.0] - 2026-11-20 01:25 IST
 
 ### Added
