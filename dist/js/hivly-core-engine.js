@@ -92,7 +92,765 @@
   // Global Utilities (Copy, Download, Bookmarking, Menu Styling & Normalization)
   function setupGlobalUtilities() {
     // Inject menu stylesheet for solid white background, clean contrast, and smooth animation
-    if (!document.getElementById('hivly-menu-style')) {
+    
+    if (!document.getElementById('hivly-theme-bridge')) {
+      const bridgeStyle = document.createElement('style');
+      bridgeStyle.id = 'hivly-theme-bridge';
+      bridgeStyle.textContent = `:root {
+          --bg: var(--paper, #fdfbf7);
+          --card: var(--paper-2, #f7f4ee);
+          --card-hover: var(--paper-3, #efebe3);
+          --editor-bg: var(--paper-3, #efebe3);
+          --muted: var(--ink-muted, #64748b);
+          --accent-ink: var(--on-accent, #ffffff);
+          --rule-navy: var(--rule, #e2e8f0);
+          --tint-amber: oklch(93.5% .05 91);
+          --tint-teal: oklch(92% .04 214);
+        }
+        @media (prefers-color-scheme: dark) {
+          :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-hover: #334155;
+            --editor-bg: #1e293b;
+            --muted: #94a3b8;
+            --ink: #f8fafc;
+            --rule: #334155;
+            --accent-ink: #0f172a;
+          }
+        }
+.bg-slate-50 { background-color: #f8fafc !important; }
+.hover\:bg-slate-50:hover { background-color: #f8fafc !important; }
+.text-slate-50 { color: #f8fafc !important; }
+.border-slate-50 { border-color: #f8fafc !important; }
+.ring-slate-50 { --tw-ring-color: #f8fafc !important; box-shadow: 0 0 0 2px #f8fafc !important; }
+.bg-slate-100 { background-color: #f1f5f9 !important; }
+.hover\:bg-slate-100:hover { background-color: #f1f5f9 !important; }
+.text-slate-100 { color: #f1f5f9 !important; }
+.border-slate-100 { border-color: #f1f5f9 !important; }
+.ring-slate-100 { --tw-ring-color: #f1f5f9 !important; box-shadow: 0 0 0 2px #f1f5f9 !important; }
+.bg-slate-200 { background-color: #e2e8f0 !important; }
+.hover\:bg-slate-200:hover { background-color: #e2e8f0 !important; }
+.text-slate-200 { color: #e2e8f0 !important; }
+.border-slate-200 { border-color: #e2e8f0 !important; }
+.ring-slate-200 { --tw-ring-color: #e2e8f0 !important; box-shadow: 0 0 0 2px #e2e8f0 !important; }
+.bg-slate-300 { background-color: #cbd5e1 !important; }
+.hover\:bg-slate-300:hover { background-color: #cbd5e1 !important; }
+.text-slate-300 { color: #cbd5e1 !important; }
+.border-slate-300 { border-color: #cbd5e1 !important; }
+.ring-slate-300 { --tw-ring-color: #cbd5e1 !important; box-shadow: 0 0 0 2px #cbd5e1 !important; }
+.bg-slate-400 { background-color: #94a3b8 !important; }
+.hover\:bg-slate-400:hover { background-color: #94a3b8 !important; }
+.text-slate-400 { color: #94a3b8 !important; }
+.border-slate-400 { border-color: #94a3b8 !important; }
+.ring-slate-400 { --tw-ring-color: #94a3b8 !important; box-shadow: 0 0 0 2px #94a3b8 !important; }
+.bg-slate-500 { background-color: #64748b !important; }
+.hover\:bg-slate-500:hover { background-color: #64748b !important; }
+.text-slate-500 { color: #64748b !important; }
+.border-slate-500 { border-color: #64748b !important; }
+.ring-slate-500 { --tw-ring-color: #64748b !important; box-shadow: 0 0 0 2px #64748b !important; }
+.bg-slate-600 { background-color: #475569 !important; }
+.hover\:bg-slate-600:hover { background-color: #475569 !important; }
+.text-slate-600 { color: #475569 !important; }
+.border-slate-600 { border-color: #475569 !important; }
+.ring-slate-600 { --tw-ring-color: #475569 !important; box-shadow: 0 0 0 2px #475569 !important; }
+.bg-slate-700 { background-color: #334155 !important; }
+.hover\:bg-slate-700:hover { background-color: #334155 !important; }
+.text-slate-700 { color: #334155 !important; }
+.border-slate-700 { border-color: #334155 !important; }
+.ring-slate-700 { --tw-ring-color: #334155 !important; box-shadow: 0 0 0 2px #334155 !important; }
+.bg-slate-800 { background-color: #1e293b !important; }
+.hover\:bg-slate-800:hover { background-color: #1e293b !important; }
+.text-slate-800 { color: #1e293b !important; }
+.border-slate-800 { border-color: #1e293b !important; }
+.ring-slate-800 { --tw-ring-color: #1e293b !important; box-shadow: 0 0 0 2px #1e293b !important; }
+.bg-slate-900 { background-color: #0f172a !important; }
+.hover\:bg-slate-900:hover { background-color: #0f172a !important; }
+.text-slate-900 { color: #0f172a !important; }
+.border-slate-900 { border-color: #0f172a !important; }
+.ring-slate-900 { --tw-ring-color: #0f172a !important; box-shadow: 0 0 0 2px #0f172a !important; }
+.bg-slate-950 { background-color: #020617 !important; }
+.hover\:bg-slate-950:hover { background-color: #020617 !important; }
+.text-slate-950 { color: #020617 !important; }
+.border-slate-950 { border-color: #020617 !important; }
+.ring-slate-950 { --tw-ring-color: #020617 !important; box-shadow: 0 0 0 2px #020617 !important; }
+.bg-zinc-50 { background-color: #fafafa !important; }
+.hover\:bg-zinc-50:hover { background-color: #fafafa !important; }
+.text-zinc-50 { color: #fafafa !important; }
+.border-zinc-50 { border-color: #fafafa !important; }
+.ring-zinc-50 { --tw-ring-color: #fafafa !important; box-shadow: 0 0 0 2px #fafafa !important; }
+.bg-zinc-100 { background-color: #f4f4f5 !important; }
+.hover\:bg-zinc-100:hover { background-color: #f4f4f5 !important; }
+.text-zinc-100 { color: #f4f4f5 !important; }
+.border-zinc-100 { border-color: #f4f4f5 !important; }
+.ring-zinc-100 { --tw-ring-color: #f4f4f5 !important; box-shadow: 0 0 0 2px #f4f4f5 !important; }
+.bg-zinc-200 { background-color: #e4e4e7 !important; }
+.hover\:bg-zinc-200:hover { background-color: #e4e4e7 !important; }
+.text-zinc-200 { color: #e4e4e7 !important; }
+.border-zinc-200 { border-color: #e4e4e7 !important; }
+.ring-zinc-200 { --tw-ring-color: #e4e4e7 !important; box-shadow: 0 0 0 2px #e4e4e7 !important; }
+.bg-zinc-300 { background-color: #d4d4d8 !important; }
+.hover\:bg-zinc-300:hover { background-color: #d4d4d8 !important; }
+.text-zinc-300 { color: #d4d4d8 !important; }
+.border-zinc-300 { border-color: #d4d4d8 !important; }
+.ring-zinc-300 { --tw-ring-color: #d4d4d8 !important; box-shadow: 0 0 0 2px #d4d4d8 !important; }
+.bg-zinc-400 { background-color: #a1a1aa !important; }
+.hover\:bg-zinc-400:hover { background-color: #a1a1aa !important; }
+.text-zinc-400 { color: #a1a1aa !important; }
+.border-zinc-400 { border-color: #a1a1aa !important; }
+.ring-zinc-400 { --tw-ring-color: #a1a1aa !important; box-shadow: 0 0 0 2px #a1a1aa !important; }
+.bg-zinc-500 { background-color: #71717a !important; }
+.hover\:bg-zinc-500:hover { background-color: #71717a !important; }
+.text-zinc-500 { color: #71717a !important; }
+.border-zinc-500 { border-color: #71717a !important; }
+.ring-zinc-500 { --tw-ring-color: #71717a !important; box-shadow: 0 0 0 2px #71717a !important; }
+.bg-zinc-600 { background-color: #52525b !important; }
+.hover\:bg-zinc-600:hover { background-color: #52525b !important; }
+.text-zinc-600 { color: #52525b !important; }
+.border-zinc-600 { border-color: #52525b !important; }
+.ring-zinc-600 { --tw-ring-color: #52525b !important; box-shadow: 0 0 0 2px #52525b !important; }
+.bg-zinc-700 { background-color: #3f3f46 !important; }
+.hover\:bg-zinc-700:hover { background-color: #3f3f46 !important; }
+.text-zinc-700 { color: #3f3f46 !important; }
+.border-zinc-700 { border-color: #3f3f46 !important; }
+.ring-zinc-700 { --tw-ring-color: #3f3f46 !important; box-shadow: 0 0 0 2px #3f3f46 !important; }
+.bg-zinc-800 { background-color: #27272a !important; }
+.hover\:bg-zinc-800:hover { background-color: #27272a !important; }
+.text-zinc-800 { color: #27272a !important; }
+.border-zinc-800 { border-color: #27272a !important; }
+.ring-zinc-800 { --tw-ring-color: #27272a !important; box-shadow: 0 0 0 2px #27272a !important; }
+.bg-zinc-900 { background-color: #18181b !important; }
+.hover\:bg-zinc-900:hover { background-color: #18181b !important; }
+.text-zinc-900 { color: #18181b !important; }
+.border-zinc-900 { border-color: #18181b !important; }
+.ring-zinc-900 { --tw-ring-color: #18181b !important; box-shadow: 0 0 0 2px #18181b !important; }
+.bg-zinc-950 { background-color: #09090b !important; }
+.hover\:bg-zinc-950:hover { background-color: #09090b !important; }
+.text-zinc-950 { color: #09090b !important; }
+.border-zinc-950 { border-color: #09090b !important; }
+.ring-zinc-950 { --tw-ring-color: #09090b !important; box-shadow: 0 0 0 2px #09090b !important; }
+.bg-gray-50 { background-color: #f9fafb !important; }
+.hover\:bg-gray-50:hover { background-color: #f9fafb !important; }
+.text-gray-50 { color: #f9fafb !important; }
+.border-gray-50 { border-color: #f9fafb !important; }
+.ring-gray-50 { --tw-ring-color: #f9fafb !important; box-shadow: 0 0 0 2px #f9fafb !important; }
+.bg-gray-100 { background-color: #f3f4f6 !important; }
+.hover\:bg-gray-100:hover { background-color: #f3f4f6 !important; }
+.text-gray-100 { color: #f3f4f6 !important; }
+.border-gray-100 { border-color: #f3f4f6 !important; }
+.ring-gray-100 { --tw-ring-color: #f3f4f6 !important; box-shadow: 0 0 0 2px #f3f4f6 !important; }
+.bg-gray-200 { background-color: #e5e7eb !important; }
+.hover\:bg-gray-200:hover { background-color: #e5e7eb !important; }
+.text-gray-200 { color: #e5e7eb !important; }
+.border-gray-200 { border-color: #e5e7eb !important; }
+.ring-gray-200 { --tw-ring-color: #e5e7eb !important; box-shadow: 0 0 0 2px #e5e7eb !important; }
+.bg-gray-300 { background-color: #d1d5db !important; }
+.hover\:bg-gray-300:hover { background-color: #d1d5db !important; }
+.text-gray-300 { color: #d1d5db !important; }
+.border-gray-300 { border-color: #d1d5db !important; }
+.ring-gray-300 { --tw-ring-color: #d1d5db !important; box-shadow: 0 0 0 2px #d1d5db !important; }
+.bg-gray-400 { background-color: #9ca3af !important; }
+.hover\:bg-gray-400:hover { background-color: #9ca3af !important; }
+.text-gray-400 { color: #9ca3af !important; }
+.border-gray-400 { border-color: #9ca3af !important; }
+.ring-gray-400 { --tw-ring-color: #9ca3af !important; box-shadow: 0 0 0 2px #9ca3af !important; }
+.bg-gray-500 { background-color: #6b7280 !important; }
+.hover\:bg-gray-500:hover { background-color: #6b7280 !important; }
+.text-gray-500 { color: #6b7280 !important; }
+.border-gray-500 { border-color: #6b7280 !important; }
+.ring-gray-500 { --tw-ring-color: #6b7280 !important; box-shadow: 0 0 0 2px #6b7280 !important; }
+.bg-gray-600 { background-color: #4b5563 !important; }
+.hover\:bg-gray-600:hover { background-color: #4b5563 !important; }
+.text-gray-600 { color: #4b5563 !important; }
+.border-gray-600 { border-color: #4b5563 !important; }
+.ring-gray-600 { --tw-ring-color: #4b5563 !important; box-shadow: 0 0 0 2px #4b5563 !important; }
+.bg-gray-700 { background-color: #374151 !important; }
+.hover\:bg-gray-700:hover { background-color: #374151 !important; }
+.text-gray-700 { color: #374151 !important; }
+.border-gray-700 { border-color: #374151 !important; }
+.ring-gray-700 { --tw-ring-color: #374151 !important; box-shadow: 0 0 0 2px #374151 !important; }
+.bg-gray-800 { background-color: #1f2937 !important; }
+.hover\:bg-gray-800:hover { background-color: #1f2937 !important; }
+.text-gray-800 { color: #1f2937 !important; }
+.border-gray-800 { border-color: #1f2937 !important; }
+.ring-gray-800 { --tw-ring-color: #1f2937 !important; box-shadow: 0 0 0 2px #1f2937 !important; }
+.bg-gray-900 { background-color: #111827 !important; }
+.hover\:bg-gray-900:hover { background-color: #111827 !important; }
+.text-gray-900 { color: #111827 !important; }
+.border-gray-900 { border-color: #111827 !important; }
+.ring-gray-900 { --tw-ring-color: #111827 !important; box-shadow: 0 0 0 2px #111827 !important; }
+.bg-gray-950 { background-color: #030712 !important; }
+.hover\:bg-gray-950:hover { background-color: #030712 !important; }
+.text-gray-950 { color: #030712 !important; }
+.border-gray-950 { border-color: #030712 !important; }
+.ring-gray-950 { --tw-ring-color: #030712 !important; box-shadow: 0 0 0 2px #030712 !important; }
+.bg-red-50 { background-color: #fef2f2 !important; }
+.hover\:bg-red-50:hover { background-color: #fef2f2 !important; }
+.text-red-50 { color: #fef2f2 !important; }
+.border-red-50 { border-color: #fef2f2 !important; }
+.ring-red-50 { --tw-ring-color: #fef2f2 !important; box-shadow: 0 0 0 2px #fef2f2 !important; }
+.bg-red-100 { background-color: #fee2e2 !important; }
+.hover\:bg-red-100:hover { background-color: #fee2e2 !important; }
+.text-red-100 { color: #fee2e2 !important; }
+.border-red-100 { border-color: #fee2e2 !important; }
+.ring-red-100 { --tw-ring-color: #fee2e2 !important; box-shadow: 0 0 0 2px #fee2e2 !important; }
+.bg-red-200 { background-color: #fecaca !important; }
+.hover\:bg-red-200:hover { background-color: #fecaca !important; }
+.text-red-200 { color: #fecaca !important; }
+.border-red-200 { border-color: #fecaca !important; }
+.ring-red-200 { --tw-ring-color: #fecaca !important; box-shadow: 0 0 0 2px #fecaca !important; }
+.bg-red-300 { background-color: #fca5a5 !important; }
+.hover\:bg-red-300:hover { background-color: #fca5a5 !important; }
+.text-red-300 { color: #fca5a5 !important; }
+.border-red-300 { border-color: #fca5a5 !important; }
+.ring-red-300 { --tw-ring-color: #fca5a5 !important; box-shadow: 0 0 0 2px #fca5a5 !important; }
+.bg-red-400 { background-color: #f87171 !important; }
+.hover\:bg-red-400:hover { background-color: #f87171 !important; }
+.text-red-400 { color: #f87171 !important; }
+.border-red-400 { border-color: #f87171 !important; }
+.ring-red-400 { --tw-ring-color: #f87171 !important; box-shadow: 0 0 0 2px #f87171 !important; }
+.bg-red-500 { background-color: #ef4444 !important; }
+.hover\:bg-red-500:hover { background-color: #ef4444 !important; }
+.text-red-500 { color: #ef4444 !important; }
+.border-red-500 { border-color: #ef4444 !important; }
+.ring-red-500 { --tw-ring-color: #ef4444 !important; box-shadow: 0 0 0 2px #ef4444 !important; }
+.bg-red-600 { background-color: #dc2626 !important; }
+.hover\:bg-red-600:hover { background-color: #dc2626 !important; }
+.text-red-600 { color: #dc2626 !important; }
+.border-red-600 { border-color: #dc2626 !important; }
+.ring-red-600 { --tw-ring-color: #dc2626 !important; box-shadow: 0 0 0 2px #dc2626 !important; }
+.bg-red-700 { background-color: #b91c1c !important; }
+.hover\:bg-red-700:hover { background-color: #b91c1c !important; }
+.text-red-700 { color: #b91c1c !important; }
+.border-red-700 { border-color: #b91c1c !important; }
+.ring-red-700 { --tw-ring-color: #b91c1c !important; box-shadow: 0 0 0 2px #b91c1c !important; }
+.bg-red-800 { background-color: #991b1b !important; }
+.hover\:bg-red-800:hover { background-color: #991b1b !important; }
+.text-red-800 { color: #991b1b !important; }
+.border-red-800 { border-color: #991b1b !important; }
+.ring-red-800 { --tw-ring-color: #991b1b !important; box-shadow: 0 0 0 2px #991b1b !important; }
+.bg-red-900 { background-color: #7f1d1d !important; }
+.hover\:bg-red-900:hover { background-color: #7f1d1d !important; }
+.text-red-900 { color: #7f1d1d !important; }
+.border-red-900 { border-color: #7f1d1d !important; }
+.ring-red-900 { --tw-ring-color: #7f1d1d !important; box-shadow: 0 0 0 2px #7f1d1d !important; }
+.bg-red-950 { background-color: #450a0a !important; }
+.hover\:bg-red-950:hover { background-color: #450a0a !important; }
+.text-red-950 { color: #450a0a !important; }
+.border-red-950 { border-color: #450a0a !important; }
+.ring-red-950 { --tw-ring-color: #450a0a !important; box-shadow: 0 0 0 2px #450a0a !important; }
+.bg-rose-50 { background-color: #fff1f2 !important; }
+.hover\:bg-rose-50:hover { background-color: #fff1f2 !important; }
+.text-rose-50 { color: #fff1f2 !important; }
+.border-rose-50 { border-color: #fff1f2 !important; }
+.ring-rose-50 { --tw-ring-color: #fff1f2 !important; box-shadow: 0 0 0 2px #fff1f2 !important; }
+.bg-rose-100 { background-color: #ffe4e6 !important; }
+.hover\:bg-rose-100:hover { background-color: #ffe4e6 !important; }
+.text-rose-100 { color: #ffe4e6 !important; }
+.border-rose-100 { border-color: #ffe4e6 !important; }
+.ring-rose-100 { --tw-ring-color: #ffe4e6 !important; box-shadow: 0 0 0 2px #ffe4e6 !important; }
+.bg-rose-200 { background-color: #fecdd3 !important; }
+.hover\:bg-rose-200:hover { background-color: #fecdd3 !important; }
+.text-rose-200 { color: #fecdd3 !important; }
+.border-rose-200 { border-color: #fecdd3 !important; }
+.ring-rose-200 { --tw-ring-color: #fecdd3 !important; box-shadow: 0 0 0 2px #fecdd3 !important; }
+.bg-rose-300 { background-color: #fda4af !important; }
+.hover\:bg-rose-300:hover { background-color: #fda4af !important; }
+.text-rose-300 { color: #fda4af !important; }
+.border-rose-300 { border-color: #fda4af !important; }
+.ring-rose-300 { --tw-ring-color: #fda4af !important; box-shadow: 0 0 0 2px #fda4af !important; }
+.bg-rose-400 { background-color: #fb7185 !important; }
+.hover\:bg-rose-400:hover { background-color: #fb7185 !important; }
+.text-rose-400 { color: #fb7185 !important; }
+.border-rose-400 { border-color: #fb7185 !important; }
+.ring-rose-400 { --tw-ring-color: #fb7185 !important; box-shadow: 0 0 0 2px #fb7185 !important; }
+.bg-rose-500 { background-color: #f43f5e !important; }
+.hover\:bg-rose-500:hover { background-color: #f43f5e !important; }
+.text-rose-500 { color: #f43f5e !important; }
+.border-rose-500 { border-color: #f43f5e !important; }
+.ring-rose-500 { --tw-ring-color: #f43f5e !important; box-shadow: 0 0 0 2px #f43f5e !important; }
+.bg-rose-600 { background-color: #e11d48 !important; }
+.hover\:bg-rose-600:hover { background-color: #e11d48 !important; }
+.text-rose-600 { color: #e11d48 !important; }
+.border-rose-600 { border-color: #e11d48 !important; }
+.ring-rose-600 { --tw-ring-color: #e11d48 !important; box-shadow: 0 0 0 2px #e11d48 !important; }
+.bg-rose-700 { background-color: #be123c !important; }
+.hover\:bg-rose-700:hover { background-color: #be123c !important; }
+.text-rose-700 { color: #be123c !important; }
+.border-rose-700 { border-color: #be123c !important; }
+.ring-rose-700 { --tw-ring-color: #be123c !important; box-shadow: 0 0 0 2px #be123c !important; }
+.bg-rose-800 { background-color: #9f1239 !important; }
+.hover\:bg-rose-800:hover { background-color: #9f1239 !important; }
+.text-rose-800 { color: #9f1239 !important; }
+.border-rose-800 { border-color: #9f1239 !important; }
+.ring-rose-800 { --tw-ring-color: #9f1239 !important; box-shadow: 0 0 0 2px #9f1239 !important; }
+.bg-rose-900 { background-color: #881337 !important; }
+.hover\:bg-rose-900:hover { background-color: #881337 !important; }
+.text-rose-900 { color: #881337 !important; }
+.border-rose-900 { border-color: #881337 !important; }
+.ring-rose-900 { --tw-ring-color: #881337 !important; box-shadow: 0 0 0 2px #881337 !important; }
+.bg-rose-950 { background-color: #4c0519 !important; }
+.hover\:bg-rose-950:hover { background-color: #4c0519 !important; }
+.text-rose-950 { color: #4c0519 !important; }
+.border-rose-950 { border-color: #4c0519 !important; }
+.ring-rose-950 { --tw-ring-color: #4c0519 !important; box-shadow: 0 0 0 2px #4c0519 !important; }
+.bg-orange-50 { background-color: #fff7ed !important; }
+.hover\:bg-orange-50:hover { background-color: #fff7ed !important; }
+.text-orange-50 { color: #fff7ed !important; }
+.border-orange-50 { border-color: #fff7ed !important; }
+.ring-orange-50 { --tw-ring-color: #fff7ed !important; box-shadow: 0 0 0 2px #fff7ed !important; }
+.bg-orange-100 { background-color: #ffedd5 !important; }
+.hover\:bg-orange-100:hover { background-color: #ffedd5 !important; }
+.text-orange-100 { color: #ffedd5 !important; }
+.border-orange-100 { border-color: #ffedd5 !important; }
+.ring-orange-100 { --tw-ring-color: #ffedd5 !important; box-shadow: 0 0 0 2px #ffedd5 !important; }
+.bg-orange-200 { background-color: #fed7aa !important; }
+.hover\:bg-orange-200:hover { background-color: #fed7aa !important; }
+.text-orange-200 { color: #fed7aa !important; }
+.border-orange-200 { border-color: #fed7aa !important; }
+.ring-orange-200 { --tw-ring-color: #fed7aa !important; box-shadow: 0 0 0 2px #fed7aa !important; }
+.bg-orange-300 { background-color: #fdba74 !important; }
+.hover\:bg-orange-300:hover { background-color: #fdba74 !important; }
+.text-orange-300 { color: #fdba74 !important; }
+.border-orange-300 { border-color: #fdba74 !important; }
+.ring-orange-300 { --tw-ring-color: #fdba74 !important; box-shadow: 0 0 0 2px #fdba74 !important; }
+.bg-orange-400 { background-color: #fb923c !important; }
+.hover\:bg-orange-400:hover { background-color: #fb923c !important; }
+.text-orange-400 { color: #fb923c !important; }
+.border-orange-400 { border-color: #fb923c !important; }
+.ring-orange-400 { --tw-ring-color: #fb923c !important; box-shadow: 0 0 0 2px #fb923c !important; }
+.bg-orange-500 { background-color: #f97316 !important; }
+.hover\:bg-orange-500:hover { background-color: #f97316 !important; }
+.text-orange-500 { color: #f97316 !important; }
+.border-orange-500 { border-color: #f97316 !important; }
+.ring-orange-500 { --tw-ring-color: #f97316 !important; box-shadow: 0 0 0 2px #f97316 !important; }
+.bg-orange-600 { background-color: #ea580c !important; }
+.hover\:bg-orange-600:hover { background-color: #ea580c !important; }
+.text-orange-600 { color: #ea580c !important; }
+.border-orange-600 { border-color: #ea580c !important; }
+.ring-orange-600 { --tw-ring-color: #ea580c !important; box-shadow: 0 0 0 2px #ea580c !important; }
+.bg-orange-700 { background-color: #c2410c !important; }
+.hover\:bg-orange-700:hover { background-color: #c2410c !important; }
+.text-orange-700 { color: #c2410c !important; }
+.border-orange-700 { border-color: #c2410c !important; }
+.ring-orange-700 { --tw-ring-color: #c2410c !important; box-shadow: 0 0 0 2px #c2410c !important; }
+.bg-orange-800 { background-color: #9a3412 !important; }
+.hover\:bg-orange-800:hover { background-color: #9a3412 !important; }
+.text-orange-800 { color: #9a3412 !important; }
+.border-orange-800 { border-color: #9a3412 !important; }
+.ring-orange-800 { --tw-ring-color: #9a3412 !important; box-shadow: 0 0 0 2px #9a3412 !important; }
+.bg-orange-900 { background-color: #7c2d12 !important; }
+.hover\:bg-orange-900:hover { background-color: #7c2d12 !important; }
+.text-orange-900 { color: #7c2d12 !important; }
+.border-orange-900 { border-color: #7c2d12 !important; }
+.ring-orange-900 { --tw-ring-color: #7c2d12 !important; box-shadow: 0 0 0 2px #7c2d12 !important; }
+.bg-orange-950 { background-color: #431407 !important; }
+.hover\:bg-orange-950:hover { background-color: #431407 !important; }
+.text-orange-950 { color: #431407 !important; }
+.border-orange-950 { border-color: #431407 !important; }
+.ring-orange-950 { --tw-ring-color: #431407 !important; box-shadow: 0 0 0 2px #431407 !important; }
+.bg-amber-50 { background-color: #fffbeb !important; }
+.hover\:bg-amber-50:hover { background-color: #fffbeb !important; }
+.text-amber-50 { color: #fffbeb !important; }
+.border-amber-50 { border-color: #fffbeb !important; }
+.ring-amber-50 { --tw-ring-color: #fffbeb !important; box-shadow: 0 0 0 2px #fffbeb !important; }
+.bg-amber-100 { background-color: #fef3c7 !important; }
+.hover\:bg-amber-100:hover { background-color: #fef3c7 !important; }
+.text-amber-100 { color: #fef3c7 !important; }
+.border-amber-100 { border-color: #fef3c7 !important; }
+.ring-amber-100 { --tw-ring-color: #fef3c7 !important; box-shadow: 0 0 0 2px #fef3c7 !important; }
+.bg-amber-200 { background-color: #fde68a !important; }
+.hover\:bg-amber-200:hover { background-color: #fde68a !important; }
+.text-amber-200 { color: #fde68a !important; }
+.border-amber-200 { border-color: #fde68a !important; }
+.ring-amber-200 { --tw-ring-color: #fde68a !important; box-shadow: 0 0 0 2px #fde68a !important; }
+.bg-amber-300 { background-color: #fcd34d !important; }
+.hover\:bg-amber-300:hover { background-color: #fcd34d !important; }
+.text-amber-300 { color: #fcd34d !important; }
+.border-amber-300 { border-color: #fcd34d !important; }
+.ring-amber-300 { --tw-ring-color: #fcd34d !important; box-shadow: 0 0 0 2px #fcd34d !important; }
+.bg-amber-400 { background-color: #fbbf24 !important; }
+.hover\:bg-amber-400:hover { background-color: #fbbf24 !important; }
+.text-amber-400 { color: #fbbf24 !important; }
+.border-amber-400 { border-color: #fbbf24 !important; }
+.ring-amber-400 { --tw-ring-color: #fbbf24 !important; box-shadow: 0 0 0 2px #fbbf24 !important; }
+.bg-amber-500 { background-color: #f59e0b !important; }
+.hover\:bg-amber-500:hover { background-color: #f59e0b !important; }
+.text-amber-500 { color: #f59e0b !important; }
+.border-amber-500 { border-color: #f59e0b !important; }
+.ring-amber-500 { --tw-ring-color: #f59e0b !important; box-shadow: 0 0 0 2px #f59e0b !important; }
+.bg-amber-600 { background-color: #d97706 !important; }
+.hover\:bg-amber-600:hover { background-color: #d97706 !important; }
+.text-amber-600 { color: #d97706 !important; }
+.border-amber-600 { border-color: #d97706 !important; }
+.ring-amber-600 { --tw-ring-color: #d97706 !important; box-shadow: 0 0 0 2px #d97706 !important; }
+.bg-amber-700 { background-color: #b45309 !important; }
+.hover\:bg-amber-700:hover { background-color: #b45309 !important; }
+.text-amber-700 { color: #b45309 !important; }
+.border-amber-700 { border-color: #b45309 !important; }
+.ring-amber-700 { --tw-ring-color: #b45309 !important; box-shadow: 0 0 0 2px #b45309 !important; }
+.bg-amber-800 { background-color: #92400e !important; }
+.hover\:bg-amber-800:hover { background-color: #92400e !important; }
+.text-amber-800 { color: #92400e !important; }
+.border-amber-800 { border-color: #92400e !important; }
+.ring-amber-800 { --tw-ring-color: #92400e !important; box-shadow: 0 0 0 2px #92400e !important; }
+.bg-amber-900 { background-color: #78350f !important; }
+.hover\:bg-amber-900:hover { background-color: #78350f !important; }
+.text-amber-900 { color: #78350f !important; }
+.border-amber-900 { border-color: #78350f !important; }
+.ring-amber-900 { --tw-ring-color: #78350f !important; box-shadow: 0 0 0 2px #78350f !important; }
+.bg-amber-950 { background-color: #451a03 !important; }
+.hover\:bg-amber-950:hover { background-color: #451a03 !important; }
+.text-amber-950 { color: #451a03 !important; }
+.border-amber-950 { border-color: #451a03 !important; }
+.ring-amber-950 { --tw-ring-color: #451a03 !important; box-shadow: 0 0 0 2px #451a03 !important; }
+.bg-yellow-50 { background-color: #fefce8 !important; }
+.hover\:bg-yellow-50:hover { background-color: #fefce8 !important; }
+.text-yellow-50 { color: #fefce8 !important; }
+.border-yellow-50 { border-color: #fefce8 !important; }
+.ring-yellow-50 { --tw-ring-color: #fefce8 !important; box-shadow: 0 0 0 2px #fefce8 !important; }
+.bg-yellow-100 { background-color: #fef9c3 !important; }
+.hover\:bg-yellow-100:hover { background-color: #fef9c3 !important; }
+.text-yellow-100 { color: #fef9c3 !important; }
+.border-yellow-100 { border-color: #fef9c3 !important; }
+.ring-yellow-100 { --tw-ring-color: #fef9c3 !important; box-shadow: 0 0 0 2px #fef9c3 !important; }
+.bg-yellow-200 { background-color: #fef08a !important; }
+.hover\:bg-yellow-200:hover { background-color: #fef08a !important; }
+.text-yellow-200 { color: #fef08a !important; }
+.border-yellow-200 { border-color: #fef08a !important; }
+.ring-yellow-200 { --tw-ring-color: #fef08a !important; box-shadow: 0 0 0 2px #fef08a !important; }
+.bg-yellow-300 { background-color: #fde047 !important; }
+.hover\:bg-yellow-300:hover { background-color: #fde047 !important; }
+.text-yellow-300 { color: #fde047 !important; }
+.border-yellow-300 { border-color: #fde047 !important; }
+.ring-yellow-300 { --tw-ring-color: #fde047 !important; box-shadow: 0 0 0 2px #fde047 !important; }
+.bg-yellow-400 { background-color: #facc15 !important; }
+.hover\:bg-yellow-400:hover { background-color: #facc15 !important; }
+.text-yellow-400 { color: #facc15 !important; }
+.border-yellow-400 { border-color: #facc15 !important; }
+.ring-yellow-400 { --tw-ring-color: #facc15 !important; box-shadow: 0 0 0 2px #facc15 !important; }
+.bg-yellow-500 { background-color: #eab308 !important; }
+.hover\:bg-yellow-500:hover { background-color: #eab308 !important; }
+.text-yellow-500 { color: #eab308 !important; }
+.border-yellow-500 { border-color: #eab308 !important; }
+.ring-yellow-500 { --tw-ring-color: #eab308 !important; box-shadow: 0 0 0 2px #eab308 !important; }
+.bg-yellow-600 { background-color: #ca8a04 !important; }
+.hover\:bg-yellow-600:hover { background-color: #ca8a04 !important; }
+.text-yellow-600 { color: #ca8a04 !important; }
+.border-yellow-600 { border-color: #ca8a04 !important; }
+.ring-yellow-600 { --tw-ring-color: #ca8a04 !important; box-shadow: 0 0 0 2px #ca8a04 !important; }
+.bg-yellow-700 { background-color: #a16207 !important; }
+.hover\:bg-yellow-700:hover { background-color: #a16207 !important; }
+.text-yellow-700 { color: #a16207 !important; }
+.border-yellow-700 { border-color: #a16207 !important; }
+.ring-yellow-700 { --tw-ring-color: #a16207 !important; box-shadow: 0 0 0 2px #a16207 !important; }
+.bg-yellow-800 { background-color: #854d0e !important; }
+.hover\:bg-yellow-800:hover { background-color: #854d0e !important; }
+.text-yellow-800 { color: #854d0e !important; }
+.border-yellow-800 { border-color: #854d0e !important; }
+.ring-yellow-800 { --tw-ring-color: #854d0e !important; box-shadow: 0 0 0 2px #854d0e !important; }
+.bg-yellow-900 { background-color: #713f12 !important; }
+.hover\:bg-yellow-900:hover { background-color: #713f12 !important; }
+.text-yellow-900 { color: #713f12 !important; }
+.border-yellow-900 { border-color: #713f12 !important; }
+.ring-yellow-900 { --tw-ring-color: #713f12 !important; box-shadow: 0 0 0 2px #713f12 !important; }
+.bg-yellow-950 { background-color: #422006 !important; }
+.hover\:bg-yellow-950:hover { background-color: #422006 !important; }
+.text-yellow-950 { color: #422006 !important; }
+.border-yellow-950 { border-color: #422006 !important; }
+.ring-yellow-950 { --tw-ring-color: #422006 !important; box-shadow: 0 0 0 2px #422006 !important; }
+.bg-emerald-50 { background-color: #ecfdf5 !important; }
+.hover\:bg-emerald-50:hover { background-color: #ecfdf5 !important; }
+.text-emerald-50 { color: #ecfdf5 !important; }
+.border-emerald-50 { border-color: #ecfdf5 !important; }
+.ring-emerald-50 { --tw-ring-color: #ecfdf5 !important; box-shadow: 0 0 0 2px #ecfdf5 !important; }
+.bg-emerald-100 { background-color: #d1fae5 !important; }
+.hover\:bg-emerald-100:hover { background-color: #d1fae5 !important; }
+.text-emerald-100 { color: #d1fae5 !important; }
+.border-emerald-100 { border-color: #d1fae5 !important; }
+.ring-emerald-100 { --tw-ring-color: #d1fae5 !important; box-shadow: 0 0 0 2px #d1fae5 !important; }
+.bg-emerald-200 { background-color: #a7f3d0 !important; }
+.hover\:bg-emerald-200:hover { background-color: #a7f3d0 !important; }
+.text-emerald-200 { color: #a7f3d0 !important; }
+.border-emerald-200 { border-color: #a7f3d0 !important; }
+.ring-emerald-200 { --tw-ring-color: #a7f3d0 !important; box-shadow: 0 0 0 2px #a7f3d0 !important; }
+.bg-emerald-300 { background-color: #6ee7b7 !important; }
+.hover\:bg-emerald-300:hover { background-color: #6ee7b7 !important; }
+.text-emerald-300 { color: #6ee7b7 !important; }
+.border-emerald-300 { border-color: #6ee7b7 !important; }
+.ring-emerald-300 { --tw-ring-color: #6ee7b7 !important; box-shadow: 0 0 0 2px #6ee7b7 !important; }
+.bg-emerald-400 { background-color: #34d399 !important; }
+.hover\:bg-emerald-400:hover { background-color: #34d399 !important; }
+.text-emerald-400 { color: #34d399 !important; }
+.border-emerald-400 { border-color: #34d399 !important; }
+.ring-emerald-400 { --tw-ring-color: #34d399 !important; box-shadow: 0 0 0 2px #34d399 !important; }
+.bg-emerald-500 { background-color: #10b981 !important; }
+.hover\:bg-emerald-500:hover { background-color: #10b981 !important; }
+.text-emerald-500 { color: #10b981 !important; }
+.border-emerald-500 { border-color: #10b981 !important; }
+.ring-emerald-500 { --tw-ring-color: #10b981 !important; box-shadow: 0 0 0 2px #10b981 !important; }
+.bg-emerald-600 { background-color: #059669 !important; }
+.hover\:bg-emerald-600:hover { background-color: #059669 !important; }
+.text-emerald-600 { color: #059669 !important; }
+.border-emerald-600 { border-color: #059669 !important; }
+.ring-emerald-600 { --tw-ring-color: #059669 !important; box-shadow: 0 0 0 2px #059669 !important; }
+.bg-emerald-700 { background-color: #047857 !important; }
+.hover\:bg-emerald-700:hover { background-color: #047857 !important; }
+.text-emerald-700 { color: #047857 !important; }
+.border-emerald-700 { border-color: #047857 !important; }
+.ring-emerald-700 { --tw-ring-color: #047857 !important; box-shadow: 0 0 0 2px #047857 !important; }
+.bg-emerald-800 { background-color: #065f46 !important; }
+.hover\:bg-emerald-800:hover { background-color: #065f46 !important; }
+.text-emerald-800 { color: #065f46 !important; }
+.border-emerald-800 { border-color: #065f46 !important; }
+.ring-emerald-800 { --tw-ring-color: #065f46 !important; box-shadow: 0 0 0 2px #065f46 !important; }
+.bg-emerald-900 { background-color: #064e3b !important; }
+.hover\:bg-emerald-900:hover { background-color: #064e3b !important; }
+.text-emerald-900 { color: #064e3b !important; }
+.border-emerald-900 { border-color: #064e3b !important; }
+.ring-emerald-900 { --tw-ring-color: #064e3b !important; box-shadow: 0 0 0 2px #064e3b !important; }
+.bg-emerald-950 { background-color: #022c22 !important; }
+.hover\:bg-emerald-950:hover { background-color: #022c22 !important; }
+.text-emerald-950 { color: #022c22 !important; }
+.border-emerald-950 { border-color: #022c22 !important; }
+.ring-emerald-950 { --tw-ring-color: #022c22 !important; box-shadow: 0 0 0 2px #022c22 !important; }
+.bg-teal-50 { background-color: #f0fdfa !important; }
+.hover\:bg-teal-50:hover { background-color: #f0fdfa !important; }
+.text-teal-50 { color: #f0fdfa !important; }
+.border-teal-50 { border-color: #f0fdfa !important; }
+.ring-teal-50 { --tw-ring-color: #f0fdfa !important; box-shadow: 0 0 0 2px #f0fdfa !important; }
+.bg-teal-100 { background-color: #ccfbf1 !important; }
+.hover\:bg-teal-100:hover { background-color: #ccfbf1 !important; }
+.text-teal-100 { color: #ccfbf1 !important; }
+.border-teal-100 { border-color: #ccfbf1 !important; }
+.ring-teal-100 { --tw-ring-color: #ccfbf1 !important; box-shadow: 0 0 0 2px #ccfbf1 !important; }
+.bg-teal-200 { background-color: #99f6e4 !important; }
+.hover\:bg-teal-200:hover { background-color: #99f6e4 !important; }
+.text-teal-200 { color: #99f6e4 !important; }
+.border-teal-200 { border-color: #99f6e4 !important; }
+.ring-teal-200 { --tw-ring-color: #99f6e4 !important; box-shadow: 0 0 0 2px #99f6e4 !important; }
+.bg-teal-300 { background-color: #5eead4 !important; }
+.hover\:bg-teal-300:hover { background-color: #5eead4 !important; }
+.text-teal-300 { color: #5eead4 !important; }
+.border-teal-300 { border-color: #5eead4 !important; }
+.ring-teal-300 { --tw-ring-color: #5eead4 !important; box-shadow: 0 0 0 2px #5eead4 !important; }
+.bg-teal-400 { background-color: #2dd4bf !important; }
+.hover\:bg-teal-400:hover { background-color: #2dd4bf !important; }
+.text-teal-400 { color: #2dd4bf !important; }
+.border-teal-400 { border-color: #2dd4bf !important; }
+.ring-teal-400 { --tw-ring-color: #2dd4bf !important; box-shadow: 0 0 0 2px #2dd4bf !important; }
+.bg-teal-500 { background-color: #14b8a6 !important; }
+.hover\:bg-teal-500:hover { background-color: #14b8a6 !important; }
+.text-teal-500 { color: #14b8a6 !important; }
+.border-teal-500 { border-color: #14b8a6 !important; }
+.ring-teal-500 { --tw-ring-color: #14b8a6 !important; box-shadow: 0 0 0 2px #14b8a6 !important; }
+.bg-teal-600 { background-color: #0d9488 !important; }
+.hover\:bg-teal-600:hover { background-color: #0d9488 !important; }
+.text-teal-600 { color: #0d9488 !important; }
+.border-teal-600 { border-color: #0d9488 !important; }
+.ring-teal-600 { --tw-ring-color: #0d9488 !important; box-shadow: 0 0 0 2px #0d9488 !important; }
+.bg-teal-700 { background-color: #0f766e !important; }
+.hover\:bg-teal-700:hover { background-color: #0f766e !important; }
+.text-teal-700 { color: #0f766e !important; }
+.border-teal-700 { border-color: #0f766e !important; }
+.ring-teal-700 { --tw-ring-color: #0f766e !important; box-shadow: 0 0 0 2px #0f766e !important; }
+.bg-teal-800 { background-color: #115e59 !important; }
+.hover\:bg-teal-800:hover { background-color: #115e59 !important; }
+.text-teal-800 { color: #115e59 !important; }
+.border-teal-800 { border-color: #115e59 !important; }
+.ring-teal-800 { --tw-ring-color: #115e59 !important; box-shadow: 0 0 0 2px #115e59 !important; }
+.bg-teal-900 { background-color: #134e4a !important; }
+.hover\:bg-teal-900:hover { background-color: #134e4a !important; }
+.text-teal-900 { color: #134e4a !important; }
+.border-teal-900 { border-color: #134e4a !important; }
+.ring-teal-900 { --tw-ring-color: #134e4a !important; box-shadow: 0 0 0 2px #134e4a !important; }
+.bg-teal-950 { background-color: #042f2e !important; }
+.hover\:bg-teal-950:hover { background-color: #042f2e !important; }
+.text-teal-950 { color: #042f2e !important; }
+.border-teal-950 { border-color: #042f2e !important; }
+.ring-teal-950 { --tw-ring-color: #042f2e !important; box-shadow: 0 0 0 2px #042f2e !important; }
+.bg-blue-50 { background-color: #eff6ff !important; }
+.hover\:bg-blue-50:hover { background-color: #eff6ff !important; }
+.text-blue-50 { color: #eff6ff !important; }
+.border-blue-50 { border-color: #eff6ff !important; }
+.ring-blue-50 { --tw-ring-color: #eff6ff !important; box-shadow: 0 0 0 2px #eff6ff !important; }
+.bg-blue-100 { background-color: #dbeafe !important; }
+.hover\:bg-blue-100:hover { background-color: #dbeafe !important; }
+.text-blue-100 { color: #dbeafe !important; }
+.border-blue-100 { border-color: #dbeafe !important; }
+.ring-blue-100 { --tw-ring-color: #dbeafe !important; box-shadow: 0 0 0 2px #dbeafe !important; }
+.bg-blue-200 { background-color: #bfdbfe !important; }
+.hover\:bg-blue-200:hover { background-color: #bfdbfe !important; }
+.text-blue-200 { color: #bfdbfe !important; }
+.border-blue-200 { border-color: #bfdbfe !important; }
+.ring-blue-200 { --tw-ring-color: #bfdbfe !important; box-shadow: 0 0 0 2px #bfdbfe !important; }
+.bg-blue-300 { background-color: #93c5fd !important; }
+.hover\:bg-blue-300:hover { background-color: #93c5fd !important; }
+.text-blue-300 { color: #93c5fd !important; }
+.border-blue-300 { border-color: #93c5fd !important; }
+.ring-blue-300 { --tw-ring-color: #93c5fd !important; box-shadow: 0 0 0 2px #93c5fd !important; }
+.bg-blue-400 { background-color: #60a5fa !important; }
+.hover\:bg-blue-400:hover { background-color: #60a5fa !important; }
+.text-blue-400 { color: #60a5fa !important; }
+.border-blue-400 { border-color: #60a5fa !important; }
+.ring-blue-400 { --tw-ring-color: #60a5fa !important; box-shadow: 0 0 0 2px #60a5fa !important; }
+.bg-blue-500 { background-color: #3b82f6 !important; }
+.hover\:bg-blue-500:hover { background-color: #3b82f6 !important; }
+.text-blue-500 { color: #3b82f6 !important; }
+.border-blue-500 { border-color: #3b82f6 !important; }
+.ring-blue-500 { --tw-ring-color: #3b82f6 !important; box-shadow: 0 0 0 2px #3b82f6 !important; }
+.bg-blue-600 { background-color: #2563eb !important; }
+.hover\:bg-blue-600:hover { background-color: #2563eb !important; }
+.text-blue-600 { color: #2563eb !important; }
+.border-blue-600 { border-color: #2563eb !important; }
+.ring-blue-600 { --tw-ring-color: #2563eb !important; box-shadow: 0 0 0 2px #2563eb !important; }
+.bg-blue-700 { background-color: #1d4ed8 !important; }
+.hover\:bg-blue-700:hover { background-color: #1d4ed8 !important; }
+.text-blue-700 { color: #1d4ed8 !important; }
+.border-blue-700 { border-color: #1d4ed8 !important; }
+.ring-blue-700 { --tw-ring-color: #1d4ed8 !important; box-shadow: 0 0 0 2px #1d4ed8 !important; }
+.bg-blue-800 { background-color: #1e40af !important; }
+.hover\:bg-blue-800:hover { background-color: #1e40af !important; }
+.text-blue-800 { color: #1e40af !important; }
+.border-blue-800 { border-color: #1e40af !important; }
+.ring-blue-800 { --tw-ring-color: #1e40af !important; box-shadow: 0 0 0 2px #1e40af !important; }
+.bg-blue-900 { background-color: #1e3a8a !important; }
+.hover\:bg-blue-900:hover { background-color: #1e3a8a !important; }
+.text-blue-900 { color: #1e3a8a !important; }
+.border-blue-900 { border-color: #1e3a8a !important; }
+.ring-blue-900 { --tw-ring-color: #1e3a8a !important; box-shadow: 0 0 0 2px #1e3a8a !important; }
+.bg-blue-950 { background-color: #172554 !important; }
+.hover\:bg-blue-950:hover { background-color: #172554 !important; }
+.text-blue-950 { color: #172554 !important; }
+.border-blue-950 { border-color: #172554 !important; }
+.ring-blue-950 { --tw-ring-color: #172554 !important; box-shadow: 0 0 0 2px #172554 !important; }
+.bg-indigo-50 { background-color: #eef2ff !important; }
+.hover\:bg-indigo-50:hover { background-color: #eef2ff !important; }
+.text-indigo-50 { color: #eef2ff !important; }
+.border-indigo-50 { border-color: #eef2ff !important; }
+.ring-indigo-50 { --tw-ring-color: #eef2ff !important; box-shadow: 0 0 0 2px #eef2ff !important; }
+.bg-indigo-100 { background-color: #e0e7ff !important; }
+.hover\:bg-indigo-100:hover { background-color: #e0e7ff !important; }
+.text-indigo-100 { color: #e0e7ff !important; }
+.border-indigo-100 { border-color: #e0e7ff !important; }
+.ring-indigo-100 { --tw-ring-color: #e0e7ff !important; box-shadow: 0 0 0 2px #e0e7ff !important; }
+.bg-indigo-200 { background-color: #c7d2fe !important; }
+.hover\:bg-indigo-200:hover { background-color: #c7d2fe !important; }
+.text-indigo-200 { color: #c7d2fe !important; }
+.border-indigo-200 { border-color: #c7d2fe !important; }
+.ring-indigo-200 { --tw-ring-color: #c7d2fe !important; box-shadow: 0 0 0 2px #c7d2fe !important; }
+.bg-indigo-300 { background-color: #a5b4fc !important; }
+.hover\:bg-indigo-300:hover { background-color: #a5b4fc !important; }
+.text-indigo-300 { color: #a5b4fc !important; }
+.border-indigo-300 { border-color: #a5b4fc !important; }
+.ring-indigo-300 { --tw-ring-color: #a5b4fc !important; box-shadow: 0 0 0 2px #a5b4fc !important; }
+.bg-indigo-400 { background-color: #818cf8 !important; }
+.hover\:bg-indigo-400:hover { background-color: #818cf8 !important; }
+.text-indigo-400 { color: #818cf8 !important; }
+.border-indigo-400 { border-color: #818cf8 !important; }
+.ring-indigo-400 { --tw-ring-color: #818cf8 !important; box-shadow: 0 0 0 2px #818cf8 !important; }
+.bg-indigo-500 { background-color: #6366f1 !important; }
+.hover\:bg-indigo-500:hover { background-color: #6366f1 !important; }
+.text-indigo-500 { color: #6366f1 !important; }
+.border-indigo-500 { border-color: #6366f1 !important; }
+.ring-indigo-500 { --tw-ring-color: #6366f1 !important; box-shadow: 0 0 0 2px #6366f1 !important; }
+.bg-indigo-600 { background-color: #4f46e5 !important; }
+.hover\:bg-indigo-600:hover { background-color: #4f46e5 !important; }
+.text-indigo-600 { color: #4f46e5 !important; }
+.border-indigo-600 { border-color: #4f46e5 !important; }
+.ring-indigo-600 { --tw-ring-color: #4f46e5 !important; box-shadow: 0 0 0 2px #4f46e5 !important; }
+.bg-indigo-700 { background-color: #4338ca !important; }
+.hover\:bg-indigo-700:hover { background-color: #4338ca !important; }
+.text-indigo-700 { color: #4338ca !important; }
+.border-indigo-700 { border-color: #4338ca !important; }
+.ring-indigo-700 { --tw-ring-color: #4338ca !important; box-shadow: 0 0 0 2px #4338ca !important; }
+.bg-indigo-800 { background-color: #3730a3 !important; }
+.hover\:bg-indigo-800:hover { background-color: #3730a3 !important; }
+.text-indigo-800 { color: #3730a3 !important; }
+.border-indigo-800 { border-color: #3730a3 !important; }
+.ring-indigo-800 { --tw-ring-color: #3730a3 !important; box-shadow: 0 0 0 2px #3730a3 !important; }
+.bg-indigo-900 { background-color: #312e81 !important; }
+.hover\:bg-indigo-900:hover { background-color: #312e81 !important; }
+.text-indigo-900 { color: #312e81 !important; }
+.border-indigo-900 { border-color: #312e81 !important; }
+.ring-indigo-900 { --tw-ring-color: #312e81 !important; box-shadow: 0 0 0 2px #312e81 !important; }
+.bg-indigo-950 { background-color: #1e1b4b !important; }
+.hover\:bg-indigo-950:hover { background-color: #1e1b4b !important; }
+.text-indigo-950 { color: #1e1b4b !important; }
+.border-indigo-950 { border-color: #1e1b4b !important; }
+.ring-indigo-950 { --tw-ring-color: #1e1b4b !important; box-shadow: 0 0 0 2px #1e1b4b !important; }
+.bg-purple-50 { background-color: #faf5ff !important; }
+.hover\:bg-purple-50:hover { background-color: #faf5ff !important; }
+.text-purple-50 { color: #faf5ff !important; }
+.border-purple-50 { border-color: #faf5ff !important; }
+.ring-purple-50 { --tw-ring-color: #faf5ff !important; box-shadow: 0 0 0 2px #faf5ff !important; }
+.bg-purple-100 { background-color: #f3e8ff !important; }
+.hover\:bg-purple-100:hover { background-color: #f3e8ff !important; }
+.text-purple-100 { color: #f3e8ff !important; }
+.border-purple-100 { border-color: #f3e8ff !important; }
+.ring-purple-100 { --tw-ring-color: #f3e8ff !important; box-shadow: 0 0 0 2px #f3e8ff !important; }
+.bg-purple-200 { background-color: #e9d5ff !important; }
+.hover\:bg-purple-200:hover { background-color: #e9d5ff !important; }
+.text-purple-200 { color: #e9d5ff !important; }
+.border-purple-200 { border-color: #e9d5ff !important; }
+.ring-purple-200 { --tw-ring-color: #e9d5ff !important; box-shadow: 0 0 0 2px #e9d5ff !important; }
+.bg-purple-300 { background-color: #d8b4fe !important; }
+.hover\:bg-purple-300:hover { background-color: #d8b4fe !important; }
+.text-purple-300 { color: #d8b4fe !important; }
+.border-purple-300 { border-color: #d8b4fe !important; }
+.ring-purple-300 { --tw-ring-color: #d8b4fe !important; box-shadow: 0 0 0 2px #d8b4fe !important; }
+.bg-purple-400 { background-color: #c084fc !important; }
+.hover\:bg-purple-400:hover { background-color: #c084fc !important; }
+.text-purple-400 { color: #c084fc !important; }
+.border-purple-400 { border-color: #c084fc !important; }
+.ring-purple-400 { --tw-ring-color: #c084fc !important; box-shadow: 0 0 0 2px #c084fc !important; }
+.bg-purple-500 { background-color: #a855f7 !important; }
+.hover\:bg-purple-500:hover { background-color: #a855f7 !important; }
+.text-purple-500 { color: #a855f7 !important; }
+.border-purple-500 { border-color: #a855f7 !important; }
+.ring-purple-500 { --tw-ring-color: #a855f7 !important; box-shadow: 0 0 0 2px #a855f7 !important; }
+.bg-purple-600 { background-color: #9333ea !important; }
+.hover\:bg-purple-600:hover { background-color: #9333ea !important; }
+.text-purple-600 { color: #9333ea !important; }
+.border-purple-600 { border-color: #9333ea !important; }
+.ring-purple-600 { --tw-ring-color: #9333ea !important; box-shadow: 0 0 0 2px #9333ea !important; }
+.bg-purple-700 { background-color: #7e22ce !important; }
+.hover\:bg-purple-700:hover { background-color: #7e22ce !important; }
+.text-purple-700 { color: #7e22ce !important; }
+.border-purple-700 { border-color: #7e22ce !important; }
+.ring-purple-700 { --tw-ring-color: #7e22ce !important; box-shadow: 0 0 0 2px #7e22ce !important; }
+.bg-purple-800 { background-color: #6b21a8 !important; }
+.hover\:bg-purple-800:hover { background-color: #6b21a8 !important; }
+.text-purple-800 { color: #6b21a8 !important; }
+.border-purple-800 { border-color: #6b21a8 !important; }
+.ring-purple-800 { --tw-ring-color: #6b21a8 !important; box-shadow: 0 0 0 2px #6b21a8 !important; }
+.bg-purple-900 { background-color: #581c87 !important; }
+.hover\:bg-purple-900:hover { background-color: #581c87 !important; }
+.text-purple-900 { color: #581c87 !important; }
+.border-purple-900 { border-color: #581c87 !important; }
+.ring-purple-900 { --tw-ring-color: #581c87 !important; box-shadow: 0 0 0 2px #581c87 !important; }
+.bg-purple-950 { background-color: #3b0764 !important; }
+.hover\:bg-purple-950:hover { background-color: #3b0764 !important; }
+.text-purple-950 { color: #3b0764 !important; }
+.border-purple-950 { border-color: #3b0764 !important; }
+.ring-purple-950 { --tw-ring-color: #3b0764 !important; box-shadow: 0 0 0 2px #3b0764 !important; }
+.bg-white { background-color: #ffffff !important; }
+.border-white { border-color: #ffffff !important; }
+.text-white { color: #ffffff !important; }
+.border-gray-300 { border-color: #d1d5db !important; }
+.bg-blue-500\/10 { background-color: rgba(59, 130, 246, 0.1) !important; }
+.bg-rose-500\/10 { background-color: rgba(244, 63, 94, 0.1) !important; }
+.bg-rose-500\/20 { background-color: rgba(244, 63, 94, 0.2) !important; }
+.bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.1) !important; }
+.border-emerald-500\/30 { border-color: rgba(16, 185, 129, 0.3) !important; }
+.border-rose-500\/30 { border-color: rgba(244, 63, 94, 0.3) !important; }
+.bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8) !important; }
+.border-slate-700\/60 { border-color: rgba(51, 65, 85, 0.6) !important; }
+.bg-amber-400\/20 { background-color: rgba(251, 191, 36, 0.2) !important; }
+.ring-amber-400\/40 { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.4) !important; }`;
+      document.head.appendChild(bridgeStyle);
+    }
+if (!document.getElementById('hivly-menu-style')) {
       const style = document.createElement('style');
       style.id = 'hivly-menu-style';
       style.textContent = `
@@ -2815,8 +3573,10 @@
       }
       updateBestDisplay();
 
-      function setScreen(bgClass, title, subtitle) {
+      function setScreen(bgClass, title, subtitle, bgHex = null) {
         btn.className = `w-full min-h-[22rem] sm:min-h-[26rem] flex flex-col items-center justify-center p-6 text-center select-none transition-colors rounded-2xl ${bgClass}`;
+        if (bgHex) btn.style.backgroundColor = bgHex;
+        else btn.style.backgroundColor = '';
         btn.innerHTML = `
           <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">${title}</span>
           <span class="mt-2 text-sm sm:text-base text-white/90 max-w-md">${subtitle}</span>
@@ -2826,17 +3586,17 @@
       btn.onclick = () => {
         if (state === 'idle' || state === 'result' || state === 'early') {
           state = 'waiting';
-          setScreen('bg-rose-500', 'Wait for green...', 'Click as soon as the screen turns green');
+          setScreen('bg-rose-500', 'Wait for green...', 'Click as soon as the screen turns green', '#f43f5e');
           const delay = 1500 + Math.random() * 3200;
           timer = setTimeout(() => {
             state = 'green';
             greenTime = performance.now();
-            setScreen('bg-emerald-500', 'CLICK NOW!', 'Hit anywhere as fast as you can!');
+            setScreen('bg-emerald-500', 'CLICK NOW!', 'Hit anywhere as fast as you can!', '#10b981');
           }, delay);
         } else if (state === 'waiting') {
           clearTimeout(timer);
           state = 'early';
-          setScreen('bg-amber-500', 'Too soon!', 'You clicked before green. Click to retry this try.');
+          setScreen('bg-amber-500', 'Too soon!', 'You clicked before green. Click to retry this try.', '#f59e0b');
         } else if (state === 'green') {
           const diff = Math.round(performance.now() - greenTime);
           tries.push(diff);
@@ -2875,10 +3635,10 @@
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const colors = [
-        { name: 'RED', hex: '#ef4444', class: 'bg-red-500 hover:bg-red-600' },
-        { name: 'BLUE', hex: '#3b82f6', class: 'bg-blue-500 hover:bg-blue-600' },
-        { name: 'GREEN', hex: '#10b981', class: 'bg-emerald-500 hover:bg-emerald-600' },
-        { name: 'YELLOW', hex: '#eab308', class: 'bg-yellow-500 hover:bg-yellow-600' }
+        { name: 'RED', hex: '#ef4444', class: 'bg-red-500 hover:bg-red-600 text-white', style: 'background-color: #ef4444 !important; color: #ffffff !important;' },
+        { name: 'BLUE', hex: '#2563eb', class: 'bg-blue-600 hover:bg-blue-700 text-white', style: 'background-color: #2563eb !important; color: #ffffff !important;' },
+        { name: 'GREEN', hex: '#059669', class: 'bg-emerald-600 hover:bg-emerald-700 text-white', style: 'background-color: #059669 !important; color: #ffffff !important;' },
+        { name: 'YELLOW', hex: '#d97706', class: 'bg-amber-400 hover:bg-amber-500 text-amber-950 font-black', style: 'background-color: #fbbf24 !important; color: #451a03 !important;' }
       ];
 
       const totalRounds = 20;
@@ -2924,7 +3684,7 @@
               </div>
               <div class="grid grid-cols-2 gap-3 w-full">
                 ${colors.map(c => `
-                  <button type="button" data-name="${c.name}" class="stroop-choice-btn py-3 px-4 rounded-xl font-bold text-white shadow-sm active:scale-95 transition-all text-base ${c.class}">
+                  <button type="button" data-name="${c.name}" style="${c.style}" class="stroop-choice-btn py-3 px-4 rounded-xl font-bold shadow-sm active:scale-95 transition-all text-base ${c.class}">
                     ${c.name}
                   </button>
                 `).join('')}
@@ -3044,8 +3804,14 @@
         const tile = area.querySelector(`.seq-tile[data-tile="${idx}"]`);
         if (tile) {
           tile.classList.add('!bg-emerald-400', '!border-emerald-300', 'shadow-[0_0_15px_rgba(52,211,153,0.8)]');
+          tile.style.backgroundColor = '#34d399';
+          tile.style.borderColor = '#6ee7b7';
+          tile.style.boxShadow = '0 0 20px rgba(52,211,153,0.9)';
           setTimeout(() => {
             tile.classList.remove('!bg-emerald-400', '!border-emerald-300', 'shadow-[0_0_15px_rgba(52,211,153,0.8)]');
+            tile.style.backgroundColor = '';
+            tile.style.borderColor = '';
+            tile.style.boxShadow = '';
           }, duration);
         }
       }
@@ -3395,9 +4161,9 @@
           area.innerHTML = `
             <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
               <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">Level ${level} — Memorize the active tiles</span>
-              <div id="vis-grid" class="grid gap-2 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm select-none" style="grid-template-columns: repeat(${dim}, minmax(0, 1fr)); width: ${dim * 54 + 24}px">
+              <div id="vis-grid" class="grid gap-2.5 p-3.5 bg-slate-900 rounded-2xl border border-slate-800 shadow-xl select-none" style="grid-template-columns: repeat(${dim}, minmax(0, 1fr)); width: ${dim * 54 + 28}px">
                 ${Array.from({ length: total }).map((_, idx) => `
-                  <button type="button" data-tile="${idx}" class="vis-tile aspect-square rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] transition-all cursor-pointer ${targetIndices.has(idx) ? '!bg-white !border-white shadow-[0_0_12px_rgba(255,255,255,0.9)]' : ''}"></button>
+                  <button type="button" data-tile="${idx}" class="vis-tile aspect-square rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-600 transition-all cursor-pointer ${targetIndices.has(idx) ? '!bg-white !border-white shadow-[0_0_15px_rgba(255,255,255,0.95)]' : ''}"></button>
                 `).join('')}
               </div>
             </div>
@@ -3611,10 +4377,10 @@
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       const pads = [
-        { id: 0, color: 'bg-emerald-500', glow: 'bg-emerald-300 shadow-[0_0_20px_#34d399]', freq: 329.63 }, // E4
-        { id: 1, color: 'bg-rose-500', glow: 'bg-rose-300 shadow-[0_0_20px_#f87171]', freq: 440.00 },        // A4
-        { id: 2, color: 'bg-amber-400', glow: 'bg-amber-200 shadow-[0_0_20px_#fbbf24]', freq: 554.37 },      // C#5
-        { id: 3, color: 'bg-blue-500', glow: 'bg-blue-300 shadow-[0_0_20px_#60a5fa]', freq: 659.25 }         // E5
+        { id: 0, hex: '#10b981', glowHex: '#34d399', color: 'bg-emerald-500', glow: 'bg-emerald-300 shadow-[0_0_20px_#34d399]', freq: 329.63 }, // E4
+        { id: 1, hex: '#ef4444', glowHex: '#f87171', color: 'bg-rose-500', glow: 'bg-rose-300 shadow-[0_0_20px_#f87171]', freq: 440.00 },        // A4
+        { id: 2, hex: '#f59e0b', glowHex: '#fde047', color: 'bg-amber-400', glow: 'bg-amber-200 shadow-[0_0_20px_#fbbf24]', freq: 554.37 },      // C#5
+        { id: 3, hex: '#3b82f6', glowHex: '#60a5fa', color: 'bg-blue-500', glow: 'bg-blue-300 shadow-[0_0_20px_#60a5fa]', freq: 659.25 }         // E5
       ];
 
       let sequence = [];
@@ -3635,9 +4401,13 @@
         const padEl = area.querySelector(`.simon-pad[data-pad="${padId}"]`);
         const padObj = pads[padId];
         if (padEl && padObj) {
+          padEl.style.backgroundColor = padObj.glowHex;
+          padEl.style.boxShadow = '0 0 25px ' + padObj.glowHex;
           padEl.className = `simon-pad aspect-square rounded-2xl transform active:scale-95 transition-all cursor-pointer ${padObj.glow}`;
           if (soundEnabled) playBeep(padObj.freq, 'sine', duration / 1000, 0.25);
           setTimeout(() => {
+            padEl.style.backgroundColor = padObj.hex;
+            padEl.style.boxShadow = '';
             padEl.className = `simon-pad aspect-square rounded-2xl transform active:scale-95 transition-all cursor-pointer ${padObj.color}`;
           }, duration);
         }
@@ -3672,7 +4442,7 @@
             </div>
             <div class="grid grid-cols-2 gap-4 p-4 bg-[var(--card)] rounded-3xl border border-[var(--rule)] shadow-sm max-w-[280px]">
               ${pads.map(p => `
-                <button type="button" data-pad="${p.id}" class="simon-pad aspect-square w-28 rounded-2xl ${p.color} shadow-md transition-all active:scale-95 cursor-pointer"></button>
+                <button type="button" data-pad="${p.id}" style="background-color: ${p.hex};" class="simon-pad aspect-square w-28 rounded-2xl ${p.color} shadow-md transition-all active:scale-95 cursor-pointer"></button>
               `).join('')}
             </div>
           </div>
@@ -4327,7 +5097,7 @@
               if (num === nextExpected) {
                 if (nextExpected === 1) startTime = performance.now();
                 playBeep(450 + num * 25, 'sine', 0.08, 0.15);
-                btn.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600');
+                btn.style.setProperty('background-color', '#10b981', 'important'); btn.style.setProperty('color', '#ffffff', 'important'); btn.style.setProperty('border-color', '#059669', 'important');
 
                 const curPos = positions.find(p => p.num === num);
                 if (prevPos && curPos && linesSvg) {
@@ -4801,7 +5571,7 @@
 
           const keyEl = area.querySelector(`.kb-key[data-key="${keyName}"]`) || area.querySelector(`.kb-key[data-key="${e.key.toLowerCase()}"]`);
           if (keyEl) {
-            keyEl.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600', 'shadow-sm');
+            keyEl.style.setProperty('background-color', '#10b981', 'important'); keyEl.style.setProperty('color', '#ffffff', 'important'); keyEl.style.setProperty('border-color', '#059669', 'important'); keyEl.classList.add('shadow-sm');
           }
           if (countEl) countEl.textContent = testedKeys.size.toString();
           if (lastEl) lastEl.textContent = lastKey;
@@ -9618,25 +10388,38 @@
       let best = parseInt(localStorage.getItem('hivly_2048_best') || '0', 10);
       if (bestEl) bestEl.textContent = best.toLocaleString();
 
-      const tileColors = {
-        2: 'bg-amber-100 text-amber-900 border-amber-200',
-        4: 'bg-amber-200 text-amber-950 border-amber-300',
-        8: 'bg-orange-300 text-white font-bold',
-        16: 'bg-orange-400 text-white font-bold',
-        32: 'bg-rose-400 text-white font-bold',
-        64: 'bg-rose-500 text-white font-bold',
-        128: 'bg-yellow-400 text-white font-bold text-xl',
-        256: 'bg-yellow-500 text-white font-bold text-xl',
-        512: 'bg-yellow-600 text-white font-bold text-xl',
-        1024: 'bg-emerald-500 text-white font-bold text-lg',
-        2048: 'bg-emerald-600 text-white font-bold text-lg shadow-lg'
+      const tileStyles = {
+        2: { bg: '#eee4da', text: '#776e65', border: '#e2d7cb' },
+        4: { bg: '#ede0c8', text: '#776e65', border: '#dfd0b5' },
+        8: { bg: '#f2b179', text: '#ffffff', border: '#e89e5c' },
+        16: { bg: '#f59563', text: '#ffffff', border: '#e47d47' },
+        32: { bg: '#f67c5f', text: '#ffffff', border: '#e66343' },
+        64: { bg: '#f65e3b', text: '#ffffff', border: '#de431d' },
+        128: { bg: '#edcf72', text: '#ffffff', border: '#dfbe55' },
+        256: { bg: '#edcc61', text: '#ffffff', border: '#dfb740' },
+        512: { bg: '#edc850', text: '#ffffff', border: '#dfaf29' },
+        1024: { bg: '#edc53f', text: '#ffffff', border: '#dfa616' },
+        2048: { bg: '#edc22e', text: '#ffffff', border: '#d99e0b', shadow: '0 0 20px rgba(237, 194, 46, 0.7)' }
       };
 
       function renderBoard() {
         tileSlots.forEach((slot, i) => {
           const val = board[i];
           slot.textContent = val > 0 ? val : '';
-          slot.className = `grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-all duration-100 text-2xl sm:text-3xl ${val > 0 ? (tileColors[val] || 'bg-teal-600 text-white') : 'bg-[var(--card)]'}`;
+          const ts = tileStyles[val];
+          if (val > 0 && ts) {
+            slot.style.backgroundColor = ts.bg;
+            slot.style.color = ts.text;
+            slot.style.borderColor = ts.border;
+            slot.style.boxShadow = ts.shadow || '';
+            slot.className = `grid aspect-square place-items-center rounded-lg font-black tabular-nums transition-all duration-100 border-2 ${val >= 1000 ? 'text-lg' : val >= 128 ? 'text-xl' : 'text-2xl sm:text-3xl'}`;
+          } else {
+            slot.style.backgroundColor = '';
+            slot.style.color = '';
+            slot.style.borderColor = '';
+            slot.style.boxShadow = '';
+            slot.className = 'grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-all duration-100 text-2xl sm:text-3xl bg-[var(--card)]';
+          }
         });
         if (scoreEl) scoreEl.textContent = score.toLocaleString();
         if (score > best) {
@@ -9751,10 +10534,19 @@
           btn.textContent = val || '';
           btn.disabled = !!val || gameOver;
           if (val === 'X') {
-            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 border-[var(--accent)] bg-[var(--tint-teal)] text-[var(--accent-deep)]';
+            btn.style.borderColor = '#3b82f6';
+            btn.style.backgroundColor = 'rgba(59, 130, 246, 0.12)';
+            btn.style.color = '#2563eb';
+            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 shadow-sm';
           } else if (val === 'O') {
-            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 border-amber-400 bg-amber-500/10 text-amber-600';
+            btn.style.borderColor = '#f43f5e';
+            btn.style.backgroundColor = 'rgba(244, 63, 94, 0.12)';
+            btn.style.color = '#e11d48';
+            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 shadow-sm';
           } else {
+            btn.style.borderColor = '';
+            btn.style.backgroundColor = '';
+            btn.style.color = '';
             btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 border-[var(--rule)] bg-[var(--card)] enabled:hover:border-[var(--accent)]';
           }
         });
@@ -9988,7 +10780,19 @@
             for (let c = 0; c < C; c++) {
               const idx = r * C + c;
               const val = grid[r][c];
-              slotBtns[idx].className = `aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform ${val === 'R' ? 'bg-[#e74c3c] border-[#c0392b] shadow-inner scale-95' : val === 'Y' ? 'bg-[#f1c40f] border-[#d4ac0d] shadow-inner scale-95' : 'border-[var(--rule-navy)] bg-[var(--bg)]'}`;
+              if (val === 'R') {
+                slotBtns[idx].style.backgroundColor = '#ef4444';
+                slotBtns[idx].style.borderColor = '#dc2626';
+                slotBtns[idx].className = 'aspect-square w-9 sm:w-11 rounded-full border-2 shadow-inner scale-95 transition-transform';
+              } else if (val === 'Y') {
+                slotBtns[idx].style.backgroundColor = '#f59e0b';
+                slotBtns[idx].style.borderColor = '#d97706';
+                slotBtns[idx].className = 'aspect-square w-9 sm:w-11 rounded-full border-2 shadow-inner scale-95 transition-transform';
+              } else {
+                slotBtns[idx].style.backgroundColor = '#0f172a';
+                slotBtns[idx].style.borderColor = '#334155';
+                slotBtns[idx].className = 'aspect-square w-9 sm:w-11 rounded-full border-2 shadow-inner transition-transform';
+              }
             }
           }
         }
@@ -10210,12 +11014,19 @@
           const cells = row.querySelectorAll('div');
           cells.forEach(c => {
             c.textContent = '';
+            c.style.backgroundColor = '';
+            c.style.borderColor = '';
+            c.style.color = '';
             c.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-[var(--bg)] text-[var(--ink)] border-[var(--rule)] transition-all';
           });
         });
 
         // Reset key colors
         keyBtns.forEach(btn => {
+          btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+          btn.style.opacity = '';
           btn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase transition-colors border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)]';
         });
       }
@@ -10255,14 +11066,36 @@
           const letter = guessArr[i];
           const keyBtn = keyBtns.find(b => b.textContent.trim() === letter);
           if (status[i] === 'correct') {
-            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-emerald-600 text-white border-emerald-600 shadow-sm';
-            if (keyBtn) keyBtn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-emerald-600 text-white border-emerald-600';
+            cell.style.backgroundColor = '#059669';
+            cell.style.borderColor = '#047857';
+            cell.style.color = '#ffffff';
+            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase shadow-sm';
+            if (keyBtn) {
+              keyBtn.style.backgroundColor = '#059669';
+              keyBtn.style.borderColor = '#047857';
+              keyBtn.style.color = '#ffffff';
+            }
           } else if (status[i] === 'present') {
-            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-amber-500 text-white border-amber-500 shadow-sm';
-            if (keyBtn && !keyBtn.className.includes('bg-emerald')) keyBtn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-amber-500 text-white border-amber-500';
+            cell.style.backgroundColor = '#d97706';
+            cell.style.borderColor = '#b45309';
+            cell.style.color = '#ffffff';
+            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase shadow-sm';
+            if (keyBtn && !keyBtn.style.backgroundColor.includes('rgb(5, 150, 105)')) {
+              keyBtn.style.backgroundColor = '#d97706';
+              keyBtn.style.borderColor = '#b45309';
+              keyBtn.style.color = '#ffffff';
+            }
           } else {
-            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-zinc-600 text-zinc-100 border-zinc-600';
-            if (keyBtn && !keyBtn.className.includes('bg-emerald') && !keyBtn.className.includes('bg-amber')) keyBtn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-zinc-700 text-zinc-300 border-zinc-700 opacity-60';
+            cell.style.backgroundColor = '#4b5563';
+            cell.style.borderColor = '#374151';
+            cell.style.color = '#f9fafb';
+            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase';
+            if (keyBtn && !keyBtn.style.backgroundColor) {
+              keyBtn.style.backgroundColor = '#374151';
+              keyBtn.style.borderColor = '#1f2937';
+              keyBtn.style.color = '#d1d5db';
+              keyBtn.style.opacity = '0.6';
+            }
           }
         });
 
@@ -10375,7 +11208,7 @@
 
           let cls = 'relative grid h-9 w-9 sm:h-11 sm:w-11 place-items-center text-lg sm:text-xl font-bold tabular-nums transition-colors ';
           if (isSelected) {
-            cls += 'bg-[var(--tint-teal)] text-[var(--accent-deep)] ring-2 ring-[var(--accent)] z-10';
+            cls += 'bg-amber-400/20 text-amber-900 border-2 border-amber-500 ring-2 ring-amber-400/40 font-black z-10';
           } else if (isGiven) {
             cls += 'bg-[var(--card)] text-[var(--ink)] font-extrabold';
           } else {
@@ -10494,7 +11327,10 @@
             const disc = document.createElement('div');
             const isRed = piece > 0;
             const isKing = Math.abs(piece) === 2;
-            disc.className = `w-4/5 h-4/5 rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform ${isRed ? 'bg-rose-600 border-rose-700 text-white' : 'bg-zinc-900 border-zinc-950 text-amber-300'}`;
+            disc.style.backgroundColor = isRed ? '#dc2626' : '#18181b';
+            disc.style.borderColor = isRed ? '#991b1b' : '#09090b';
+            disc.style.color = isRed ? '#ffffff' : '#fbbf24';
+            disc.className = 'w-4/5 h-4/5 rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform';
             if (isKing) disc.textContent = '👑';
             sq.appendChild(disc);
           }
@@ -10993,7 +11829,7 @@
     // ==========================================
     if (ctx.path.includes('solitaire')) {
       const area = island.querySelector('.overflow-hidden > :nth-child(2)');
-      const draw1Btn = island.querySelector('button[aria-pressed="true"], button:has-text("Draw 1")');
+      const draw1Btn = Array.from(island.querySelectorAll('button')).find(b => b.getAttribute("aria-pressed") === "true" || (b.textContent || "").includes("Draw 1"));
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
 
       const suits = ['♠', '♥', '♦', '♣'];
@@ -11046,9 +11882,9 @@
                 <button id="sol-deck" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border-2 border-dashed border-[var(--rule)] bg-blue-950 flex items-center justify-center font-bold text-white shadow-md cursor-pointer active:scale-95">
                   ${deck.length > 0 ? `🂠 (${deck.length})` : '↺'}
                 </button>
-                <div id="sol-waste" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center justify-center font-bold text-lg shadow-sm">
+                <div id="sol-waste" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border border-gray-300 bg-white flex items-center justify-center font-bold text-lg shadow-sm">
                   ${waste.length > 0 ? `
-                    <span style="color: ${waste[waste.length - 1].color === 'red' ? '#ef4444' : '#111827'}">
+                    <span style="color: ${waste[waste.length - 1].color === 'red' ? '#dc2626' : '#0f172a'}">
                       ${waste[waste.length - 1].value}${waste[waste.length - 1].suit}
                     </span>
                   ` : ''}
