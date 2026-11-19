@@ -1,15 +1,16 @@
 // Lightweight Client-Side Game Engine for Hivly Games (2048, Tic-Tac-Toe, Snake, Minesweeper)
 (function () {
   function init() {
+    const isGame = window.location.hostname.startsWith('game.') || window.location.pathname.includes('/game/');
     const path = window.location.pathname;
-    if (path.includes('/2048')) init2048();
-    else if (path.includes('/tic-tac-toe')) initTicTacToe();
-    else if (path.includes('/snake')) initSnake();
+    if (path.includes('2048')) init2048();
+    else if (path.includes('tic-tac-toe')) initTicTacToe();
+    else if (path.includes('snake')) initSnake();
   }
 
   // --- 2048 Game Engine ---
   function init2048() {
-    const gridEl = document.querySelector('.grid.aspect-square.grid-cols-4');
+    const gridEl = document.querySelector('.grid.grid-cols-4');
     if (!gridEl) return;
 
     let score = 0;

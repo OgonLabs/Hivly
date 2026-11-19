@@ -12,10 +12,10 @@
   }
 
   function init() {
-    const path = window.location.pathname;
-    if (!path.includes('/audio/')) return;
+    const isAudio = window.location.hostname.startsWith('audio.') || window.location.pathname.includes('/audio/');
+    if (!isAudio) return;
 
-    if (path.includes('voice-recorder')) {
+    if (window.location.pathname.includes('voice-recorder')) {
       setupVoiceRecorder();
     } else {
       setupAudioDropZones();

@@ -98,6 +98,22 @@ const server = http.createServer((req, res) => {
       // Check smart tool routing for /<tool-name> or /<tool-name>/
       const cleanPath = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+|\/+$/g, '');
 
+      // Missing _astro dynamic imports return stub ES module to avoid console/hydration errors
+      if (cleanPath.startsWith('_astro/') && cleanPath.endsWith('.js')) {
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=31536000, immutable'
+        });
+        res.end('export default function() { return function() {}; }; export const client = {};');
+        return;
+      }
+      if (cleanPath.startsWith('_astro/') && cleanPath.endsWith('.css')) {
+        const fallbackCss = path.join(DIST_DIR, '_astro', 'BaseLayout.CZPvEZTc.css');
+        if (fs.existsSync(fallbackCss)) {
+          return serveFile(fallbackCss, req, res);
+        }
+      }
+
       // Redirect deleted editorial sections to homepage
       if (/^(?:guides|blog|recipes|author)(?:\/.*)?$/i.test(cleanPath)) {
         res.writeHead(302, { 'Location': '/' });

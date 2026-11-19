@@ -92,8 +92,8 @@
   let currentFormat = 'image/webp';
 
   function handleFiles(files, zone) {
-    const isPdfTool = window.location.pathname.includes("/pdf/");
-    const isVideoTool = window.location.pathname.includes("/video/");
+    const isPdfTool = window.location.hostname.startsWith('pdf.') || window.location.pathname.includes('/pdf/');
+    const isVideoTool = window.location.hostname.startsWith('video.') || window.location.pathname.includes('/video/');
     const validFiles = files.filter(f => {
       if (isPdfTool) return f.type === "application/pdf" || f.name.endsWith(".pdf");
       if (isVideoTool) return f.type.startsWith("video/") || f.name.match(/\.(mp4|webm|mov|mkv|avi|gif)$/i);
@@ -410,12 +410,7 @@
     document.head.appendChild(s);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
+
 
   function handlePdfProcessing(files, container) {
     container.innerHTML = "";
@@ -594,3 +589,10 @@
 
     container.appendChild(wrap);
   }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

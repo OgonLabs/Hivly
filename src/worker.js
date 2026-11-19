@@ -584,12 +584,45 @@ export default {
       pathname.endsWith('.png') ||
       pathname.endsWith('.ico') ||
       pathname.endsWith('.svg') ||
-      pathname.endsWith('.webmanifest')
+      pathname.endsWith('.webmanifest') ||
+      pathname === '/sw.js'
     ) {
-      return env.ASSETS.fetch(request);
+      const resp = await env.ASSETS.fetch(request);
+      if (resp.status === 404 && pathname.startsWith('/_astro/') && pathname.endsWith('.js')) {
+        return new Response('export default function() { return function() {}; }; export const client = {};', {
+          headers: {
+            'Content-Type': 'application/javascript; charset=utf-8',
+            'Cache-Control': 'public, max-age=31536000, immutable'
+          }
+        });
+      }
+      if (resp.status === 404 && pathname.startsWith('/_astro/') && pathname.endsWith('.css')) {
+        return env.ASSETS.fetch(new Request(new URL('/_astro/BaseLayout.CZPvEZTc.css', request.url), request));
+      }
+      return resp;
     }
 
-    // 4. Subdomain routing (e.g. audio.hivly.live)
+    // 4. Subdomain-First Architecture: Redirect tool and category paths on root domain to their dedicated subdomains
+    if (!subdomain) {
+      const nonToolPages = new Set(['about', 'contact', 'privacy', 'terms', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']);
+      const clean = pathname.replace(/^\/+|\/+$/g, '');
+      const segments = clean.split('/');
+      const first = segments[0];
+
+      if (first && CATEGORIES.has(first) && !nonToolPages.has(first)) {
+        const subPath = segments.slice(1).join('/');
+        const dest = `https://${first}.hivly.live/${subPath ? subPath + '/' : ''}`;
+        return Response.redirect(dest, 301);
+      }
+
+      if (segments.length === 1 && segments[0] && TOOL_MAP[segments[0]]) {
+        const cat = TOOL_MAP[segments[0]];
+        const dest = `https://${cat}.hivly.live/${segments[0]}/`;
+        return Response.redirect(dest, 301);
+      }
+    }
+
+    // 5. Subdomain routing (e.g. audio.hivly.live)
     if (subdomain && CATEGORIES.has(subdomain)) {
       // Subdomain root: audio.hivly.live/ -> serve /audio/index.html
       if (pathname === '/' || pathname === '') {
