@@ -2630,179 +2630,556 @@
     }
   }
 
-  // ------------------------------------------
-  // 8. TEST & BRAIN SUITE
+// ------------------------------------------
+  // 8. TEST & BRAIN SUITE (100% Page-Spec Faithful)
   // ------------------------------------------
   function setupTestBrainSuite(ctx) {
     const island = document.querySelector('astro-island') || document;
+    if (!island) return;
 
-    // Aim Trainer
+    // Helper Web Audio synth for crisp tactile audio feedback
+    function playBeep(freq = 440, type = 'sine', duration = 0.1, gainVal = 0.15) {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // Helper: update header best score & counter
+    function updateHeaderStats(counterText, bestText) {
+      if (counterText !== null) {
+        const counterEl = island.querySelector('.font-semibold.tabular-nums, .tabular-nums');
+        if (counterEl) counterEl.textContent = counterText;
+      }
+      if (bestText !== null) {
+        const bestEl = island.querySelector('strong');
+        if (bestEl) bestEl.textContent = bestText;
+      }
+    }
+
+    // ==========================================
+    // 1. AIM TRAINER (30 Targets Drill)
+    // ==========================================
     if (ctx.path.includes('aim-trainer')) {
-      const area = island.querySelector('.min-h-\\[20rem\\], .min-h-\\[320px\\], .relative');
+      const area = island.querySelector('.relative') || island.querySelector('.overflow-hidden > div:nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const scoreBadge = island.querySelector('.tabular-nums.font-bold');
-
+      
+      const totalTargets = 30;
       let targetsHit = 0;
-      let totalTargets = 30;
+      let totalClicks = 0;
       let startTime = 0;
       let isPlaying = false;
       let targetEl = null;
 
+      function getBestAvg() {
+        return parseInt(localStorage.getItem('hivly_best_aim_trainer') || '0', 10);
+      }
+
+      function updateBestDisplay() {
+        const b = getBestAvg();
+        updateHeaderStats(isPlaying ? `${totalTargets - targetsHit} remaining` : `${totalTargets} targets`, b ? `${b} ms` : '—');
+      }
+      updateBestDisplay();
+
       function spawnTarget() {
+        if (!isPlaying) return;
         if (targetsHit >= totalTargets) {
-          endAimTrainer();
+          endGame();
           return;
         }
+
+        updateHeaderStats(`${totalTargets - targetsHit} remaining`, null);
+
         if (!targetEl) {
-          targetEl = document.createElement('button');
-          targetEl.type = 'button';
-          targetEl.className = 'absolute w-12 h-12 rounded-full bg-emerald-500 border-4 border-white shadow-lg cursor-pointer transform -translate-x-1/2 -translate-y-1/2 active:scale-95 transition-transform';
+          targetEl = document.createElement('div');
+          targetEl.className = 'absolute cursor-crosshair transform -translate-x-1/2 -translate-y-1/2 select-none active:scale-90 transition-transform';
+          targetEl.style.width = '60px';
+          targetEl.style.height = '60px';
+          targetEl.innerHTML = `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+              <circle cx="50" cy="50" r="48" fill="#ef4444" stroke="#ffffff" stroke-width="4"/>
+              <circle cx="50" cy="50" r="34" fill="#ffffff"/>
+              <circle cx="50" cy="50" r="20" fill="#ef4444"/>
+              <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+            </svg>
+          `;
           targetEl.onclick = (e) => {
             e.stopPropagation();
+            if (!isPlaying) return;
+            totalClicks++;
             targetsHit++;
+            playBeep(620, 'triangle', 0.08, 0.2);
+
+            // Timer starts on first hit according to spec
+            if (targetsHit === 1) {
+              startTime = performance.now();
+            }
+
             spawnTarget();
           };
           if (area) area.appendChild(targetEl);
         }
 
         const rect = area.getBoundingClientRect();
-        const pad = 40;
-        const x = pad + Math.random() * (rect.width - pad * 2);
-        const y = pad + Math.random() * (rect.height - pad * 2);
-        targetEl.style.left = x + 'px';
-        targetEl.style.top = y + 'px';
+        const pad = 44;
+        const width = Math.max(rect.width, 320);
+        const height = Math.max(rect.height, 350);
+        const x = pad + Math.random() * (width - pad * 2);
+        const y = pad + Math.random() * (height - pad * 2);
+        targetEl.style.left = `${Math.round(x)}px`;
+        targetEl.style.top = `${Math.round(y)}px`;
       }
 
-      function startAimTrainer() {
-        targetsHit = 0;
-        startTime = performance.now();
-        isPlaying = true;
-        if (area) area.innerHTML = '';
-        targetEl = null;
-        spawnTarget();
-      }
-
-      function endAimTrainer() {
-        isPlaying = false;
-        const elapsed = performance.now() - startTime;
-        const avgMs = Math.round(elapsed / totalTargets);
-        if (area) {
-          area.innerHTML = `
-            <div class="flex flex-col items-center justify-center p-8 text-center space-y-3">
-              <span class="text-4xl font-bold text-emerald-500">${avgMs} ms</span>
-              <p class="text-sm text-[var(--muted)]">Average time per target (${totalTargets} targets)</p>
-              <button id="aim-restart-btn" class="mt-4 px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm">Play Again</button>
-            </div>
-          `;
-          const btn = area.querySelector('#aim-restart-btn');
-          if (btn) btn.onclick = startAimTrainer;
+      function onAreaMiss() {
+        if (isPlaying) {
+          totalClicks++;
         }
       }
 
-      if (startBtn) startBtn.onclick = startAimTrainer;
-      if (area && !startBtn) area.onclick = () => { if (!isPlaying) startAimTrainer(); };
+      function startGame() {
+        targetsHit = 0;
+        totalClicks = 0;
+        isPlaying = true;
+        targetEl = null;
+        if (area) {
+          area.innerHTML = '';
+          area.onclick = onAreaMiss;
+        }
+        spawnTarget();
+      }
+
+      function endGame() {
+        isPlaying = false;
+        if (targetEl && targetEl.parentNode) targetEl.parentNode.removeChild(targetEl);
+        const totalDuration = performance.now() - startTime;
+        // Average ms per target over the 30 targets
+        const avgMs = Math.round(totalDuration / Math.max(1, totalTargets - 1));
+        const totalSec = (totalDuration / 1000).toFixed(2);
+        const accuracy = Math.round((targetsHit / Math.max(1, totalClicks)) * 100);
+
+        const best = getBestAvg();
+        const isNewBest = (!best || avgMs < best);
+        if (isNewBest) {
+          localStorage.setItem('hivly_best_aim_trainer', avgMs.toString());
+        }
+        updateHeaderStats('30 targets', `${isNewBest ? avgMs : best} ms`);
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Run Complete</span>
+              <div class="text-5xl font-extrabold text-[var(--ink)] tabular-nums">${avgMs} <span class="text-2xl text-[var(--muted)] font-normal">ms / target</span></div>
+              <p class="text-sm text-[var(--muted)] max-w-sm">Total time: <strong class="text-[var(--ink)]">${totalSec}s</strong> across 30 targets. Accuracy: <strong class="text-[var(--ink)]">${accuracy}%</strong>.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Personal Best!</div>' : ''}
+              <button id="aim-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#aim-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
       return;
     }
 
-    // Number Memory
-    if (ctx.path.includes('number-memory')) {
-      const area = island.querySelector('.grid.min-h-\\[16rem\\], .px-6.py-10, .grid.place-items-center');
+    // ==========================================
+    // 2. REACTION TIME TEST (5 Tries Average)
+    // ==========================================
+    if (ctx.path.includes('reaction-time')) {
+      const btn = island.querySelector('button[aria-label*="Reaction time"], button.cursor-pointer') || island.querySelector('button');
+      if (!btn) return;
+
+      const totalTries = 5;
+      let tries = [];
+      let state = 'idle'; // idle, waiting, green, early, result
+      let timer = null;
+      let greenTime = 0;
+
+      function getBestAvg() {
+        return parseInt(localStorage.getItem('hivly_best_reaction_time') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestAvg();
+        updateHeaderStats(tries.length > 0 ? `Try ${tries.length + 1} of ${totalTries}` : '5 tries', b ? `${b} ms` : '—');
+      }
+      updateBestDisplay();
+
+      function setScreen(bgClass, title, subtitle) {
+        btn.className = `w-full min-h-[22rem] sm:min-h-[26rem] flex flex-col items-center justify-center p-6 text-center select-none transition-colors rounded-2xl ${bgClass}`;
+        btn.innerHTML = `
+          <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">${title}</span>
+          <span class="mt-2 text-sm sm:text-base text-white/90 max-w-md">${subtitle}</span>
+        `;
+      }
+
+      btn.onclick = () => {
+        if (state === 'idle' || state === 'result' || state === 'early') {
+          state = 'waiting';
+          setScreen('bg-rose-500', 'Wait for green...', 'Click as soon as the screen turns green');
+          const delay = 1500 + Math.random() * 3200;
+          timer = setTimeout(() => {
+            state = 'green';
+            greenTime = performance.now();
+            setScreen('bg-emerald-500', 'CLICK NOW!', 'Hit anywhere as fast as you can!');
+          }, delay);
+        } else if (state === 'waiting') {
+          clearTimeout(timer);
+          state = 'early';
+          setScreen('bg-amber-500', 'Too soon!', 'You clicked before green. Click to retry this try.');
+        } else if (state === 'green') {
+          const diff = Math.round(performance.now() - greenTime);
+          tries.push(diff);
+          playBeep(520, 'sine', 0.1, 0.2);
+
+          if (tries.length >= totalTries) {
+            state = 'final';
+            const avg = Math.round(tries.reduce((a, b) => a + b, 0) / totalTries);
+            const best = getBestAvg();
+            const isNewBest = (!best || avg < best);
+            if (isNewBest) localStorage.setItem('hivly_best_reaction_time', avg.toString());
+            updateHeaderStats('5 tries', `${isNewBest ? avg : best} ms`);
+
+            setScreen(
+              'bg-[var(--card)] border border-[var(--rule)] !text-[var(--ink)]',
+              `<span class="text-[var(--accent)]">${avg} ms</span>`,
+              `Average across 5 tries. Runs: ${tries.join(', ')} ms.<br><span class="mt-4 inline-block font-semibold underline text-[var(--accent-deep)] cursor-pointer">Click anywhere to test again</span>`
+            );
+            tries = [];
+            state = 'idle';
+          } else {
+            state = 'result';
+            updateHeaderStats(`Try ${tries.length + 1} of ${totalTries}`, null);
+            setScreen('bg-blue-600', `${diff} ms`, `Try ${tries.length} of ${totalTries}. Click to continue.`);
+          }
+        }
+      };
+      return;
+    }
+
+    // ==========================================
+    // 3. STROOP TEST (20 Conflict Words)
+    // ==========================================
+    if (ctx.path.includes('stroop-test')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const bestStrong = island.querySelector('strong');
+
+      const colors = [
+        { name: 'RED', hex: '#ef4444', class: 'bg-red-500 hover:bg-red-600' },
+        { name: 'BLUE', hex: '#3b82f6', class: 'bg-blue-500 hover:bg-blue-600' },
+        { name: 'GREEN', hex: '#10b981', class: 'bg-emerald-500 hover:bg-emerald-600' },
+        { name: 'YELLOW', hex: '#eab308', class: 'bg-yellow-500 hover:bg-yellow-600' }
+      ];
+
+      const totalRounds = 20;
+      let round = 0;
+      let correct = 0;
+      let totalReaction = 0;
+      let roundStart = 0;
+      let currentInk = null;
+
+      function getBestAvg() {
+        return parseInt(localStorage.getItem('hivly_best_stroop_avg') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestAvg();
+        updateHeaderStats(round > 0 ? `Word ${round} of ${totalRounds}` : '20 words', b ? `${b} ms` : '—');
+      }
+      updateBestDisplay();
+
+      function nextRound() {
+        if (round >= totalRounds) {
+          endGame();
+          return;
+        }
+        round++;
+        updateHeaderStats(`Word ${round} of ${totalRounds}`, null);
+
+        // Pick word and pick ink color (75% mismatch to test conflict)
+        const wordObj = colors[Math.floor(Math.random() * colors.length)];
+        let inkObj = wordObj;
+        if (Math.random() < 0.75 || colors.length === 1) {
+          const others = colors.filter(c => c.name !== wordObj.name);
+          inkObj = others[Math.floor(Math.random() * others.length)];
+        }
+        currentInk = inkObj;
+        roundStart = performance.now();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-md mx-auto">
+              <span class="text-xs uppercase font-bold text-[var(--muted)] tracking-wider">Name the ink colour, ignore the word</span>
+              <div class="text-6xl font-black tracking-wider py-4 select-none drop-shadow-sm" style="color: ${inkObj.hex}">
+                ${wordObj.name}
+              </div>
+              <div class="grid grid-cols-2 gap-3 w-full">
+                ${colors.map(c => `
+                  <button type="button" data-name="${c.name}" class="stroop-choice-btn py-3 px-4 rounded-xl font-bold text-white shadow-sm active:scale-95 transition-all text-base ${c.class}">
+                    ${c.name}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          area.querySelectorAll('.stroop-choice-btn').forEach(btn => {
+            btn.onclick = () => {
+              const chosen = btn.getAttribute('data-name');
+              const elapsed = performance.now() - roundStart;
+              totalReaction += elapsed;
+              if (chosen === currentInk.name) {
+                correct++;
+                playBeep(600, 'sine', 0.08, 0.15);
+              } else {
+                playBeep(220, 'sawtooth', 0.12, 0.2);
+              }
+              nextRound();
+            };
+          });
+        }
+      }
+
+      function startGame() {
+        round = 0;
+        correct = 0;
+        totalReaction = 0;
+        nextRound();
+      }
+
+      function endGame() {
+        const avgReaction = Math.round(totalReaction / totalRounds);
+        const accuracy = Math.round((correct / totalRounds) * 100);
+        const best = getBestAvg();
+        const isNewBest = (!best || avgReaction < best);
+        if (isNewBest) localStorage.setItem('hivly_best_stroop_avg', avgReaction.toString());
+        updateHeaderStats('20 words', `${isNewBest ? avgReaction : best} ms`);
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Test Complete</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${avgReaction} <span class="text-2xl text-[var(--muted)] font-normal">ms avg</span></div>
+              <p class="text-sm text-[var(--muted)] max-w-sm">Accuracy: <strong class="text-[var(--ink)]">${correct} / ${totalRounds} (${accuracy}%)</strong></p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Time!</div>' : ''}
+              <button id="stroop-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Play Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#stroop-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 4. SEQUENCE MEMORY TEST (3x3 Grid)
+    // ==========================================
+    if (ctx.path.includes('sequence-memory')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      let level = 1;
+      let sequence = [];
+      let playerStep = 0;
+      let isShowing = false;
+
+      function getBestLevel() {
+        return parseInt(localStorage.getItem('hivly_best_sequence_memory') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestLevel();
+        updateHeaderStats(`Level ${level}`, b ? `Level ${b}` : '—');
+      }
+      updateBestDisplay();
+
+      function renderGrid() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">Level ${level}</span>
+            <div id="seq-grid" class="grid grid-cols-3 gap-3 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[280px]">
+              ${Array.from({ length: 9 }).map((_, idx) => `
+                <button type="button" data-tile="${idx}" class="seq-tile w-20 h-20 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] transition-all transform active:scale-95 cursor-pointer"></button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        area.querySelectorAll('.seq-tile').forEach(tile => {
+          tile.onclick = () => {
+            if (isShowing) return;
+            const tileIdx = parseInt(tile.getAttribute('data-tile'), 10);
+            flashTile(tileIdx, 250);
+            playBeep(350 + tileIdx * 40, 'sine', 0.15, 0.2);
+
+            if (tileIdx === sequence[playerStep]) {
+              playerStep++;
+              if (playerStep >= sequence.length) {
+                // Completed level
+                level++;
+                updateBestDisplay();
+                setTimeout(playSequence, 800);
+              }
+            } else {
+              // Failed
+              endGame();
+            }
+          };
+        });
+      }
+
+      function flashTile(idx, duration = 300) {
+        const tile = area.querySelector(`.seq-tile[data-tile="${idx}"]`);
+        if (tile) {
+          tile.classList.add('!bg-emerald-400', '!border-emerald-300', 'shadow-[0_0_15px_rgba(52,211,153,0.8)]');
+          setTimeout(() => {
+            tile.classList.remove('!bg-emerald-400', '!border-emerald-300', 'shadow-[0_0_15px_rgba(52,211,153,0.8)]');
+          }, duration);
+        }
+      }
+
+      function playSequence() {
+        isShowing = true;
+        playerStep = 0;
+        sequence.push(Math.floor(Math.random() * 9));
+
+        let i = 0;
+        function step() {
+          if (i < sequence.length) {
+            flashTile(sequence[i], 350);
+            playBeep(350 + sequence[i] * 40, 'sine', 0.2, 0.2);
+            i++;
+            setTimeout(step, 550);
+          } else {
+            isShowing = false;
+          }
+        }
+        setTimeout(step, 400);
+      }
+
+      function startGame() {
+        level = 1;
+        sequence = [];
+        playerStep = 0;
+        renderGrid();
+        updateBestDisplay();
+        playSequence();
+      }
+
+      function endGame() {
+        playBeep(180, 'sawtooth', 0.3, 0.25);
+        const finalLevel = level;
+        const best = getBestLevel();
+        const isNewBest = (finalLevel > best);
+        if (isNewBest) localStorage.setItem('hivly_best_sequence_memory', finalLevel.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-rose-500">Game Over</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">Level ${finalLevel}</div>
+              <p class="text-sm text-[var(--muted)]">You held a chain of ${finalLevel - 1} steps in memory.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="seq-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#seq-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 5. NUMBER MEMORY TEST (Digit Recall)
+    // ==========================================
+    if (ctx.path.includes('number-memory')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let level = 1;
       let targetNumber = '';
-      let timerId = null;
 
       function getBest() {
         return parseInt(localStorage.getItem('hivly_best_number_mem') || '0', 10);
       }
       function updateBestDisplay() {
         const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `Level ${b}` : '—';
+        updateHeaderStats(`Level ${level}`, b ? `Level ${b}` : '—');
       }
       updateBestDisplay();
 
-      function generateNum(len) {
-        let s = '';
-        for (let i = 0; i < len; i++) {
-          s += (i === 0 ? (Math.floor(Math.random() * 9) + 1) : Math.floor(Math.random() * 10));
+      function generateNumber(digits) {
+        let str = (Math.floor(Math.random() * 9) + 1).toString();
+        for (let i = 1; i < digits; i++) {
+          str += Math.floor(Math.random() * 10).toString();
         }
-        return s;
+        return str;
       }
 
       function startRound() {
-        targetNumber = generateNum(level);
-        const duration = Math.max(1200, level * 900);
+        targetNumber = generateNumber(level);
+        updateBestDisplay();
+        const duration = Math.max(1600, level * 900);
+
         if (area) {
           area.innerHTML = `
-            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm">
-              <span class="text-xs uppercase font-semibold text-[var(--accent-deep)] tracking-wider">Level ${level}</span>
-              <div class="text-5xl font-extrabold tracking-widest text-[var(--ink)] tabular-nums py-2 select-none">${targetNumber}</div>
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm mx-auto">
+              <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">Level ${level}</span>
+              <div class="text-5xl font-black tracking-widest text-[var(--ink)] tabular-nums py-2 select-none">${targetNumber}</div>
               <div class="w-full bg-[var(--rule)] h-2 rounded-full overflow-hidden">
-                <div id="num-mem-bar" class="bg-[var(--accent)] h-full rounded-full transition-all ease-linear" style="width: 100%; transition-duration: ${duration}ms"></div>
+                <div id="num-bar" class="bg-[var(--accent)] h-full rounded-full transition-all ease-linear" style="width: 100%; transition-duration: ${duration}ms"></div>
               </div>
             </div>
           `;
           setTimeout(() => {
-            const bar = area.querySelector('#num-mem-bar');
+            const bar = area.querySelector('#num-bar');
             if (bar) bar.style.width = '0%';
-          }, 20);
+          }, 30);
 
-          timerId = setTimeout(showInputPhase, duration);
+          setTimeout(promptInput, duration);
         }
       }
 
-      function showInputPhase() {
+      function promptInput() {
         if (!area) return;
         area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm">
-            <span class="text-xs uppercase font-semibold text-[var(--accent-deep)] tracking-wider">Level ${level}</span>
-            <p class="text-base font-semibold text-[var(--ink)]">What was the number?</p>
-            <input id="num-mem-input" type="text" inputmode="numeric" pattern="[0-9]*" class="w-full text-center text-3xl font-bold py-2.5 px-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none" placeholder="Type here" autofocus autocomplete="off" />
-            <button id="num-mem-submit" type="button" class="w-full py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Submit</button>
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm mx-auto">
+            <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">What was the number?</span>
+            <input id="num-ans-input" type="text" pattern="[0-9]*" class="w-full px-4 py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center text-3xl font-extrabold tracking-widest tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" autofocus />
+            <button id="num-submit-btn" class="w-full py-3 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 transition-all">Submit</button>
           </div>
         `;
-        const inp = area.querySelector('#num-mem-input');
-        const sub = area.querySelector('#num-mem-submit');
+        const inp = area.querySelector('#num-ans-input');
+        const submitBtn = area.querySelector('#num-submit-btn');
         if (inp) inp.focus();
 
         function checkAnswer() {
-          const val = (inp ? inp.value.trim() : '');
-          if (val === targetNumber) {
-            if (level > getBest()) {
-              localStorage.setItem('hivly_best_number_mem', level.toString());
-              updateBestDisplay();
-            }
+          const userVal = (inp ? inp.value.trim() : '');
+          if (userVal === targetNumber) {
+            playBeep(640, 'sine', 0.1, 0.2);
             level++;
-            area.innerHTML = `
-              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <div class="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-2xl font-bold">✓</div>
-                <span class="text-2xl font-bold text-emerald-600">Correct!</span>
-                <p class="text-sm text-[var(--muted)]">Ready for Level ${level} (${level} digits)</p>
-                <button id="num-mem-next" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Next Level</button>
-              </div>
-            `;
-            const nxt = area.querySelector('#num-mem-next');
-            if (nxt) nxt.onclick = startRound;
+            startRound();
           } else {
-            area.innerHTML = `
-              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <span class="text-3xl font-bold text-rose-500">Game Over</span>
-                <div class="space-y-1 text-sm text-[var(--muted)]">
-                  <p>Number: <strong class="text-[var(--ink)] font-mono text-base">${targetNumber}</strong></p>
-                  <p>Your answer: <strong class="text-rose-500 font-mono text-base">${val || '(blank)'}</strong></p>
-                  <p class="pt-2 text-base font-bold text-[var(--ink)]">Level reached: ${level}</p>
-                </div>
-                <button id="num-mem-restart" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-              </div>
-            `;
-            const rst = area.querySelector('#num-mem-restart');
-            if (rst) rst.onclick = () => { level = 1; startRound(); };
+            endGame(userVal);
           }
         }
 
-        if (sub) sub.onclick = checkAnswer;
+        if (submitBtn) submitBtn.onclick = checkAnswer;
         if (inp) {
           inp.onkeydown = (e) => {
             if (e.key === 'Enter') checkAnswer();
@@ -2810,1374 +3187,1327 @@
         }
       }
 
-      if (startBtn) startBtn.onclick = () => { level = 1; startRound(); };
+      function endGame(userVal) {
+        playBeep(200, 'sawtooth', 0.2, 0.2);
+        const finalLevel = level;
+        const best = getBest();
+        const isNewBest = (finalLevel > best);
+        if (isNewBest) localStorage.setItem('hivly_best_number_mem', finalLevel.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-rose-500">Wrong Number</span>
+              <div class="space-y-1 text-sm text-[var(--muted)]">
+                <div>Correct: <strong class="text-emerald-500 font-mono text-base">${targetNumber}</strong></div>
+                <div>Your answer: <strong class="text-rose-500 font-mono text-base">${userVal || '—'}</strong></div>
+              </div>
+              <div class="text-4xl font-black text-[var(--ink)] tabular-nums">Level ${finalLevel}</div>
+              <p class="text-xs text-[var(--muted)]">You held ${finalLevel - 1} digits in memory.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Personal Best!</div>' : ''}
+              <button id="num-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#num-again-btn');
+          if (againBtn) againBtn.onclick = () => {
+            level = 1;
+            startRound();
+          };
+        }
+      }
+
+      if (startBtn) startBtn.onclick = () => {
+        level = 1;
+        startRound();
+      };
       return;
     }
 
-    // Verbal Memory
+    // ==========================================
+    // 6. VERBAL MEMORY TEST (Seen vs New)
+    // ==========================================
     if (ctx.path.includes('verbal-memory')) {
-      const area = island.querySelector('.grid.min-h-\\[15rem\\], .px-6.py-10, .grid.place-items-center');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const livesSpan = island.querySelector('[aria-label*="lives left"]');
-      const bestStrong = island.querySelector('strong');
 
-      const wordPool = [
-        'apple', 'river', 'shadow', 'planet', 'silver', 'bridge', 'forest', 'window', 'mirror', 'cloud',
-        'guitar', 'castle', 'silence', 'dragon', 'whisper', 'candle', 'ocean', 'garden', 'feather', 'velvet',
-        'thunder', 'lantern', 'compass', 'meadow', 'crystal', 'anchor', 'breeze', 'canvas', 'horizon', 'journey',
-        'marble', 'needle', 'orbit', 'pebble', 'quiver', 'riddle', 'sparrow', 'timber', 'valley', 'zenith',
-        'blossom', 'canyon', 'dolphin', 'echo', 'fossil', 'glacier', 'harvest', 'island', 'jungle', 'kettle'
+      const vocabulary = [
+        'planet', 'window', 'bridge', 'silver', 'garden', 'forest', 'dragon', 'rocket',
+        'castle', 'orange', 'guitar', 'puzzle', 'desert', 'candle', 'stream', 'shadow',
+        'compass', 'feather', 'blanket', 'anchor', 'breeze', 'mirror', 'lantern', 'thunder',
+        'copper', 'velvet', 'crystal', 'tunnel', 'island', 'harbor', 'voyage', 'meadow',
+        'falcon', 'ribbon', 'shield', 'banner', 'fossil', 'beacon', 'valley', 'timber'
       ];
 
       let seenWords = new Set();
-      let currentWord = '';
-      let isCurrentSeen = false;
       let score = 0;
       let lives = 3;
+      let currentWord = '';
 
-      function getBest() {
+      function getBestScore() {
         return parseInt(localStorage.getItem('hivly_best_verbal_mem') || '0', 10);
       }
       function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? b.toString() : '—';
+        const b = getBestScore();
+        updateHeaderStats(`Score: ${score} | Lives: ${'❤️'.repeat(lives)}`, b ? `${b} words` : '—');
       }
       updateBestDisplay();
 
-      function updateLives() {
-        if (livesSpan) {
-          livesSpan.setAttribute('aria-label', `${lives} lives left`);
-          livesSpan.innerHTML = `${'♥'.repeat(lives)}<span class="text-[var(--rule)]">${'♡'.repeat(3 - lives)}</span>`;
-        }
-      }
-
       function nextWord() {
-        const canPickSeen = seenWords.size > 2 && Math.random() < 0.5;
-        if (canPickSeen) {
-          const arr = Array.from(seenWords);
-          currentWord = arr[Math.floor(Math.random() * arr.length)];
-          isCurrentSeen = true;
+        if (lives <= 0) {
+          endGame();
+          return;
+        }
+
+        // 50% chance of repeating seen word if we have seen words
+        const seenArray = Array.from(seenWords);
+        if (seenArray.length > 2 && Math.random() < 0.5) {
+          currentWord = seenArray[Math.floor(Math.random() * seenArray.length)];
         } else {
-          const unused = wordPool.filter(w => !seenWords.has(w));
-          if (unused.length === 0) {
-            currentWord = wordPool[Math.floor(Math.random() * wordPool.length)];
+          const unseen = vocabulary.filter(w => !seenWords.has(w));
+          if (unseen.length === 0) {
+            currentWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
           } else {
-            currentWord = unused[Math.floor(Math.random() * unused.length)];
+            currentWord = unseen[Math.floor(Math.random() * unseen.length)];
           }
-          isCurrentSeen = false;
         }
-        renderWordScreen();
-      }
 
-      function renderWordScreen() {
-        if (!area) return;
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Score: <strong class="text-[var(--ink)]">${score}</strong></div>
-            <div class="text-4xl sm:text-5xl font-extrabold tracking-wide text-[var(--ink)] py-2 select-none">${currentWord}</div>
-            <div class="grid grid-cols-2 gap-3 w-full">
-              <button id="vm-seen-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">SEEN</button>
-              <button id="vm-new-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">NEW</button>
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm mx-auto">
+              <span class="text-xs uppercase font-bold text-[var(--muted)] tracking-wider">Have you seen this word in this run?</span>
+              <div class="text-5xl font-black text-[var(--ink)] tracking-wide py-2 select-none">${currentWord}</div>
+              <div class="grid grid-cols-2 gap-4 w-full">
+                <button id="verbal-seen-btn" class="py-3 px-4 rounded-xl bg-[var(--tint-teal)] text-teal-800 font-bold border border-teal-200 hover:bg-teal-100 active:scale-95 transition-all">SEEN</button>
+                <button id="verbal-new-btn" class="py-3 px-4 rounded-xl bg-[var(--tint-amber)] text-amber-800 font-bold border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">NEW</button>
+              </div>
             </div>
-          </div>
-        `;
-        const seenBtn = area.querySelector('#vm-seen-btn');
-        const newBtn = area.querySelector('#vm-new-btn');
+          `;
 
-        function handleAnswer(choseSeen) {
-          const correct = choseSeen === isCurrentSeen;
-          if (correct) {
-            score++;
-            if (!isCurrentSeen) seenWords.add(currentWord);
-            if (score > getBest()) {
-              localStorage.setItem('hivly_best_verbal_mem', score.toString());
-              updateBestDisplay();
-            }
-            nextWord();
-          } else {
-            lives--;
-            updateLives();
-            if (lives <= 0) {
-              area.innerHTML = `
-                <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
-                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
-                  <p class="text-sm text-[var(--muted)]">Final Score: <strong class="text-2xl text-[var(--ink)]">${score}</strong></p>
-                  <button id="vm-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-                </div>
-              `;
-              const rst = area.querySelector('#vm-restart-btn');
-              if (rst) rst.onclick = startVerbalMemory;
+          const seenBtn = area.querySelector('#verbal-seen-btn');
+          const newBtn = area.querySelector('#verbal-new-btn');
+
+          function submitAnswer(userChoseSeen) {
+            const actuallySeen = seenWords.has(currentWord);
+            if (userChoseSeen === actuallySeen) {
+              score++;
+              playBeep(620, 'sine', 0.08, 0.2);
             } else {
-              if (!isCurrentSeen) seenWords.add(currentWord);
-              nextWord();
+              lives--;
+              playBeep(220, 'sawtooth', 0.15, 0.2);
             }
+            seenWords.add(currentWord);
+            nextWord();
           }
-        }
 
-        if (seenBtn) seenBtn.onclick = () => handleAnswer(true);
-        if (newBtn) newBtn.onclick = () => handleAnswer(false);
+          if (seenBtn) seenBtn.onclick = () => submitAnswer(true);
+          if (newBtn) newBtn.onclick = () => submitAnswer(false);
+        }
       }
 
-      function startVerbalMemory() {
+      function startGame() {
         score = 0;
         lives = 3;
         seenWords = new Set();
-        updateLives();
         nextWord();
       }
 
-      if (startBtn) startBtn.onclick = startVerbalMemory;
+      function endGame() {
+        const best = getBestScore();
+        const isNewBest = (score > best);
+        if (isNewBest) localStorage.setItem('hivly_best_verbal_mem', score.toString());
+        updateHeaderStats(`Score: ${score}`, isNewBest ? `${score} words` : `${best} words`);
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-rose-500">Three Slips — Game Over</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${score} <span class="text-2xl text-[var(--muted)] font-normal">words</span></div>
+              <p class="text-sm text-[var(--muted)]">You tracked ${score} words in short-term working memory.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="verbal-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Play Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#verbal-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
       return;
     }
 
-    // Chimp Test
-    if (ctx.path.includes('chimp-test')) {
-      const grid = island.querySelector('[aria-label="Chimp test grid"]');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const bestStrong = island.querySelector('strong');
-
-      const TOTAL_CELLS = 40;
-      let level = 4;
-      let strikes = 0;
-      let nextExpected = 1;
-      let cellMap = {};
-
-      function getBest() {
-        return parseInt(localStorage.getItem('hivly_best_chimp') || '0', 10);
-      }
-      function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `${b} numbers` : '—';
-      }
-      updateBestDisplay();
-
-      function renderChimpRound() {
-        if (!grid) return;
-        nextExpected = 1;
-        cellMap = {};
-
-        const slots = [];
-        while (slots.length < level) {
-          const r = Math.floor(Math.random() * TOTAL_CELLS);
-          if (!slots.includes(r)) slots.push(r);
-        }
-        slots.forEach((slot, i) => {
-          cellMap[slot] = i + 1;
-        });
-
-        grid.innerHTML = '';
-        for (let i = 0; i < TOTAL_CELLS; i++) {
-          const num = cellMap[i];
-          if (num) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.dataset.num = num.toString();
-            btn.textContent = num.toString();
-            btn.className = 'chimp-cell aspect-square flex items-center justify-center rounded-xl border-2 border-[var(--accent)] bg-[var(--tint-teal)] text-[var(--accent-deep)] text-xl font-extrabold shadow-sm hover:scale-105 active:scale-95 transition-all';
-            btn.onclick = () => onChimpClick(btn, num);
-            grid.appendChild(btn);
-          } else {
-            const span = document.createElement('span');
-            span.className = 'aspect-square';
-            span.setAttribute('aria-hidden', 'true');
-            grid.appendChild(span);
-          }
-        }
-      }
-
-      function onChimpClick(btn, num) {
-        if (num === nextExpected) {
-          if (num === 1) {
-            grid.querySelectorAll('.chimp-cell').forEach(cell => {
-              if (parseInt(cell.dataset.num, 10) > 1) {
-                cell.textContent = '';
-                cell.className = 'chimp-cell aspect-square flex items-center justify-center rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] shadow-sm hover:border-[var(--accent)] transition-all';
-              }
-            });
-          }
-          btn.style.visibility = 'hidden';
-          btn.disabled = true;
-          nextExpected++;
-
-          if (nextExpected > level) {
-            if (level > getBest()) {
-              localStorage.setItem('hivly_best_chimp', level.toString());
-              updateBestDisplay();
-            }
-            level++;
-            setTimeout(renderChimpRound, 400);
-          }
-        } else {
-          strikes++;
-          if (strikes >= 3) {
-            if (grid) {
-              grid.innerHTML = `
-                <div class="col-span-full py-12 flex flex-col items-center justify-center text-center space-y-4">
-                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
-                  <p class="text-sm text-[var(--muted)]">You reached <strong class="text-2xl text-[var(--ink)]">${level} numbers</strong></p>
-                  <button id="chimp-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-                </div>
-              `;
-              const rst = grid.querySelector('#chimp-restart-btn');
-              if (rst) rst.onclick = startChimpTest;
-            }
-          } else {
-            renderChimpRound();
-          }
-        }
-      }
-
-      function startChimpTest() {
-        level = 4;
-        strikes = 0;
-        renderChimpRound();
-      }
-
-      if (startBtn) startBtn.onclick = startChimpTest;
-      return;
-    }
-
-    // Visual Memory
+    // ==========================================
+    // 7. VISUAL MEMORY TEST (Grid Flash Recall)
+    // ==========================================
     if (ctx.path.includes('visual-memory')) {
-      const grid = island.querySelector('[aria-label="Memory grid"]');
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const livesSpan = island.querySelector('[aria-label*="lives left"]');
-      const bestStrong = island.querySelector('strong');
 
       let level = 1;
-      let strikes = 0;
-      let gridSize = 3;
-      let activeSlots = new Set();
-      let clickedSlots = new Set();
-      let isGuessing = false;
+      let lives = 3;
+      let targetIndices = new Set();
+      let clickedIndices = new Set();
+      let isFlashing = false;
 
-      function getBest() {
-        return parseInt(localStorage.getItem('hivly_best_vis_mem') || '0', 10);
+      function getBestLevel() {
+        return parseInt(localStorage.getItem('hivly_best_visual_mem') || '0', 10);
       }
       function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `Level ${b}` : '—';
+        const b = getBestLevel();
+        updateHeaderStats(`Level ${level} | Lives: ${'❤️'.repeat(lives)}`, b ? `Level ${b}` : '—');
       }
       updateBestDisplay();
 
-      function updateLives() {
-        if (livesSpan) {
-          const l = Math.max(0, 3 - strikes);
-          livesSpan.setAttribute('aria-label', `${l} lives left`);
-          livesSpan.innerHTML = `${'♥'.repeat(l)}<span class="text-[var(--rule)]">${'♡'.repeat(3 - l)}</span>`;
+      function getGridDim() {
+        if (level <= 2) return 3;
+        if (level <= 5) return 4;
+        if (level <= 8) return 5;
+        return 6;
+      }
+
+      function getTileCount() {
+        return Math.min(getGridDim() * getGridDim() - 2, 2 + level);
+      }
+
+      function renderRound() {
+        if (lives <= 0) {
+          endGame();
+          return;
         }
-      }
+        updateBestDisplay();
 
-      function startVisRound() {
-        isGuessing = false;
-        clickedSlots.clear();
-        activeSlots.clear();
+        const dim = getGridDim();
+        const total = dim * dim;
+        const targetCount = getTileCount();
 
-        gridSize = level >= 5 ? 4 : 3;
-        const total = gridSize * gridSize;
-        const count = Math.min(total - 2, 3 + Math.floor((level - 1) * 0.8));
-
-        while (activeSlots.size < count) {
-          activeSlots.add(Math.floor(Math.random() * total));
+        targetIndices = new Set();
+        while (targetIndices.size < targetCount) {
+          targetIndices.add(Math.floor(Math.random() * total));
         }
+        clickedIndices = new Set();
+        isFlashing = true;
 
-        if (!grid) return;
-        grid.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
-        grid.innerHTML = '';
-
-        for (let i = 0; i < total; i++) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-[var(--rule)] bg-[var(--card)]';
-          btn.disabled = true;
-          btn.onclick = () => onCellClick(btn, i);
-          grid.appendChild(btn);
-        }
-
-        const buttons = Array.from(grid.querySelectorAll('button'));
-        setTimeout(() => {
-          activeSlots.forEach(idx => {
-            if (buttons[idx]) {
-              buttons[idx].className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-[var(--accent)] bg-[var(--accent)] shadow-md';
-            }
-          });
-        }, 300);
-
-        setTimeout(() => {
-          buttons.forEach((b) => {
-            b.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer';
-            b.disabled = false;
-          });
-          isGuessing = true;
-        }, 1500);
-      }
-
-      function onCellClick(btn, idx) {
-        if (!isGuessing || clickedSlots.has(idx)) return;
-        clickedSlots.add(idx);
-
-        if (activeSlots.has(idx)) {
-          btn.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-emerald-500 bg-emerald-500 shadow-md text-white font-bold';
-          btn.textContent = '✓';
-          if (Array.from(activeSlots).every(s => clickedSlots.has(s))) {
-            isGuessing = false;
-            if (level > getBest()) {
-              localStorage.setItem('hivly_best_vis_mem', level.toString());
-              updateBestDisplay();
-            }
-            level++;
-            setTimeout(startVisRound, 600);
-          }
-        } else {
-          btn.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-rose-500 bg-rose-500 shadow-md text-white font-bold';
-          btn.textContent = '✕';
-          strikes++;
-          updateLives();
-          if (strikes >= 3) {
-            isGuessing = false;
-            setTimeout(() => {
-              grid.innerHTML = `
-                <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
-                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
-                  <p class="text-sm text-[var(--muted)]">Level reached: <strong class="text-2xl text-[var(--ink)]">${level}</strong></p>
-                  <button id="vis-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-                </div>
-              `;
-              const rst = grid.querySelector('#vis-restart-btn');
-              if (rst) rst.onclick = startVisualMemory;
-            }, 600);
-          }
-        }
-      }
-
-      function startVisualMemory() {
-        level = 1;
-        strikes = 0;
-        updateLives();
-        startVisRound();
-      }
-
-      if (startBtn) startBtn.onclick = startVisualMemory;
-      return;
-    }
-
-    // Schulte Table
-    if (ctx.path.includes('schulte-table')) {
-      const table = island.querySelector('[aria-label="Schulte table"]');
-      const overlay = island.querySelector('.absolute.inset-0');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const timerSpan = island.querySelector('.tabular-nums');
-      const bestStrong = island.querySelector('strong');
-
-      let currentTarget = 1;
-      let startMs = 0;
-      let timerInterval = null;
-
-      function getBest() {
-        return parseFloat(localStorage.getItem('hivly_best_schulte') || '0');
-      }
-      function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `${b.toFixed(1)}s` : '—';
-      }
-      updateBestDisplay();
-
-      function startSchulte() {
-        if (overlay) overlay.style.display = 'none';
-        currentTarget = 1;
-        startMs = performance.now();
-
-        if (timerInterval) clearInterval(timerInterval);
-        timerInterval = setInterval(() => {
-          const sec = ((performance.now() - startMs) / 1000).toFixed(1);
-          if (timerSpan) timerSpan.textContent = `${sec}s`;
-        }, 100);
-
-        const nums = Array.from({ length: 25 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
-        if (!table) return;
-        table.innerHTML = '';
-        table.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';
-
-        nums.forEach(n => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = n.toString();
-          btn.className = 'schulte-btn aspect-square flex items-center justify-center rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-xl sm:text-2xl font-extrabold text-[var(--ink)] hover:border-[var(--accent)] active:scale-95 transition-all cursor-pointer';
-          btn.onclick = () => {
-            if (n === currentTarget) {
-              btn.className = 'schulte-btn aspect-square flex items-center justify-center rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-emerald-600 text-xl sm:text-2xl font-extrabold cursor-default';
-              btn.disabled = true;
-              currentTarget++;
-              if (currentTarget > 25) {
-                clearInterval(timerInterval);
-                const finalSec = (performance.now() - startMs) / 1000;
-                const prev = getBest();
-                if (!prev || finalSec < prev) {
-                  localStorage.setItem('hivly_best_schulte', finalSec.toString());
-                  updateBestDisplay();
-                }
-                table.innerHTML = `
-                  <div class="col-span-full py-12 flex flex-col items-center justify-center text-center space-y-4">
-                    <span class="text-3xl font-bold text-emerald-600">Great Job!</span>
-                    <p class="text-sm text-[var(--muted)]">Completion time: <strong class="text-3xl text-[var(--ink)] tabular-nums">${finalSec.toFixed(2)}s</strong></p>
-                    <button id="schulte-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Play Again</button>
-                  </div>
-                `;
-                const agn = table.querySelector('#schulte-again-btn');
-                if (agn) agn.onclick = startSchulte;
-              }
-            } else {
-              btn.classList.add('border-rose-500', 'bg-rose-500/10');
-              setTimeout(() => btn.classList.remove('border-rose-500', 'bg-rose-500/10'), 250);
-            }
-          };
-          table.appendChild(btn);
-        });
-      }
-
-      if (startBtn) startBtn.onclick = startSchulte;
-      return;
-    }
-
-    // Sequence Memory
-    if (ctx.path.includes('sequence-memory')) {
-      const grid = island.querySelector('[aria-label="Sequence tiles"]');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const bestStrong = island.querySelector('strong');
-
-      let sequence = [];
-      let playerStep = 0;
-      let isPlayingBack = false;
-
-      function getBest() {
-        return parseInt(localStorage.getItem('hivly_best_seq_mem') || '0', 10);
-      }
-      function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `Score ${b}` : '—';
-      }
-      updateBestDisplay();
-
-      function getTiles() {
-        return Array.from(grid ? grid.querySelectorAll('button') : []);
-      }
-
-      function flashTile(idx) {
-        return new Promise(resolve => {
-          const tiles = getTiles();
-          const btn = tiles[idx];
-          if (!btn) return resolve();
-          btn.className = 'h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 transition-all border-[var(--accent)] bg-[var(--accent)] shadow-lg scale-95';
-          setTimeout(() => {
-            btn.className = 'h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 transition-all border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer';
-            setTimeout(resolve, 150);
-          }, 350);
-        });
-      }
-
-      async function playSequence() {
-        isPlayingBack = true;
-        playerStep = 0;
-        const tiles = getTiles();
-        tiles.forEach(b => b.disabled = true);
-
-        await new Promise(r => setTimeout(r, 400));
-        for (const idx of sequence) {
-          await flashTile(idx);
-        }
-
-        tiles.forEach(b => b.disabled = false);
-        isPlayingBack = false;
-      }
-
-      function nextSeqRound() {
-        sequence.push(Math.floor(Math.random() * 9));
-        playSequence();
-      }
-
-      function handleTileClick(idx) {
-        if (isPlayingBack) return;
-        flashTile(idx);
-        if (idx === sequence[playerStep]) {
-          playerStep++;
-          if (playerStep === sequence.length) {
-            const score = sequence.length;
-            if (score > getBest()) {
-              localStorage.setItem('hivly_best_seq_mem', score.toString());
-              updateBestDisplay();
-            }
-            setTimeout(nextSeqRound, 600);
-          }
-        } else {
-          if (grid) {
-            grid.innerHTML = `
-              <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
-                <span class="text-3xl font-bold text-rose-500">Game Over</span>
-                <p class="text-sm text-[var(--muted)]">Score reached: <strong class="text-2xl text-[var(--ink)]">${Math.max(0, sequence.length - 1)}</strong></p>
-                <button id="seq-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">Level ${level} — Memorize the active tiles</span>
+              <div id="vis-grid" class="grid gap-2 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm select-none" style="grid-template-columns: repeat(${dim}, minmax(0, 1fr)); width: ${dim * 54 + 24}px">
+                ${Array.from({ length: total }).map((_, idx) => `
+                  <button type="button" data-tile="${idx}" class="vis-tile aspect-square rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] transition-all cursor-pointer ${targetIndices.has(idx) ? '!bg-white !border-white shadow-[0_0_12px_rgba(255,255,255,0.9)]' : ''}"></button>
+                `).join('')}
               </div>
-            `;
-            const rst = grid.querySelector('#seq-restart-btn');
-            if (rst) rst.onclick = startSequenceMemory;
-          }
+            </div>
+          `;
+
+          // Reveal targets for 1.2s then turn blank
+          setTimeout(() => {
+            isFlashing = false;
+            area.querySelectorAll('.vis-tile').forEach(t => {
+              t.classList.remove('!bg-white', '!border-white', 'shadow-[0_0_12px_rgba(255,255,255,0.9)]');
+            });
+          }, 1200);
+
+          area.querySelectorAll('.vis-tile').forEach(tile => {
+            tile.onclick = () => {
+              if (isFlashing) return;
+              const idx = parseInt(tile.getAttribute('data-tile'), 10);
+              if (clickedIndices.has(idx)) return;
+              clickedIndices.add(idx);
+
+              if (targetIndices.has(idx)) {
+                tile.classList.add('!bg-emerald-400', '!border-emerald-300');
+                playBeep(520, 'sine', 0.08, 0.15);
+                if (clickedIndices.size === targetIndices.size) {
+                  level++;
+                  setTimeout(renderRound, 600);
+                }
+              } else {
+                tile.classList.add('!bg-rose-500', '!border-rose-400');
+                playBeep(200, 'sawtooth', 0.15, 0.2);
+                lives--;
+                if (lives <= 0) {
+                  endGame();
+                } else {
+                  setTimeout(renderRound, 800);
+                }
+              }
+            };
+          });
         }
       }
 
-      function startSequenceMemory() {
-        sequence = [];
-        if (grid) {
-          grid.innerHTML = '';
-          grid.className = 'grid grid-cols-3 gap-3';
-          for (let i = 0; i < 9; i++) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 transition-all border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer';
-            b.onclick = () => handleTileClick(i);
-            grid.appendChild(b);
-          }
-        }
-        nextSeqRound();
+      function startGame() {
+        level = 1;
+        lives = 3;
+        renderRound();
       }
 
-      if (startBtn) startBtn.onclick = startSequenceMemory;
+      function endGame() {
+        const best = getBestLevel();
+        const isNewBest = (level > best);
+        if (isNewBest) localStorage.setItem('hivly_best_visual_mem', level.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-rose-500">Game Over</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">Level ${level}</div>
+              <p class="text-sm text-[var(--muted)]">You completed spatial patterns up to Level ${level - 1}.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="vis-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#vis-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
       return;
     }
 
-    // Simon
-    if (ctx.path.includes('simon')) {
-      const pads = Array.from(island.querySelectorAll('[aria-label="Simon pads"] button'));
+    // ==========================================
+    // 8. CHIMP TEST (Working Memory)
+    // ==========================================
+    if (ctx.path.includes('chimp-test')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const bestStrong = island.querySelector('strong');
+
+      let level = 4; // Starts with 4 numbers
+      let strikes = 0;
+      let nextExpected = 1;
+      let numbersHidden = false;
+
+      function getBestScore() {
+        return parseInt(localStorage.getItem('hivly_best_chimp_test') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestScore();
+        updateHeaderStats(`Round ${level - 3} (${level} numbers) | Strikes: ${strikes}/3`, b ? `${b} numbers` : '—');
+      }
+      updateBestDisplay();
+
+      function renderRound() {
+        if (strikes >= 3) {
+          endGame();
+          return;
+        }
+        updateBestDisplay();
+        nextExpected = 1;
+        numbersHidden = false;
+
+        const rows = 5;
+        const cols = 8;
+        const totalCells = rows * cols;
+
+        // Choose `level` distinct positions
+        const positions = new Set();
+        while (positions.size < level) {
+          positions.add(Math.floor(Math.random() * totalCells));
+        }
+
+        const posArray = Array.from(positions);
+        const cellMap = {};
+        posArray.forEach((pos, idx) => {
+          cellMap[pos] = idx + 1; // number 1..level
+        });
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">Click the tiles in order 1 to ${level}</span>
+              <div id="chimp-grid" class="grid grid-cols-8 gap-2 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[440px] select-none">
+                ${Array.from({ length: totalCells }).map((_, idx) => {
+                  const num = cellMap[idx];
+                  if (!num) return `<div class="aspect-square"></div>`;
+                  return `
+                    <button type="button" data-num="${num}" class="chimp-tile aspect-square rounded-xl bg-white border-2 border-gray-300 text-gray-900 font-bold text-lg flex items-center justify-center shadow-sm cursor-pointer hover:border-gray-400 active:scale-95 transition-all">
+                      <span>${num}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+
+          area.querySelectorAll('.chimp-tile').forEach(tile => {
+            tile.onclick = () => {
+              const num = parseInt(tile.getAttribute('data-num'), 10);
+              if (num === nextExpected) {
+                playBeep(450 + num * 30, 'sine', 0.08, 0.15);
+                tile.style.visibility = 'hidden';
+
+                // On first hit (num 1), hide all other numbers!
+                if (nextExpected === 1) {
+                  numbersHidden = true;
+                  area.querySelectorAll('.chimp-tile span').forEach(s => s.style.display = 'none');
+                }
+
+                nextExpected++;
+                if (nextExpected > level) {
+                  // Round cleared!
+                  level++;
+                  setTimeout(renderRound, 500);
+                }
+              } else {
+                // Strike!
+                playBeep(200, 'sawtooth', 0.2, 0.25);
+                strikes++;
+                if (strikes >= 3) {
+                  endGame();
+                } else {
+                  // Reveal numbers briefly then retry round
+                  area.querySelectorAll('.chimp-tile span').forEach(s => s.style.display = 'block');
+                  setTimeout(renderRound, 900);
+                }
+              }
+            };
+          });
+        }
+      }
+
+      function startGame() {
+        level = 4;
+        strikes = 0;
+        renderRound();
+      }
+
+      function endGame() {
+        const best = getBestScore();
+        const score = Math.max(0, level - 1);
+        const isNewBest = (score > best);
+        if (isNewBest) localStorage.setItem('hivly_best_chimp_test', score.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-rose-500">3 Strikes — Test Over</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${score} <span class="text-2xl text-[var(--muted)] font-normal">numbers</span></div>
+              <p class="text-sm text-[var(--muted)]">Chimpanzees routinely remember 9 or more numbers in this test.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="chimp-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#chimp-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 9. SIMON MEMORY GAME (Audio-Visual Pads)
+    // ==========================================
+    if (ctx.path.includes('simon')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      const pads = [
+        { id: 0, color: 'bg-emerald-500', glow: 'bg-emerald-300 shadow-[0_0_20px_#34d399]', freq: 329.63 }, // E4
+        { id: 1, color: 'bg-rose-500', glow: 'bg-rose-300 shadow-[0_0_20px_#f87171]', freq: 440.00 },        // A4
+        { id: 2, color: 'bg-amber-400', glow: 'bg-amber-200 shadow-[0_0_20px_#fbbf24]', freq: 554.37 },      // C#5
+        { id: 3, color: 'bg-blue-500', glow: 'bg-blue-300 shadow-[0_0_20px_#60a5fa]', freq: 659.25 }         // E5
+      ];
 
       let sequence = [];
       let playerStep = 0;
-      let isPlaying = false;
+      let isPlayingSequence = false;
+      let soundEnabled = true;
 
-      function getBest() {
+      function getBestScore() {
         return parseInt(localStorage.getItem('hivly_best_simon') || '0', 10);
       }
       function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `Score ${b}` : '—';
+        const b = getBestScore();
+        updateHeaderStats(`Score: ${sequence.length > 0 ? sequence.length - 1 : 0}`, b ? `Score ${b}` : '—');
       }
       updateBestDisplay();
 
-      const freqs = [330, 261.6, 220, 164.8];
-      function playTone(freq) {
-        try {
-          const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctxAudio.createOscillator();
-          const gain = ctxAudio.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
-          gain.gain.setValueAtTime(0.1, ctxAudio.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + 0.3);
-          osc.connect(gain);
-          gain.connect(ctxAudio.destination);
-          osc.start();
-          osc.stop(ctxAudio.currentTime + 0.3);
-        } catch (_) {}
-      }
-
-      function flashPad(idx) {
-        return new Promise(resolve => {
-          const p = pads[idx];
-          if (!p) return resolve();
-          playTone(freqs[idx] || 220);
-          p.style.opacity = '1';
-          p.style.boxShadow = '0 0 25px currentColor';
+      function flashPad(padId, duration = 300) {
+        const padEl = area.querySelector(`.simon-pad[data-pad="${padId}"]`);
+        const padObj = pads[padId];
+        if (padEl && padObj) {
+          padEl.className = `simon-pad aspect-square rounded-2xl transform active:scale-95 transition-all cursor-pointer ${padObj.glow}`;
+          if (soundEnabled) playBeep(padObj.freq, 'sine', duration / 1000, 0.25);
           setTimeout(() => {
-            p.style.opacity = '0.82';
-            p.style.boxShadow = 'none';
-            setTimeout(resolve, 150);
-          }, 300);
-        });
+            padEl.className = `simon-pad aspect-square rounded-2xl transform active:scale-95 transition-all cursor-pointer ${padObj.color}`;
+          }, duration);
+        }
       }
 
-      async function playSimonSeq() {
-        isPlaying = true;
+      function playNextRound() {
+        isPlayingSequence = true;
         playerStep = 0;
-        pads.forEach(p => p.disabled = true);
-
-        await new Promise(r => setTimeout(r, 400));
-        for (const idx of sequence) {
-          await flashPad(idx);
-        }
-
-        pads.forEach(p => p.disabled = false);
-        isPlaying = false;
-      }
-
-      function nextSimonRound() {
         sequence.push(Math.floor(Math.random() * 4));
-        playSimonSeq();
-      }
+        updateBestDisplay();
 
-      pads.forEach((p, idx) => {
-        p.onclick = () => {
-          if (isPlaying) return;
-          flashPad(idx);
-          if (idx === sequence[playerStep]) {
-            playerStep++;
-            if (playerStep === sequence.length) {
-              const score = sequence.length;
-              if (score > getBest()) {
-                localStorage.setItem('hivly_best_simon', score.toString());
-                updateBestDisplay();
-              }
-              setTimeout(nextSimonRound, 600);
-            }
+        let i = 0;
+        function step() {
+          if (i < sequence.length) {
+            flashPad(sequence[i], 380);
+            i++;
+            setTimeout(step, 550);
           } else {
-            // Game Over
-            pads.forEach(pad => pad.disabled = true);
-            const container = island.querySelector('[aria-label="Simon pads"]');
-            if (container) {
-              container.innerHTML = `
-                <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
-                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
-                  <p class="text-sm text-[var(--muted)]">Score: <strong class="text-2xl text-[var(--ink)]">${Math.max(0, sequence.length - 1)}</strong></p>
-                  <button id="simon-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-                </div>
-              `;
-              const rst = container.querySelector('#simon-restart-btn');
-              if (rst) rst.onclick = startSimon;
-            }
+            isPlayingSequence = false;
           }
-        };
-      });
-
-      function startSimon() {
-        sequence = [];
-        const container = island.querySelector('.relative.grid');
-        if (container && !container.querySelector('[aria-label="Simon pads"]')) {
-          location.reload();
-          return;
         }
-        nextSimonRound();
+        setTimeout(step, 450);
       }
 
-      if (startBtn) startBtn.onclick = startSimon;
-      return;
-    }
-
-    // Stroop Test
-    if (ctx.path.includes('stroop-test')) {
-      const area = island.querySelector('.grid.min-h-\\[14rem\\], .px-6.py-10, .grid.place-items-center');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const bestStrong = island.querySelector('strong');
-
-      const colors = [
-        { name: 'RED', hex: '#ef4444' },
-        { name: 'BLUE', hex: '#3b82f6' },
-        { name: 'GREEN', hex: '#10b981' },
-        { name: 'YELLOW', hex: '#eab308' }
-      ];
-
-      let round = 0;
-      const totalRounds = 20;
-      let roundStart = 0;
-      let totalReaction = 0;
-      let correctCount = 0;
-      let currentInk = null;
-
-      function getBest() {
-        return parseInt(localStorage.getItem('hivly_best_stroop_avg') || '0', 10);
-      }
-      function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `${b} ms` : '—';
-      }
-      updateBestDisplay();
-
-      function nextStroopRound() {
-        if (round >= totalRounds) {
-          // Finished!
-          const avgMs = Math.round(totalReaction / totalRounds);
-          const prev = getBest();
-          if (!prev || avgMs < prev) {
-            localStorage.setItem('hivly_best_stroop_avg', avgMs.toString());
-            updateBestDisplay();
-          }
-          if (area) {
-            area.innerHTML = `
-              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <span class="text-3xl font-bold text-emerald-600">Test Complete!</span>
-                <div class="space-y-1 text-sm text-[var(--muted)]">
-                  <p>Average Speed: <strong class="text-3xl text-[var(--ink)] tabular-nums">${avgMs} ms</strong></p>
-                  <p>Accuracy: <strong class="text-base text-[var(--ink)] font-bold">${correctCount} / ${totalRounds} (${Math.round((correctCount/totalRounds)*100)}%)</strong></p>
-                </div>
-                <button id="stroop-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-              </div>
-            `;
-            const rst = area.querySelector('#stroop-restart-btn');
-            if (rst) rst.onclick = startStroopTest;
-          }
-          return;
-        }
-
-        round++;
-        const wordObj = colors[Math.floor(Math.random() * colors.length)];
-        let inkObj = colors[Math.floor(Math.random() * colors.length)];
-        // Ensure variety
-        currentInk = inkObj;
-
-        if (area) {
-          area.innerHTML = `
-            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Round ${round} of ${totalRounds}</span>
-              <div class="text-5xl font-extrabold tracking-wider py-4 select-none" style="color: ${inkObj.hex}">${wordObj.name}</div>
-              <div class="grid grid-cols-2 gap-3 w-full">
-                ${colors.map(c => `
-                  <button type="button" class="stroop-choice-btn py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] active:scale-95 transition-all" data-name="${c.name}">${c.name}</button>
-                `).join('')}
-              </div>
+      function renderBoard() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div class="flex items-center gap-4 text-xs font-bold text-[var(--muted)]">
+              <span>SCORE: ${sequence.length > 0 ? sequence.length - 1 : 0}</span>
+              <button id="simon-mute-btn" class="px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)]">${soundEnabled ? '🔊 Sound: ON' : '🔇 Muted'}</button>
             </div>
-          `;
-
-          roundStart = performance.now();
-          const btns = area.querySelectorAll('.stroop-choice-btn');
-          btns.forEach(b => {
-            b.onclick = () => {
-              const elapsed = performance.now() - roundStart;
-              totalReaction += elapsed;
-              if (b.dataset.name === currentInk.name) {
-                correctCount++;
-              }
-              nextStroopRound();
-            };
-          });
-        }
-      }
-
-      function startStroopTest() {
-        round = 0;
-        totalReaction = 0;
-        correctCount = 0;
-        nextStroopRound();
-      }
-
-      if (startBtn) startBtn.onclick = startStroopTest;
-      return;
-    }
-
-    // Mental Math Test
-    if (ctx.path.includes('mental-math-test')) {
-      const area = island.querySelector('.grid.min-h-\\[16rem\\], .px-6.py-10, .grid.place-items-center');
-      const diffBtns = Array.from(island.querySelectorAll('button')).slice(0, 3);
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const bestStrong = island.querySelector('strong');
-
-      let difficulty = 'easy';
-      let score = 0;
-      let timeLeft = 60;
-      let timerId = null;
-      let currentAns = 0;
-
-      diffBtns.forEach((btn, i) => {
-        btn.onclick = () => {
-          diffBtns.forEach((b, bi) => {
-            b.setAttribute('aria-pressed', bi === i ? 'true' : 'false');
-            b.className = bi === i ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
-          });
-          difficulty = i === 0 ? 'easy' : i === 1 ? 'medium' : 'hard';
-        };
-      });
-
-      function getBest() {
-        return parseInt(localStorage.getItem(`hivly_best_math_${difficulty}`) || '0', 10);
-      }
-      function updateBestDisplay() {
-        const b = getBest();
-        if (bestStrong) bestStrong.textContent = b ? `${b} solved` : '—';
-      }
-      updateBestDisplay();
-
-      function generateQuestion() {
-        let q = '', a = 0;
-        if (difficulty === 'easy') {
-          const x = Math.floor(Math.random() * 12) + 1;
-          const y = Math.floor(Math.random() * 12) + 1;
-          const op = Math.random() < 0.5 ? '+' : '-';
-          if (op === '+') { q = `${x} + ${y}`; a = x + y; }
-          else { q = `${x + y} - ${x}`; a = y; }
-        } else if (difficulty === 'medium') {
-          const x = Math.floor(Math.random() * 50) + 10;
-          const y = Math.floor(Math.random() * 50) + 10;
-          const op = Math.random() < 0.4 ? '+' : Math.random() < 0.7 ? '-' : '*';
-          if (op === '+') { q = `${x} + ${y}`; a = x + y; }
-          else if (op === '-') { q = `${x + y} - ${x}`; a = y; }
-          else {
-            const m1 = Math.floor(Math.random() * 12) + 2;
-            const m2 = Math.floor(Math.random() * 12) + 2;
-            q = `${m1} × ${m2}`; a = m1 * m2;
-          }
-        } else {
-          const x = Math.floor(Math.random() * 80) + 20;
-          const y = Math.floor(Math.random() * 80) + 20;
-          const op = Math.random() < 0.3 ? '+' : Math.random() < 0.6 ? '-' : '*';
-          if (op === '+') { q = `${x} + ${y}`; a = x + y; }
-          else if (op === '-') { q = `${x + y} - ${x}`; a = y; }
-          else {
-            const m1 = Math.floor(Math.random() * 20) + 3;
-            const m2 = Math.floor(Math.random() * 15) + 3;
-            q = `${m1} × ${m2}`; a = m1 * m2;
-          }
-        }
-        currentAns = a;
-
-        // Generate 4 choices
-        const choices = [a];
-        while (choices.length < 4) {
-          const delta = (Math.floor(Math.random() * 7) + 1) * (Math.random() < 0.5 ? -1 : 1);
-          const c = a + delta;
-          if (c > 0 && !choices.includes(c)) choices.push(c);
-        }
-        choices.sort(() => Math.random() - 0.5);
-
-        if (area) {
-          area.innerHTML = `
-            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm">
-              <div class="flex items-center justify-between w-full text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                <span>Time: <strong id="math-timer-val" class="text-[var(--accent-deep)] text-sm">${timeLeft}s</strong></span>
-                <span>Solved: <strong class="text-[var(--ink)] text-sm">${score}</strong></span>
-              </div>
-              <div class="text-5xl font-extrabold tracking-wide text-[var(--ink)] py-2 select-none tabular-nums">${q} = ?</div>
-              <div class="grid grid-cols-2 gap-3 w-full">
-                ${choices.map(c => `
-                  <button type="button" class="math-choice-btn py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-lg text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] active:scale-95 transition-all" data-ans="${c}">${c}</button>
-                `).join('')}
-              </div>
+            <div class="grid grid-cols-2 gap-4 p-4 bg-[var(--card)] rounded-3xl border border-[var(--rule)] shadow-sm max-w-[280px]">
+              ${pads.map(p => `
+                <button type="button" data-pad="${p.id}" class="simon-pad aspect-square w-28 rounded-2xl ${p.color} shadow-md transition-all active:scale-95 cursor-pointer"></button>
+              `).join('')}
             </div>
-          `;
-
-          const btns = area.querySelectorAll('.math-choice-btn');
-          btns.forEach(b => {
-            b.onclick = () => {
-              if (parseInt(b.dataset.ans, 10) === currentAns) {
-                score++;
-              }
-              generateQuestion();
-            };
-          });
-        }
-      }
-
-      function startMentalMath() {
-        score = 0;
-        timeLeft = 60;
-        if (timerId) clearInterval(timerId);
-
-        timerId = setInterval(() => {
-          timeLeft--;
-          const el = area ? area.querySelector('#math-timer-val') : null;
-          if (el) el.textContent = `${timeLeft}s`;
-
-          if (timeLeft <= 0) {
-            clearInterval(timerId);
-            if (score > getBest()) {
-              localStorage.setItem(`hivly_best_math_${difficulty}`, score.toString());
-              updateBestDisplay();
-            }
-            if (area) {
-              area.innerHTML = `
-                <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
-                  <span class="text-3xl font-bold text-emerald-600">Time's Up!</span>
-                  <p class="text-sm text-[var(--muted)]">Total problems solved: <strong class="text-3xl text-[var(--ink)] tabular-nums">${score}</strong></p>
-                  <button id="math-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-                </div>
-              `;
-              const agn = area.querySelector('#math-again-btn');
-              if (agn) agn.onclick = startMentalMath;
-            }
-          }
-        }, 1000);
-
-        generateQuestion();
-      }
-
-      if (startBtn) startBtn.onclick = startMentalMath;
-      return;
-    }
-
-    // Trail Making Test
-    if (ctx.path.includes('trail-making-test')) {
-      const container = island.querySelector('.relative.aspect-\\[4\\/3\\], [class*="aspect-"]');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const modeBtns = Array.from(island.querySelectorAll('button')).slice(0, 2);
-      const bestStrong = island.querySelector('strong');
-
-      let isPartB = false;
-      let startMs = 0;
-      let currentIdx = 0;
-      let sequence = [];
-
-      modeBtns.forEach((btn, i) => {
-        btn.onclick = () => {
-          isPartB = i === 1;
-          modeBtns.forEach((b, bi) => {
-            b.setAttribute('aria-pressed', bi === i ? 'true' : 'false');
-            b.className = bi === i ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
-          });
-        };
-      });
-
-      function startTrail() {
-        currentIdx = 0;
-        sequence = isPartB
-          ? ['1', 'A', '2', 'B', '3', 'C', '4', 'D', '5', 'E', '6', 'F']
-          : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
-
-        if (!container) return;
-        container.innerHTML = `
-          <svg id="trail-lines" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 1"></svg>
-          <div id="trail-nodes" class="absolute inset-0 w-full h-full" style="z-index: 2"></div>
+          </div>
         `;
 
-        const nodesDiv = container.querySelector('#trail-nodes');
-        const linesSvg = container.querySelector('#trail-lines');
-        startMs = performance.now();
+        const muteBtn = area.querySelector('#simon-mute-btn');
+        if (muteBtn) {
+          muteBtn.onclick = () => {
+            soundEnabled = !soundEnabled;
+            muteBtn.textContent = soundEnabled ? '🔊 Sound: ON' : '🔇 Muted';
+          };
+        }
 
-        // Place nodes
-        const placed = [];
-        sequence.forEach((label, i) => {
-          let x = 0, y = 0, collides = true, attempts = 0;
-          while (collides && attempts < 100) {
-            attempts++;
-            x = 10 + Math.random() * 80;
-            y = 12 + Math.random() * 76;
-            collides = placed.some(p => Math.hypot(p.x - x, p.y - y) < 18);
-          }
-          placed.push({ x, y, label, i });
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = label;
-          btn.dataset.index = i.toString();
-          btn.className = 'absolute w-10 h-10 rounded-full border-2 border-[var(--accent)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2 shadow-md hover:scale-110 active:scale-95 transition-transform cursor-pointer';
-          btn.style.left = `${x}%`;
-          btn.style.top = `${y}%`;
-
+        area.querySelectorAll('.simon-pad').forEach(btn => {
           btn.onclick = () => {
-            if (i === currentIdx) {
-              btn.className = 'absolute w-10 h-10 rounded-full border-2 border-emerald-500 bg-emerald-500 text-white font-bold text-sm flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2 shadow-md';
-              btn.disabled = true;
+            if (isPlayingSequence) return;
+            const padId = parseInt(btn.getAttribute('data-pad'), 10);
+            flashPad(padId, 250);
 
-              if (currentIdx > 0) {
-                const prevNode = placed[currentIdx - 1];
-                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                line.setAttribute('x1', `${prevNode.x}%`);
-                line.setAttribute('y1', `${prevNode.y}%`);
-                line.setAttribute('x2', `${x}%`);
-                line.setAttribute('y2', `${y}%`);
-                line.setAttribute('stroke', '#10b981');
-                line.setAttribute('stroke-width', '3');
-                linesSvg.appendChild(line);
-              }
-
-              currentIdx++;
-              if (currentIdx >= sequence.length) {
-                const finalSec = ((performance.now() - startMs) / 1000).toFixed(2);
-                container.innerHTML = `
-                  <div class="absolute inset-0 grid place-items-center bg-[color-mix(in_oklch,var(--bg)_90%,transparent)] backdrop-blur-sm p-6 text-center">
-                    <div class="flex flex-col items-center space-y-4">
-                      <span class="text-3xl font-bold text-emerald-600">Trail Completed!</span>
-                      <p class="text-sm text-[var(--muted)]">Time: <strong class="text-3xl text-[var(--ink)] tabular-nums">${finalSec}s</strong></p>
-                      <button id="trail-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Play Again</button>
-                    </div>
-                  </div>
-                `;
-                const agn = container.querySelector('#trail-again-btn');
-                if (agn) agn.onclick = startTrail;
+            if (padId === sequence[playerStep]) {
+              playerStep++;
+              if (playerStep >= sequence.length) {
+                setTimeout(playNextRound, 700);
               }
             } else {
-              btn.classList.add('border-rose-500', 'bg-rose-500/10');
-              setTimeout(() => btn.classList.remove('border-rose-500', 'bg-rose-500/10'), 250);
+              endGame();
             }
           };
-
-          nodesDiv.appendChild(btn);
         });
       }
 
-      if (startBtn) startBtn.onclick = startTrail;
-      return;
-    }
-
-    // Memory Match (Brain)
-    if (ctx.path.includes('memory-match')) {
-      const grid = island.querySelector('[aria-label="Memory match cards"]');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Shuffle'));
-      const overlay = island.querySelector('.absolute.inset-0');
-
-      const emojis = ['🍋', '🍒', '🥝', '🍇', '🍉', '🍓', '🍑', '🍍'];
-      let cards = [];
-      let flipped = [];
-      let matchedCount = 0;
-      let moves = 0;
-
-      function startMemoryMatch() {
-        if (overlay) overlay.style.display = 'none';
-        matchedCount = 0;
-        moves = 0;
-        flipped = [];
-
-        cards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
-        if (!grid) return;
-        grid.innerHTML = '';
-        grid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-
-        cards.forEach((emoji, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.dataset.emoji = emoji;
-          btn.dataset.idx = idx.toString();
-          btn.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-3xl flex items-center justify-center transition-all hover:border-[var(--accent)] cursor-pointer select-none';
-          btn.textContent = '❓';
-
-          btn.onclick = () => {
-            if (flipped.length >= 2 || btn.disabled || flipped.includes(btn)) return;
-            btn.textContent = emoji;
-            btn.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--accent)] bg-[var(--tint-teal)] text-3xl flex items-center justify-center transition-all shadow-md';
-            flipped.push(btn);
-
-            if (flipped.length === 2) {
-              moves++;
-              const [b1, b2] = flipped;
-              if (b1.dataset.emoji === b2.dataset.emoji) {
-                b1.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-3xl flex items-center justify-center cursor-default';
-                b2.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-3xl flex items-center justify-center cursor-default';
-                b1.disabled = true;
-                b2.disabled = true;
-                matchedCount++;
-                flipped = [];
-                if (matchedCount >= emojis.length) {
-                  // Won
-                  grid.innerHTML = `
-                    <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
-                      <span class="text-3xl font-bold text-emerald-600">You Won!</span>
-                      <p class="text-sm text-[var(--muted)]">Cleared in <strong class="text-2xl text-[var(--ink)]">${moves} moves</strong></p>
-                      <button id="mem-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Play Again</button>
-                    </div>
-                  `;
-                  const agn = grid.querySelector('#mem-again-btn');
-                  if (agn) agn.onclick = startMemoryMatch;
-                }
-              } else {
-                setTimeout(() => {
-                  b1.textContent = '❓';
-                  b2.textContent = '❓';
-                  b1.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-3xl flex items-center justify-center transition-all hover:border-[var(--accent)] cursor-pointer';
-                  b2.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-3xl flex items-center justify-center transition-all hover:border-[var(--accent)] cursor-pointer';
-                  flipped = [];
-                }, 700);
-              }
-            }
-          };
-
-          grid.appendChild(btn);
-        });
+      function startGame() {
+        sequence = [];
+        playerStep = 0;
+        renderBoard();
+        playNextRound();
       }
 
-      if (startBtn) startBtn.onclick = startMemoryMatch;
-      return;
-    }
-
-    // Dual N-Back
-    if (ctx.path.includes('dual-n-back')) {
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-      const grid = island.querySelector('[aria-label="N-back grid"]');
-
-      let nBack = 2;
-      let history = [];
-      let round = 0;
-      let isPlaying = false;
-      const letters = ['C', 'H', 'K', 'L', 'Q', 'R', 'S', 'T'];
-
-      function startDualNBack() {
-        history = [];
-        round = 0;
-        isPlaying = true;
-
-        if (grid) {
-          const cells = Array.from(grid.children);
-          function step() {
-            if (round >= 20) {
-              isPlaying = false;
-              grid.innerHTML = `
-                <div class="col-span-full py-8 text-center space-y-3">
-                  <span class="text-2xl font-bold text-emerald-600">Dual N-Back Complete!</span>
-                  <p class="text-sm text-[var(--muted)]">Rounds completed: 20</p>
-                  <button id="dnb-restart" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold">Play Again</button>
-                </div>
-              `;
-              const r = grid.querySelector('#dnb-restart');
-              if (r) r.onclick = startDualNBack;
-              return;
-            }
-
-            round++;
-            const pos = Math.floor(Math.random() * 9);
-            const letter = letters[Math.floor(Math.random() * letters.length)];
-            history.push({ pos, letter });
-
-            // Flash cell
-            cells.forEach((c, idx) => {
-              if (idx === pos) {
-                c.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 transition-colors sm:h-24 sm:w-24 border-[var(--accent)] bg-[var(--accent)] text-white text-2xl font-bold shadow-lg';
-                c.textContent = letter;
-              } else {
-                c.className = 'grid h-20 w-20 place-items-center rounded-xl border transition-colors sm:h-24 sm:w-24 border-[var(--rule)] bg-[var(--card)]';
-                c.textContent = '';
-              }
-            });
-
-            setTimeout(() => {
-              cells[pos].className = 'grid h-20 w-20 place-items-center rounded-xl border transition-colors sm:h-24 sm:w-24 border-[var(--rule)] bg-[var(--card)]';
-              cells[pos].textContent = '';
-              setTimeout(step, 1200);
-            }, 800);
-          }
-          step();
-        }
-      }
-
-      if (startBtn) startBtn.onclick = startDualNBack;
-      return;
-    }
-
-    // Spatial Reasoning Test
-    if (ctx.path.includes('spatial-reasoning-test')) {
-      const area = island.querySelector('.grid.min-h-\\[18rem\\], .px-6.py-10, .grid.place-items-center');
-      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
-
-      let round = 0;
-      const totalRounds = 15;
-      let score = 0;
-      let isSame = false;
-
-      function nextSpatialQuestion() {
-        if (round >= totalRounds) {
-          if (area) {
-            area.innerHTML = `
-              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <span class="text-3xl font-bold text-emerald-600">Test Complete!</span>
-                <p class="text-sm text-[var(--muted)]">Score: <strong class="text-2xl text-[var(--ink)]">${score} / ${totalRounds} (${Math.round((score/totalRounds)*100)}%)</strong></p>
-                <button id="spatial-restart-btn" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
-              </div>
-            `;
-            const rst = area.querySelector('#spatial-restart-btn');
-            if (rst) rst.onclick = startSpatial;
-          }
-          return;
-        }
-
-        round++;
-        isSame = Math.random() < 0.5;
-        const angle = [90, 180, 270][Math.floor(Math.random() * 3)];
-        const transformB = isSame ? `rotate(${angle}deg)` : `rotate(${angle}deg) scaleX(-1)`;
+      function endGame() {
+        if (soundEnabled) playBeep(180, 'sawtooth', 0.4, 0.3);
+        const finalScore = Math.max(0, sequence.length - 1);
+        const best = getBestScore();
+        const isNewBest = (finalScore > best);
+        if (isNewBest) localStorage.setItem('hivly_best_simon', finalScore.toString());
+        updateBestDisplay();
 
         if (area) {
           area.innerHTML = `
-            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-md">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Question ${round} of ${totalRounds}</span>
-              <div class="flex items-center justify-center gap-8 py-4">
-                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
-                  <svg width="80" height="80" viewBox="0 0 100 100">
-                    <polygon points="50,15 90,85 10,85" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linejoin="round"/>
-                    <circle cx="50" cy="55" r="12" fill="var(--accent)"/>
-                  </svg>
-                </div>
-                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm" style="transform: ${transformB}">
-                  <svg width="80" height="80" viewBox="0 0 100 100">
-                    <polygon points="50,15 90,85 10,85" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linejoin="round"/>
-                    <circle cx="50" cy="55" r="12" fill="var(--accent)"/>
-                  </svg>
-                </div>
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-rose-500">Game Over</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${finalScore} <span class="text-2xl text-[var(--muted)] font-normal">steps</span></div>
+              <p class="text-sm text-[var(--muted)]">You memorized a pattern of ${finalScore} steps.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="simon-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Play Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#simon-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 10. DUAL N-BACK (Working Memory Drill)
+    // ==========================================
+    if (ctx.path.includes('dual-n-back')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      let nBack = 2; // Default N=2
+      const letters = ['C', 'H', 'K', 'L', 'Q', 'R', 'S', 'T'];
+      const totalTrials = 20;
+
+      let trials = [];
+      let currentTrialIndex = 0;
+      let posHits = 0;
+      let posMisses = 0;
+      let soundHits = 0;
+      let soundMisses = 0;
+      let intervalId = null;
+
+      function getBestScore() {
+        return parseInt(localStorage.getItem('hivly_best_dual_n_back') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestScore();
+        updateHeaderStats(`Trial ${currentTrialIndex}/${totalTrials} (N=${nBack})`, b ? `${b}%` : '—');
+      }
+      updateBestDisplay();
+
+      function speakLetter(char) {
+        try {
+          if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(char.toLowerCase());
+            u.rate = 1.1;
+            window.speechSynthesis.speak(u);
+          } else {
+            playBeep(440, 'sine', 0.15, 0.2);
+          }
+        } catch (e) {
+          playBeep(440, 'sine', 0.15, 0.2);
+        }
+      }
+
+      function runTrial() {
+        if (currentTrialIndex >= totalTrials) {
+          clearInterval(intervalId);
+          endGame();
+          return;
+        }
+
+        // Generate trial
+        const pos = Math.floor(Math.random() * 8);
+        const letter = letters[Math.floor(Math.random() * letters.length)];
+        trials.push({ pos, letter, userPosMatch: false, userSoundMatch: false });
+        currentTrialIndex++;
+        updateBestDisplay();
+
+        // Highlight grid position & speak letter
+        const posTile = area.querySelector(`.dnb-tile[data-pos="${pos}"]`);
+        if (posTile) {
+          posTile.classList.add('!bg-blue-500', '!border-blue-400', 'shadow-[0_0_15px_rgba(59,130,246,0.8)]');
+          setTimeout(() => {
+            posTile.classList.remove('!bg-blue-500', '!border-blue-400', 'shadow-[0_0_15px_rgba(59,130,246,0.8)]');
+          }, 900);
+        }
+        speakLetter(letter);
+
+        const letterBadge = area.querySelector('#dnb-letter-badge');
+        if (letterBadge) {
+          letterBadge.textContent = letter;
+          setTimeout(() => { if (letterBadge) letterBadge.textContent = '·'; }, 900);
+        }
+      }
+
+      function startGame() {
+        currentTrialIndex = 0;
+        trials = [];
+        posHits = 0;
+        posMisses = 0;
+        soundHits = 0;
+        soundMisses = 0;
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <div class="flex items-center gap-3">
+                <span class="text-xs uppercase font-bold text-[var(--accent-deep)]">N = ${nBack}</span>
+                <span id="dnb-letter-badge" class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--rule)] font-mono font-bold text-sm text-[var(--ink)]">·</span>
               </div>
-              <p class="text-sm text-[var(--muted)]">Is Shape B the same shape rotated, or a mirrored reflection?</p>
-              <div class="grid grid-cols-2 gap-3 w-full">
-                <button id="sp-same-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">Rotated Same</button>
-                <button id="sp-mirror-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">Mirrored</button>
+              <div class="grid grid-cols-3 gap-2.5 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[260px] select-none">
+                ${[0, 1, 2, 7, 8, 3, 6, 5, 4].map((p, idx) => {
+                  if (p === 8) {
+                    return `<div class="aspect-square w-16 rounded-xl bg-[var(--card)] flex items-center justify-center text-xs font-bold text-[var(--muted)]">N=${nBack}</div>`;
+                  }
+                  return `<div data-pos="${p}" class="dnb-tile aspect-square w-16 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] transition-all"></div>`;
+                }).join('')}
+              </div>
+              <div class="flex items-center gap-3 w-full max-w-sm mt-2">
+                <button id="dnb-pos-btn" class="flex-1 py-3 rounded-xl bg-[var(--tint-teal)] text-teal-800 font-bold border border-teal-200 active:scale-95 text-xs sm:text-sm">Position Match (A)</button>
+                <button id="dnb-sound-btn" class="flex-1 py-3 rounded-xl bg-[var(--tint-amber)] text-amber-800 font-bold border border-amber-200 active:scale-95 text-xs sm:text-sm">Sound Match (L)</button>
               </div>
             </div>
           `;
 
-          const sameBtn = area.querySelector('#sp-same-btn');
-          const mirBtn = area.querySelector('#sp-mirror-btn');
+          const posBtn = area.querySelector('#dnb-pos-btn');
+          const soundBtn = area.querySelector('#dnb-sound-btn');
 
-          if (sameBtn) sameBtn.onclick = () => {
-            if (isSame) score++;
-            nextSpatialQuestion();
-          };
-          if (mirBtn) mirBtn.onclick = () => {
-            if (!isSame) score++;
-            nextSpatialQuestion();
-          };
-        }
-      }
-
-      function startSpatial() {
-        round = 0;
-        score = 0;
-        nextSpatialQuestion();
-      }
-
-      if (startBtn) startBtn.onclick = startSpatial;
-      return;
-    }
-
-
-    // Spin the Wheel (Play)
-    if (ctx.path.includes('spin-the-wheel')) {
-      const canvas = island.querySelector('canvas');
-      const spinBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Spin'));
-      const input = island.querySelector('input, textarea');
-
-      if (canvas) {
-        const ctx2d = canvas.getContext('2d');
-        let items = ['Option 1', 'Option 2', 'Option 3', 'Option 4', 'Option 5', 'Option 6'];
-        let angle = 0;
-        let isSpinning = false;
-        const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
-
-        function drawWheel() {
-          const w = canvas.width, h = canvas.height;
-          const cx = w / 2, cy = h / 2;
-          const r = Math.min(cx, cy) - 10;
-          ctx2d.clearRect(0, 0, w, h);
-
-          const arc = (2 * Math.PI) / items.length;
-          items.forEach((item, i) => {
-            const startA = angle + i * arc;
-            const endA = startA + arc;
-            ctx2d.beginPath();
-            ctx2d.moveTo(cx, cy);
-            ctx2d.arc(cx, cy, r, startA, endA);
-            ctx2d.fillStyle = colors[i % colors.length];
-            ctx2d.fill();
-            ctx2d.stroke();
-
-            // Text
-            ctx2d.save();
-            ctx2d.translate(cx, cy);
-            ctx2d.rotate(startA + arc / 2);
-            ctx2d.textAlign = 'right';
-            ctx2d.fillStyle = '#ffffff';
-            ctx2d.font = 'bold 14px sans-serif';
-            ctx2d.fillText(item.slice(0, 15), r - 20, 5);
-            ctx2d.restore();
-          });
-
-          // Center pin
-          ctx2d.beginPath();
-          ctx2d.arc(cx, cy, 14, 0, 2 * Math.PI);
-          ctx2d.fillStyle = '#111827';
-          ctx2d.fill();
-        }
-
-        function spinWheel() {
-          if (isSpinning) return;
-          isSpinning = true;
-          let speed = 0.3 + Math.random() * 0.4;
-          const friction = 0.985;
-
-          function animate() {
-            angle += speed;
-            speed *= friction;
-            drawWheel();
-            if (speed > 0.002) {
-              requestAnimationFrame(animate);
-            } else {
-              isSpinning = false;
+          function onPosMatch() {
+            if (currentTrialIndex > nBack) {
+              const current = trials[currentTrialIndex - 1];
+              const prev = trials[currentTrialIndex - 1 - nBack];
+              if (current && prev && current.pos === prev.pos) posHits++;
+              else posMisses++;
+              playBeep(580, 'sine', 0.08, 0.15);
             }
           }
-          animate();
-        }
 
-        if (spinBtn) spinBtn.onclick = spinWheel;
-        drawWheel();
+          function onSoundMatch() {
+            if (currentTrialIndex > nBack) {
+              const current = trials[currentTrialIndex - 1];
+              const prev = trials[currentTrialIndex - 1 - nBack];
+              if (current && prev && current.letter === prev.letter) soundHits++;
+              else soundMisses++;
+              playBeep(580, 'sine', 0.08, 0.15);
+            }
+          }
+
+          if (posBtn) posBtn.onclick = onPosMatch;
+          if (soundBtn) soundBtn.onclick = onSoundMatch;
+
+          window.onkeydown = (e) => {
+            if (e.key === 'a' || e.key === 'A') onPosMatch();
+            if (e.key === 'l' || e.key === 'L') onSoundMatch();
+          };
+
+          runTrial();
+          intervalId = setInterval(runTrial, 2600);
+        }
       }
+
+      function endGame() {
+        window.onkeydown = null;
+        const totalPossibleMatches = Math.max(1, (totalTrials - nBack) * 2);
+        const scorePct = Math.min(100, Math.round(((posHits + soundHits) / totalPossibleMatches) * 100));
+        const best = getBestScore();
+        const isNewBest = (scorePct > best);
+        if (isNewBest) localStorage.setItem('hivly_best_dual_n_back', scorePct.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Training Completed</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${scorePct}%</div>
+              <p class="text-sm text-[var(--muted)]">Position matches: ${posHits} hits | Sound matches: ${soundHits} hits</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Accuracy!</div>' : ''}
+              <button id="dnb-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Train Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#dnb-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
       return;
     }
 
-    const isTest = ctx.category === 'test' || ctx.path.includes('/test/') || ctx.host.startsWith('test.');
-    const isBrain = ctx.category === 'brain' || ctx.path.includes('/brain/') || ctx.host.startsWith('brain.');
-    if (!isTest && !isBrain) return;
+    // ==========================================
+    // 11. SCHULTE TABLE (Focus & Peripheral Vision)
+    // ==========================================
+    if (ctx.path.includes('schulte-table')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
-    // Mouse Test
-    if (ctx.path.includes('mouse-test')) {
-      const cards = document.querySelectorAll('.text-2xl.font-bold, .text-3xl.font-bold, .tabular-nums.font-bold');
-      const resetBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('Reset'));
-      let lCount = 0, rCount = 0, mCount = 0, wCount = 0;
+      let nextExpected = 1;
+      let startTime = 0;
+      let isPlaying = false;
 
-      function updateMouseStats() {
-        if (cards.length >= 4) {
-          setSafeText(cards[0], lCount);
-          setSafeText(cards[1], rCount);
-          setSafeText(cards[2], mCount);
-          setSafeText(cards[3], wCount);
+      function getBestTime() {
+        return parseFloat(localStorage.getItem('hivly_best_schulte') || '0');
+      }
+      function updateBestDisplay() {
+        const b = getBestTime();
+        updateHeaderStats(isPlaying ? `Find: ${nextExpected} / 25` : '25 numbers', b ? `${b.toFixed(2)}s` : '—');
+      }
+      updateBestDisplay();
+
+      function startGame() {
+        nextExpected = 1;
+        isPlaying = true;
+        startTime = 0;
+
+        const nums = Array.from({ length: 25 }, (_, i) => i + 1);
+        // Shuffle
+        for (let i = nums.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [nums[i], nums[j]] = [nums[j], nums[i]];
+        }
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <span id="schulte-target-badge" class="text-sm font-bold text-[var(--accent-deep)] tracking-wider">Find: 1</span>
+              <div class="grid grid-cols-5 gap-2 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[340px] select-none">
+                ${nums.map(n => `
+                  <button type="button" data-val="${n}" class="schulte-btn aspect-square rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] font-black text-xl text-[var(--ink)] hover:bg-[var(--tint-teal)] active:scale-95 transition-all flex items-center justify-center cursor-pointer">
+                    ${n}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          const targetBadge = area.querySelector('#schulte-target-badge');
+
+          area.querySelectorAll('.schulte-btn').forEach(btn => {
+            btn.onclick = () => {
+              const val = parseInt(btn.getAttribute('data-val'), 10);
+              if (val === nextExpected) {
+                if (nextExpected === 1) startTime = performance.now();
+                playBeep(400 + val * 20, 'sine', 0.06, 0.15);
+                btn.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600', 'opacity-60');
+                nextExpected++;
+                if (targetBadge) targetBadge.textContent = `Find: ${nextExpected}`;
+                updateBestDisplay();
+
+                if (nextExpected > 25) {
+                  endGame();
+                }
+              } else {
+                playBeep(200, 'sawtooth', 0.1, 0.2);
+              }
+            };
+          });
         }
       }
 
-      window.addEventListener('mousedown', (e) => {
-        if (e.button === 0) lCount++;
-        else if (e.button === 1) mCount++;
-        else if (e.button === 2) rCount++;
-        updateMouseStats();
-      });
+      function endGame() {
+        isPlaying = false;
+        const elapsedSec = (performance.now() - startTime) / 1000;
+        const best = getBestTime();
+        const isNewBest = (!best || elapsedSec < best);
+        if (isNewBest) localStorage.setItem('hivly_best_schulte', elapsedSec.toString());
+        updateBestDisplay();
 
-      window.addEventListener('contextmenu', (e) => {
-        if (e.target.closest('section')) e.preventDefault();
-      });
-
-      window.addEventListener('wheel', () => {
-        wCount++;
-        updateMouseStats();
-      });
-
-      if (resetBtn) {
-        resetBtn.addEventListener('click', () => {
-          lCount = rCount = mCount = wCount = 0;
-          updateMouseStats();
-        });
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Sweep Complete</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${elapsedSec.toFixed(2)} <span class="text-2xl text-[var(--muted)] font-normal">seconds</span></div>
+              <p class="text-sm text-[var(--muted)]">All 25 numbers tapped in sequence.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Time!</div>' : ''}
+              <button id="schulte-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#schulte-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
       }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
     }
 
-    // Reaction Time
-    if (ctx.path.includes('reaction-time')) {
-      const area = document.querySelector('button.min-h-\\[20rem\\], button.cursor-pointer');
-      const cards = document.querySelectorAll('.tabular-nums.font-bold, .text-2xl.font-bold');
-      let state = 'idle';
-      let startMs = 0;
-      let timeoutId = null;
+    // ==========================================
+    // 12. MEMORY MATCH GAME (Pairs Concentration)
+    // ==========================================
+    if (ctx.path.includes('memory-match')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
-      if (area) {
-        area.addEventListener('click', () => {
-          if (state === 'idle') {
-            state = 'waiting';
-            area.style.backgroundColor = '#dc2626';
-            area.innerHTML = '<div class="text-center font-bold text-2xl text-white">Wait for green...</div>';
-            const delay = 2000 + Math.random() * 3000;
-            timeoutId = setTimeout(() => {
-              state = 'green';
-              startMs = performance.now();
-              area.style.backgroundColor = '#10b981';
-              area.innerHTML = '<div class="text-center font-bold text-3xl text-white">CLICK NOW!</div>';
-            }, delay);
-          } else if (state === 'waiting') {
-            clearTimeout(timeoutId);
-            state = 'idle';
-            area.style.backgroundColor = '';
-            area.innerHTML = '<div class="text-center font-bold text-xl text-white">Too early! Click to try again.</div>';
-          } else if (state === 'green') {
-            const reaction = Math.round(performance.now() - startMs);
-            state = 'idle';
-            area.style.backgroundColor = '';
-            area.innerHTML = `<div class="text-center"><div class="text-3xl font-bold text-white">${reaction} ms</div><div class="text-sm text-white/80 mt-1">Click to try again</div></div>`;
-            if (cards.length > 0) setSafeText(cards[0], reaction + ' ms');
-          }
-        });
+      const icons = ['🌟', '🍕', '🚀', '🎮', '🎨', '🌈', '⚡', '🍀', '🐱', '⚽', '💎', '🔔'];
+      let cards = [];
+      let flippedCards = [];
+      let matchedCount = 0;
+      let moves = 0;
+      let startTime = 0;
+      let lockBoard = false;
+
+      function getBestMoves() {
+        return parseInt(localStorage.getItem('hivly_best_memory_match') || '0', 10);
       }
+      function updateBestDisplay() {
+        const b = getBestMoves();
+        updateHeaderStats(`Moves: ${moves}`, b ? `${b} moves` : '—');
+      }
+      updateBestDisplay();
+
+      function startGame() {
+        moves = 0;
+        matchedCount = 0;
+        flippedCards = [];
+        lockBoard = false;
+        startTime = performance.now();
+
+        // 4x4 grid = 8 pairs (16 cards)
+        const chosen = icons.slice(0, 8);
+        cards = [...chosen, ...chosen];
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <div class="flex items-center gap-4 text-xs font-bold text-[var(--muted)]">
+                <span id="match-moves-span">MOVES: 0</span>
+                <span id="match-pairs-span">PAIRS: 0 / 8</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2.5 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[320px] select-none">
+                ${cards.map((icon, idx) => `
+                  <button type="button" data-idx="${idx}" class="match-card aspect-square w-16 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] font-bold text-2xl flex items-center justify-center cursor-pointer shadow-sm active:scale-95 transition-all">
+                    <span class="hidden">${icon}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          const movesSpan = area.querySelector('#match-moves-span');
+          const pairsSpan = area.querySelector('#match-pairs-span');
+
+          area.querySelectorAll('.match-card').forEach(cardBtn => {
+            cardBtn.onclick = () => {
+              if (lockBoard) return;
+              const idx = parseInt(cardBtn.getAttribute('data-idx'), 10);
+              const span = cardBtn.querySelector('span');
+              if (!span.classList.contains('hidden')) return; // already face up
+
+              span.classList.remove('hidden');
+              cardBtn.classList.add('!bg-white', '!border-gray-300');
+              playBeep(450, 'sine', 0.08, 0.15);
+              flippedCards.push({ cardBtn, idx, val: cards[idx] });
+
+              if (flippedCards.length === 2) {
+                moves++;
+                if (movesSpan) movesSpan.textContent = `MOVES: ${moves}`;
+                updateBestDisplay();
+
+                const [c1, c2] = flippedCards;
+                if (c1.val === c2.val) {
+                  playBeep(680, 'sine', 0.15, 0.2);
+                  matchedCount++;
+                  if (pairsSpan) pairsSpan.textContent = `PAIRS: ${matchedCount} / 8`;
+                  c1.cardBtn.classList.add('!bg-emerald-100', '!border-emerald-300');
+                  c2.cardBtn.classList.add('!bg-emerald-100', '!border-emerald-300');
+                  flippedCards = [];
+                  if (matchedCount === 8) {
+                    endGame();
+                  }
+                } else {
+                  lockBoard = true;
+                  setTimeout(() => {
+                    c1.cardBtn.querySelector('span').classList.add('hidden');
+                    c2.cardBtn.querySelector('span').classList.add('hidden');
+                    c1.cardBtn.classList.remove('!bg-white', '!border-gray-300');
+                    c2.cardBtn.classList.remove('!bg-white', '!border-gray-300');
+                    flippedCards = [];
+                    lockBoard = false;
+                  }, 700);
+                }
+              }
+            };
+          });
+        }
+      }
+
+      function endGame() {
+        const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+        const best = getBestMoves();
+        const isNewBest = (!best || moves < best);
+        if (isNewBest) localStorage.setItem('hivly_best_memory_match', moves.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">All Pairs Matched</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${moves} <span class="text-2xl text-[var(--muted)] font-normal">moves</span></div>
+              <p class="text-sm text-[var(--muted)]">Cleared 8 pairs in ${elapsedSec}s.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Personal Best!</div>' : ''}
+              <button id="match-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Play Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#match-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 13. MENTAL MATH TEST (60s Rapid Problems)
+    // ==========================================
+    if (ctx.path.includes('mental-math-test')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      let timeLeft = 60;
+      let timerId = null;
+      let correct = 0;
+      let currentAns = 0;
+
+      function getBestScore() {
+        return parseInt(localStorage.getItem('hivly_best_mental_math') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestScore();
+        updateHeaderStats(`${timeLeft}s left | Solved: ${correct}`, b ? `${b} solved` : '—');
+      }
+      updateBestDisplay();
+
+      function generateProblem() {
+        const ops = ['+', '-', '×'];
+        const op = ops[Math.floor(Math.random() * ops.length)];
+        let n1, n2;
+        if (op === '+') {
+          n1 = Math.floor(Math.random() * 45) + 5;
+          n2 = Math.floor(Math.random() * 45) + 5;
+          currentAns = n1 + n2;
+        } else if (op === '-') {
+          n1 = Math.floor(Math.random() * 50) + 10;
+          n2 = Math.floor(Math.random() * (n1 - 5)) + 1;
+          currentAns = n1 - n2;
+        } else {
+          n1 = Math.floor(Math.random() * 11) + 2;
+          n2 = Math.floor(Math.random() * 11) + 2;
+          currentAns = n1 * n2;
+        }
+        return `${n1} ${op} ${n2}`;
+      }
+
+      function nextQuestion() {
+        const problemStr = generateProblem();
+        const probEl = area.querySelector('#math-prob-text');
+        const inp = area.querySelector('#math-ans-input');
+        if (probEl) probEl.textContent = `${problemStr} = ?`;
+        if (inp) {
+          inp.value = '';
+          inp.focus();
+        }
+      }
+
+      function startGame() {
+        timeLeft = 60;
+        correct = 0;
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm mx-auto">
+              <div class="flex items-center justify-between w-full text-xs font-bold text-[var(--muted)]">
+                <span id="math-time-badge" class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200">⏳ 60s</span>
+                <span id="math-score-badge">SOLVED: 0</span>
+              </div>
+              <div id="math-prob-text" class="text-5xl font-black text-[var(--ink)] tabular-nums py-2 select-none">...</div>
+              <input id="math-ans-input" type="number" class="w-full px-4 py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center text-3xl font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" autofocus />
+            </div>
+          `;
+
+          const timeBadge = area.querySelector('#math-time-badge');
+          const scoreBadge = area.querySelector('#math-score-badge');
+          const inp = area.querySelector('#math-ans-input');
+
+          inp.oninput = () => {
+            const val = parseInt(inp.value.trim(), 10);
+            if (val === currentAns) {
+              correct++;
+              playBeep(640, 'sine', 0.08, 0.2);
+              if (scoreBadge) scoreBadge.textContent = `SOLVED: ${correct}`;
+              updateBestDisplay();
+              nextQuestion();
+            }
+          };
+
+          nextQuestion();
+
+          clearInterval(timerId);
+          timerId = setInterval(() => {
+            timeLeft--;
+            if (timeBadge) timeBadge.textContent = `⏳ ${timeLeft}s`;
+            updateBestDisplay();
+            if (timeLeft <= 0) {
+              clearInterval(timerId);
+              endGame();
+            }
+          }, 1000);
+        }
+      }
+
+      function endGame() {
+        clearInterval(timerId);
+        playBeep(220, 'sawtooth', 0.2, 0.2);
+        const best = getBestScore();
+        const isNewBest = (correct > best);
+        if (isNewBest) localStorage.setItem('hivly_best_mental_math', correct.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Time is Up!</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${correct} <span class="text-2xl text-[var(--muted)] font-normal">problems</span></div>
+              <p class="text-sm text-[var(--muted)]">Solved correctly in 60 seconds.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="math-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#math-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 14. TRAIL MAKING TEST (Part A: 1 to 12)
+    // ==========================================
+    if (ctx.path.includes('trail-making-test')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      let nextExpected = 1;
+      let startTime = 0;
+      let isPlaying = false;
+      const totalNodes = 12;
+
+      function getBestTime() {
+        return parseFloat(localStorage.getItem('hivly_best_trail_making') || '0');
+      }
+      function updateBestDisplay() {
+        const b = getBestTime();
+        updateHeaderStats(isPlaying ? `Next: ${nextExpected}` : '12 nodes', b ? `${b.toFixed(2)}s` : '—');
+      }
+      updateBestDisplay();
+
+      function startGame() {
+        nextExpected = 1;
+        isPlaying = true;
+        startTime = 0;
+
+        // Generate 12 scattered positions avoiding overlaps
+        const positions = [];
+        const width = 340;
+        const height = 300;
+        const pad = 30;
+
+        for (let i = 0; i < totalNodes; i++) {
+          let x, y, tooClose;
+          let attempts = 0;
+          do {
+            x = pad + Math.random() * (width - pad * 2);
+            y = pad + Math.random() * (height - pad * 2);
+            tooClose = positions.some(p => Math.hypot(p.x - x, p.y - y) < 48);
+            attempts++;
+          } while (tooClose && attempts < 50);
+          positions.push({ x: Math.round(x), y: Math.round(y), num: i + 1 });
+        }
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 select-none">
+              <span id="trail-target-badge" class="text-sm font-bold text-[var(--accent-deep)] tracking-wider">Tap in order: 1 to 12</span>
+              <div id="trail-canvas" class="relative w-[340px] h-[300px] bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm overflow-hidden">
+                <svg id="trail-lines" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+                ${positions.map(p => `
+                  <button type="button" data-num="${p.num}" class="trail-node absolute w-10 h-10 -ml-5 -mt-5 rounded-full bg-[var(--editor-bg)] border-2 border-[var(--rule)] font-black text-sm text-[var(--ink)] flex items-center justify-center shadow-sm hover:border-[var(--accent)] active:scale-95 transition-all cursor-pointer" style="left: ${p.x}px; top: ${p.y}px;">
+                    ${p.num}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          const targetBadge = area.querySelector('#trail-target-badge');
+          const linesSvg = area.querySelector('#trail-lines');
+          let prevPos = null;
+
+          area.querySelectorAll('.trail-node').forEach(btn => {
+            btn.onclick = () => {
+              const num = parseInt(btn.getAttribute('data-num'), 10);
+              if (num === nextExpected) {
+                if (nextExpected === 1) startTime = performance.now();
+                playBeep(450 + num * 25, 'sine', 0.08, 0.15);
+                btn.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600');
+
+                const curPos = positions.find(p => p.num === num);
+                if (prevPos && curPos && linesSvg) {
+                  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                  line.setAttribute('x1', prevPos.x);
+                  line.setAttribute('y1', prevPos.y);
+                  line.setAttribute('x2', curPos.x);
+                  line.setAttribute('y2', curPos.y);
+                  line.setAttribute('stroke', '#10b981');
+                  line.setAttribute('stroke-width', '3');
+                  linesSvg.appendChild(line);
+                }
+                prevPos = curPos;
+
+                nextExpected++;
+                if (targetBadge) targetBadge.textContent = `Next: ${nextExpected}`;
+                updateBestDisplay();
+
+                if (nextExpected > totalNodes) {
+                  endGame();
+                }
+              } else {
+                playBeep(200, 'sawtooth', 0.1, 0.2);
+              }
+            };
+          });
+        }
+      }
+
+      function endGame() {
+        isPlaying = false;
+        const elapsedSec = (performance.now() - startTime) / 1000;
+        const best = getBestTime();
+        const isNewBest = (!best || elapsedSec < best);
+        if (isNewBest) localStorage.setItem('hivly_best_trail_making', elapsedSec.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Trail Completed</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${elapsedSec.toFixed(2)} <span class="text-2xl text-[var(--muted)] font-normal">seconds</span></div>
+              <p class="text-sm text-[var(--muted)]">Connected 12 nodes in sequence.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Time!</div>' : ''}
+              <button id="trail-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#trail-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 15. SPATIAL REASONING TEST (15 Mental Rotation Questions)
+    // ==========================================
+    if (ctx.path.includes('spatial-reasoning-test')) {
+      const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > div:nth-child(2)') || island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      let questionIndex = 0;
+      const totalQuestions = 15;
+      let score = 0;
+      let isMirrored = false;
+      let questionStart = 0;
+      let totalTime = 0;
+
+      function getBestScore() {
+        return parseInt(localStorage.getItem('hivly_best_spatial_reasoning') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBestScore();
+        updateHeaderStats(`Q ${questionIndex + 1}/${totalQuestions}`, b ? `${b}/15` : '—');
+      }
+      updateBestDisplay();
+
+      function nextQuestion() {
+        if (questionIndex >= totalQuestions) {
+          endGame();
+          return;
+        }
+        questionIndex++;
+        updateBestDisplay();
+        questionStart = performance.now();
+
+        // 50% identical rotated, 50% mirrored & rotated
+        isMirrored = Math.random() < 0.5;
+        const rotDegrees = [90, 180, 270][Math.floor(Math.random() * 3)];
+
+        // SVG polyomino shape
+        const shapeSvg = `
+          <path d="M 20 20 H 60 V 40 H 80 V 80 H 40 V 60 H 20 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="3" />
+          <circle cx="50" cy="30" r="4" fill="#ffffff" />
+          <circle cx="70" cy="50" r="4" fill="#ffffff" />
+        `;
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-md mx-auto select-none">
+              <span class="text-xs uppercase font-bold text-[var(--accent-deep)] tracking-wider">Question ${questionIndex} of ${totalQuestions}</span>
+              <p class="text-xs text-[var(--muted)]">Is the right shape the SAME (rotated) or MIRRORED?</p>
+              
+              <div class="flex items-center justify-center gap-8 w-full py-2">
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] font-bold text-[var(--muted)] mb-1">ORIGINAL</span>
+                  <div class="w-24 h-24 p-2 rounded-2xl bg-[var(--card)] border border-[var(--rule)] flex items-center justify-center shadow-sm">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">${shapeSvg}</svg>
+                  </div>
+                </div>
+                <div class="text-xl font-bold text-[var(--muted)]">vs</div>
+                <div class="flex flex-col items-center">
+                  <span class="text-[10px] font-bold text-[var(--muted)] mb-1">TURNED</span>
+                  <div class="w-24 h-24 p-2 rounded-2xl bg-[var(--card)] border border-[var(--rule)] flex items-center justify-center shadow-sm">
+                    <svg viewBox="0 0 100 100" class="w-full h-full transform" style="transform: rotate(${rotDegrees}deg) ${isMirrored ? 'scaleX(-1)' : ''}">
+                      ${shapeSvg}
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4 w-full">
+                <button id="spatial-same-btn" class="py-3 px-4 rounded-xl bg-[var(--tint-teal)] text-teal-800 font-bold border border-teal-200 hover:bg-teal-100 active:scale-95 transition-all">Same (Rotated)</button>
+                <button id="spatial-mirror-btn" class="py-3 px-4 rounded-xl bg-[var(--tint-amber)] text-amber-800 font-bold border border-amber-200 hover:bg-amber-100 active:scale-95 transition-all">Mirrored (Flipped)</button>
+              </div>
+            </div>
+          `;
+
+          const sameBtn = area.querySelector('#spatial-same-btn');
+          const mirrorBtn = area.querySelector('#spatial-mirror-btn');
+
+          function answer(userChoseMirrored) {
+            const elapsed = performance.now() - questionStart;
+            totalTime += elapsed;
+            if (userChoseMirrored === isMirrored) {
+              score++;
+              playBeep(600, 'sine', 0.08, 0.15);
+            } else {
+              playBeep(200, 'sawtooth', 0.12, 0.2);
+            }
+            nextQuestion();
+          }
+
+          if (sameBtn) sameBtn.onclick = () => answer(false);
+          if (mirrorBtn) mirrorBtn.onclick = () => answer(true);
+        }
+      }
+
+      function startGame() {
+        questionIndex = 0;
+        score = 0;
+        totalTime = 0;
+        nextQuestion();
+      }
+
+      function endGame() {
+        const avgSec = ((totalTime / totalQuestions) / 1000).toFixed(2);
+        const best = getBestScore();
+        const isNewBest = (score > best);
+        if (isNewBest) localStorage.setItem('hivly_best_spatial_reasoning', score.toString());
+        updateBestDisplay();
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Test Complete</span>
+              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${score} / ${totalQuestions}</div>
+              <p class="text-sm text-[var(--muted)]">Average decision time: ${avgSec}s per problem.</p>
+              ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
+              <button id="spatial-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
+            </div>
+          `;
+          const againBtn = area.querySelector('#spatial-again-btn');
+          if (againBtn) againBtn.onclick = startGame;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startGame;
+      return;
     }
   }
 
@@ -7924,9 +8254,547 @@
     }
 
 
-  }
+  
+    // ==========================================
+    // 12. BLOCK PUZZLE (Tetris)
+    // ==========================================
+    if (ctx.path.includes('block-puzzle')) {
+      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const scoreEl = island.querySelectorAll('.font-bold.tabular-nums')[0];
+      const linesEl = island.querySelectorAll('.font-bold.tabular-nums')[1];
+      const bestEl = island.querySelectorAll('.font-bold.tabular-nums')[2];
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || (b.textContent || '').includes('Play') || (b.textContent || '').includes('Start'));
 
-  // Self-execute on DOM load
+      const cols = 10;
+      const rows = 20;
+      let grid = [];
+      let currentPiece = null;
+      let score = 0;
+      let lines = 0;
+      let gameOver = false;
+      let dropInterval = null;
+
+      const SHAPES = [
+        { name: 'I', color: '#06b6d4', matrix: [[1, 1, 1, 1]] },
+        { name: 'O', color: '#eab308', matrix: [[1, 1], [1, 1]] },
+        { name: 'T', color: '#a855f7', matrix: [[0, 1, 0], [1, 1, 1]] },
+        { name: 'S', color: '#22c55e', matrix: [[0, 1, 1], [1, 1, 0]] },
+        { name: 'Z', color: '#ef4444', matrix: [[1, 1, 0], [0, 1, 1]] },
+        { name: 'J', color: '#3b82f6', matrix: [[1, 0, 0], [1, 1, 1]] },
+        { name: 'L', color: '#f97316', matrix: [[0, 0, 1], [1, 1, 1]] }
+      ];
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_block_puzzle') || '0', 10);
+      }
+      function updateStats() {
+        if (scoreEl) scoreEl.textContent = score.toString();
+        if (linesEl) linesEl.textContent = lines.toString();
+        const b = Math.max(score, getBest());
+        if (bestEl) bestEl.textContent = b.toString();
+      }
+      updateStats();
+
+      function rotate(matrix) {
+        return matrix[0].map((_, i) => matrix.map(row => row[i]).reverse());
+      }
+
+      function canMove(matrix, offX, offY) {
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (matrix[r][c]) {
+              const newX = offX + c;
+              const newY = offY + r;
+              if (newX < 0 || newX >= cols || newY >= rows) return false;
+              if (newY >= 0 && grid[newY][newX]) return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function spawnPiece() {
+        const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        currentPiece = {
+          matrix: shape.matrix,
+          color: shape.color,
+          x: Math.floor((cols - shape.matrix[0].length) / 2),
+          y: 0
+        };
+        if (!canMove(currentPiece.matrix, currentPiece.x, currentPiece.y)) {
+          endGame();
+        }
+      }
+
+      function lockPiece() {
+        currentPiece.matrix.forEach((row, r) => {
+          row.forEach((val, c) => {
+            if (val) {
+              const y = currentPiece.y + r;
+              const x = currentPiece.x + c;
+              if (y >= 0 && y < rows && x >= 0 && x < cols) {
+                grid[y][x] = currentPiece.color;
+              }
+            }
+          });
+        });
+
+        // Clear completed lines
+        let cleared = 0;
+        for (let r = rows - 1; r >= 0; r--) {
+          if (grid[r].every(cell => cell !== 0)) {
+            grid.splice(r, 1);
+            grid.unshift(Array(cols).fill(0));
+            cleared++;
+            r++; // recheck same row index
+          }
+        }
+
+        if (cleared > 0) {
+          lines += cleared;
+          score += cleared === 1 ? 100 : cleared === 2 ? 300 : cleared === 3 ? 500 : 800;
+          updateStats();
+        }
+
+        spawnPiece();
+        render();
+      }
+
+      function drop() {
+        if (gameOver) return;
+        if (canMove(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+          currentPiece.y++;
+          render();
+        } else {
+          lockPiece();
+        }
+      }
+
+      function render() {
+        if (!area) return;
+        let displayGrid = grid.map(row => [...row]);
+        if (currentPiece && !gameOver) {
+          currentPiece.matrix.forEach((row, r) => {
+            row.forEach((val, c) => {
+              if (val) {
+                const y = currentPiece.y + r;
+                const x = currentPiece.x + c;
+                if (y >= 0 && y < rows && x >= 0 && x < cols) {
+                  displayGrid[y][x] = currentPiece.color;
+                }
+              }
+            });
+          });
+        }
+
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-4">
+            <div class="relative bg-black/90 p-2 rounded-2xl border-2 border-[var(--rule)] shadow-2xl overflow-hidden" style="width: 240px; height: 420px">
+              <div class="grid grid-cols-10 grid-rows-20 gap-0.5 w-full h-full">
+                ${displayGrid.flat().map(color => `
+                  <div class="rounded-sm" style="background-color: ${color || '#1e1b2e'}"></div>
+                `).join('')}
+              </div>
+              ${gameOver ? `
+                <div class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-6 text-center space-y-3">
+                  <span class="text-rose-500 font-extrabold text-2xl tracking-wide uppercase">Game Over</span>
+                  <span class="text-white font-bold text-lg">Score: ${score}</span>
+                  <button id="block-retry-btn" class="px-5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm">Play Again</button>
+                </div>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-2 mt-4">
+              <button id="btn-left" class="px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)] active:scale-90">◀</button>
+              <button id="btn-rot" class="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm active:scale-90">↻ Rotate</button>
+              <button id="btn-right" class="px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)] active:scale-90">▶</button>
+              <button id="btn-drop" class="px-3.5 py-2 rounded-xl bg-[var(--tint-amber)] text-amber-800 font-bold text-sm active:scale-90">▼</button>
+            </div>
+          </div>
+        `;
+
+        const retryBtn = area.querySelector('#block-retry-btn');
+        if (retryBtn) retryBtn.onclick = startGame;
+
+        const leftBtn = area.querySelector('#btn-left');
+        const rotBtn = area.querySelector('#btn-rot');
+        const rightBtn = area.querySelector('#btn-right');
+        const downBtn = area.querySelector('#btn-drop');
+
+        if (leftBtn) leftBtn.onclick = () => { if (canMove(currentPiece.matrix, currentPiece.x - 1, currentPiece.y)) { currentPiece.x--; render(); } };
+        if (rightBtn) rightBtn.onclick = () => { if (canMove(currentPiece.matrix, currentPiece.x + 1, currentPiece.y)) { currentPiece.x++; render(); } };
+        if (rotBtn) rotBtn.onclick = () => {
+          const rotated = rotate(currentPiece.matrix);
+          if (canMove(rotated, currentPiece.x, currentPiece.y)) { currentPiece.matrix = rotated; render(); }
+        };
+        if (downBtn) downBtn.onclick = drop;
+      }
+
+      function startGame() {
+        grid = Array(rows).fill(null).map(() => Array(cols).fill(0));
+        score = 0;
+        lines = 0;
+        gameOver = false;
+        clearInterval(dropInterval);
+        spawnPiece();
+        render();
+        updateStats();
+        dropInterval = setInterval(drop, 750);
+      }
+
+      function endGame() {
+        gameOver = true;
+        clearInterval(dropInterval);
+        const best = getBest();
+        if (score > best) localStorage.setItem('hivly_best_block_puzzle', score.toString());
+        updateStats();
+        render();
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (!currentPiece || gameOver) return;
+        if (e.key === 'ArrowLeft' || e.key === 'a') {
+          if (canMove(currentPiece.matrix, currentPiece.x - 1, currentPiece.y)) { currentPiece.x--; render(); }
+        } else if (e.key === 'ArrowRight' || e.key === 'd') {
+          if (canMove(currentPiece.matrix, currentPiece.x + 1, currentPiece.y)) { currentPiece.x++; render(); }
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') {
+          const rotated = rotate(currentPiece.matrix);
+          if (canMove(rotated, currentPiece.x, currentPiece.y)) { currentPiece.matrix = rotated; render(); }
+        } else if (e.key === 'ArrowDown' || e.key === 's') {
+          drop();
+        }
+      });
+
+      if (newGameBtn) newGameBtn.onclick = startGame;
+      startGame();
+      return;
+    }
+
+    // ==========================================
+    // 13. SOLITAIRE (Klondike Classic)
+    // ==========================================
+    if (ctx.path.includes('solitaire')) {
+      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const draw1Btn = island.querySelector('button[aria-pressed="true"], button:has-text("Draw 1")');
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
+
+      const suits = ['♠', '♥', '♦', '♣'];
+      const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+      let deck = [];
+      let waste = [];
+      let foundations = [[], [], [], []];
+      let tableau = [[], [], [], [], [], [], []];
+      let moves = 0;
+
+      function createDeck() {
+        const d = [];
+        suits.forEach(s => {
+          values.forEach((v, r) => {
+            d.push({ suit: s, value: v, rank: r + 1, color: (s === '♥' || s === '♦') ? 'red' : 'black', faceUp: false });
+          });
+        });
+        for (let i = d.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [d[i], d[j]] = [d[j], d[i]];
+        }
+        return d;
+      }
+
+      function initSolitaire() {
+        deck = createDeck();
+        waste = [];
+        foundations = [[], [], [], []];
+        tableau = [[], [], [], [], [], [], []];
+        moves = 0;
+
+        for (let i = 0; i < 7; i++) {
+          for (let j = 0; j <= i; j++) {
+            const card = deck.pop();
+            if (j === i) card.faceUp = true;
+            tableau[i].push(card);
+          }
+        }
+        render();
+      }
+
+      function render() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col p-4 space-y-4 max-w-4xl mx-auto select-none">
+            <!-- Top row: Deck, Waste, Foundations -->
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <button id="sol-deck" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border-2 border-dashed border-[var(--rule)] bg-blue-950 flex items-center justify-center font-bold text-white shadow-md cursor-pointer active:scale-95">
+                  ${deck.length > 0 ? `🂠 (${deck.length})` : '↺'}
+                </button>
+                <div id="sol-waste" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center justify-center font-bold text-lg shadow-sm">
+                  ${waste.length > 0 ? `
+                    <span style="color: ${waste[waste.length - 1].color === 'red' ? '#ef4444' : '#111827'}">
+                      ${waste[waste.length - 1].value}${waste[waste.length - 1].suit}
+                    </span>
+                  ` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                ${foundations.map((f, i) => `
+                  <div data-found="${i}" class="sol-found w-14 h-20 sm:w-16 sm:h-24 rounded-xl border-2 border-[var(--rule)] bg-[var(--bg)] flex items-center justify-center font-bold text-lg cursor-pointer">
+                    ${f.length > 0 ? `
+                      <span style="color: ${f[f.length - 1].color === 'red' ? '#ef4444' : '#111827'}">
+                        ${f[f.length - 1].value}${f[f.length - 1].suit}
+                      </span>
+                    ` : suits[i]}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Tableau Columns -->
+            <div class="grid grid-cols-7 gap-2 min-h-[300px]">
+              ${tableau.map((col, colIdx) => `
+                <div data-col="${colIdx}" class="sol-col flex flex-col items-center gap-1.5 p-1 rounded-xl bg-[var(--card)]/40 min-h-[220px]">
+                  ${col.map((card, cardIdx) => `
+                    <div data-cidx="${cardIdx}" class="sol-card w-full py-2 rounded-lg border border-[var(--rule)] font-bold text-xs sm:text-sm text-center shadow-sm cursor-pointer transition-all ${card.faceUp ? 'bg-white' : 'bg-blue-900 text-blue-200'}" style="color: ${card.faceUp ? (card.color === 'red' ? '#ef4444' : '#111827') : ''}">
+                      ${card.faceUp ? `${card.value}${card.suit}` : '🂠'}
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        const deckBtn = area.querySelector('#sol-deck');
+        if (deckBtn) {
+          deckBtn.onclick = () => {
+            if (deck.length > 0) {
+              const card = deck.pop();
+              card.faceUp = true;
+              waste.push(card);
+            } else {
+              deck = waste.reverse().map(c => { c.faceUp = false; return c; });
+              waste = [];
+            }
+            render();
+          };
+        }
+
+        // Click waste card to auto-move to foundation or tableau
+        const wasteCard = area.querySelector('#sol-waste');
+        if (wasteCard && waste.length > 0) {
+          wasteCard.onclick = () => {
+            const top = waste[waste.length - 1];
+            // Check foundation
+            for (let i = 0; i < 4; i++) {
+              const f = foundations[i];
+              if ((f.length === 0 && top.rank === 1 && top.suit === suits[i]) ||
+                  (f.length > 0 && f[f.length - 1].suit === top.suit && f[f.length - 1].rank + 1 === top.rank)) {
+                f.push(waste.pop());
+                render();
+                return;
+              }
+            }
+            // Check tableau
+            for (let i = 0; i < 7; i++) {
+              const col = tableau[i];
+              if (col.length === 0 && top.rank === 13) {
+                col.push(waste.pop());
+                render();
+                return;
+              }
+              if (col.length > 0) {
+                const target = col[col.length - 1];
+                if (target.faceUp && target.color !== top.color && target.rank === top.rank + 1) {
+                  col.push(waste.pop());
+                  render();
+                  return;
+                }
+              }
+            }
+          };
+        }
+      }
+
+      if (newGameBtn) newGameBtn.onclick = initSolitaire;
+      initSolitaire();
+      return;
+    }
+
+    // ==========================================
+    // 14. NONOGRAM (Picross Puzzles)
+    // ==========================================
+    if (ctx.path.includes('nonogram')) {
+      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
+
+      const size = 5;
+      // Predefined 5x5 heart puzzle
+      const solution = [
+        [0, 1, 0, 1, 0],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [0, 1, 1, 1, 0],
+        [0, 0, 1, 0, 0]
+      ];
+
+      const rowClues = [[1, 1], [5], [5], [3], [1]];
+      const colClues = [[2], [4], [4], [4], [2]];
+      let userGrid = Array(size).fill(null).map(() => Array(size).fill(0)); // 0: empty, 1: filled, 2: crossed
+      let mode = 1; // 1: fill, 2: cross
+
+      function render() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 space-y-4 select-none">
+            <div class="flex items-center gap-3">
+              <button id="nono-fill-btn" class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm ${mode === 1 ? 'bg-blue-600 text-white' : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--rule)]'}">■ Fill Mode</button>
+              <button id="nono-cross-btn" class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm ${mode === 2 ? 'bg-rose-600 text-white' : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--rule)]'}">✕ Mark Mode</button>
+            </div>
+            
+            <div class="p-4 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm inline-block">
+              <!-- Col clues -->
+              <div class="grid grid-cols-6 gap-1 mb-1 text-center font-bold text-xs text-[var(--muted)]">
+                <div></div>
+                ${colClues.map(c => `<div>${c.join('<br>')}</div>`).join('')}
+              </div>
+              
+              <!-- Rows with row clues -->
+              <div class="space-y-1">
+                ${userGrid.map((row, r) => `
+                  <div class="flex items-center gap-1">
+                    <div class="w-10 text-right pr-2 font-bold text-xs text-[var(--muted)]">${rowClues[r].join(' ')}</div>
+                    ${row.map((cell, c) => `
+                      <button type="button" data-r="${r}" data-c="${c}" class="nono-cell w-10 h-10 rounded-lg border border-[var(--rule)] font-black text-sm flex items-center justify-center transition-all ${cell === 1 ? 'bg-blue-600 text-white' : cell === 2 ? 'bg-rose-50 text-rose-600' : 'bg-[var(--bg)]'}">
+                        ${cell === 2 ? '✕' : ''}
+                      </button>
+                    `).join('')}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        const fillBtn = area.querySelector('#nono-fill-btn');
+        const crossBtn = area.querySelector('#nono-cross-btn');
+        if (fillBtn) fillBtn.onclick = () => { mode = 1; render(); };
+        if (crossBtn) crossBtn.onclick = () => { mode = 2; render(); };
+
+        area.querySelectorAll('.nono-cell').forEach(btn => {
+          btn.onclick = () => {
+            const r = parseInt(btn.getAttribute('data-r'), 10);
+            const c = parseInt(btn.getAttribute('data-c'), 10);
+            userGrid[r][c] = (userGrid[r][c] === mode) ? 0 : mode;
+            checkWin();
+            render();
+          };
+          btn.oncontextmenu = (e) => {
+            e.preventDefault();
+            const r = parseInt(btn.getAttribute('data-r'), 10);
+            const c = parseInt(btn.getAttribute('data-c'), 10);
+            userGrid[r][c] = (userGrid[r][c] === 2) ? 0 : 2;
+            render();
+          };
+        });
+      }
+
+      function checkWin() {
+        const won = solution.every((row, r) => row.every((val, c) => (val === 1 && userGrid[r][c] === 1) || (val === 0 && userGrid[r][c] !== 1)));
+        if (won) {
+          setTimeout(() => {
+            alert('🎉 Nonogram Solved! Pixel art discovered.');
+          }, 100);
+        }
+      }
+
+      if (newGameBtn) newGameBtn.onclick = () => {
+        userGrid = Array(size).fill(null).map(() => Array(size).fill(0));
+        render();
+      };
+      render();
+      return;
+    }
+
+    // ==========================================
+    // 15. MEMORY MATCH (Fruits in /game/)
+    // ==========================================
+    if (ctx.path.includes('/game/memory-match') || ctx.path.includes('memory-match')) {
+      const area = island.querySelector('.overflow-hidden > div:nth-child(2)');
+      const shuffleBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Shuffle') || (b.textContent || '').includes('New'));
+
+      const fruitIcons = ['🍋', '🍒', '🥝', '🍇', '🍉', '🍓', '🍍', '🍎'];
+      let cards = [];
+      let flipped = [];
+      let matched = 0;
+      let lock = false;
+
+      function startMatch() {
+        matched = 0;
+        flipped = [];
+        lock = false;
+        cards = [...fruitIcons, ...fruitIcons];
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 space-y-4 select-none">
+              <div class="grid grid-cols-4 gap-3 p-4 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[320px]">
+                ${cards.map((icon, idx) => `
+                  <button type="button" data-idx="${idx}" class="game-match-card aspect-square w-16 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] font-bold text-2xl flex items-center justify-center cursor-pointer shadow-sm active:scale-95 transition-all">
+                    <span class="hidden">${icon}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          area.querySelectorAll('.game-match-card').forEach(btn => {
+            btn.onclick = () => {
+              if (lock) return;
+              const idx = parseInt(btn.getAttribute('data-idx'), 10);
+              const span = btn.querySelector('span');
+              if (!span.classList.contains('hidden')) return;
+
+              span.classList.remove('hidden');
+              btn.classList.add('!bg-white');
+              flipped.push({ btn, val: cards[idx] });
+
+              if (flipped.length === 2) {
+                const [c1, c2] = flipped;
+                if (c1.val === c2.val) {
+                  matched++;
+                  c1.btn.classList.add('!bg-emerald-100', '!border-emerald-300');
+                  c2.btn.classList.add('!bg-emerald-100', '!border-emerald-300');
+                  flipped = [];
+                  if (matched === fruitIcons.length) {
+                    setTimeout(() => alert('🎉 You found all pairs!'), 200);
+                  }
+                } else {
+                  lock = true;
+                  setTimeout(() => {
+                    c1.btn.querySelector('span').classList.add('hidden');
+                    c2.btn.querySelector('span').classList.add('hidden');
+                    c1.btn.classList.remove('!bg-white');
+                    c2.btn.classList.remove('!bg-white');
+                    flipped = [];
+                    lock = false;
+                  }, 600);
+                }
+              }
+            };
+          });
+        }
+      }
+
+      if (shuffleBtn) shuffleBtn.onclick = startMatch;
+      startMatch();
+      return;
+    }
+
+  }
+// Self-execute on DOM load
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
