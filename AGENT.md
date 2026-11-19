@@ -1,11 +1,18 @@
-# AI Agent Guide - Web Tools Platform
+# AI Agent Guide - Hivly Platform
 
 ## Architecture Overview
-- **Runtime**: Node.js static HTTP server (`server.js`) listening on `0.0.0.0:3333`.
-- **Static Assets**: Stored in `./dist/`. Serves pre-rendered HTML, client-side JS bundles (`./dist/_astro/`), and local font files.
-- **Service Management**: Managed as a systemd service (`hivly.service`).
+- **Deployment**: Cloudflare Workers serving static assets from `./dist` (`wrangler.config.ts`, `pnpm run deploy`).
+- **Local Dev / Daemon**: Node.js static HTTP server (`server.js`) on port 3333 managed via systemd (`hivly.service`).
+- **Static Assets**: Stored in `./dist/`. Serves pre-rendered HTML, client-side JS bundles (`./dist/_astro/`), local fonts, and client engines (`./dist/js/`).
+- **Engines**:
+  - `dist/js/hivly-core-engine.js`: Universal client-side engine powering converters, math, dates, finance, health, cooking, tests, fence, fonts, and utilities.
+  - `dist/js/audio-tools-engine.js`: Web Audio API engine for audio manipulation.
+  - `dist/js/game-engine.js`: Client-side game engine for 2048, Snake, Tic-Tac-Toe, and Spin the Wheel.
+- **Header & Layout Conventions**:
+  - Homepage (`/`) and category hubs (`/<category>/`): Sticky navigation header (`sticky top-0 z-50`).
+  - Tool workspace pages (`/<category>/<tool>/`): Relative navigation header (`relative z-10`) so the header disappears when scrolling down into the tool workspace.
 
 ## Development Workflow
-- To test server locally: `node server.js`
-- To check background service: `systemctl status hivly.service`
-- All asset paths are local and relative. External tracking scripts and ad tags are stripped from HTML files.
+- Local server: `pnpm start` (or `systemctl status hivly.service`)
+- Deploy to Cloudflare: `pnpm run deploy`
+- All tools run 100% client-side with no server data uploads or third-party tracking.
