@@ -79,6 +79,52 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Extract host & subdomain
+  const hostHeader = (req.headers.host || '').toLowerCase();
+  const hostNoPort = hostHeader.split(':')[0];
+  let subdomain = '';
+  if (hostNoPort.endsWith('.hivly.live')) {
+    const prefix = hostNoPort.slice(0, -'.hivly.live'.length);
+    const parts = prefix.split('.');
+    if (parts.length === 1 && parts[0] !== 'www') {
+      subdomain = parts[0];
+    }
+  } else if (hostNoPort.endsWith('.localhost')) {
+    const prefix = hostNoPort.slice(0, -'.localhost'.length);
+    const parts = prefix.split('.');
+    if (parts.length === 1 && parts[0] !== 'www') {
+      subdomain = parts[0];
+    }
+  }
+
+  const cleanUrl = req.url.split('?')[0];
+
+  // Route /robots.txt
+  if (cleanUrl === '/robots.txt') {
+    const robotsPath = path.join(DIST_DIR, 'robots.txt');
+    if (fs.existsSync(robotsPath)) {
+      return serveFile(robotsPath, req, res);
+    }
+  }
+
+  // Route /sitemap.xml (subdomain -> sitemaps/<subdomain>.xml; root -> sitemap-index.xml)
+  if (cleanUrl === '/sitemap.xml') {
+    if (subdomain) {
+      const subSitemap = path.join(DIST_DIR, 'sitemaps', `${subdomain}.xml`);
+      if (fs.existsSync(subSitemap)) {
+        return serveFile(subSitemap, req, res);
+      }
+    }
+    const indexSitemap = path.join(DIST_DIR, 'sitemap-index.xml');
+    if (fs.existsSync(indexSitemap)) {
+      return serveFile(indexSitemap, req, res);
+    }
+    const rootSitemap = path.join(DIST_DIR, 'sitemap.xml');
+    if (fs.existsSync(rootSitemap)) {
+      return serveFile(rootSitemap, req, res);
+    }
+  }
+
   let filePath = getSafePath(req.url);
 
   // Check stat

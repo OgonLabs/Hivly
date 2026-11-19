@@ -1,14 +1,1836 @@
-// Lightweight Client-Side Game Engine for Hivly Games (2048, Tic-Tac-Toe, Snake, Minesweeper)
+// Hivly Game Engine - Client-Side Interactive Logic for Hivly Game Suite
+// Covers: Tic-Tac-Toe, Snake, Minesweeper, Connect Four, Memory Match, Sudoku, Hangman, 2048, Word Guess
 (function () {
+  'use strict';
+  if (window.__hivly_game_engine_loaded) return;
+  window.__hivly_game_engine_loaded = true;
+
+
   function init() {
-    const isGame = window.location.hostname.startsWith('game.') || window.location.pathname.includes('/game/');
-    const path = window.location.pathname;
-    if (path.includes('2048')) init2048();
-    else if (path.includes('tic-tac-toe')) initTicTacToe();
-    else if (path.includes('snake')) initSnake();
+    try {
+      const path = window.location.pathname.toLowerCase();
+      const host = window.location.hostname.toLowerCase();
+
+      if (path.includes('tic-tac-toe') || document.querySelector('[aria-label="Tic-tac-toe board"]')) {
+        initTicTacToe();
+      }
+      if (path.includes('snake') || document.querySelector('button[aria-label="Up"]')) {
+        initSnake();
+      }
+      if (path.includes('minesweeper') || document.querySelector('[aria-label="Minesweeper board"]')) {
+        initMinesweeper();
+      }
+      if (path.includes('connect-four') || document.querySelector('[aria-label^="Drop in column"]')) {
+        initConnectFour();
+      }
+      if (path.includes('memory-match') || (document.querySelector('select') && document.querySelector('select').innerHTML.includes('4x4'))) {
+        initMemoryMatch();
+      }
+      if (path.includes('sudoku') || document.querySelector('[aria-label^="Row 1 column 1"]')) {
+        initSudoku();
+      }
+      if (path.includes('hangman') || document.querySelector('svg[aria-label*="wrong guesses"]')) {
+        initHangman();
+      }
+      if (path.includes('2048') || (document.querySelector('.grid.grid-cols-4') && !path.includes('memory'))) {
+        init2048();
+      }
+      if (path.includes('word-guess')) {
+        initWordGuess();
+      }
+    } catch (err) {
+      console.error('[Hivly Game Engine] Init error:', err);
+    }
   }
 
-  // --- 2048 Game Engine ---
+  // ==========================================
+  // 1. TIC-TAC-TOE ENGINE
+  // ==========================================
+  function initTicTacToe() {
+    const boardEl = document.querySelector('[aria-label="Tic-tac-toe board"]') || document.querySelector('.grid.grid-cols-3');
+    if (!boardEl) return;
+
+    let cells = Array.from(boardEl.querySelectorAll('button'));
+    if (cells.length !== 9) return;
+
+    let board = Array(9).fill(null);
+    let isVsComputer = true;
+    let turn = 'X';
+    let gameOver = false;
+    let scores = { x: 0, draws: 0, o: 0 };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('hivly_ttt_scores') || '{}');
+      if (typeof saved.x === 'number') scores = saved;
+    } catch (_) {}
+
+    // Mode Buttons
+    const modeButtons = Array.from(document.querySelectorAll('button')).filter(b => 
+      b.textContent.includes('vs Computer') || b.textContent.includes('2 Players')
+    );
+    const vsCompBtn = modeButtons.find(b => b.textContent.includes('vs Computer'));
+    const twoPlayersBtn = modeButtons.find(b => b.textContent.includes('2 Players'));
+
+    // Reset Button
+    const resetBtn = Array.from(document.querySelectorAll('button')).find(b =>
+      b.textContent.includes('New game') || b.textContent.includes('New Game') || b.textContent.includes('Restart')
+    );
+
+    // Status Banner
+    const statusEl = document.querySelector('.px-4.py-3.text-center.font-semibold') ||
+      Array.from(document.querySelectorAll('div')).find(d => d.textContent.includes('Your move') || d.textContent.includes('turn'));
+
+    // Score Elements
+    const scoreCards = Array.from(document.querySelectorAll('.rounded-xl.border.border-\\[var\\(--rule\\)\\].bg-\\[var\\(--bg\\)\\].p-3, .p-3.text-center'));
+    const xScoreCard = scoreCards[0];
+    const drawScoreCard = scoreCards[1];
+    const oScoreCard = scoreCards[2];
+
+    const xLabelEl = xScoreCard ? xScoreCard.querySelector('p:first-child') : null;
+    const xScoreEl = xScoreCard ? xScoreCard.querySelector('p:last-child') : null;
+    const drawScoreEl = drawScoreCard ? drawScoreCard.querySelector('p:last-child') : null;
+    const oLabelEl = oScoreCard ? oScoreCard.querySelector('p:first-child') : null;
+    const oScoreEl = oScoreCard ? oScoreCard.querySelector('p:last-child') : null;
+
+    const WINNING_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    function checkWinner(state) {
+      for (const [a, b, c] of WINNING_LINES) {
+        if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+          return { winner: state[a], line: [a, b, c] };
+        }
+      }
+      if (state.every(Boolean)) return { winner: 'Draw', line: [] };
+      return null;
+    }
+
+    // Minimax Unbeatable AI
+    function minimax(state, depth, isMaximizing) {
+      const res = checkWinner(state);
+      if (res) {
+        if (res.winner === 'O') return 10 - depth;
+        if (res.winner === 'X') return depth - 10;
+        return 0;
+      }
+      if (isMaximizing) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (!state[i]) {
+            state[i] = 'O';
+            best = Math.max(best, minimax(state, depth + 1, false));
+            state[i] = null;
+          }
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (!state[i]) {
+            state[i] = 'X';
+            best = Math.min(best, minimax(state, depth + 1, true));
+            state[i] = null;
+          }
+        }
+        return best;
+      }
+    }
+
+    function getBestMove() {
+      const emptyCount = board.filter(c => !c).length;
+      if (emptyCount === 9) return 4;
+      if (emptyCount === 8 && !board[4]) return 4;
+
+      let bestVal = -Infinity;
+      let move = -1;
+      for (let i = 0; i < 9; i++) {
+        if (!board[i]) {
+          board[i] = 'O';
+          const moveVal = minimax(board, 0, false);
+          board[i] = null;
+          if (moveVal > bestVal) {
+            bestVal = moveVal;
+            move = i;
+          }
+        }
+      }
+      return move;
+    }
+
+    function updateScoreDisplay() {
+      if (xScoreEl) xScoreEl.textContent = scores.x;
+      if (drawScoreEl) drawScoreEl.textContent = scores.draws;
+      if (oScoreEl) oScoreEl.textContent = scores.o;
+      try {
+        localStorage.setItem('hivly_ttt_scores', JSON.stringify(scores));
+      } catch (_) {}
+    }
+
+    function updateModeDisplay() {
+      if (vsCompBtn && twoPlayersBtn) {
+        vsCompBtn.setAttribute('aria-pressed', isVsComputer ? 'true' : 'false');
+        twoPlayersBtn.setAttribute('aria-pressed', !isVsComputer ? 'true' : 'false');
+        if (isVsComputer) {
+          vsCompBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          twoPlayersBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          if (xLabelEl) xLabelEl.textContent = 'You (X)';
+          if (oLabelEl) oLabelEl.textContent = 'CPU (O)';
+        } else {
+          twoPlayersBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          vsCompBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          if (xLabelEl) xLabelEl.textContent = 'Player 1 (X)';
+          if (oLabelEl) oLabelEl.textContent = 'Player 2 (O)';
+        }
+      }
+    }
+
+    function renderBoard(winningLine = []) {
+      cells.forEach((cell, idx) => {
+        const val = board[idx];
+        cell.textContent = val || '';
+        const isWinCell = winningLine.includes(idx);
+
+        if (isWinCell) {
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-emerald-500 bg-emerald-500/20 text-emerald-500 shadow-md animate-pulse';
+        } else if (val === 'X') {
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--accent-deep,#f59e0b)]';
+        } else if (val === 'O') {
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--tile-teal,#0d9488)]';
+        } else {
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] enabled:hover:border-[var(--accent)] cursor-pointer';
+        }
+      });
+    }
+
+    function updateStatus(text) {
+      if (statusEl) statusEl.textContent = text;
+    }
+
+    function triggerCpu() {
+      if (gameOver) return;
+      updateStatus('CPU is thinking...');
+      setTimeout(() => {
+        if (gameOver) return;
+        const best = getBestMove();
+        if (best >= 0) {
+          makeMove(best);
+        }
+      }, 200);
+    }
+
+    function makeMove(idx) {
+      if (board[idx] || gameOver) return;
+      board[idx] = turn;
+
+      const res = checkWinner(board);
+      if (res) {
+        gameOver = true;
+        renderBoard(res.line);
+        if (res.winner === 'X') {
+          scores.x++;
+          updateStatus(isVsComputer ? 'You win!' : 'Player 1 (X) wins!');
+        } else if (res.winner === 'O') {
+          scores.o++;
+          updateStatus(isVsComputer ? 'CPU wins!' : 'Player 2 (O) wins!');
+        } else {
+          scores.draws++;
+          updateStatus("It's a draw!");
+        }
+        updateScoreDisplay();
+        return;
+      }
+
+      turn = turn === 'X' ? 'O' : 'X';
+      renderBoard();
+
+      if (isVsComputer && turn === 'O') {
+        triggerCpu();
+      } else {
+        if (isVsComputer) {
+          updateStatus('Your move (X)');
+        } else {
+          updateStatus(`Player ${turn === 'X' ? '1 (X)' : '2 (O)'}'s turn`);
+        }
+      }
+    }
+
+    cells.forEach((cell, idx) => {
+      cell.onclick = (e) => {
+        e.preventDefault();
+        if (isVsComputer && turn === 'O') return;
+        makeMove(idx);
+      };
+    });
+
+    if (vsCompBtn) {
+      vsCompBtn.onclick = (e) => {
+        e.preventDefault();
+        if (!isVsComputer) {
+          isVsComputer = true;
+          updateModeDisplay();
+          resetGame();
+        }
+      };
+    }
+
+    if (twoPlayersBtn) {
+      twoPlayersBtn.onclick = (e) => {
+        e.preventDefault();
+        if (isVsComputer) {
+          isVsComputer = false;
+          updateModeDisplay();
+          resetGame();
+        }
+      };
+    }
+
+    function resetGame() {
+      board = Array(9).fill(null);
+      turn = 'X';
+      gameOver = false;
+      renderBoard();
+      updateStatus(isVsComputer ? 'Your move (X)' : "Player 1's turn (X)");
+    }
+
+    if (resetBtn) {
+      resetBtn.onclick = (e) => {
+        e.preventDefault();
+        resetGame();
+      };
+    }
+
+    updateModeDisplay();
+    updateScoreDisplay();
+    resetGame();
+  }
+
+  // ==========================================
+  // 2. SNAKE ENGINE
+  // ==========================================
+  function initSnake() {
+    const container = document.querySelector('.relative.mx-auto.w-full.max-w-\\[460px\\]');
+    if (!container) return;
+
+    const scoreEls = Array.from(document.querySelectorAll('.font-bold.tabular-nums'));
+    const scoreValEl = scoreEls[0];
+    const bestValEl = scoreEls[1];
+
+    let score = 0;
+    let best = parseInt(localStorage.getItem('hivly_snake_best') || '0', 10);
+    if (bestValEl) bestValEl.textContent = best;
+
+    // Control buttons in header
+    const playBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Play') || b.textContent.includes('Pause') || b.textContent.includes('Resume'));
+    const newGameBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New game') || b.textContent.includes('New Game'));
+
+    // On-screen direction buttons
+    const upBtn = document.querySelector('button[aria-label="Up"]');
+    const downBtn = document.querySelector('button[aria-label="Down"]');
+    const leftBtn = document.querySelector('button[aria-label="Left"]');
+    const rightBtn = document.querySelector('button[aria-label="Right"]');
+
+    // Overlay
+    let overlay = container.querySelector('.absolute.inset-0');
+    let overlayTitle = overlay ? overlay.querySelector('p.font-extrabold') : null;
+    let overlaySub = overlay ? overlay.querySelector('p.mt-1') : null;
+    let overlayStartBtn = overlay ? overlay.querySelector('button') : null;
+
+    // Check or create canvas
+    let canvas = container.querySelector('canvas');
+    if (!canvas) {
+      // Hide the static div grid if present
+      const staticGrid = container.querySelector('.grid.aspect-square');
+      if (staticGrid) staticGrid.style.display = 'none';
+
+      canvas = document.createElement('canvas');
+      canvas.className = 'w-full aspect-square rounded-2xl block';
+      canvas.width = 440;
+      canvas.height = 440;
+      container.insertBefore(canvas, overlay);
+    }
+
+    const ctx = canvas.getContext('2d');
+    const GRID_SIZE = 17;
+    const TILE = canvas.width / GRID_SIZE;
+
+    let snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = { x: 12, y: 8 };
+    let isRunning = false;
+    let isPaused = false;
+    let loopId = null;
+    let speed = 120;
+
+    function spawnFood() {
+      let empty = [];
+      for (let x = 0; x < GRID_SIZE; x++) {
+        for (let y = 0; y < GRID_SIZE; y++) {
+          if (!snake.some(s => s.x === x && s.y === y)) {
+            empty.push({ x, y });
+          }
+        }
+      }
+      if (empty.length > 0) {
+        food = empty[Math.floor(Math.random() * empty.length)];
+      }
+    }
+
+    function setScore(val) {
+      score = val;
+      if (scoreValEl) scoreValEl.textContent = score;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('hivly_snake_best', best);
+        if (bestValEl) bestValEl.textContent = best;
+      }
+    }
+
+    function draw() {
+      // Background
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Faint grid lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= GRID_SIZE; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * TILE, 0);
+        ctx.lineTo(i * TILE, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i * TILE);
+        ctx.lineTo(canvas.width, i * TILE);
+        ctx.stroke();
+      }
+
+      // Food with glowing pulse
+      const pulse = Math.sin(Date.now() / 150) * 1.5;
+      const fx = food.x * TILE + TILE / 2;
+      const fy = food.y * TILE + TILE / 2;
+      const fr = TILE * 0.38 + pulse;
+
+      ctx.save();
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(fx, fy, Math.max(3, fr), 0, Math.PI * 2);
+      ctx.fill();
+      // Little highlight
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Snake Body
+      snake.forEach((part, idx) => {
+        const px = part.x * TILE + 2;
+        const py = part.y * TILE + 2;
+        const size = TILE - 4;
+
+        if (idx === 0) {
+          // Head
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.roundRect(px, py, size, size, 8);
+          ctx.fill();
+
+          // Eyes
+          ctx.fillStyle = '#ffffff';
+          const eyeR = size * 0.16;
+          let e1x = px + size * 0.3, e1y = py + size * 0.3;
+          let e2x = px + size * 0.7, e2y = py + size * 0.3;
+
+          if (dir.x === 1) {
+            e1x = px + size * 0.7; e1y = py + size * 0.3;
+            e2x = px + size * 0.7; e2y = py + size * 0.7;
+          } else if (dir.x === -1) {
+            e1x = px + size * 0.3; e1y = py + size * 0.3;
+            e2x = px + size * 0.3; e2y = py + size * 0.7;
+          } else if (dir.y === 1) {
+            e1x = px + size * 0.3; e1y = py + size * 0.7;
+            e2x = px + size * 0.7; e2y = py + size * 0.7;
+          }
+
+          ctx.beginPath();
+          ctx.arc(e1x, e1y, eyeR, 0, Math.PI * 2);
+          ctx.arc(e2x, e2y, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(e1x + dir.x * 1, e1y + dir.y * 1, eyeR * 0.6, 0, Math.PI * 2);
+          ctx.arc(e2x + dir.x * 1, e2y + dir.y * 1, eyeR * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Body segments
+          ctx.fillStyle = idx % 2 === 0 ? '#059669' : '#10b981';
+          ctx.beginPath();
+          ctx.roundRect(px, py, size, size, 5);
+          ctx.fill();
+        }
+      });
+    }
+
+    function step() {
+      if (!isRunning || isPaused) return;
+
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      // Wall collision
+      if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+        gameOver();
+        return;
+      }
+
+      // Self collision
+      if (snake.some(p => p.x === head.x && p.y === head.y)) {
+        gameOver();
+        return;
+      }
+
+      snake.unshift(head);
+
+      // Food collision
+      if (head.x === food.x && head.y === food.y) {
+        setScore(score + 1);
+        speed = Math.max(70, 120 - Math.floor(score / 3) * 5);
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+
+      draw();
+      loopId = setTimeout(step, speed);
+    }
+
+    function startGame() {
+      snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      setScore(0);
+      speed = 120;
+      spawnFood();
+      isRunning = true;
+      isPaused = false;
+      if (overlay) overlay.style.display = 'none';
+      if (playBtn) playBtn.textContent = 'Pause';
+      if (loopId) clearTimeout(loopId);
+      step();
+    }
+
+    function gameOver() {
+      isRunning = false;
+      if (loopId) clearTimeout(loopId);
+      if (overlay) {
+        overlay.style.display = 'grid';
+        if (overlayTitle) overlayTitle.textContent = 'Game Over!';
+        if (overlaySub) overlaySub.textContent = `Score: ${score} · High Score: ${best}`;
+        if (overlayStartBtn) overlayStartBtn.textContent = 'Play Again';
+      }
+      if (playBtn) playBtn.textContent = 'Play';
+    }
+
+    function togglePause() {
+      if (!isRunning) {
+        startGame();
+        return;
+      }
+      isPaused = !isPaused;
+      if (isPaused) {
+        if (playBtn) playBtn.textContent = 'Resume';
+        if (loopId) clearTimeout(loopId);
+      } else {
+        if (playBtn) playBtn.textContent = 'Pause';
+        step();
+      }
+    }
+
+    function changeDir(dx, dy) {
+      if (!isRunning) {
+        startGame();
+      }
+      if (dx === -dir.x && dy === -dir.y) return; // avoid 180 flip
+      nextDir = { x: dx, y: dy };
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) { e.preventDefault(); changeDir(0, -1); }
+      else if (['ArrowDown', 's', 'S'].includes(e.key)) { e.preventDefault(); changeDir(0, 1); }
+      else if (['ArrowLeft', 'a', 'A'].includes(e.key)) { e.preventDefault(); changeDir(-1, 0); }
+      else if (['ArrowRight', 'd', 'D'].includes(e.key)) { e.preventDefault(); changeDir(1, 0); }
+      else if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); togglePause(); }
+    });
+
+    if (upBtn) upBtn.onclick = (e) => { e.preventDefault(); changeDir(0, -1); };
+    if (downBtn) downBtn.onclick = (e) => { e.preventDefault(); changeDir(0, 1); };
+    if (leftBtn) leftBtn.onclick = (e) => { e.preventDefault(); changeDir(-1, 0); };
+    if (rightBtn) rightBtn.onclick = (e) => { e.preventDefault(); changeDir(1, 0); };
+
+    if (playBtn) playBtn.onclick = (e) => { e.preventDefault(); togglePause(); };
+    if (newGameBtn) newGameBtn.onclick = (e) => { e.preventDefault(); startGame(); };
+    if (overlayStartBtn) overlayStartBtn.onclick = (e) => { e.preventDefault(); startGame(); };
+
+    draw();
+  }
+
+  // ==========================================
+  // 3. MINESWEEPER ENGINE
+  // ==========================================
+  function initMinesweeper() {
+    const boardEl = document.querySelector('[aria-label="Minesweeper board"]') || document.querySelector('[role="grid"]');
+    if (!boardEl) return;
+
+    const selectEl = document.querySelector('select');
+    const headerSpans = Array.from(document.querySelectorAll('.font-bold.tabular-nums'));
+    const bombCountEl = headerSpans[0];
+    const timerEl = headerSpans[1];
+    const newGameBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New game') || b.textContent.includes('New Game'));
+
+    let rows = 9, cols = 9, totalMines = 10;
+    let grid = [];
+    let state = []; // 0: hidden, 1: revealed, 2: flagged
+    let timer = 0;
+    let timerId = null;
+    let isGameOver = false;
+    let isGameStarted = false;
+    let flagsLeft = 10;
+
+    const LEVEL_CONFIGS = {
+      beginner: { rows: 9, cols: 9, mines: 10 },
+      intermediate: { rows: 16, cols: 16, mines: 40 },
+      expert: { rows: 16, cols: 30, mines: 99 }
+    };
+
+    const NUMBER_COLORS = {
+      1: '#2563eb', // blue
+      2: '#16a34a', // green
+      3: '#dc2626', // red
+      4: '#7c3aed', // purple
+      5: '#b91c1c', // maroon
+      6: '#0891b2', // cyan
+      7: '#111827', // dark
+      8: '#6b7280'  // gray
+    };
+
+    function updateBombCount(n) {
+      flagsLeft = n;
+      if (bombCountEl) {
+        bombCountEl.lastChild.textContent = ' ' + String(Math.max(-99, Math.min(999, n))).padStart(3, '0');
+      }
+    }
+
+    function updateTimerDisplay(s) {
+      if (timerEl) {
+        timerEl.lastChild.textContent = ' ' + String(Math.min(999, s)).padStart(3, '0');
+      }
+    }
+
+    function startTimer() {
+      if (timerId) clearInterval(timerId);
+      timer = 0;
+      updateTimerDisplay(0);
+      timerId = setInterval(() => {
+        timer++;
+        updateTimerDisplay(timer);
+        if (timer >= 999) clearInterval(timerId);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function createBoard() {
+      const level = (selectEl && selectEl.value) || 'beginner';
+      const cfg = LEVEL_CONFIGS[level] || LEVEL_CONFIGS.beginner;
+      rows = cfg.rows;
+      cols = cfg.cols;
+      totalMines = cfg.mines;
+      flagsLeft = totalMines;
+
+      isGameOver = false;
+      isGameStarted = false;
+      stopTimer();
+      updateTimerDisplay(0);
+      updateBombCount(totalMines);
+
+      grid = Array.from({ length: rows }, () => Array(cols).fill(0));
+      state = Array.from({ length: rows }, () => Array(cols).fill(0));
+
+      boardEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Row ${r + 1} column ${c + 1}`);
+          btn.className = 'grid place-items-center font-bold tabular-nums select-none transition-colors h-7 w-7 text-xs sm:h-8 sm:w-8 sm:text-sm bg-[var(--card)] hover:bg-[var(--tint-amber)] active:bg-[var(--tint-amber)] border border-[var(--rule)]';
+          btn.dataset.r = r;
+          btn.dataset.c = c;
+
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            handleCellClick(r, c);
+          });
+
+          btn.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            handleCellRightClick(r, c);
+          });
+
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    function placeMines(firstR, firstC) {
+      let placed = 0;
+      while (placed < totalMines) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        // Ensure first click & neighbors are safe
+        if (Math.abs(r - firstR) <= 1 && Math.abs(c - firstC) <= 1) continue;
+        if (grid[r][c] === -1) continue;
+        grid[r][c] = -1;
+        placed++;
+      }
+
+      // Calculate numbers
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c] === -1) continue;
+          let count = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === -1) {
+                count++;
+              }
+            }
+          }
+          grid[r][c] = count;
+        }
+      }
+    }
+
+    function getCellButton(r, c) {
+      return boardEl.children[r * cols + c];
+    }
+
+    function reveal(r, c) {
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+      if (state[r][c] !== 0) return; // already revealed or flagged
+
+      state[r][c] = 1;
+      const btn = getCellButton(r, c);
+      if (!btn) return;
+
+      const val = grid[r][c];
+      btn.className = 'grid place-items-center font-extrabold tabular-nums select-none h-7 w-7 text-xs sm:h-8 sm:w-8 sm:text-sm bg-[var(--bg)] border border-[var(--rule)]';
+
+      if (val === -1) {
+        btn.textContent = '💣';
+        btn.classList.add('bg-rose-600', 'text-white');
+        return;
+      }
+
+      if (val > 0) {
+        btn.textContent = val;
+        btn.style.color = NUMBER_COLORS[val] || 'var(--ink)';
+      } else {
+        btn.textContent = '';
+        // Flood fill empty neighbors
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr !== 0 || dc !== 0) reveal(r + dr, c + dc);
+          }
+        }
+      }
+    }
+
+    function checkWin() {
+      let unrevealedNonMines = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c] !== -1 && state[r][c] !== 1) {
+            unrevealedNonMines++;
+          }
+        }
+      }
+      if (unrevealedNonMines === 0) {
+        isGameOver = true;
+        stopTimer();
+        updateBombCount(0);
+        // Flag remaining mines
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (grid[r][c] === -1 && state[r][c] !== 1) {
+              state[r][c] = 2;
+              const btn = getCellButton(r, c);
+              if (btn) {
+                btn.textContent = '🚩';
+                btn.className = 'grid place-items-center font-bold h-7 w-7 text-xs sm:h-8 sm:w-8 bg-emerald-500/20 text-emerald-500 border border-emerald-500';
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function handleCellClick(r, c) {
+      if (isGameOver || state[r][c] === 2) return;
+
+      if (!isGameStarted) {
+        isGameStarted = true;
+        placeMines(r, c);
+        startTimer();
+      }
+
+      if (state[r][c] === 1) {
+        // Chord click if flags match number
+        const val = grid[r][c];
+        if (val > 0) {
+          let flagCount = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && state[nr][nc] === 2) {
+                flagCount++;
+              }
+            }
+          }
+          if (flagCount === val) {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && state[nr][nc] === 0) {
+                  if (grid[nr][nc] === -1) {
+                    gameOverLoss(nr, nc);
+                    return;
+                  }
+                  reveal(nr, nc);
+                }
+              }
+            }
+            checkWin();
+          }
+        }
+        return;
+      }
+
+      if (grid[r][c] === -1) {
+        gameOverLoss(r, c);
+        return;
+      }
+
+      reveal(r, c);
+      checkWin();
+    }
+
+    function gameOverLoss(hitR, hitC) {
+      isGameOver = true;
+      stopTimer();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const btn = getCellButton(r, c);
+          if (grid[r][c] === -1) {
+            btn.textContent = '💣';
+            if (r === hitR && c === hitC) {
+              btn.className = 'grid place-items-center font-bold h-7 w-7 text-xs sm:h-8 sm:w-8 bg-rose-600 text-white border border-rose-700 animate-pulse';
+            } else if (state[r][c] !== 2) {
+              btn.className = 'grid place-items-center font-bold h-7 w-7 text-xs sm:h-8 sm:w-8 bg-slate-800 text-rose-400 border border-[var(--rule)]';
+            }
+          } else if (state[r][c] === 2) {
+            // Misplaced flag
+            btn.textContent = '❌';
+            btn.className = 'grid place-items-center font-bold h-7 w-7 text-xs sm:h-8 sm:w-8 bg-amber-500/20 text-amber-500 border border-amber-500';
+          }
+        }
+      }
+    }
+
+    function handleCellRightClick(r, c) {
+      if (isGameOver || state[r][c] === 1) return;
+
+      const btn = getCellButton(r, c);
+      if (state[r][c] === 0) {
+        state[r][c] = 2;
+        btn.textContent = '🚩';
+        btn.className = 'grid place-items-center font-bold h-7 w-7 text-xs sm:h-8 sm:w-8 bg-[var(--card)] text-rose-500 border border-rose-500/50';
+        updateBombCount(flagsLeft - 1);
+      } else if (state[r][c] === 2) {
+        state[r][c] = 0;
+        btn.textContent = '';
+        btn.className = 'grid place-items-center font-bold h-7 w-7 text-xs sm:h-8 sm:w-8 bg-[var(--card)] hover:bg-[var(--tint-amber)] border border-[var(--rule)]';
+        updateBombCount(flagsLeft + 1);
+      }
+    }
+
+    if (selectEl) {
+      selectEl.addEventListener('change', () => createBoard());
+    }
+    if (newGameBtn) {
+      newGameBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        createBoard();
+      });
+    }
+
+    createBoard();
+  }
+
+  // ==========================================
+  // 4. CONNECT FOUR ENGINE
+  // ==========================================
+  function initConnectFour() {
+    const dropBtns = Array.from(document.querySelectorAll('button[aria-label^="Drop in column"]'));
+    const slotBtns = Array.from(document.querySelectorAll('button[aria-label="Empty slot"]'));
+    if (dropBtns.length !== 7 || slotBtns.length !== 42) return;
+
+    let board = Array.from({ length: 6 }, () => Array(7).fill(null));
+    let isVsComputer = true;
+    let turn = 'R'; // 'R' = Red, 'Y' = Yellow
+    let gameOver = false;
+    let scores = { red: 0, yellow: 0 };
+
+    // Modes
+    const modeBtns = Array.from(document.querySelectorAll('button')).filter(b =>
+      b.textContent.includes('vs Computer') || b.textContent.includes('2 Players')
+    );
+    const vsCompBtn = modeBtns.find(b => b.textContent.includes('vs Computer'));
+    const twoPlayersBtn = modeBtns.find(b => b.textContent.includes('2 Players'));
+
+    // Status Banner
+    const statusEl = document.querySelector('.px-4.py-3.text-center.font-semibold') ||
+      Array.from(document.querySelectorAll('div')).find(d => d.textContent.includes('Your move') || d.textContent.includes('Red') || d.textContent.includes('Yellow'));
+
+    // Scores
+    const scoreCards = Array.from(document.querySelectorAll('.rounded-xl.border.border-\\[var\\(--rule\\)\\].bg-\\[var\\(--bg\\)\\].p-3, .p-3.text-center'));
+    const redScoreEl = scoreCards[0] ? scoreCards[0].querySelector('p:last-child') : null;
+    const yellowScoreEl = scoreCards[1] ? scoreCards[1].querySelector('p:last-child') : null;
+    const redLabelEl = scoreCards[0] ? scoreCards[0].querySelector('p:first-child') : null;
+    const yellowLabelEl = scoreCards[1] ? scoreCards[1].querySelector('p:first-child') : null;
+
+    const resetBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New game') || b.textContent.includes('New Game'));
+
+    function updateScores() {
+      if (redScoreEl) redScoreEl.textContent = scores.red;
+      if (yellowScoreEl) yellowScoreEl.textContent = scores.yellow;
+    }
+
+    function updateModeDisplay() {
+      if (vsCompBtn && twoPlayersBtn) {
+        vsCompBtn.setAttribute('aria-pressed', isVsComputer ? 'true' : 'false');
+        twoPlayersBtn.setAttribute('aria-pressed', !isVsComputer ? 'true' : 'false');
+        if (isVsComputer) {
+          vsCompBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          twoPlayersBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          if (redLabelEl) redLabelEl.textContent = 'You (Red)';
+          if (yellowLabelEl) yellowLabelEl.textContent = 'CPU (Yellow)';
+        } else {
+          twoPlayersBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          vsCompBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          if (redLabelEl) redLabelEl.textContent = 'Player 1 (Red)';
+          if (yellowLabelEl) yellowLabelEl.textContent = 'Player 2 (Yellow)';
+        }
+      }
+    }
+
+    function checkWin(state) {
+      // Horizontal
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 4; c++) {
+          const p = state[r][c];
+          if (p && p === state[r][c+1] && p === state[r][c+2] && p === state[r][c+3]) {
+            return { winner: p, slots: [[r, c], [r, c+1], [r, c+2], [r, c+3]] };
+          }
+        }
+      }
+      // Vertical
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 7; c++) {
+          const p = state[r][c];
+          if (p && p === state[r+1][c] && p === state[r+2][c] && p === state[r+3][c]) {
+            return { winner: p, slots: [[r, c], [r+1, c], [r+2, c], [r+3, c]] };
+          }
+        }
+      }
+      // Diagonal Down-Right
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 4; c++) {
+          const p = state[r][c];
+          if (p && p === state[r+1][c+1] && p === state[r+2][c+2] && p === state[r+3][c+3]) {
+            return { winner: p, slots: [[r, c], [r+1, c+1], [r+2, c+2], [r+3, c+3]] };
+          }
+        }
+      }
+      // Diagonal Up-Right
+      for (let r = 3; r < 6; r++) {
+        for (let c = 0; c < 4; c++) {
+          const p = state[r][c];
+          if (p && p === state[r-1][c+1] && p === state[r-2][c+2] && p === state[r-3][c+3]) {
+            return { winner: p, slots: [[r, c], [r-1, c+1], [r-2, c+2], [r-3, c+3]] };
+          }
+        }
+      }
+      // Draw check
+      if (state.every(row => row.every(Boolean))) {
+        return { winner: 'Draw', slots: [] };
+      }
+      return null;
+    }
+
+    function renderSlots(winningSlots = []) {
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 7; c++) {
+          const idx = r * 7 + c;
+          const slot = slotBtns[idx];
+          if (!slot) continue;
+          const val = board[r][c];
+          const isWin = winningSlots.some(([wr, wc]) => wr === r && wc === c);
+
+          if (isWin) {
+            slot.className = `aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform ring-4 ring-white shadow-lg animate-pulse ${
+              val === 'R' ? 'bg-[#e74c3c] border-[#c0392b]' : 'bg-[#f1c40f] border-[#d4ac0d]'
+            }`;
+          } else if (val === 'R') {
+            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform bg-[#e74c3c] border-[#c0392b] shadow-inner';
+          } else if (val === 'Y') {
+            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform bg-[#f1c40f] border-[#d4ac0d] shadow-inner';
+          } else {
+            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform border-[var(--rule-navy)] bg-[var(--bg)]';
+          }
+        }
+      }
+    }
+
+    function getLowestRow(col) {
+      for (let r = 5; r >= 0; r--) {
+        if (!board[r][col]) return r;
+      }
+      return -1;
+    }
+
+    function dropDisc(col) {
+      if (gameOver || col < 0 || col >= 7) return false;
+      const row = getLowestRow(col);
+      if (row === -1) return false;
+
+      board[row][col] = turn;
+      const res = checkWin(board);
+
+      if (res) {
+        gameOver = true;
+        renderSlots(res.slots);
+        if (res.winner === 'R') {
+          scores.red++;
+          if (statusEl) statusEl.textContent = isVsComputer ? 'You (Red) win!' : 'Player 1 (Red) wins!';
+        } else if (res.winner === 'Y') {
+          scores.yellow++;
+          if (statusEl) statusEl.textContent = isVsComputer ? 'CPU (Yellow) wins!' : 'Player 2 (Yellow) wins!';
+        } else {
+          if (statusEl) statusEl.textContent = "It's a draw!";
+        }
+        updateScores();
+        return true;
+      }
+
+      turn = turn === 'R' ? 'Y' : 'R';
+      renderSlots();
+
+      if (isVsComputer && turn === 'Y') {
+        if (statusEl) statusEl.textContent = 'CPU is thinking...';
+        setTimeout(cpuMove, 300);
+      } else {
+        if (statusEl) {
+          statusEl.textContent = isVsComputer
+            ? 'Your move (Red)'
+            : `Player ${turn === 'R' ? '1 (Red)' : '2 (Yellow)'}'s turn`;
+        }
+      }
+      return true;
+    }
+
+    // Heuristic AI for Connect Four
+    function cpuMove() {
+      if (gameOver) return;
+
+      // 1. Can CPU win immediately?
+      for (let c = 0; c < 7; c++) {
+        const r = getLowestRow(c);
+        if (r !== -1) {
+          board[r][c] = 'Y';
+          const win = checkWin(board);
+          board[r][c] = null;
+          if (win && win.winner === 'Y') {
+            dropDisc(c);
+            return;
+          }
+        }
+      }
+
+      // 2. Can player win immediately? Block them!
+      for (let c = 0; c < 7; c++) {
+        const r = getLowestRow(c);
+        if (r !== -1) {
+          board[r][c] = 'R';
+          const win = checkWin(board);
+          board[r][c] = null;
+          if (win && win.winner === 'R') {
+            dropDisc(c);
+            return;
+          }
+        }
+      }
+
+      // 3. Prefer center column, then near-center, avoiding setting up opponent win
+      const colOrder = [3, 2, 4, 1, 5, 0, 6];
+      let bestCol = -1;
+
+      for (const c of colOrder) {
+        const r = getLowestRow(c);
+        if (r !== -1) {
+          // Check if dropping here lets Red win right above us
+          if (r > 0) {
+            board[r][c] = 'Y';
+            board[r - 1][c] = 'R';
+            const redWin = checkWin(board);
+            board[r - 1][c] = null;
+            board[r][c] = null;
+            if (redWin && redWin.winner === 'R') {
+              continue; // Avoid this move!
+            }
+          }
+          bestCol = c;
+          break;
+        }
+      }
+
+      if (bestCol === -1) {
+        for (const c of colOrder) {
+          if (getLowestRow(c) !== -1) {
+            bestCol = c;
+            break;
+          }
+        }
+      }
+
+      if (bestCol !== -1) {
+        dropDisc(bestCol);
+      }
+    }
+
+    // Event listeners for drop buttons
+    dropBtns.forEach((btn, colIdx) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        if (isVsComputer && turn === 'Y') return;
+        dropDisc(colIdx);
+      };
+    });
+
+    // Event listeners for slots
+    slotBtns.forEach((slot, idx) => {
+      const col = idx % 7;
+      slot.onclick = (e) => {
+        e.preventDefault();
+        if (isVsComputer && turn === 'Y') return;
+        dropDisc(col);
+      };
+    });
+
+    if (vsCompBtn) {
+      vsCompBtn.onclick = (e) => {
+        e.preventDefault();
+        isVsComputer = true;
+        updateModeDisplay();
+        resetGame();
+      };
+    }
+
+    if (twoPlayersBtn) {
+      twoPlayersBtn.onclick = (e) => {
+        e.preventDefault();
+        isVsComputer = false;
+        updateModeDisplay();
+        resetGame();
+      };
+    }
+
+    function resetGame() {
+      board = Array.from({ length: 6 }, () => Array(7).fill(null));
+      turn = 'R';
+      gameOver = false;
+      renderSlots();
+      if (statusEl) statusEl.textContent = isVsComputer ? 'Your move (Red)' : 'Player 1 (Red) to move';
+    }
+
+    if (resetBtn) {
+      resetBtn.onclick = (e) => {
+        e.preventDefault();
+        resetGame();
+      };
+    }
+
+    updateModeDisplay();
+    updateScores();
+    resetGame();
+  }
+
+  // ==========================================
+  // 5. MEMORY MATCH ENGINE
+  // ==========================================
+  function initMemoryMatch() {
+    const selectEl = document.querySelector('select');
+    const headerSpans = Array.from(document.querySelectorAll('.tabular-nums'));
+    const movesEl = headerSpans.find(s => s.textContent.includes('Moves') || s.parentElement.textContent.includes('Moves'));
+    const timerEl = headerSpans.find(s => s.textContent.includes(':'));
+    const shuffleBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Shuffle') || b.textContent.includes('Restart') || b.textContent.includes('Reset'));
+    const gridContainer = document.querySelector('.mx-auto.grid.gap-2\\.5, .mx-auto.grid[style*="grid-template-columns"]');
+    if (!gridContainer) return;
+
+    const EMOJIS = ['🍋', '🍒', '🥝', '🍇', '🎯', '🚀', '⚽', '🍓', '🥑', '🍉', '🍎', '🍍', '🦁', '🐯', '🐼', '🦊', '🐶', '🦄', '🌟', '🪐', '🎨', '🎸', '🏀', '🎲'];
+
+    let cards = [];
+    let flipped = [];
+    let matchedPairs = 0;
+    let totalPairs = 8;
+    let moves = 0;
+    let timer = 0;
+    let timerId = null;
+    let isLocked = false;
+    let isStarted = false;
+
+    function formatTime(s) {
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateMoves(n) {
+      moves = n;
+      if (movesEl) movesEl.innerHTML = `Moves <strong>${moves}</strong>`;
+    }
+
+    function updateTimer(s) {
+      if (timerEl) timerEl.textContent = formatTime(s);
+    }
+
+    function startTimer() {
+      if (timerId) clearInterval(timerId);
+      timer = 0;
+      updateTimer(0);
+      timerId = setInterval(() => {
+        timer++;
+        updateTimer(timer);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function setupGame() {
+      const mode = (selectEl && selectEl.value) || '4x4';
+      let cols = 4, rows = 4;
+      if (mode === '4x5') { cols = 5; rows = 4; }
+      else if (mode === '6x6') { cols = 6; rows = 6; }
+
+      const count = cols * rows;
+      totalPairs = count / 2;
+      matchedPairs = 0;
+      flipped = [];
+      isLocked = false;
+      isStarted = false;
+      stopTimer();
+      updateMoves(0);
+      updateTimer(0);
+
+      // Select and shuffle emojis
+      const pool = [...EMOJIS].sort(() => Math.random() - 0.5).slice(0, totalPairs);
+      cards = [...pool, ...pool].sort(() => Math.random() - 0.5);
+
+      gridContainer.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      gridContainer.style.maxWidth = cols === 6 ? '520px' : (cols === 5 ? '480px' : '420px');
+      gridContainer.innerHTML = '';
+
+      cards.forEach((emoji, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Hidden card');
+        btn.className = 'grid aspect-square place-items-center rounded-xl border-2 text-2xl transition-all duration-200 sm:text-3xl border-[var(--rule-navy)] bg-[var(--tile-navy)] hover:border-[var(--accent)]';
+        btn.dataset.idx = idx;
+
+        const span = document.createElement('span');
+        span.className = 'opacity-0 select-none transition-opacity duration-200';
+        span.textContent = emoji;
+        btn.appendChild(span);
+
+        btn.onclick = (e) => {
+          e.preventDefault();
+          onCardClick(btn, idx, emoji);
+        };
+
+        gridContainer.appendChild(btn);
+      });
+    }
+
+    function onCardClick(btn, idx, emoji) {
+      if (isLocked || btn.dataset.matched === 'true' || flipped.some(f => f.btn === btn)) return;
+
+      if (!isStarted) {
+        isStarted = true;
+        startTimer();
+      }
+
+      // Flip card face up
+      btn.querySelector('span').className = 'opacity-100 select-none transition-opacity duration-200 scale-100';
+      btn.className = 'grid aspect-square place-items-center rounded-xl border-2 text-2xl transition-all duration-200 sm:text-3xl border-[var(--accent)] bg-[var(--card)] shadow-md';
+      flipped.push({ btn, idx, emoji });
+
+      if (flipped.length === 2) {
+        updateMoves(moves + 1);
+        const [card1, card2] = flipped;
+
+        if (card1.emoji === card2.emoji) {
+          // Match!
+          matchedPairs++;
+          card1.btn.dataset.matched = 'true';
+          card2.btn.dataset.matched = 'true';
+          card1.btn.className = 'grid aspect-square place-items-center rounded-xl border-2 text-2xl sm:text-3xl border-emerald-500 bg-emerald-500/15 text-emerald-400';
+          card2.btn.className = 'grid aspect-square place-items-center rounded-xl border-2 text-2xl sm:text-3xl border-emerald-500 bg-emerald-500/15 text-emerald-400';
+          flipped = [];
+
+          if (matchedPairs === totalPairs) {
+            stopTimer();
+            setTimeout(() => {
+              alert(`Congratulations! You matched all pairs in ${moves} moves and ${formatTime(timer)}!`);
+            }, 300);
+          }
+        } else {
+          // Mismatch
+          isLocked = true;
+          setTimeout(() => {
+            card1.btn.querySelector('span').className = 'opacity-0 select-none transition-opacity duration-200';
+            card2.btn.querySelector('span').className = 'opacity-0 select-none transition-opacity duration-200';
+            card1.btn.className = 'grid aspect-square place-items-center rounded-xl border-2 text-2xl sm:text-3xl border-[var(--rule-navy)] bg-[var(--tile-navy)] hover:border-[var(--accent)]';
+            card2.btn.className = 'grid aspect-square place-items-center rounded-xl border-2 text-2xl sm:text-3xl border-[var(--rule-navy)] bg-[var(--tile-navy)] hover:border-[var(--accent)]';
+            flipped = [];
+            isLocked = false;
+          }, 700);
+        }
+      }
+    }
+
+    if (selectEl) {
+      selectEl.addEventListener('change', () => setupGame());
+    }
+    if (shuffleBtn) {
+      shuffleBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setupGame();
+      });
+    }
+
+    setupGame();
+  }
+
+  // ==========================================
+  // 6. SUDOKU ENGINE
+  // ==========================================
+  function initSudoku() {
+    const selectEl = document.querySelector('select');
+    const timerEl = document.querySelector('.tabular-nums');
+    const newGameBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New game') || b.textContent.includes('New Game'));
+    const actionButtons = Array.from(document.querySelectorAll('button'));
+    const notesBtn = actionButtons.find(b => b.textContent.includes('Notes'));
+    const eraseBtn = actionButtons.find(b => b.textContent.includes('Erase'));
+    const checkBtn = actionButtons.find(b => b.textContent.includes('Check'));
+    const hintBtn = actionButtons.find(b => b.textContent.includes('Hint'));
+    const revealBtn = actionButtons.find(b => b.textContent.includes('Reveal'));
+    const numBtns = actionButtons.filter(b => /^[1-9]$/.test(b.textContent.trim()));
+
+    const cellBtns = Array.from(document.querySelectorAll('button[aria-label^="Row "]'));
+    if (cellBtns.length !== 81) return;
+
+    let solution = [];
+    let initialBoard = [];
+    let currentBoard = [];
+    let selectedCell = null; // { r, c }
+    let isNotesMode = false;
+    let timer = 0;
+    let timerId = null;
+
+    // Classic valid puzzle generator / solver
+    function solveSudoku(b) {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (b[r][c] === 0) {
+            const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+            for (const n of nums) {
+              if (isValid(b, r, c, n)) {
+                b[r][c] = n;
+                if (solveSudoku(b)) return true;
+                b[r][c] = 0;
+              }
+            }
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function isValid(b, r, c, n) {
+      for (let i = 0; i < 9; i++) {
+        if (b[r][i] === n || b[i][c] === n) return false;
+      }
+      const br = Math.floor(r / 3) * 3;
+      const bc = Math.floor(c / 3) * 3;
+      for (let dr = 0; dr < 3; dr++) {
+        for (let dc = 0; dc < 3; dc++) {
+          if (b[br + dr][bc + dc] === n) return false;
+        }
+      }
+      return true;
+    }
+
+    function generatePuzzle() {
+      // Create empty 9x9 board
+      const b = Array.from({ length: 9 }, () => Array(9).fill(0));
+      // Randomize diagonal 3x3 blocks
+      for (let i = 0; i < 9; i += 3) {
+        const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+        let idx = 0;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            b[i + r][i + c] = nums[idx++];
+          }
+        }
+      }
+      solveSudoku(b);
+      solution = b.map(row => [...row]);
+
+      // Remove cells according to difficulty
+      const level = (selectEl && selectEl.value) || 'easy';
+      let removeCount = 42;
+      if (level === 'medium') removeCount = 49;
+      else if (level === 'hard') removeCount = 54;
+      else if (level === 'expert') removeCount = 58;
+
+      initialBoard = b.map(row => [...row]);
+      let removed = 0;
+      while (removed < removeCount) {
+        const r = Math.floor(Math.random() * 9);
+        const c = Math.floor(Math.random() * 9);
+        if (initialBoard[r][c] !== 0) {
+          initialBoard[r][c] = 0;
+          removed++;
+        }
+      }
+      currentBoard = initialBoard.map(row => [...row]);
+    }
+
+    function formatTime(s) {
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      if (timerId) clearInterval(timerId);
+      timer = 0;
+      if (timerEl) timerEl.textContent = '0:00';
+      timerId = setInterval(() => {
+        timer++;
+        if (timerEl) timerEl.textContent = formatTime(timer);
+      }, 1000);
+    }
+
+    function render() {
+      const selectedVal = selectedCell ? currentBoard[selectedCell.r][selectedCell.c] : null;
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const idx = r * 9 + c;
+          const btn = cellBtns[idx];
+          if (!btn) continue;
+
+          const isClue = initialBoard[r][c] !== 0;
+          const val = currentBoard[r][c];
+          btn.textContent = val > 0 ? val : '';
+
+          const isSelected = selectedCell && selectedCell.r === r && selectedCell.c === c;
+          const isRelated = selectedCell && (selectedCell.r === r || selectedCell.c === c || (Math.floor(r/3) === Math.floor(selectedCell.r/3) && Math.floor(c/3) === Math.floor(selectedCell.c/3)));
+          const isMatchingNum = selectedVal && val > 0 && val === selectedVal;
+
+          let baseClass = 'relative grid h-9 w-9 sm:h-11 sm:w-11 place-items-center text-lg sm:text-xl font-bold tabular-nums transition-colors ';
+
+          if (isSelected) {
+            baseClass += 'ring-2 ring-[var(--accent)] z-10 bg-[var(--tint-amber)] text-[var(--accent-ink,#000)]';
+          } else if (isMatchingNum) {
+            baseClass += 'bg-[var(--tint-teal,#14b8a6)]/25 text-[var(--ink)] font-extrabold';
+          } else if (isRelated) {
+            baseClass += 'bg-[var(--tint-amber)]/10 text-[var(--ink)]';
+          } else {
+            baseClass += isClue ? 'bg-[var(--bg)] text-[var(--ink)]' : 'bg-[var(--bg)] text-[var(--accent-deep,#f59e0b)]';
+          }
+
+          btn.className = baseClass;
+        }
+      }
+
+      // Enable/disable erase button
+      if (eraseBtn) {
+        if (selectedCell && initialBoard[selectedCell.r][selectedCell.c] === 0 && currentBoard[selectedCell.r][selectedCell.c] !== 0) {
+          eraseBtn.removeAttribute('disabled');
+        } else {
+          eraseBtn.setAttribute('disabled', '');
+        }
+      }
+    }
+
+    function selectCell(r, c) {
+      selectedCell = { r, c };
+      numBtns.forEach(b => b.removeAttribute('disabled'));
+      render();
+    }
+
+    function inputNumber(num) {
+      if (!selectedCell) return;
+      const { r, c } = selectedCell;
+      if (initialBoard[r][c] !== 0) return; // cannot edit clues
+
+      currentBoard[r][c] = num;
+      render();
+
+      // Check win
+      if (checkWinCondition()) {
+        if (timerId) clearInterval(timerId);
+        setTimeout(() => alert('Congratulations! You solved the Sudoku puzzle!'), 150);
+      }
+    }
+
+    function eraseCell() {
+      if (!selectedCell) return;
+      const { r, c } = selectedCell;
+      if (initialBoard[r][c] !== 0) return;
+      currentBoard[r][c] = 0;
+      render();
+    }
+
+    function checkWinCondition() {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (currentBoard[r][c] !== solution[r][c]) return false;
+        }
+      }
+      return true;
+    }
+
+    function checkConflicts() {
+      let errors = 0;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const val = currentBoard[r][c];
+          if (val > 0 && initialBoard[r][c] === 0) {
+            if (val !== solution[r][c]) {
+              errors++;
+              const idx = r * 9 + c;
+              cellBtns[idx].classList.add('bg-rose-500/25', 'text-rose-500', 'border-rose-500');
+            }
+          }
+        }
+      }
+      if (errors === 0) {
+        alert('All entered numbers so far are correct!');
+      }
+    }
+
+    function giveHint() {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (currentBoard[r][c] !== solution[r][c]) {
+            currentBoard[r][c] = solution[r][c];
+            selectedCell = { r, c };
+            render();
+            return;
+          }
+        }
+      }
+    }
+
+    function revealAll() {
+      currentBoard = solution.map(row => [...row]);
+      render();
+      if (timerId) clearInterval(timerId);
+    }
+
+    // Attach click handlers to cells
+    cellBtns.forEach((btn, idx) => {
+      const r = Math.floor(idx / 9);
+      const c = idx % 9;
+      btn.onclick = (e) => {
+        e.preventDefault();
+        selectCell(r, c);
+      };
+    });
+
+    numBtns.forEach(btn => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        const n = parseInt(btn.textContent.trim(), 10);
+        if (n >= 1 && n <= 9) inputNumber(n);
+      };
+    });
+
+    if (eraseBtn) eraseBtn.onclick = (e) => { e.preventDefault(); eraseCell(); };
+    if (checkBtn) checkBtn.onclick = (e) => { e.preventDefault(); checkConflicts(); };
+    if (hintBtn) hintBtn.onclick = (e) => { e.preventDefault(); giveHint(); };
+    if (revealBtn) revealBtn.onclick = (e) => { e.preventDefault(); revealAll(); };
+
+    if (notesBtn) {
+      notesBtn.onclick = (e) => {
+        e.preventDefault();
+        isNotesMode = !isNotesMode;
+        notesBtn.innerHTML = isNotesMode ? 'Notes <strong>on</strong>' : 'Notes <strong>off</strong>';
+      };
+    }
+
+    if (newGameBtn) {
+      newGameBtn.onclick = (e) => {
+        e.preventDefault();
+        generatePuzzle();
+        startTimer();
+        selectedCell = null;
+        render();
+      };
+    }
+
+    if (selectEl) {
+      selectEl.addEventListener('change', () => {
+        generatePuzzle();
+        startTimer();
+        selectedCell = null;
+        render();
+      });
+    }
+
+    // Keyboard support
+    window.addEventListener('keydown', (e) => {
+      if (!selectedCell) return;
+      if (/^[1-9]$/.test(e.key)) {
+        e.preventDefault();
+        inputNumber(parseInt(e.key, 10));
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        eraseCell();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectCell(Math.max(0, selectedCell.r - 1), selectedCell.c);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        selectCell(Math.min(8, selectedCell.r + 1), selectedCell.c);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        selectCell(selectedCell.r, Math.max(0, selectedCell.c - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        selectCell(selectedCell.r, Math.min(8, selectedCell.c + 1));
+      }
+    });
+
+    generatePuzzle();
+    startTimer();
+    render();
+  }
+
+  // ==========================================
+  // 7. HANGMAN ENGINE
+  // ==========================================
+  function initHangman() {
+    const selectEl = document.querySelector('select');
+    const headerNums = Array.from(document.querySelectorAll('.font-bold.tabular-nums'));
+    const streakEl = headerNums[0];
+    const bestEl = headerNums[1];
+    const newWordBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New word') || b.textContent.includes('New Word'));
+    const gallowsSvg = document.querySelector('svg[aria-label*="wrong guesses"]');
+    const guessesTextEl = document.querySelector('p.text-center.text-sm.text-\\[var\\(--muted\\)\\]');
+    const categoryLabelEl = document.querySelector('p.text-xs.font-semibold.uppercase.tracking-wider');
+    const wordSlotsContainer = document.querySelector('.flex.flex-wrap.justify-center.gap-2, .gap-2.sm\\:justify-start');
+    const letterBtns = Array.from(document.querySelectorAll('button[aria-label]')).filter(b => /^[A-Z]$/.test(b.getAttribute('aria-label') || ''));
+
+    const WORDS = {
+      animals: ['ELEPHANT', 'GIRAFFE', 'KANGAROO', 'DOLPHIN', 'PENGUIN', 'CHEETAH', 'OCTOPUS', 'SQUIRREL', 'FLAMINGO', 'CHAMELEON', 'HEDGEHOG', 'LEOPARD', 'KOALA', 'PLATYPUS', 'ZEBRA'],
+      food: ['PIZZA', 'PANCAKE', 'SPAGHETTI', 'BURGER', 'CHOCOLATE', 'SUSHI', 'SANDWICH', 'CROISSANT', 'BURRITO', 'AVOCADO', 'LASAGNA', 'WAFFLE', 'CHEESECAKE', 'SMOOTHIE', 'POPCORN'],
+      places: ['PARIS', 'TOKYO', 'LONDON', 'SYDNEY', 'VENICE', 'CAIRO', 'ROME', 'BARCELONA', 'AMSTERDAM', 'SINGAPORE', 'DUBAI', 'ISTANBUL', 'TORONTO', 'HAVANA', 'REYKJAVIK'],
+      things: ['LAPTOP', 'HEADPHONES', 'BACKPACK', 'UMBRELLA', 'WATCH', 'NOTEBOOK', 'GUITAR', 'COMPASS', 'TELESCOPE', 'CAMERA', 'FLASHLIGHT', 'WALLET', 'BICYCLE', 'KEYBOARD', 'SUNGLASSES'],
+      nature: ['MOUNTAIN', 'WATERFALL', 'VOLCANO', 'GLACIER', 'RAINBOW', 'DESERT', 'CANYON', 'ISLAND', 'FOREST', 'HORIZON', 'TROPICAL', 'SUNRISE', 'TUNDRA', 'OCEAN', 'BLOSSOM']
+    };
+
+    let word = 'PARIS';
+    let guessed = new Set();
+    let wrongGuesses = 0;
+    let streak = 0;
+    let best = parseInt(localStorage.getItem('hivly_hangman_best') || '0', 10);
+    let isGameOver = false;
+
+    if (bestEl) bestEl.textContent = best;
+
+    // Gallows SVG body parts: head, body, left arm, right arm, left leg, right leg
+    const bodyParts = gallowsSvg ? Array.from(gallowsSvg.querySelectorAll('g:last-child > *')) : [];
+
+    function updateStreakDisplay() {
+      if (streakEl) streakEl.textContent = streak;
+      if (streak > best) {
+        best = streak;
+        localStorage.setItem('hivly_hangman_best', best);
+        if (bestEl) bestEl.textContent = best;
+      }
+    }
+
+    function newRound() {
+      const cat = (selectEl && selectEl.value) || 'all';
+      let pool = [];
+      if (cat === 'all') {
+        Object.values(WORDS).forEach(arr => pool.push(...arr));
+      } else {
+        pool = WORDS[cat] || WORDS.places;
+      }
+      word = pool[Math.floor(Math.random() * pool.length)].toUpperCase();
+      guessed.clear();
+      wrongGuesses = 0;
+      isGameOver = false;
+
+      if (categoryLabelEl) {
+        const catName = selectEl ? selectEl.options[selectEl.selectedIndex].text : 'Word';
+        categoryLabelEl.textContent = catName.toUpperCase();
+      }
+
+      // Reset gallows SVG
+      bodyParts.forEach(part => part.setAttribute('opacity', '0'));
+      if (gallowsSvg) gallowsSvg.setAttribute('aria-label', '0 of 6 wrong guesses');
+      if (guessesTextEl) guessesTextEl.textContent = '6 guesses left';
+
+      // Reset letter buttons
+      letterBtns.forEach(btn => {
+        btn.removeAttribute('disabled');
+        btn.className = 'grid h-11 w-8 place-items-center rounded-md border text-sm font-bold uppercase transition-colors disabled:opacity-100 sm:w-9 border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--tint-amber)]';
+      });
+
+      renderSlots();
+    }
+
+    function renderSlots() {
+      if (!wordSlotsContainer) return;
+      wordSlotsContainer.innerHTML = '';
+      for (const char of word) {
+        const span = document.createElement('span');
+        span.className = 'grid h-11 w-9 place-items-center border-b-4 text-2xl font-extrabold uppercase border-[var(--rule)] text-[var(--ink)]';
+        if (guessed.has(char)) {
+          span.textContent = char;
+        } else if (isGameOver && wrongGuesses >= 6) {
+          span.textContent = char;
+          span.className = 'grid h-11 w-9 place-items-center border-b-4 text-2xl font-extrabold uppercase border-rose-500 text-rose-500';
+        } else {
+          span.textContent = '';
+        }
+        wordSlotsContainer.appendChild(span);
+      }
+    }
+
+    function guessLetter(char) {
+      if (isGameOver || guessed.has(char)) return;
+      guessed.add(char);
+
+      const btn = letterBtns.find(b => b.getAttribute('aria-label') === char);
+
+      if (word.includes(char)) {
+        if (btn) {
+          btn.setAttribute('disabled', '');
+          btn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-[var(--accent)] text-[var(--accent-ink)] opacity-75 cursor-not-allowed';
+        }
+        renderSlots();
+
+        // Check win
+        const allRevealed = [...word].every(c => guessed.has(c));
+        if (allRevealed) {
+          isGameOver = true;
+          streak++;
+          updateStreakDisplay();
+          if (guessesTextEl) guessesTextEl.textContent = 'You won! 🎉';
+        }
+      } else {
+        wrongGuesses++;
+        if (btn) {
+          btn.setAttribute('disabled', '');
+          btn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase opacity-35 line-through bg-transparent cursor-not-allowed';
+        }
+
+        // Show next gallows part
+        if (wrongGuesses <= bodyParts.length) {
+          bodyParts[wrongGuesses - 1].setAttribute('opacity', '1');
+        }
+        if (gallowsSvg) gallowsSvg.setAttribute('aria-label', `${wrongGuesses} of 6 wrong guesses`);
+        if (guessesTextEl) guessesTextEl.textContent = `${6 - wrongGuesses} guesses left`;
+
+        if (wrongGuesses >= 6) {
+          isGameOver = true;
+          streak = 0;
+          updateStreakDisplay();
+          renderSlots();
+          if (guessesTextEl) guessesTextEl.textContent = `Game Over! The word was ${word}`;
+        }
+      }
+    }
+
+    letterBtns.forEach(btn => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        const char = btn.getAttribute('aria-label');
+        if (char) guessLetter(char);
+      };
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const char = e.key.toUpperCase();
+      if (/^[A-Z]$/.test(char) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        guessLetter(char);
+      }
+    });
+
+    if (newWordBtn) {
+      newWordBtn.onclick = (e) => {
+        e.preventDefault();
+        newRound();
+      };
+    }
+    if (selectEl) {
+      selectEl.addEventListener('change', () => newRound());
+    }
+
+    updateStreakDisplay();
+    newRound();
+  }
+
+  // ==========================================
+  // 8. 2048 GAME ENGINE
+  // ==========================================
   function init2048() {
     const gridEl = document.querySelector('.grid.grid-cols-4');
     if (!gridEl) return;
@@ -116,12 +1938,7 @@
     }
 
     function rotate() {
-      const newBoard = [
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, 0, 0, 0]
-      ];
+      const newBoard = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
       for (let r = 0; r < 4; r++) {
         for (let c = 0; c < 4; c++) {
           newBoard[c][3 - r] = board[r][c];
@@ -131,9 +1948,7 @@
     }
 
     function moveUp() {
-      rotate();
-      rotate();
-      rotate();
+      rotate(); rotate(); rotate();
       const changed = moveLeft();
       rotate();
       return changed;
@@ -142,9 +1957,7 @@
     function moveDown() {
       rotate();
       const changed = moveLeft();
-      rotate();
-      rotate();
-      rotate();
+      rotate(); rotate(); rotate();
       return changed;
     }
 
@@ -161,208 +1974,91 @@
       }
     }
 
-    // Touch swipe support
-    let touchStartX = 0, touchStartY = 0;
-    gridEl.addEventListener('touchstart', e => {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-
-    gridEl.addEventListener('touchend', e => {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
-      let moved = false;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        moved = dx > 0 ? moveRight() : moveLeft();
-      } else {
-        moved = dy > 0 ? moveDown() : moveUp();
-      }
-      if (moved) {
-        addRandomTile();
-        render();
-      }
-    }, { passive: true });
-
     window.addEventListener('keydown', handleKey);
 
-    // New Game button
-    const newBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New game') || b.textContent.includes('Restart'));
-    function startNewGame() {
-      score = 0;
-      updateScore(0);
-      board = [
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, 0, 0, 0]
-      ];
-      addRandomTile();
-      addRandomTile();
-      render();
-    }
-    if (newBtn) newBtn.onclick = startNewGame;
-
-    startNewGame();
-  }
-
-  // --- Tic-Tac-Toe Game Engine ---
-  function initTicTacToe() {
-    const gridEl = document.querySelector('.grid.aspect-square.grid-cols-3');
-    if (!gridEl) return;
-
-    let board = Array(9).fill(null);
-    let isXNext = true;
-    let gameOver = false;
-
-    const cells = gridEl.querySelectorAll('button, div');
-
-    function checkWinner() {
-      const lines = [
-        [0, 1, 2], [3, 4, 5], [6, 7, 8],
-        [0, 3, 6], [1, 4, 7], [2, 5, 8],
-        [0, 4, 8], [2, 4, 6]
-      ];
-      for (const [a, b, c] of lines) {
-        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-          return board[a];
-        }
-      }
-      return board.every(Boolean) ? 'Tie' : null;
-    }
-
-    function render() {
-      cells.forEach((cell, idx) => {
-        cell.textContent = board[idx] || '';
-        if (board[idx] === 'X') {
-          cell.className = 'grid aspect-square place-items-center rounded-xl font-black text-4xl text-[var(--accent, #f59e0b)] border border-[var(--rule)] bg-[var(--card)] cursor-pointer';
-        } else if (board[idx] === 'O') {
-          cell.className = 'grid aspect-square place-items-center rounded-xl font-black text-4xl text-teal-500 border border-[var(--rule)] bg-[var(--card)] cursor-pointer';
-        } else {
-          cell.className = 'grid aspect-square place-items-center rounded-xl font-black text-4xl border border-[var(--rule)] bg-[var(--card)] hover:bg-[var(--tint-amber, rgba(245, 158, 11, 0.1))] cursor-pointer';
-        }
-      });
-    }
-
-    cells.forEach((cell, idx) => {
-      cell.onclick = () => {
-        if (board[idx] || gameOver) return;
-        board[idx] = isXNext ? 'X' : 'O';
-        isXNext = !isXNext;
-        render();
-
-        const winner = checkWinner();
-        if (winner) {
-          gameOver = true;
-          setTimeout(() => {
-            alert(winner === 'Tie' ? "It's a draw!" : `Player ${winner} wins!`);
-          }, 50);
-        }
-      };
-    });
-
-    const resetBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New') || b.textContent.includes('Restart') || b.textContent.includes('Reset'));
+    const resetBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('New game') || b.textContent.includes('New Game') || b.textContent.includes('Restart'));
     if (resetBtn) {
       resetBtn.onclick = () => {
-        board = Array(9).fill(null);
-        isXNext = true;
-        gameOver = false;
+        board = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+        score = 0;
+        if (scoreValEl) scoreValEl.textContent = 0;
+        addRandomTile();
+        addRandomTile();
         render();
       };
     }
 
+    addRandomTile();
+    addRandomTile();
     render();
   }
 
-  // --- Snake Game Engine ---
-  function initSnake() {
-    let canvas = document.querySelector('canvas');
-    if (!canvas) {
-      const container = document.querySelector('.overflow-hidden.rounded-2xl');
-      if (container) {
-        canvas = document.createElement('canvas');
-        canvas.width = 400;
-        canvas.height = 400;
-        canvas.className = 'mx-auto block aspect-square rounded-xl bg-[var(--card)] border border-[var(--rule)]';
-        container.appendChild(canvas);
+  // ==========================================
+  // 9. WORD GUESS ENGINE
+  // ==========================================
+  function initWordGuess() {
+    const rows = Array.from(document.querySelectorAll('.grid.grid-cols-5'));
+    if (!rows.length) return;
+
+    const WORDS = ['CRANE', 'GHOST', 'PLANT', 'SPARK', 'BRAVE', 'CLOUD', 'RIVER', 'FLAME', 'LIGHT', 'TRAIN'];
+    let secret = WORDS[Math.floor(Math.random() * WORDS.length)];
+    let currentRow = 0;
+    let currentGuess = '';
+    let isGameOver = false;
+
+    function renderCurrent() {
+      if (currentRow >= rows.length) return;
+      const cells = rows[currentRow].children;
+      for (let i = 0; i < 5; i++) {
+        cells[i].textContent = currentGuess[i] || '';
       }
     }
-    if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
-    const gridSize = 20;
-    const tileCount = canvas.width / gridSize;
+    function submitGuess() {
+      if (currentGuess.length !== 5 || isGameOver) return;
+      const cells = rows[currentRow].children;
+      const guess = currentGuess;
 
-    let snake = [{ x: 10, y: 10 }];
-    let food = { x: 15, y: 15 };
-    let dx = 0, dy = 0;
-    let score = 0;
-    let gameLoop = null;
-
-    function draw() {
-      // Background
-      ctx.fillStyle = '#1e1e1e';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Snake
-      ctx.fillStyle = '#10b981';
-      snake.forEach((part, i) => {
-        ctx.fillStyle = i === 0 ? '#34d399' : '#10b981';
-        ctx.fillRect(part.x * gridSize + 1, part.y * gridSize + 1, gridSize - 2, gridSize - 2);
-      });
-
-      // Food
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(food.x * gridSize + 1, food.y * gridSize + 1, gridSize - 2, gridSize - 2);
-    }
-
-    function update() {
-      if (dx === 0 && dy === 0) {
-        draw();
-        return;
+      for (let i = 0; i < 5; i++) {
+        const char = guess[i];
+        if (char === secret[i]) {
+          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-emerald-500 text-white border-emerald-600';
+        } else if (secret.includes(char)) {
+          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-amber-500 text-white border-amber-600';
+        } else {
+          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-slate-700 text-slate-300 border-slate-800';
+        }
       }
-      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
 
-      // Wrap around walls
-      if (head.x < 0) head.x = tileCount - 1;
-      if (head.x >= tileCount) head.x = 0;
-      if (head.y < 0) head.y = tileCount - 1;
-      if (head.y >= tileCount) head.y = 0;
-
-      // Self collision
-      if (snake.some(p => p.x === head.x && p.y === head.y)) {
-        dx = 0; dy = 0;
-        snake = [{ x: 10, y: 10 }];
-        score = 0;
-        draw();
+      if (guess === secret) {
+        isGameOver = true;
+        setTimeout(() => alert('Brilliant! You guessed the word!'), 200);
         return;
       }
 
-      snake.unshift(head);
-      if (head.x === food.x && head.y === food.y) {
-        score++;
-        food = {
-          x: Math.floor(Math.random() * tileCount),
-          y: Math.floor(Math.random() * tileCount)
-        };
-      } else {
-        snake.pop();
+      currentRow++;
+      currentGuess = '';
+      if (currentRow >= rows.length) {
+        isGameOver = true;
+        setTimeout(() => alert(`Game Over! The word was ${secret}`), 200);
       }
-      draw();
     }
 
-    window.addEventListener('keydown', e => {
-      if (e.key === 'ArrowUp' && dy !== 1) { dx = 0; dy = -1; }
-      else if (e.key === 'ArrowDown' && dy !== -1) { dx = 0; dy = 1; }
-      else if (e.key === 'ArrowLeft' && dx !== 1) { dx = -1; dy = 0; }
-      else if (e.key === 'ArrowRight' && dx !== -1) { dx = 1; dy = 0; }
+    window.addEventListener('keydown', (e) => {
+      if (isGameOver) return;
+      if (/^[a-zA-Z]$/.test(e.key) && currentGuess.length < 5) {
+        currentGuess += e.key.toUpperCase();
+        renderCurrent();
+      } else if (e.key === 'Backspace') {
+        currentGuess = currentGuess.slice(0, -1);
+        renderCurrent();
+      } else if (e.key === 'Enter') {
+        submitGuess();
+      }
     });
-
-    if (gameLoop) clearInterval(gameLoop);
-    gameLoop = setInterval(update, 100);
-    draw();
   }
 
+  // Auto-init on DOMContentLoaded or immediate
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

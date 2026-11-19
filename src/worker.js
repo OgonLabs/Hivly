@@ -562,7 +562,21 @@ export default {
       }
     }
 
-    // 2. Editorial legacy redirects
+    // 2. Robots.txt and Sitemaps routing
+    if (pathname === '/robots.txt') {
+      return env.ASSETS.fetch(new Request(new URL('/robots.txt', request.url), request));
+    }
+    if (pathname === '/sitemap.xml') {
+      if (subdomain && CATEGORIES.has(subdomain)) {
+        return env.ASSETS.fetch(new Request(new URL('/sitemaps/' + subdomain + '.xml', request.url), request));
+      }
+      return env.ASSETS.fetch(new Request(new URL('/sitemap-index.xml', request.url), request));
+    }
+    if (pathname === '/sitemap-index.xml' || pathname === '/sitemap-all.xml' || pathname.startsWith('/sitemaps/')) {
+      return env.ASSETS.fetch(new Request(new URL(pathname, request.url), request));
+    }
+
+    // 3. Editorial legacy redirects
     if (
       pathname.startsWith('/blog/') ||
       pathname.startsWith('/guides/') ||
@@ -571,11 +585,11 @@ export default {
     ) {
       return Response.redirect(new URL('/', request.url), 302);
     }
-    if (pathname.startsWith('/ai/')) {
+    if (pathname !== '/ai/' && pathname.startsWith('/ai/')) {
       return Response.redirect(new URL('/ai/', request.url), 302);
     }
 
-    // 3. Static asset direct match (CSS, JS, images, fonts, icons)
+    // 4. Static asset direct match (CSS, JS, images, fonts, icons)
     if (
       pathname.startsWith('/_astro/') ||
       pathname.startsWith('/js/') ||
@@ -602,9 +616,9 @@ export default {
       return resp;
     }
 
-    // 4. Subdomain-First Architecture: Redirect tool and category paths on root domain to their dedicated subdomains
+    // 5. Subdomain-First Architecture: Redirect tool and category paths on root domain to their dedicated subdomains
     if (!subdomain) {
-      const nonToolPages = new Set(['about', 'contact', 'privacy', 'terms', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'sw.js']);
+      const nonToolPages = new Set(['about', 'contact', 'privacy', 'terms', 'robots.txt', 'sitemap.xml', 'sitemap-index.xml', 'sitemap-all.xml', 'sitemaps', 'manifest.webmanifest', 'sw.js', 'proof', 'ai', 'brand', 'resonance']);
       const clean = pathname.replace(/^\/+|\/+$/g, '');
       const segments = clean.split('/');
       const first = segments[0];
