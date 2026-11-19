@@ -5,7 +5,8 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "deploy": "cf deploy"
   },
   "keywords": [
     "utilities",
@@ -13,5 +14,9 @@
     "privacy-first"
   ],
   "author": "Fire162",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "cf": "^1.0.0-rc.1",
+    "wrangler": "^4.164.0"
+  }
 }
