@@ -194,25 +194,13 @@
         const isWinCell = winningLine.includes(idx);
 
         if (isWinCell) {
-          cell.style.setProperty('background-color', 'rgba(16, 185, 129, 0.25)', 'important');
-          cell.style.setProperty('color', '#059669', 'important');
-          cell.style.setProperty('border-color', '#10b981', 'important');
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold shadow-md animate-pulse';
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-emerald-500 bg-emerald-500/20 text-emerald-500 shadow-md animate-pulse';
         } else if (val === 'X') {
-          cell.style.setProperty('background-color', 'rgba(59, 130, 246, 0.12)', 'important');
-          cell.style.setProperty('color', '#2563eb', 'important');
-          cell.style.setProperty('border-color', '#3b82f6', 'important');
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold shadow-sm';
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--accent-deep,#f59e0b)]';
         } else if (val === 'O') {
-          cell.style.setProperty('background-color', 'rgba(244, 63, 94, 0.12)', 'important');
-          cell.style.setProperty('color', '#e11d48', 'important');
-          cell.style.setProperty('border-color', '#f43f5e', 'important');
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold shadow-sm';
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--tile-teal,#0d9488)]';
         } else {
-          cell.style.removeProperty('background-color');
-          cell.style.removeProperty('color');
-          cell.style.removeProperty('border-color');
-          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold border-[var(--rule)] bg-[var(--card)] enabled:hover:border-[var(--accent)] cursor-pointer';
+          cell.className = 'grid h-20 w-20 sm:h-24 sm:w-24 place-items-center rounded-xl border-2 text-4xl font-extrabold transition-colors border-[var(--rule)] bg-[var(--card)] enabled:hover:border-[var(--accent)] cursor-pointer';
         }
       });
     }
@@ -2033,38 +2021,12 @@
 
       for (let i = 0; i < 5; i++) {
         const char = guess[i];
-        const keyBtn = keyButtons.find(b => b.textContent.trim().toUpperCase() === char);
         if (char === secret[i]) {
-          cells[i].style.setProperty('background-color', '#059669', 'important');
-          cells[i].style.setProperty('color', '#ffffff', 'important');
-          cells[i].style.setProperty('border-color', '#047857', 'important');
-          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase shadow-sm';
-          if (keyBtn) {
-            keyBtn.style.setProperty('background-color', '#059669', 'important');
-            keyBtn.style.setProperty('color', '#ffffff', 'important');
-            keyBtn.style.setProperty('border-color', '#047857', 'important');
-          }
+          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-emerald-500 text-white border-emerald-600';
         } else if (secret.includes(char)) {
-          cells[i].style.setProperty('background-color', '#d97706', 'important');
-          cells[i].style.setProperty('color', '#ffffff', 'important');
-          cells[i].style.setProperty('border-color', '#b45309', 'important');
-          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase shadow-sm';
-          if (keyBtn && !keyBtn.style.backgroundColor.includes('rgb(5, 150, 105)')) {
-            keyBtn.style.setProperty('background-color', '#d97706', 'important');
-            keyBtn.style.setProperty('color', '#ffffff', 'important');
-            keyBtn.style.setProperty('border-color', '#b45309', 'important');
-          }
+          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-amber-500 text-white border-amber-600';
         } else {
-          cells[i].style.setProperty('background-color', '#4b5563', 'important');
-          cells[i].style.setProperty('color', '#f9fafb', 'important');
-          cells[i].style.setProperty('border-color', '#374151', 'important');
-          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase';
-          if (keyBtn && !keyBtn.style.backgroundColor) {
-            keyBtn.style.setProperty('background-color', '#374151', 'important');
-            keyBtn.style.setProperty('color', '#d1d5db', 'important');
-            keyBtn.style.setProperty('border-color', '#1f2937', 'important');
-            keyBtn.style.setProperty('opacity', '0.6', 'important');
-          }
+          cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-slate-700 text-slate-300 border-slate-800';
         }
       }
 

@@ -7,19 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-11-20 04:37 IST
-
-### Added
-* Universal 578-rule high-contrast Tailwind palette engine (`hivly-theme-bridge`) covering 13 color families (slate, zinc, gray, red, rose, orange, amber, yellow, emerald, teal, blue, indigo, purple) across all standard shades (50-950) with `!important` priority.
-* Comprehensive interactive client hydration across Brain, Game, Play, Device Test, Time, Color, and QR suites.
-
-### Fixed
-* Restored dynamic Tailwind CSS color utility classes purged at build time by Astro, eliminating transparent and unstyled UI elements across interactive tools.
-* Fixed non-standard `:has-text(...)` DOM query in Solitaire that caused uncaught `SyntaxError` exceptions.
-* Fixed SVG action buttons (Enter and Backspace) in Word Guess to support both on-screen and physical keyboard submissions.
-* Corrected color contrast and state transitions for Stroop Test, Reaction Time, 2048, Tic-Tac-Toe, Connect Four, Simon, Checkers, and Trail Making Test.
-
-
 ## [1.0.0] - 2026-11-20 01:25 IST
 
 ### Added
