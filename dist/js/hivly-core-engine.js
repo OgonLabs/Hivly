@@ -71,6 +71,7 @@
     setupDrawSuite(ctx);
     setupPlaySuite(ctx);
     setupExcelFilesSuite(ctx);
+    setupGamesSuite(ctx);
   }
 
   // Inject native textarea into empty CodeMirror containers
@@ -2927,6 +2928,151 @@
       return;
     }
 
+    // 6. Regex Tester
+    if (ctx.path.includes('regex-tester')) {
+      const island = document.querySelector('astro-island') || document;
+      const patInput = island.querySelector('input[placeholder="pattern"], input:not([type="checkbox"])');
+      const flagBoxes = island.querySelectorAll('input[type="checkbox"]');
+      const textareas = island.querySelectorAll('textarea');
+      const testArea = textareas[0];
+      const matchCounter = island.querySelector('p.text-sm.text-\\[var\\(--muted\\)\\], p:has(mark), .text-sm:not(label)');
+      const copyBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Copy'));
+      const prePreview = island.querySelector('pre');
+
+      function testRegex() {
+        if (!patInput) return;
+        const patStr = patInput.value || '';
+        const flags = ['g', 'i', 'm', 's', 'u', 'y'].filter((f, idx) => flagBoxes[idx] ? flagBoxes[idx].checked : (idx === 0)).join('');
+        const text = testArea ? testArea.value : (prePreview ? prePreview.textContent : '');
+
+        if (!patStr || !text) {
+          if (matchCounter) matchCounter.textContent = '0 matches';
+          return;
+        }
+
+        try {
+          const re = new RegExp(patStr, flags);
+          const matches = [...text.matchAll(re)];
+          if (matchCounter) matchCounter.textContent = `${matches.length} match${matches.length === 1 ? '' : 'es'}`;
+
+          if (prePreview && matches.length > 0) {
+            let highlighted = '';
+            let lastIdx = 0;
+            matches.forEach(m => {
+              const start = m.index;
+              const end = start + m[0].length;
+              highlighted += escapeHtml(text.slice(lastIdx, start));
+              highlighted += `<mark class="rounded bg-emerald-500/30 text-[var(--ink)] font-bold">${escapeHtml(m[0])}</mark>`;
+              lastIdx = end;
+            });
+            highlighted += escapeHtml(text.slice(lastIdx));
+            prePreview.innerHTML = highlighted;
+          }
+
+          if (copyBtn) {
+            copyBtn.onclick = () => {
+              const matchedTexts = matches.map(m => m[0]).join('\n');
+              copyText(matchedTexts, copyBtn);
+            };
+          }
+        } catch (e) {
+          if (matchCounter) matchCounter.textContent = 'Invalid regex: ' + e.message;
+        }
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      if (patInput) patInput.addEventListener('input', testRegex);
+      flagBoxes.forEach(b => b.addEventListener('change', testRegex));
+      if (testArea) testArea.addEventListener('input', testRegex);
+      testRegex();
+      return;
+    }
+
+    // 7. JWT Decoder
+    if (ctx.path.includes('jwt-decoder')) {
+      const island = document.querySelector('astro-island') || document;
+      const jwtArea = island.querySelector('textarea');
+      const pres = island.querySelectorAll('pre, .font-mono');
+      const copyBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Copy'));
+
+      function decodeJwt() {
+        if (!jwtArea) return;
+        const token = jwtArea.value.trim();
+        if (!token) return;
+        const parts = token.split('.');
+        if (parts.length >= 2) {
+          try {
+            const b64H = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+            const b64P = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            const header = JSON.parse(decodeURIComponent(escape(atob(b64H))));
+            const payload = JSON.parse(decodeURIComponent(escape(atob(b64P))));
+
+            if (pres.length >= 2) {
+              pres[0].textContent = JSON.stringify(header, null, 2);
+              pres[1].textContent = JSON.stringify(payload, null, 2);
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (jwtArea) jwtArea.addEventListener('input', decodeJwt);
+      if (copyBtn && jwtArea) copyBtn.addEventListener('click', () => copyText(jwtArea.value, copyBtn));
+      decodeJwt();
+      return;
+    }
+
+    // 8. IP Subnet Calculator
+    if (ctx.path.includes('ip-subnet')) {
+      const island = document.querySelector('astro-island') || document;
+      const input = island.querySelector('input');
+      const dds = island.querySelectorAll('dd, .font-mono');
+
+      function calcSubnet() {
+        if (!input) return;
+        const val = (input.value || '192.0.2.1/24').trim();
+        const parts = val.split('/');
+        const ipStr = parts[0];
+        const cidr = parseInt(parts[1] || '24', 10);
+        if (isNaN(cidr) || cidr < 0 || cidr > 32) return;
+
+        const ipParts = ipStr.split('.').map(Number);
+        if (ipParts.length !== 4 || ipParts.some(p => isNaN(p) || p < 0 || p > 255)) return;
+
+        const ipNum = (ipParts[0] << 24) | (ipParts[1] << 16) | (ipParts[2] << 8) | ipParts[3];
+        const maskNum = cidr === 0 ? 0 : (~0 << (32 - cidr));
+        const netNum = ipNum & maskNum;
+        const broadNum = netNum | (~maskNum);
+
+        function numToIp(n) {
+          return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+        }
+
+        const netIp = numToIp(netNum);
+        const broadIp = numToIp(broadNum);
+        const maskIp = numToIp(maskNum);
+        const firstUsable = cidr >= 31 ? netIp : numToIp(netNum + 1);
+        const lastUsable = cidr >= 31 ? broadIp : numToIp(broadNum - 1);
+        const totalHosts = Math.pow(2, 32 - cidr);
+        const usableHosts = cidr >= 31 ? totalHosts : Math.max(0, totalHosts - 2);
+
+        if (dds.length >= 6) {
+          dds[0].textContent = netIp;
+          dds[1].textContent = broadIp;
+          dds[2].textContent = maskIp;
+          dds[3].textContent = `${firstUsable} – ${lastUsable}`;
+          dds[4].textContent = usableHosts.toLocaleString();
+          dds[5].textContent = totalHosts.toLocaleString();
+        }
+      }
+      if (input) input.addEventListener('input', calcSubnet);
+      calcSubnet();
+      return;
+    }
+
+
     // 2. JSON Formatter
     if (ctx.path.includes('json-formatter')) {
       const textareas = document.querySelectorAll('textarea');
@@ -4539,6 +4685,251 @@
         const file = e.target.files?.[0];
         if (file) hashFile(file);
       });
+      return;
+    }
+  }
+
+
+  // ------------------------------------------
+  // 19. INTERACTIVE GAMES SUITE
+  // ------------------------------------------
+  function setupGamesSuite(ctx) {
+    const isGame = ctx.category === 'game' || ctx.path.includes('/game/') || ctx.host.startsWith('game.');
+    if (!isGame) return;
+
+    const island = document.querySelector('astro-island') || document;
+
+    // 1. Minesweeper
+    if (ctx.path.includes('minesweeper')) {
+      const buttons = Array.from(island.querySelectorAll('button')).filter(b => !b.textContent.includes('New') && !b.textContent.includes('Reset'));
+      const resetBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const bombSpan = island.querySelector('span:has(svg.lucide-bomb)');
+      const timerSpan = island.querySelector('span:has(svg.lucide-timer)');
+
+      let width = 9, height = 9, numMines = 10;
+      let grid = [];
+      let revealed = [];
+      let flagged = [];
+      let gameOver = false;
+      let timer = null;
+      let seconds = 0;
+      let firstClick = true;
+
+      function initMinesweeper() {
+        grid = Array(height).fill(null).map(() => Array(width).fill(0));
+        revealed = Array(height).fill(null).map(() => Array(width).fill(false));
+        flagged = Array(height).fill(null).map(() => Array(width).fill(false));
+        gameOver = false;
+        firstClick = true;
+        seconds = 0;
+        if (timer) clearInterval(timer);
+        timer = null;
+        if (timerSpan) timerSpan.innerHTML = '<svg class="lucide lucide-timer w-3.5 h-3.5 mr-1" ...></svg>000';
+        if (bombSpan) bombSpan.innerHTML = `<svg class="lucide lucide-bomb w-3.5 h-3.5 mr-1" ...></svg>${numMines.toString().padStart(3, '0')}`;
+
+        buttons.forEach((btn, idx) => {
+          btn.textContent = '';
+          btn.className = 'w-8 h-8 sm:w-9 sm:h-9 text-xs font-bold rounded border border-[var(--rule)] bg-[var(--card)] hover:bg-[var(--tint-amber)] flex items-center justify-center transition-colors';
+          btn.oncontextmenu = (e) => {
+            e.preventDefault();
+            if (gameOver || revealed[Math.floor(idx / width)][idx % width]) return;
+            const r = Math.floor(idx / width), c = idx % width;
+            flagged[r][c] = !flagged[r][c];
+            btn.textContent = flagged[r][c] ? '🚩' : '';
+          };
+          btn.onclick = () => handleClick(Math.floor(idx / width), idx % width, btn);
+        });
+      }
+
+      function placeMines(skipR, skipC) {
+        let placed = 0;
+        while (placed < numMines) {
+          const r = Math.floor(Math.random() * height);
+          const c = Math.floor(Math.random() * width);
+          if ((r !== skipR || c !== skipC) && grid[r][c] !== -1) {
+            grid[r][c] = -1;
+            placed++;
+          }
+        }
+        for (let r = 0; r < height; r++) {
+          for (let c = 0; c < width; c++) {
+            if (grid[r][c] === -1) continue;
+            let cnt = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < height && nc >= 0 && nc < width && grid[nr][nc] === -1) cnt++;
+              }
+            }
+            grid[r][c] = cnt;
+          }
+        }
+      }
+
+      function handleClick(r, c) {
+        if (gameOver || flagged[r][c] || revealed[r][c]) return;
+        if (firstClick) {
+          firstClick = false;
+          placeMines(r, c);
+          timer = setInterval(() => {
+            seconds++;
+            if (timerSpan) timerSpan.innerHTML = `<svg class="lucide lucide-timer w-3.5 h-3.5 mr-1" ...></svg>${seconds.toString().padStart(3, '0')}`;
+          }, 1000);
+        }
+
+        const idx = r * width + c;
+        const btn = buttons[idx];
+
+        if (grid[r][c] === -1) {
+          // Hit mine
+          gameOver = true;
+          if (timer) clearInterval(timer);
+          btn.textContent = '💣';
+          btn.className = 'w-8 h-8 sm:w-9 sm:h-9 text-xs font-bold rounded border border-rose-500 bg-rose-500/20 text-rose-600 flex items-center justify-center';
+          return;
+        }
+
+        revealCell(r, c);
+      }
+
+      function revealCell(r, c) {
+        if (r < 0 || r >= height || c < 0 || c >= width || revealed[r][c]) return;
+        revealed[r][c] = true;
+        const idx = r * width + c;
+        const btn = buttons[idx];
+        if (!btn) return;
+
+        btn.className = 'w-8 h-8 sm:w-9 sm:h-9 text-xs font-bold rounded border border-[var(--rule)] bg-[var(--bg)] flex items-center justify-center';
+        if (grid[r][c] > 0) {
+          const colors = ['', 'text-blue-500', 'text-emerald-500', 'text-rose-500', 'text-purple-500', 'text-amber-500', 'text-teal-500'];
+          btn.innerHTML = `<span class="${colors[grid[r][c]] || ''}">${grid[r][c]}</span>`;
+        } else {
+          btn.textContent = '';
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              revealCell(r + dr, c + dc);
+            }
+          }
+        }
+      }
+
+      if (resetBtn) resetBtn.onclick = initMinesweeper;
+      initMinesweeper();
+      return;
+    }
+
+    // 2. 2048 Game
+    if (ctx.path.includes('2048')) {
+      const tileSlots = island.querySelectorAll('.grid-cols-4 > div');
+      const scoreEl = island.querySelectorAll('.tabular-nums')[0];
+      const bestEl = island.querySelectorAll('.tabular-nums')[1];
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+
+      let board = [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0];
+      let score = 0;
+      let best = parseInt(localStorage.getItem('hivly_2048_best') || '0', 10);
+      if (bestEl) bestEl.textContent = best.toLocaleString();
+
+      const tileColors = {
+        2: 'bg-amber-100 text-amber-900 border-amber-200',
+        4: 'bg-amber-200 text-amber-950 border-amber-300',
+        8: 'bg-orange-300 text-white font-bold',
+        16: 'bg-orange-400 text-white font-bold',
+        32: 'bg-rose-400 text-white font-bold',
+        64: 'bg-rose-500 text-white font-bold',
+        128: 'bg-yellow-400 text-white font-bold text-xl',
+        256: 'bg-yellow-500 text-white font-bold text-xl',
+        512: 'bg-yellow-600 text-white font-bold text-xl',
+        1024: 'bg-emerald-500 text-white font-bold text-lg',
+        2048: 'bg-emerald-600 text-white font-bold text-lg shadow-lg'
+      };
+
+      function renderBoard() {
+        tileSlots.forEach((slot, i) => {
+          const val = board[i];
+          slot.textContent = val > 0 ? val : '';
+          slot.className = `grid aspect-square place-items-center rounded-lg font-extrabold tabular-nums transition-all duration-100 text-2xl sm:text-3xl ${val > 0 ? (tileColors[val] || 'bg-teal-600 text-white') : 'bg-[var(--card)]'}`;
+        });
+        if (scoreEl) scoreEl.textContent = score.toLocaleString();
+        if (score > best) {
+          best = score;
+          localStorage.setItem('hivly_2048_best', best.toString());
+          if (bestEl) bestEl.textContent = best.toLocaleString();
+        }
+      }
+
+      function addRandomTile() {
+        const emptyIndices = board.map((v, i) => v === 0 ? i : -1).filter(i => i !== -1);
+        if (emptyIndices.length === 0) return;
+        const idx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+        board[idx] = Math.random() < 0.9 ? 2 : 4;
+      }
+
+      function slideRow(row) {
+        let arr = row.filter(x => x > 0);
+        for (let i = 0; i < arr.length - 1; i++) {
+          if (arr[i] === arr[i + 1]) {
+            arr[i] *= 2;
+            score += arr[i];
+            arr[i + 1] = 0;
+          }
+        }
+        arr = arr.filter(x => x > 0);
+        while (arr.length < 4) arr.push(0);
+        return arr;
+      }
+
+      function move(dir) {
+        const prev = [...board];
+        if (dir === 'left') {
+          for (let r = 0; r < 4; r++) {
+            const row = [board[r*4], board[r*4+1], board[r*4+2], board[r*4+3]];
+            const s = slideRow(row);
+            for (let c = 0; c < 4; c++) board[r*4+c] = s[c];
+          }
+        } else if (dir === 'right') {
+          for (let r = 0; r < 4; r++) {
+            const row = [board[r*4+3], board[r*4+2], board[r*4+1], board[r*4]];
+            const s = slideRow(row);
+            board[r*4+3] = s[0]; board[r*4+2] = s[1]; board[r*4+1] = s[2]; board[r*4] = s[3];
+          }
+        } else if (dir === 'up') {
+          for (let c = 0; c < 4; c++) {
+            const col = [board[c], board[c+4], board[c+8], board[c+12]];
+            const s = slideRow(col);
+            board[c] = s[0]; board[c+4] = s[1]; board[c+8] = s[2]; board[c+12] = s[3];
+          }
+        } else if (dir === 'down') {
+          for (let c = 0; c < 4; c++) {
+            const col = [board[c+12], board[c+8], board[c+4], board[c]];
+            const s = slideRow(col);
+            board[c+12] = s[0]; board[c+8] = s[1]; board[c+4] = s[2]; board[c] = s[3];
+          }
+        }
+
+        if (board.some((v, i) => v !== prev[i])) {
+          addRandomTile();
+          renderBoard();
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); move('up'); }
+        else if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); move('down'); }
+        else if (['ArrowLeft', 'KeyA'].includes(e.code)) { e.preventDefault(); move('left'); }
+        else if (['ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); move('right'); }
+      });
+
+      function startNewGame() {
+        board = [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0];
+        score = 0;
+        addRandomTile();
+        addRandomTile();
+        renderBoard();
+      }
+
+      if (newGameBtn) newGameBtn.onclick = startNewGame;
+      startNewGame();
       return;
     }
   }
