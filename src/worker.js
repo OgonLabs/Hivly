@@ -594,6 +594,14 @@ export default {
       return env.ASSETS.fetch(new Request(new URL(pathname, request.url), request));
     }
 
+    // 2b. Aliases & legacy tool mappings
+    if (pathname === '/finance/investment-calculator' || pathname === '/finance/investment-calculator/' || pathname === '/investment-calculator' || pathname === '/investment-calculator/') {
+      return Response.redirect('https://hivly.live/finance/investment-return-calculator/', 301);
+    }
+    if (pathname === '/excel/csv-to-json' || pathname === '/excel/csv-to-json/' || pathname === '/csv-to-json' || pathname === '/csv-to-json/') {
+      return Response.redirect('https://hivly.live/excel/excel-to-json/', 301);
+    }
+
     // 3. Editorial legacy redirects
     if (
       pathname.startsWith('/blog/') ||

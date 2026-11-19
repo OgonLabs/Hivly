@@ -85,9 +85,66 @@
     });
   }
 
-  // Global Utilities (Copy, Download, Bookmarking)
+  // Global Utilities (Copy, Download, Bookmarking, Menu Styling & Normalization)
   function setupGlobalUtilities() {
+    // Inject menu stylesheet for solid white background, clean contrast, and smooth animation
+    if (!document.getElementById('hivly-menu-style')) {
+      const style = document.createElement('style');
+      style.id = 'hivly-menu-style';
+      style.textContent = `
+        details.tools-menu > div,
+        .tools-menu > div {
+          background-color: #ffffff !important;
+          background: #ffffff !important;
+          color: #111827 !important;
+          border-color: #e5e7eb !important;
+          box-shadow: 0 20px 50px -12px rgba(15, 30, 55, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+        }
+        details.tools-menu[open] > div {
+          animation: hivlyMenuFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes hivlyMenuFadeIn {
+          from {
+            opacity: 0;
+            transform: scale(0.97) translateY(-4px);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+          }
+        }
+        details.tools-menu > div p,
+        .tools-menu > div p {
+          color: #4b5563 !important;
+          font-weight: 700 !important;
+        }
+        details.tools-menu > div a,
+        .tools-menu > div a {
+          color: #111827 !important;
+          text-decoration: none !important;
+        }
+        details.tools-menu > div a:hover,
+        .tools-menu > div a:hover {
+          background-color: #f3f4f6 !important;
+          color: #000000 !important;
+        }
+        details.tools-menu > div span,
+        .tools-menu > div span {
+          color: #6b7280 !important;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    // Auto-close details.tools-menu when clicking outside
     document.addEventListener('click', function (e) {
+      const openMenus = document.querySelectorAll('details.tools-menu[open]');
+      openMenus.forEach(menu => {
+        if (!menu.contains(e.target)) {
+          menu.removeAttribute('open');
+        }
+      });
+
       const btn = e.target.closest('button');
       if (!btn) return;
       const txt = (btn.textContent || '').trim();
