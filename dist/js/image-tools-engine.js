@@ -354,7 +354,7 @@
       <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
         <div>
           <label class="block text-sm font-semibold mb-1">Text or URL</label>
-          <input id="qr-text" type="text" placeholder="https://example.com" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm" value="https://hivly.net">
+          <input id="qr-text" type="text" placeholder="https://example.com" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm" value="https://hivly.live">
         </div>
         <div class="flex items-center gap-4">
           <label class="flex-1 text-sm font-semibold">
