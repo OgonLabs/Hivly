@@ -36,7 +36,7 @@
 
   // 2. Drop Zones & Image Processing
   function setupDropZones() {
-    const dropZones = document.querySelectorAll('.rounded-2xl.border-2.border-dashed');
+    const dropZones = document.querySelectorAll('.rounded-2xl.border-2.border-dashed, .rounded-xl.border-2.border-dashed, .border-dashed, [class*="border-dashed"]');
     if (!dropZones.length) return;
 
     dropZones.forEach((zone) => {

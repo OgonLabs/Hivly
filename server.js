@@ -106,6 +106,16 @@ const server = http.createServer((req, res) => {
   }
 
   // Route /sitemap.xml (Single Comprehensive Sitemap)
+  if (cleanUrl === '/finance/investment-calculator' || cleanUrl === '/finance/investment-calculator/') {
+    res.writeHead(301, { Location: '/finance/investment-return-calculator/' });
+    res.end();
+    return;
+  }
+  if (cleanUrl === '/excel/csv-to-json' || cleanUrl === '/excel/csv-to-json/') {
+    res.writeHead(301, { Location: '/excel/excel-to-json/' });
+    res.end();
+    return;
+  }
   if (cleanUrl === '/sitemap.xml' || cleanUrl === '/sitemap-all.xml') {
     const rootSitemap = path.join(DIST_DIR, 'sitemap.xml');
     if (fs.existsSync(rootSitemap)) {
@@ -209,7 +219,7 @@ function serveFile(targetPath, req, res) {
   if (targetPath.includes('/_astro/')) {
     // Vite / Astro hashed assets can be cached aggressively
     headers['Cache-Control'] = 'public, max-age=31536000, immutable';
-  } else if (ext === '.html') {
+  } else if (ext === '.html' || ext === '.js') {
     headers['Cache-Control'] = 'no-cache';
   } else {
     headers['Cache-Control'] = 'public, max-age=86400';
