@@ -1,6 +1,6 @@
 {
-  "name": "WebTools",
-  "short_name": "WebTools",
+  "name": "Hivly",
+  "short_name": "Hivly",
   "description": "A hive of small, sharp tools for everyday file work.",
   "start_url": "/",
   "display": "standalone",

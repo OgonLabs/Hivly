@@ -92,7 +92,11 @@
   let currentFormat = 'image/webp';
 
   function handleFiles(files, zone) {
-    const validFiles = files.filter(f => f.type.startsWith('image/') || f.name.match(/\.(png|jpe?g|webp|gif|svg|avif|heic)$/i));
+    const isPdfTool = window.location.pathname.includes("/pdf/");
+    const validFiles = files.filter(f => {
+      if (isPdfTool) return f.type === "application/pdf" || f.name.endsWith(".pdf");
+      return f.type.startsWith("image/") || f.name.match(/\.(png|jpe?g|webp|gif|svg|avif|heic)$/i);
+    });
     if (!validFiles.length) return;
 
     // Create results container if not exists
@@ -109,6 +113,10 @@
     loadedImages = [];
     let processed = 0;
 
+    if (isPdfTool) {
+      handlePdfProcessing(validFiles, resultsContainer);
+      return;
+    }
     validFiles.forEach((file) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -401,3 +409,93 @@
     init();
   }
 })();
+
+  function handlePdfProcessing(files, container) {
+    container.innerHTML = "";
+    const path = window.location.pathname;
+    const isMerge = path.includes("merge-pdf");
+    const isCompress = path.includes("compress-pdf");
+
+    const header = document.createElement("div");
+    header.className = "flex items-center justify-between pb-2 border-b border-[var(--rule)]";
+    header.innerHTML = `
+      <span class="font-bold text-lg">${files.length} PDF${files.length > 1 ? "s" : ""} Loaded</span>
+      <span class="text-xs text-[var(--accent)] font-semibold uppercase tracking-wide">Processed Locally</span>
+    `;
+    container.appendChild(header);
+
+    const list = document.createElement("div");
+    list.className = "space-y-3 mt-4";
+    container.appendChild(list);
+
+    files.forEach((f) => {
+      const row = document.createElement("div");
+      row.className = "flex items-center justify-between p-3 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-sm";
+      row.innerHTML = `<span>📄 <b>${f.name}</b></span><span class="text-xs text-[var(--muted)]">${(f.size/1024).toFixed(1)} KB</span>`;
+      list.appendChild(row);
+    });
+
+    const actionDiv = document.createElement("div");
+    actionDiv.className = "mt-4 pt-4 border-t border-[var(--rule)]";
+
+    if (isMerge) {
+      actionDiv.innerHTML = `<button id="do-merge-btn" class="w-full rounded-lg bg-[var(--accent)] px-5 py-2.5 font-semibold text-[var(--accent-ink)] hover:opacity-90">Merge & Download Combined PDF</button>`;
+      container.appendChild(actionDiv);
+
+      document.getElementById("do-merge-btn").onclick = async () => {
+        const btn = document.getElementById("do-merge-btn");
+        btn.textContent = "Merging PDFs...";
+        btn.disabled = true;
+
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+        s.onload = async () => {
+          const { PDFDocument } = window.PDFLib;
+          const mergedPdf = await PDFDocument.create();
+
+          for (const file of files) {
+            const bytes = await file.arrayBuffer();
+            const pdf = await PDFDocument.load(bytes);
+            const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+            copiedPages.forEach((page) => mergedPdf.addPage(page));
+          }
+
+          const mergedBytes = await mergedPdf.save();
+          const blob = new Blob([mergedBytes], { type: "application/pdf" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "merged-document.pdf";
+          a.click();
+          btn.textContent = "Merged & Downloaded!";
+          setTimeout(() => { btn.textContent = "Merge & Download Combined PDF"; btn.disabled = false; }, 2000);
+        };
+        document.head.appendChild(s);
+      };
+    } else {
+      actionDiv.innerHTML = `<button id="do-pdf-btn" class="w-full rounded-lg bg-[var(--accent)] px-5 py-2.5 font-semibold text-[var(--accent-ink)] hover:opacity-90">Process & Download Optimized PDF</button>`;
+      container.appendChild(actionDiv);
+
+      document.getElementById("do-pdf-btn").onclick = async () => {
+        const btn = document.getElementById("do-pdf-btn");
+        btn.textContent = "Optimizing PDF...";
+        btn.disabled = true;
+
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+        s.onload = async () => {
+          const { PDFDocument } = window.PDFLib;
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const savedBytes = await pdf.save({ useObjectStreams: true });
+          const blob = new Blob([savedBytes], { type: "application/pdf" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `optimized-${files[0].name}`;
+          a.click();
+          btn.textContent = "Optimized & Downloaded!";
+          setTimeout(() => { btn.textContent = "Process & Download Optimized PDF"; btn.disabled = false; }, 2000);
+        };
+        document.head.appendChild(s);
+      };
+    }
+  }
