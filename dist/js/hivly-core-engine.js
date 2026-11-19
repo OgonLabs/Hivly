@@ -2634,6 +2634,1472 @@
   // 8. TEST & BRAIN SUITE
   // ------------------------------------------
   function setupTestBrainSuite(ctx) {
+    const island = document.querySelector('astro-island') || document;
+
+    // Aim Trainer
+    if (ctx.path.includes('aim-trainer')) {
+      const area = island.querySelector('.min-h-\\[20rem\\], .min-h-\\[320px\\], .relative');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const scoreBadge = island.querySelector('.tabular-nums.font-bold');
+
+      let targetsHit = 0;
+      let totalTargets = 30;
+      let startTime = 0;
+      let isPlaying = false;
+      let targetEl = null;
+
+      function spawnTarget() {
+        if (targetsHit >= totalTargets) {
+          endAimTrainer();
+          return;
+        }
+        if (!targetEl) {
+          targetEl = document.createElement('button');
+          targetEl.type = 'button';
+          targetEl.className = 'absolute w-12 h-12 rounded-full bg-emerald-500 border-4 border-white shadow-lg cursor-pointer transform -translate-x-1/2 -translate-y-1/2 active:scale-95 transition-transform';
+          targetEl.onclick = (e) => {
+            e.stopPropagation();
+            targetsHit++;
+            spawnTarget();
+          };
+          if (area) area.appendChild(targetEl);
+        }
+
+        const rect = area.getBoundingClientRect();
+        const pad = 40;
+        const x = pad + Math.random() * (rect.width - pad * 2);
+        const y = pad + Math.random() * (rect.height - pad * 2);
+        targetEl.style.left = x + 'px';
+        targetEl.style.top = y + 'px';
+      }
+
+      function startAimTrainer() {
+        targetsHit = 0;
+        startTime = performance.now();
+        isPlaying = true;
+        if (area) area.innerHTML = '';
+        targetEl = null;
+        spawnTarget();
+      }
+
+      function endAimTrainer() {
+        isPlaying = false;
+        const elapsed = performance.now() - startTime;
+        const avgMs = Math.round(elapsed / totalTargets);
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-8 text-center space-y-3">
+              <span class="text-4xl font-bold text-emerald-500">${avgMs} ms</span>
+              <p class="text-sm text-[var(--muted)]">Average time per target (${totalTargets} targets)</p>
+              <button id="aim-restart-btn" class="mt-4 px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm">Play Again</button>
+            </div>
+          `;
+          const btn = area.querySelector('#aim-restart-btn');
+          if (btn) btn.onclick = startAimTrainer;
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startAimTrainer;
+      if (area && !startBtn) area.onclick = () => { if (!isPlaying) startAimTrainer(); };
+      return;
+    }
+
+    // Number Memory
+    if (ctx.path.includes('number-memory')) {
+      const area = island.querySelector('.grid.min-h-\\[16rem\\], .px-6.py-10, .grid.place-items-center');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const bestStrong = island.querySelector('strong');
+
+      let level = 1;
+      let targetNumber = '';
+      let timerId = null;
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_number_mem') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `Level ${b}` : '—';
+      }
+      updateBestDisplay();
+
+      function generateNum(len) {
+        let s = '';
+        for (let i = 0; i < len; i++) {
+          s += (i === 0 ? (Math.floor(Math.random() * 9) + 1) : Math.floor(Math.random() * 10));
+        }
+        return s;
+      }
+
+      function startRound() {
+        targetNumber = generateNum(level);
+        const duration = Math.max(1200, level * 900);
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm">
+              <span class="text-xs uppercase font-semibold text-[var(--accent-deep)] tracking-wider">Level ${level}</span>
+              <div class="text-5xl font-extrabold tracking-widest text-[var(--ink)] tabular-nums py-2 select-none">${targetNumber}</div>
+              <div class="w-full bg-[var(--rule)] h-2 rounded-full overflow-hidden">
+                <div id="num-mem-bar" class="bg-[var(--accent)] h-full rounded-full transition-all ease-linear" style="width: 100%; transition-duration: ${duration}ms"></div>
+              </div>
+            </div>
+          `;
+          setTimeout(() => {
+            const bar = area.querySelector('#num-mem-bar');
+            if (bar) bar.style.width = '0%';
+          }, 20);
+
+          timerId = setTimeout(showInputPhase, duration);
+        }
+      }
+
+      function showInputPhase() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full max-w-sm">
+            <span class="text-xs uppercase font-semibold text-[var(--accent-deep)] tracking-wider">Level ${level}</span>
+            <p class="text-base font-semibold text-[var(--ink)]">What was the number?</p>
+            <input id="num-mem-input" type="text" inputmode="numeric" pattern="[0-9]*" class="w-full text-center text-3xl font-bold py-2.5 px-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none" placeholder="Type here" autofocus autocomplete="off" />
+            <button id="num-mem-submit" type="button" class="w-full py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Submit</button>
+          </div>
+        `;
+        const inp = area.querySelector('#num-mem-input');
+        const sub = area.querySelector('#num-mem-submit');
+        if (inp) inp.focus();
+
+        function checkAnswer() {
+          const val = (inp ? inp.value.trim() : '');
+          if (val === targetNumber) {
+            if (level > getBest()) {
+              localStorage.setItem('hivly_best_number_mem', level.toString());
+              updateBestDisplay();
+            }
+            level++;
+            area.innerHTML = `
+              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <div class="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-2xl font-bold">✓</div>
+                <span class="text-2xl font-bold text-emerald-600">Correct!</span>
+                <p class="text-sm text-[var(--muted)]">Ready for Level ${level} (${level} digits)</p>
+                <button id="num-mem-next" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Next Level</button>
+              </div>
+            `;
+            const nxt = area.querySelector('#num-mem-next');
+            if (nxt) nxt.onclick = startRound;
+          } else {
+            area.innerHTML = `
+              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <span class="text-3xl font-bold text-rose-500">Game Over</span>
+                <div class="space-y-1 text-sm text-[var(--muted)]">
+                  <p>Number: <strong class="text-[var(--ink)] font-mono text-base">${targetNumber}</strong></p>
+                  <p>Your answer: <strong class="text-rose-500 font-mono text-base">${val || '(blank)'}</strong></p>
+                  <p class="pt-2 text-base font-bold text-[var(--ink)]">Level reached: ${level}</p>
+                </div>
+                <button id="num-mem-restart" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+              </div>
+            `;
+            const rst = area.querySelector('#num-mem-restart');
+            if (rst) rst.onclick = () => { level = 1; startRound(); };
+          }
+        }
+
+        if (sub) sub.onclick = checkAnswer;
+        if (inp) {
+          inp.onkeydown = (e) => {
+            if (e.key === 'Enter') checkAnswer();
+          };
+        }
+      }
+
+      if (startBtn) startBtn.onclick = () => { level = 1; startRound(); };
+      return;
+    }
+
+    // Verbal Memory
+    if (ctx.path.includes('verbal-memory')) {
+      const area = island.querySelector('.grid.min-h-\\[15rem\\], .px-6.py-10, .grid.place-items-center');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const livesSpan = island.querySelector('[aria-label*="lives left"]');
+      const bestStrong = island.querySelector('strong');
+
+      const wordPool = [
+        'apple', 'river', 'shadow', 'planet', 'silver', 'bridge', 'forest', 'window', 'mirror', 'cloud',
+        'guitar', 'castle', 'silence', 'dragon', 'whisper', 'candle', 'ocean', 'garden', 'feather', 'velvet',
+        'thunder', 'lantern', 'compass', 'meadow', 'crystal', 'anchor', 'breeze', 'canvas', 'horizon', 'journey',
+        'marble', 'needle', 'orbit', 'pebble', 'quiver', 'riddle', 'sparrow', 'timber', 'valley', 'zenith',
+        'blossom', 'canyon', 'dolphin', 'echo', 'fossil', 'glacier', 'harvest', 'island', 'jungle', 'kettle'
+      ];
+
+      let seenWords = new Set();
+      let currentWord = '';
+      let isCurrentSeen = false;
+      let score = 0;
+      let lives = 3;
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_verbal_mem') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? b.toString() : '—';
+      }
+      updateBestDisplay();
+
+      function updateLives() {
+        if (livesSpan) {
+          livesSpan.setAttribute('aria-label', `${lives} lives left`);
+          livesSpan.innerHTML = `${'♥'.repeat(lives)}<span class="text-[var(--rule)]">${'♡'.repeat(3 - lives)}</span>`;
+        }
+      }
+
+      function nextWord() {
+        const canPickSeen = seenWords.size > 2 && Math.random() < 0.5;
+        if (canPickSeen) {
+          const arr = Array.from(seenWords);
+          currentWord = arr[Math.floor(Math.random() * arr.length)];
+          isCurrentSeen = true;
+        } else {
+          const unused = wordPool.filter(w => !seenWords.has(w));
+          if (unused.length === 0) {
+            currentWord = wordPool[Math.floor(Math.random() * wordPool.length)];
+          } else {
+            currentWord = unused[Math.floor(Math.random() * unused.length)];
+          }
+          isCurrentSeen = false;
+        }
+        renderWordScreen();
+      }
+
+      function renderWordScreen() {
+        if (!area) return;
+        area.innerHTML = `
+          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Score: <strong class="text-[var(--ink)]">${score}</strong></div>
+            <div class="text-4xl sm:text-5xl font-extrabold tracking-wide text-[var(--ink)] py-2 select-none">${currentWord}</div>
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <button id="vm-seen-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">SEEN</button>
+              <button id="vm-new-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">NEW</button>
+            </div>
+          </div>
+        `;
+        const seenBtn = area.querySelector('#vm-seen-btn');
+        const newBtn = area.querySelector('#vm-new-btn');
+
+        function handleAnswer(choseSeen) {
+          const correct = choseSeen === isCurrentSeen;
+          if (correct) {
+            score++;
+            if (!isCurrentSeen) seenWords.add(currentWord);
+            if (score > getBest()) {
+              localStorage.setItem('hivly_best_verbal_mem', score.toString());
+              updateBestDisplay();
+            }
+            nextWord();
+          } else {
+            lives--;
+            updateLives();
+            if (lives <= 0) {
+              area.innerHTML = `
+                <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
+                  <p class="text-sm text-[var(--muted)]">Final Score: <strong class="text-2xl text-[var(--ink)]">${score}</strong></p>
+                  <button id="vm-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+                </div>
+              `;
+              const rst = area.querySelector('#vm-restart-btn');
+              if (rst) rst.onclick = startVerbalMemory;
+            } else {
+              if (!isCurrentSeen) seenWords.add(currentWord);
+              nextWord();
+            }
+          }
+        }
+
+        if (seenBtn) seenBtn.onclick = () => handleAnswer(true);
+        if (newBtn) newBtn.onclick = () => handleAnswer(false);
+      }
+
+      function startVerbalMemory() {
+        score = 0;
+        lives = 3;
+        seenWords = new Set();
+        updateLives();
+        nextWord();
+      }
+
+      if (startBtn) startBtn.onclick = startVerbalMemory;
+      return;
+    }
+
+    // Chimp Test
+    if (ctx.path.includes('chimp-test')) {
+      const grid = island.querySelector('[aria-label="Chimp test grid"]');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const bestStrong = island.querySelector('strong');
+
+      const TOTAL_CELLS = 40;
+      let level = 4;
+      let strikes = 0;
+      let nextExpected = 1;
+      let cellMap = {};
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_chimp') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `${b} numbers` : '—';
+      }
+      updateBestDisplay();
+
+      function renderChimpRound() {
+        if (!grid) return;
+        nextExpected = 1;
+        cellMap = {};
+
+        const slots = [];
+        while (slots.length < level) {
+          const r = Math.floor(Math.random() * TOTAL_CELLS);
+          if (!slots.includes(r)) slots.push(r);
+        }
+        slots.forEach((slot, i) => {
+          cellMap[slot] = i + 1;
+        });
+
+        grid.innerHTML = '';
+        for (let i = 0; i < TOTAL_CELLS; i++) {
+          const num = cellMap[i];
+          if (num) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.num = num.toString();
+            btn.textContent = num.toString();
+            btn.className = 'chimp-cell aspect-square flex items-center justify-center rounded-xl border-2 border-[var(--accent)] bg-[var(--tint-teal)] text-[var(--accent-deep)] text-xl font-extrabold shadow-sm hover:scale-105 active:scale-95 transition-all';
+            btn.onclick = () => onChimpClick(btn, num);
+            grid.appendChild(btn);
+          } else {
+            const span = document.createElement('span');
+            span.className = 'aspect-square';
+            span.setAttribute('aria-hidden', 'true');
+            grid.appendChild(span);
+          }
+        }
+      }
+
+      function onChimpClick(btn, num) {
+        if (num === nextExpected) {
+          if (num === 1) {
+            grid.querySelectorAll('.chimp-cell').forEach(cell => {
+              if (parseInt(cell.dataset.num, 10) > 1) {
+                cell.textContent = '';
+                cell.className = 'chimp-cell aspect-square flex items-center justify-center rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] shadow-sm hover:border-[var(--accent)] transition-all';
+              }
+            });
+          }
+          btn.style.visibility = 'hidden';
+          btn.disabled = true;
+          nextExpected++;
+
+          if (nextExpected > level) {
+            if (level > getBest()) {
+              localStorage.setItem('hivly_best_chimp', level.toString());
+              updateBestDisplay();
+            }
+            level++;
+            setTimeout(renderChimpRound, 400);
+          }
+        } else {
+          strikes++;
+          if (strikes >= 3) {
+            if (grid) {
+              grid.innerHTML = `
+                <div class="col-span-full py-12 flex flex-col items-center justify-center text-center space-y-4">
+                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
+                  <p class="text-sm text-[var(--muted)]">You reached <strong class="text-2xl text-[var(--ink)]">${level} numbers</strong></p>
+                  <button id="chimp-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+                </div>
+              `;
+              const rst = grid.querySelector('#chimp-restart-btn');
+              if (rst) rst.onclick = startChimpTest;
+            }
+          } else {
+            renderChimpRound();
+          }
+        }
+      }
+
+      function startChimpTest() {
+        level = 4;
+        strikes = 0;
+        renderChimpRound();
+      }
+
+      if (startBtn) startBtn.onclick = startChimpTest;
+      return;
+    }
+
+    // Visual Memory
+    if (ctx.path.includes('visual-memory')) {
+      const grid = island.querySelector('[aria-label="Memory grid"]');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const livesSpan = island.querySelector('[aria-label*="lives left"]');
+      const bestStrong = island.querySelector('strong');
+
+      let level = 1;
+      let strikes = 0;
+      let gridSize = 3;
+      let activeSlots = new Set();
+      let clickedSlots = new Set();
+      let isGuessing = false;
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_vis_mem') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `Level ${b}` : '—';
+      }
+      updateBestDisplay();
+
+      function updateLives() {
+        if (livesSpan) {
+          const l = Math.max(0, 3 - strikes);
+          livesSpan.setAttribute('aria-label', `${l} lives left`);
+          livesSpan.innerHTML = `${'♥'.repeat(l)}<span class="text-[var(--rule)]">${'♡'.repeat(3 - l)}</span>`;
+        }
+      }
+
+      function startVisRound() {
+        isGuessing = false;
+        clickedSlots.clear();
+        activeSlots.clear();
+
+        gridSize = level >= 5 ? 4 : 3;
+        const total = gridSize * gridSize;
+        const count = Math.min(total - 2, 3 + Math.floor((level - 1) * 0.8));
+
+        while (activeSlots.size < count) {
+          activeSlots.add(Math.floor(Math.random() * total));
+        }
+
+        if (!grid) return;
+        grid.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
+        grid.innerHTML = '';
+
+        for (let i = 0; i < total; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-[var(--rule)] bg-[var(--card)]';
+          btn.disabled = true;
+          btn.onclick = () => onCellClick(btn, i);
+          grid.appendChild(btn);
+        }
+
+        const buttons = Array.from(grid.querySelectorAll('button'));
+        setTimeout(() => {
+          activeSlots.forEach(idx => {
+            if (buttons[idx]) {
+              buttons[idx].className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-[var(--accent)] bg-[var(--accent)] shadow-md';
+            }
+          });
+        }, 300);
+
+        setTimeout(() => {
+          buttons.forEach((b) => {
+            b.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer';
+            b.disabled = false;
+          });
+          isGuessing = true;
+        }, 1500);
+      }
+
+      function onCellClick(btn, idx) {
+        if (!isGuessing || clickedSlots.has(idx)) return;
+        clickedSlots.add(idx);
+
+        if (activeSlots.has(idx)) {
+          btn.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-emerald-500 bg-emerald-500 shadow-md text-white font-bold';
+          btn.textContent = '✓';
+          if (Array.from(activeSlots).every(s => clickedSlots.has(s))) {
+            isGuessing = false;
+            if (level > getBest()) {
+              localStorage.setItem('hivly_best_vis_mem', level.toString());
+              updateBestDisplay();
+            }
+            level++;
+            setTimeout(startVisRound, 600);
+          }
+        } else {
+          btn.className = 'h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 transition-all duration-200 border-rose-500 bg-rose-500 shadow-md text-white font-bold';
+          btn.textContent = '✕';
+          strikes++;
+          updateLives();
+          if (strikes >= 3) {
+            isGuessing = false;
+            setTimeout(() => {
+              grid.innerHTML = `
+                <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
+                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
+                  <p class="text-sm text-[var(--muted)]">Level reached: <strong class="text-2xl text-[var(--ink)]">${level}</strong></p>
+                  <button id="vis-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+                </div>
+              `;
+              const rst = grid.querySelector('#vis-restart-btn');
+              if (rst) rst.onclick = startVisualMemory;
+            }, 600);
+          }
+        }
+      }
+
+      function startVisualMemory() {
+        level = 1;
+        strikes = 0;
+        updateLives();
+        startVisRound();
+      }
+
+      if (startBtn) startBtn.onclick = startVisualMemory;
+      return;
+    }
+
+    // Schulte Table
+    if (ctx.path.includes('schulte-table')) {
+      const table = island.querySelector('[aria-label="Schulte table"]');
+      const overlay = island.querySelector('.absolute.inset-0');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const timerSpan = island.querySelector('.tabular-nums');
+      const bestStrong = island.querySelector('strong');
+
+      let currentTarget = 1;
+      let startMs = 0;
+      let timerInterval = null;
+
+      function getBest() {
+        return parseFloat(localStorage.getItem('hivly_best_schulte') || '0');
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `${b.toFixed(1)}s` : '—';
+      }
+      updateBestDisplay();
+
+      function startSchulte() {
+        if (overlay) overlay.style.display = 'none';
+        currentTarget = 1;
+        startMs = performance.now();
+
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          const sec = ((performance.now() - startMs) / 1000).toFixed(1);
+          if (timerSpan) timerSpan.textContent = `${sec}s`;
+        }, 100);
+
+        const nums = Array.from({ length: 25 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        if (!table) return;
+        table.innerHTML = '';
+        table.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';
+
+        nums.forEach(n => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = n.toString();
+          btn.className = 'schulte-btn aspect-square flex items-center justify-center rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-xl sm:text-2xl font-extrabold text-[var(--ink)] hover:border-[var(--accent)] active:scale-95 transition-all cursor-pointer';
+          btn.onclick = () => {
+            if (n === currentTarget) {
+              btn.className = 'schulte-btn aspect-square flex items-center justify-center rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-emerald-600 text-xl sm:text-2xl font-extrabold cursor-default';
+              btn.disabled = true;
+              currentTarget++;
+              if (currentTarget > 25) {
+                clearInterval(timerInterval);
+                const finalSec = (performance.now() - startMs) / 1000;
+                const prev = getBest();
+                if (!prev || finalSec < prev) {
+                  localStorage.setItem('hivly_best_schulte', finalSec.toString());
+                  updateBestDisplay();
+                }
+                table.innerHTML = `
+                  <div class="col-span-full py-12 flex flex-col items-center justify-center text-center space-y-4">
+                    <span class="text-3xl font-bold text-emerald-600">Great Job!</span>
+                    <p class="text-sm text-[var(--muted)]">Completion time: <strong class="text-3xl text-[var(--ink)] tabular-nums">${finalSec.toFixed(2)}s</strong></p>
+                    <button id="schulte-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Play Again</button>
+                  </div>
+                `;
+                const agn = table.querySelector('#schulte-again-btn');
+                if (agn) agn.onclick = startSchulte;
+              }
+            } else {
+              btn.classList.add('border-rose-500', 'bg-rose-500/10');
+              setTimeout(() => btn.classList.remove('border-rose-500', 'bg-rose-500/10'), 250);
+            }
+          };
+          table.appendChild(btn);
+        });
+      }
+
+      if (startBtn) startBtn.onclick = startSchulte;
+      return;
+    }
+
+    // Sequence Memory
+    if (ctx.path.includes('sequence-memory')) {
+      const grid = island.querySelector('[aria-label="Sequence tiles"]');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const bestStrong = island.querySelector('strong');
+
+      let sequence = [];
+      let playerStep = 0;
+      let isPlayingBack = false;
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_seq_mem') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `Score ${b}` : '—';
+      }
+      updateBestDisplay();
+
+      function getTiles() {
+        return Array.from(grid ? grid.querySelectorAll('button') : []);
+      }
+
+      function flashTile(idx) {
+        return new Promise(resolve => {
+          const tiles = getTiles();
+          const btn = tiles[idx];
+          if (!btn) return resolve();
+          btn.className = 'h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 transition-all border-[var(--accent)] bg-[var(--accent)] shadow-lg scale-95';
+          setTimeout(() => {
+            btn.className = 'h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 transition-all border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer';
+            setTimeout(resolve, 150);
+          }, 350);
+        });
+      }
+
+      async function playSequence() {
+        isPlayingBack = true;
+        playerStep = 0;
+        const tiles = getTiles();
+        tiles.forEach(b => b.disabled = true);
+
+        await new Promise(r => setTimeout(r, 400));
+        for (const idx of sequence) {
+          await flashTile(idx);
+        }
+
+        tiles.forEach(b => b.disabled = false);
+        isPlayingBack = false;
+      }
+
+      function nextSeqRound() {
+        sequence.push(Math.floor(Math.random() * 9));
+        playSequence();
+      }
+
+      function handleTileClick(idx) {
+        if (isPlayingBack) return;
+        flashTile(idx);
+        if (idx === sequence[playerStep]) {
+          playerStep++;
+          if (playerStep === sequence.length) {
+            const score = sequence.length;
+            if (score > getBest()) {
+              localStorage.setItem('hivly_best_seq_mem', score.toString());
+              updateBestDisplay();
+            }
+            setTimeout(nextSeqRound, 600);
+          }
+        } else {
+          if (grid) {
+            grid.innerHTML = `
+              <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
+                <span class="text-3xl font-bold text-rose-500">Game Over</span>
+                <p class="text-sm text-[var(--muted)]">Score reached: <strong class="text-2xl text-[var(--ink)]">${Math.max(0, sequence.length - 1)}</strong></p>
+                <button id="seq-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+              </div>
+            `;
+            const rst = grid.querySelector('#seq-restart-btn');
+            if (rst) rst.onclick = startSequenceMemory;
+          }
+        }
+      }
+
+      function startSequenceMemory() {
+        sequence = [];
+        if (grid) {
+          grid.innerHTML = '';
+          grid.className = 'grid grid-cols-3 gap-3';
+          for (let i = 0; i < 9; i++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 transition-all border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer';
+            b.onclick = () => handleTileClick(i);
+            grid.appendChild(b);
+          }
+        }
+        nextSeqRound();
+      }
+
+      if (startBtn) startBtn.onclick = startSequenceMemory;
+      return;
+    }
+
+    // Simon
+    if (ctx.path.includes('simon')) {
+      const pads = Array.from(island.querySelectorAll('[aria-label="Simon pads"] button'));
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const bestStrong = island.querySelector('strong');
+
+      let sequence = [];
+      let playerStep = 0;
+      let isPlaying = false;
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_simon') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `Score ${b}` : '—';
+      }
+      updateBestDisplay();
+
+      const freqs = [330, 261.6, 220, 164.8];
+      function playTone(freq) {
+        try {
+          const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+          gain.gain.setValueAtTime(0.1, ctxAudio.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + 0.3);
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+          osc.start();
+          osc.stop(ctxAudio.currentTime + 0.3);
+        } catch (_) {}
+      }
+
+      function flashPad(idx) {
+        return new Promise(resolve => {
+          const p = pads[idx];
+          if (!p) return resolve();
+          playTone(freqs[idx] || 220);
+          p.style.opacity = '1';
+          p.style.boxShadow = '0 0 25px currentColor';
+          setTimeout(() => {
+            p.style.opacity = '0.82';
+            p.style.boxShadow = 'none';
+            setTimeout(resolve, 150);
+          }, 300);
+        });
+      }
+
+      async function playSimonSeq() {
+        isPlaying = true;
+        playerStep = 0;
+        pads.forEach(p => p.disabled = true);
+
+        await new Promise(r => setTimeout(r, 400));
+        for (const idx of sequence) {
+          await flashPad(idx);
+        }
+
+        pads.forEach(p => p.disabled = false);
+        isPlaying = false;
+      }
+
+      function nextSimonRound() {
+        sequence.push(Math.floor(Math.random() * 4));
+        playSimonSeq();
+      }
+
+      pads.forEach((p, idx) => {
+        p.onclick = () => {
+          if (isPlaying) return;
+          flashPad(idx);
+          if (idx === sequence[playerStep]) {
+            playerStep++;
+            if (playerStep === sequence.length) {
+              const score = sequence.length;
+              if (score > getBest()) {
+                localStorage.setItem('hivly_best_simon', score.toString());
+                updateBestDisplay();
+              }
+              setTimeout(nextSimonRound, 600);
+            }
+          } else {
+            // Game Over
+            pads.forEach(pad => pad.disabled = true);
+            const container = island.querySelector('[aria-label="Simon pads"]');
+            if (container) {
+              container.innerHTML = `
+                <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
+                  <span class="text-3xl font-bold text-rose-500">Game Over</span>
+                  <p class="text-sm text-[var(--muted)]">Score: <strong class="text-2xl text-[var(--ink)]">${Math.max(0, sequence.length - 1)}</strong></p>
+                  <button id="simon-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+                </div>
+              `;
+              const rst = container.querySelector('#simon-restart-btn');
+              if (rst) rst.onclick = startSimon;
+            }
+          }
+        };
+      });
+
+      function startSimon() {
+        sequence = [];
+        const container = island.querySelector('.relative.grid');
+        if (container && !container.querySelector('[aria-label="Simon pads"]')) {
+          location.reload();
+          return;
+        }
+        nextSimonRound();
+      }
+
+      if (startBtn) startBtn.onclick = startSimon;
+      return;
+    }
+
+    // Stroop Test
+    if (ctx.path.includes('stroop-test')) {
+      const area = island.querySelector('.grid.min-h-\\[14rem\\], .px-6.py-10, .grid.place-items-center');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const bestStrong = island.querySelector('strong');
+
+      const colors = [
+        { name: 'RED', hex: '#ef4444' },
+        { name: 'BLUE', hex: '#3b82f6' },
+        { name: 'GREEN', hex: '#10b981' },
+        { name: 'YELLOW', hex: '#eab308' }
+      ];
+
+      let round = 0;
+      const totalRounds = 20;
+      let roundStart = 0;
+      let totalReaction = 0;
+      let correctCount = 0;
+      let currentInk = null;
+
+      function getBest() {
+        return parseInt(localStorage.getItem('hivly_best_stroop_avg') || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `${b} ms` : '—';
+      }
+      updateBestDisplay();
+
+      function nextStroopRound() {
+        if (round >= totalRounds) {
+          // Finished!
+          const avgMs = Math.round(totalReaction / totalRounds);
+          const prev = getBest();
+          if (!prev || avgMs < prev) {
+            localStorage.setItem('hivly_best_stroop_avg', avgMs.toString());
+            updateBestDisplay();
+          }
+          if (area) {
+            area.innerHTML = `
+              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <span class="text-3xl font-bold text-emerald-600">Test Complete!</span>
+                <div class="space-y-1 text-sm text-[var(--muted)]">
+                  <p>Average Speed: <strong class="text-3xl text-[var(--ink)] tabular-nums">${avgMs} ms</strong></p>
+                  <p>Accuracy: <strong class="text-base text-[var(--ink)] font-bold">${correctCount} / ${totalRounds} (${Math.round((correctCount/totalRounds)*100)}%)</strong></p>
+                </div>
+                <button id="stroop-restart-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+              </div>
+            `;
+            const rst = area.querySelector('#stroop-restart-btn');
+            if (rst) rst.onclick = startStroopTest;
+          }
+          return;
+        }
+
+        round++;
+        const wordObj = colors[Math.floor(Math.random() * colors.length)];
+        let inkObj = colors[Math.floor(Math.random() * colors.length)];
+        // Ensure variety
+        currentInk = inkObj;
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Round ${round} of ${totalRounds}</span>
+              <div class="text-5xl font-extrabold tracking-wider py-4 select-none" style="color: ${inkObj.hex}">${wordObj.name}</div>
+              <div class="grid grid-cols-2 gap-3 w-full">
+                ${colors.map(c => `
+                  <button type="button" class="stroop-choice-btn py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] active:scale-95 transition-all" data-name="${c.name}">${c.name}</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          roundStart = performance.now();
+          const btns = area.querySelectorAll('.stroop-choice-btn');
+          btns.forEach(b => {
+            b.onclick = () => {
+              const elapsed = performance.now() - roundStart;
+              totalReaction += elapsed;
+              if (b.dataset.name === currentInk.name) {
+                correctCount++;
+              }
+              nextStroopRound();
+            };
+          });
+        }
+      }
+
+      function startStroopTest() {
+        round = 0;
+        totalReaction = 0;
+        correctCount = 0;
+        nextStroopRound();
+      }
+
+      if (startBtn) startBtn.onclick = startStroopTest;
+      return;
+    }
+
+    // Mental Math Test
+    if (ctx.path.includes('mental-math-test')) {
+      const area = island.querySelector('.grid.min-h-\\[16rem\\], .px-6.py-10, .grid.place-items-center');
+      const diffBtns = Array.from(island.querySelectorAll('button')).slice(0, 3);
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const bestStrong = island.querySelector('strong');
+
+      let difficulty = 'easy';
+      let score = 0;
+      let timeLeft = 60;
+      let timerId = null;
+      let currentAns = 0;
+
+      diffBtns.forEach((btn, i) => {
+        btn.onclick = () => {
+          diffBtns.forEach((b, bi) => {
+            b.setAttribute('aria-pressed', bi === i ? 'true' : 'false');
+            b.className = bi === i ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          difficulty = i === 0 ? 'easy' : i === 1 ? 'medium' : 'hard';
+        };
+      });
+
+      function getBest() {
+        return parseInt(localStorage.getItem(`hivly_best_math_${difficulty}`) || '0', 10);
+      }
+      function updateBestDisplay() {
+        const b = getBest();
+        if (bestStrong) bestStrong.textContent = b ? `${b} solved` : '—';
+      }
+      updateBestDisplay();
+
+      function generateQuestion() {
+        let q = '', a = 0;
+        if (difficulty === 'easy') {
+          const x = Math.floor(Math.random() * 12) + 1;
+          const y = Math.floor(Math.random() * 12) + 1;
+          const op = Math.random() < 0.5 ? '+' : '-';
+          if (op === '+') { q = `${x} + ${y}`; a = x + y; }
+          else { q = `${x + y} - ${x}`; a = y; }
+        } else if (difficulty === 'medium') {
+          const x = Math.floor(Math.random() * 50) + 10;
+          const y = Math.floor(Math.random() * 50) + 10;
+          const op = Math.random() < 0.4 ? '+' : Math.random() < 0.7 ? '-' : '*';
+          if (op === '+') { q = `${x} + ${y}`; a = x + y; }
+          else if (op === '-') { q = `${x + y} - ${x}`; a = y; }
+          else {
+            const m1 = Math.floor(Math.random() * 12) + 2;
+            const m2 = Math.floor(Math.random() * 12) + 2;
+            q = `${m1} × ${m2}`; a = m1 * m2;
+          }
+        } else {
+          const x = Math.floor(Math.random() * 80) + 20;
+          const y = Math.floor(Math.random() * 80) + 20;
+          const op = Math.random() < 0.3 ? '+' : Math.random() < 0.6 ? '-' : '*';
+          if (op === '+') { q = `${x} + ${y}`; a = x + y; }
+          else if (op === '-') { q = `${x + y} - ${x}`; a = y; }
+          else {
+            const m1 = Math.floor(Math.random() * 20) + 3;
+            const m2 = Math.floor(Math.random() * 15) + 3;
+            q = `${m1} × ${m2}`; a = m1 * m2;
+          }
+        }
+        currentAns = a;
+
+        // Generate 4 choices
+        const choices = [a];
+        while (choices.length < 4) {
+          const delta = (Math.floor(Math.random() * 7) + 1) * (Math.random() < 0.5 ? -1 : 1);
+          const c = a + delta;
+          if (c > 0 && !choices.includes(c)) choices.push(c);
+        }
+        choices.sort(() => Math.random() - 0.5);
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-sm">
+              <div class="flex items-center justify-between w-full text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                <span>Time: <strong id="math-timer-val" class="text-[var(--accent-deep)] text-sm">${timeLeft}s</strong></span>
+                <span>Solved: <strong class="text-[var(--ink)] text-sm">${score}</strong></span>
+              </div>
+              <div class="text-5xl font-extrabold tracking-wide text-[var(--ink)] py-2 select-none tabular-nums">${q} = ?</div>
+              <div class="grid grid-cols-2 gap-3 w-full">
+                ${choices.map(c => `
+                  <button type="button" class="math-choice-btn py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-lg text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] active:scale-95 transition-all" data-ans="${c}">${c}</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          const btns = area.querySelectorAll('.math-choice-btn');
+          btns.forEach(b => {
+            b.onclick = () => {
+              if (parseInt(b.dataset.ans, 10) === currentAns) {
+                score++;
+              }
+              generateQuestion();
+            };
+          });
+        }
+      }
+
+      function startMentalMath() {
+        score = 0;
+        timeLeft = 60;
+        if (timerId) clearInterval(timerId);
+
+        timerId = setInterval(() => {
+          timeLeft--;
+          const el = area ? area.querySelector('#math-timer-val') : null;
+          if (el) el.textContent = `${timeLeft}s`;
+
+          if (timeLeft <= 0) {
+            clearInterval(timerId);
+            if (score > getBest()) {
+              localStorage.setItem(`hivly_best_math_${difficulty}`, score.toString());
+              updateBestDisplay();
+            }
+            if (area) {
+              area.innerHTML = `
+                <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                  <span class="text-3xl font-bold text-emerald-600">Time's Up!</span>
+                  <p class="text-sm text-[var(--muted)]">Total problems solved: <strong class="text-3xl text-[var(--ink)] tabular-nums">${score}</strong></p>
+                  <button id="math-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+                </div>
+              `;
+              const agn = area.querySelector('#math-again-btn');
+              if (agn) agn.onclick = startMentalMath;
+            }
+          }
+        }, 1000);
+
+        generateQuestion();
+      }
+
+      if (startBtn) startBtn.onclick = startMentalMath;
+      return;
+    }
+
+    // Trail Making Test
+    if (ctx.path.includes('trail-making-test')) {
+      const container = island.querySelector('.relative.aspect-\\[4\\/3\\], [class*="aspect-"]');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const modeBtns = Array.from(island.querySelectorAll('button')).slice(0, 2);
+      const bestStrong = island.querySelector('strong');
+
+      let isPartB = false;
+      let startMs = 0;
+      let currentIdx = 0;
+      let sequence = [];
+
+      modeBtns.forEach((btn, i) => {
+        btn.onclick = () => {
+          isPartB = i === 1;
+          modeBtns.forEach((b, bi) => {
+            b.setAttribute('aria-pressed', bi === i ? 'true' : 'false');
+            b.className = bi === i ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+        };
+      });
+
+      function startTrail() {
+        currentIdx = 0;
+        sequence = isPartB
+          ? ['1', 'A', '2', 'B', '3', 'C', '4', 'D', '5', 'E', '6', 'F']
+          : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+
+        if (!container) return;
+        container.innerHTML = `
+          <svg id="trail-lines" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 1"></svg>
+          <div id="trail-nodes" class="absolute inset-0 w-full h-full" style="z-index: 2"></div>
+        `;
+
+        const nodesDiv = container.querySelector('#trail-nodes');
+        const linesSvg = container.querySelector('#trail-lines');
+        startMs = performance.now();
+
+        // Place nodes
+        const placed = [];
+        sequence.forEach((label, i) => {
+          let x = 0, y = 0, collides = true, attempts = 0;
+          while (collides && attempts < 100) {
+            attempts++;
+            x = 10 + Math.random() * 80;
+            y = 12 + Math.random() * 76;
+            collides = placed.some(p => Math.hypot(p.x - x, p.y - y) < 18);
+          }
+          placed.push({ x, y, label, i });
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = label;
+          btn.dataset.index = i.toString();
+          btn.className = 'absolute w-10 h-10 rounded-full border-2 border-[var(--accent)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2 shadow-md hover:scale-110 active:scale-95 transition-transform cursor-pointer';
+          btn.style.left = `${x}%`;
+          btn.style.top = `${y}%`;
+
+          btn.onclick = () => {
+            if (i === currentIdx) {
+              btn.className = 'absolute w-10 h-10 rounded-full border-2 border-emerald-500 bg-emerald-500 text-white font-bold text-sm flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2 shadow-md';
+              btn.disabled = true;
+
+              if (currentIdx > 0) {
+                const prevNode = placed[currentIdx - 1];
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', `${prevNode.x}%`);
+                line.setAttribute('y1', `${prevNode.y}%`);
+                line.setAttribute('x2', `${x}%`);
+                line.setAttribute('y2', `${y}%`);
+                line.setAttribute('stroke', '#10b981');
+                line.setAttribute('stroke-width', '3');
+                linesSvg.appendChild(line);
+              }
+
+              currentIdx++;
+              if (currentIdx >= sequence.length) {
+                const finalSec = ((performance.now() - startMs) / 1000).toFixed(2);
+                container.innerHTML = `
+                  <div class="absolute inset-0 grid place-items-center bg-[color-mix(in_oklch,var(--bg)_90%,transparent)] backdrop-blur-sm p-6 text-center">
+                    <div class="flex flex-col items-center space-y-4">
+                      <span class="text-3xl font-bold text-emerald-600">Trail Completed!</span>
+                      <p class="text-sm text-[var(--muted)]">Time: <strong class="text-3xl text-[var(--ink)] tabular-nums">${finalSec}s</strong></p>
+                      <button id="trail-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Play Again</button>
+                    </div>
+                  </div>
+                `;
+                const agn = container.querySelector('#trail-again-btn');
+                if (agn) agn.onclick = startTrail;
+              }
+            } else {
+              btn.classList.add('border-rose-500', 'bg-rose-500/10');
+              setTimeout(() => btn.classList.remove('border-rose-500', 'bg-rose-500/10'), 250);
+            }
+          };
+
+          nodesDiv.appendChild(btn);
+        });
+      }
+
+      if (startBtn) startBtn.onclick = startTrail;
+      return;
+    }
+
+    // Memory Match (Brain)
+    if (ctx.path.includes('memory-match')) {
+      const grid = island.querySelector('[aria-label="Memory match cards"]');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Shuffle'));
+      const overlay = island.querySelector('.absolute.inset-0');
+
+      const emojis = ['🍋', '🍒', '🥝', '🍇', '🍉', '🍓', '🍑', '🍍'];
+      let cards = [];
+      let flipped = [];
+      let matchedCount = 0;
+      let moves = 0;
+
+      function startMemoryMatch() {
+        if (overlay) overlay.style.display = 'none';
+        matchedCount = 0;
+        moves = 0;
+        flipped = [];
+
+        cards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+        if (!grid) return;
+        grid.innerHTML = '';
+        grid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+
+        cards.forEach((emoji, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.emoji = emoji;
+          btn.dataset.idx = idx.toString();
+          btn.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-3xl flex items-center justify-center transition-all hover:border-[var(--accent)] cursor-pointer select-none';
+          btn.textContent = '❓';
+
+          btn.onclick = () => {
+            if (flipped.length >= 2 || btn.disabled || flipped.includes(btn)) return;
+            btn.textContent = emoji;
+            btn.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--accent)] bg-[var(--tint-teal)] text-3xl flex items-center justify-center transition-all shadow-md';
+            flipped.push(btn);
+
+            if (flipped.length === 2) {
+              moves++;
+              const [b1, b2] = flipped;
+              if (b1.dataset.emoji === b2.dataset.emoji) {
+                b1.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-3xl flex items-center justify-center cursor-default';
+                b2.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-3xl flex items-center justify-center cursor-default';
+                b1.disabled = true;
+                b2.disabled = true;
+                matchedCount++;
+                flipped = [];
+                if (matchedCount >= emojis.length) {
+                  // Won
+                  grid.innerHTML = `
+                    <div class="col-span-full py-10 flex flex-col items-center justify-center text-center space-y-4">
+                      <span class="text-3xl font-bold text-emerald-600">You Won!</span>
+                      <p class="text-sm text-[var(--muted)]">Cleared in <strong class="text-2xl text-[var(--ink)]">${moves} moves</strong></p>
+                      <button id="mem-again-btn" type="button" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Play Again</button>
+                    </div>
+                  `;
+                  const agn = grid.querySelector('#mem-again-btn');
+                  if (agn) agn.onclick = startMemoryMatch;
+                }
+              } else {
+                setTimeout(() => {
+                  b1.textContent = '❓';
+                  b2.textContent = '❓';
+                  b1.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-3xl flex items-center justify-center transition-all hover:border-[var(--accent)] cursor-pointer';
+                  b2.className = 'aspect-square h-16 w-16 sm:h-20 sm:w-20 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] text-3xl flex items-center justify-center transition-all hover:border-[var(--accent)] cursor-pointer';
+                  flipped = [];
+                }, 700);
+              }
+            }
+          };
+
+          grid.appendChild(btn);
+        });
+      }
+
+      if (startBtn) startBtn.onclick = startMemoryMatch;
+      return;
+    }
+
+    // Dual N-Back
+    if (ctx.path.includes('dual-n-back')) {
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+      const grid = island.querySelector('[aria-label="N-back grid"]');
+
+      let nBack = 2;
+      let history = [];
+      let round = 0;
+      let isPlaying = false;
+      const letters = ['C', 'H', 'K', 'L', 'Q', 'R', 'S', 'T'];
+
+      function startDualNBack() {
+        history = [];
+        round = 0;
+        isPlaying = true;
+
+        if (grid) {
+          const cells = Array.from(grid.children);
+          function step() {
+            if (round >= 20) {
+              isPlaying = false;
+              grid.innerHTML = `
+                <div class="col-span-full py-8 text-center space-y-3">
+                  <span class="text-2xl font-bold text-emerald-600">Dual N-Back Complete!</span>
+                  <p class="text-sm text-[var(--muted)]">Rounds completed: 20</p>
+                  <button id="dnb-restart" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold">Play Again</button>
+                </div>
+              `;
+              const r = grid.querySelector('#dnb-restart');
+              if (r) r.onclick = startDualNBack;
+              return;
+            }
+
+            round++;
+            const pos = Math.floor(Math.random() * 9);
+            const letter = letters[Math.floor(Math.random() * letters.length)];
+            history.push({ pos, letter });
+
+            // Flash cell
+            cells.forEach((c, idx) => {
+              if (idx === pos) {
+                c.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 transition-colors sm:h-24 sm:w-24 border-[var(--accent)] bg-[var(--accent)] text-white text-2xl font-bold shadow-lg';
+                c.textContent = letter;
+              } else {
+                c.className = 'grid h-20 w-20 place-items-center rounded-xl border transition-colors sm:h-24 sm:w-24 border-[var(--rule)] bg-[var(--card)]';
+                c.textContent = '';
+              }
+            });
+
+            setTimeout(() => {
+              cells[pos].className = 'grid h-20 w-20 place-items-center rounded-xl border transition-colors sm:h-24 sm:w-24 border-[var(--rule)] bg-[var(--card)]';
+              cells[pos].textContent = '';
+              setTimeout(step, 1200);
+            }, 800);
+          }
+          step();
+        }
+      }
+
+      if (startBtn) startBtn.onclick = startDualNBack;
+      return;
+    }
+
+    // Spatial Reasoning Test
+    if (ctx.path.includes('spatial-reasoning-test')) {
+      const area = island.querySelector('.grid.min-h-\\[18rem\\], .px-6.py-10, .grid.place-items-center');
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
+
+      let round = 0;
+      const totalRounds = 15;
+      let score = 0;
+      let isSame = false;
+
+      function nextSpatialQuestion() {
+        if (round >= totalRounds) {
+          if (area) {
+            area.innerHTML = `
+              <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <span class="text-3xl font-bold text-emerald-600">Test Complete!</span>
+                <p class="text-sm text-[var(--muted)]">Score: <strong class="text-2xl text-[var(--ink)]">${score} / ${totalRounds} (${Math.round((score/totalRounds)*100)}%)</strong></p>
+                <button id="spatial-restart-btn" class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90">Try Again</button>
+              </div>
+            `;
+            const rst = area.querySelector('#spatial-restart-btn');
+            if (rst) rst.onclick = startSpatial;
+          }
+          return;
+        }
+
+        round++;
+        isSame = Math.random() < 0.5;
+        const angle = [90, 180, 270][Math.floor(Math.random() * 3)];
+        const transformB = isSame ? `rotate(${angle}deg)` : `rotate(${angle}deg) scaleX(-1)`;
+
+        if (area) {
+          area.innerHTML = `
+            <div class="flex flex-col items-center justify-center p-6 text-center space-y-6 w-full max-w-md">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Question ${round} of ${totalRounds}</span>
+              <div class="flex items-center justify-center gap-8 py-4">
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+                  <svg width="80" height="80" viewBox="0 0 100 100">
+                    <polygon points="50,15 90,85 10,85" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linejoin="round"/>
+                    <circle cx="50" cy="55" r="12" fill="var(--accent)"/>
+                  </svg>
+                </div>
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm" style="transform: ${transformB}">
+                  <svg width="80" height="80" viewBox="0 0 100 100">
+                    <polygon points="50,15 90,85 10,85" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linejoin="round"/>
+                    <circle cx="50" cy="55" r="12" fill="var(--accent)"/>
+                  </svg>
+                </div>
+              </div>
+              <p class="text-sm text-[var(--muted)]">Is Shape B the same shape rotated, or a mirrored reflection?</p>
+              <div class="grid grid-cols-2 gap-3 w-full">
+                <button id="sp-same-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">Rotated Same</button>
+                <button id="sp-mirror-btn" type="button" class="py-3 px-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-teal)] transition-all">Mirrored</button>
+              </div>
+            </div>
+          `;
+
+          const sameBtn = area.querySelector('#sp-same-btn');
+          const mirBtn = area.querySelector('#sp-mirror-btn');
+
+          if (sameBtn) sameBtn.onclick = () => {
+            if (isSame) score++;
+            nextSpatialQuestion();
+          };
+          if (mirBtn) mirBtn.onclick = () => {
+            if (!isSame) score++;
+            nextSpatialQuestion();
+          };
+        }
+      }
+
+      function startSpatial() {
+        round = 0;
+        score = 0;
+        nextSpatialQuestion();
+      }
+
+      if (startBtn) startBtn.onclick = startSpatial;
+      return;
+    }
+
+
+    // Spin the Wheel (Play)
+    if (ctx.path.includes('spin-the-wheel')) {
+      const canvas = island.querySelector('canvas');
+      const spinBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Spin'));
+      const input = island.querySelector('input, textarea');
+
+      if (canvas) {
+        const ctx2d = canvas.getContext('2d');
+        let items = ['Option 1', 'Option 2', 'Option 3', 'Option 4', 'Option 5', 'Option 6'];
+        let angle = 0;
+        let isSpinning = false;
+        const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+
+        function drawWheel() {
+          const w = canvas.width, h = canvas.height;
+          const cx = w / 2, cy = h / 2;
+          const r = Math.min(cx, cy) - 10;
+          ctx2d.clearRect(0, 0, w, h);
+
+          const arc = (2 * Math.PI) / items.length;
+          items.forEach((item, i) => {
+            const startA = angle + i * arc;
+            const endA = startA + arc;
+            ctx2d.beginPath();
+            ctx2d.moveTo(cx, cy);
+            ctx2d.arc(cx, cy, r, startA, endA);
+            ctx2d.fillStyle = colors[i % colors.length];
+            ctx2d.fill();
+            ctx2d.stroke();
+
+            // Text
+            ctx2d.save();
+            ctx2d.translate(cx, cy);
+            ctx2d.rotate(startA + arc / 2);
+            ctx2d.textAlign = 'right';
+            ctx2d.fillStyle = '#ffffff';
+            ctx2d.font = 'bold 14px sans-serif';
+            ctx2d.fillText(item.slice(0, 15), r - 20, 5);
+            ctx2d.restore();
+          });
+
+          // Center pin
+          ctx2d.beginPath();
+          ctx2d.arc(cx, cy, 14, 0, 2 * Math.PI);
+          ctx2d.fillStyle = '#111827';
+          ctx2d.fill();
+        }
+
+        function spinWheel() {
+          if (isSpinning) return;
+          isSpinning = true;
+          let speed = 0.3 + Math.random() * 0.4;
+          const friction = 0.985;
+
+          function animate() {
+            angle += speed;
+            speed *= friction;
+            drawWheel();
+            if (speed > 0.002) {
+              requestAnimationFrame(animate);
+            } else {
+              isSpinning = false;
+            }
+          }
+          animate();
+        }
+
+        if (spinBtn) spinBtn.onclick = spinWheel;
+        drawWheel();
+      }
+      return;
+    }
+
     const isTest = ctx.category === 'test' || ctx.path.includes('/test/') || ctx.host.startsWith('test.');
     const isBrain = ctx.category === 'brain' || ctx.path.includes('/brain/') || ctx.host.startsWith('brain.');
     if (!isTest && !isBrain) return;
@@ -4270,6 +5736,487 @@
     const isPlay = ctx.category === 'play' || ctx.path.includes('/play/') || ctx.host.startsWith('play.');
     if (!isPlay) return;
 
+    const island = document.querySelector('astro-island') || document;
+
+    // Coin Flip
+    if (ctx.path.includes('coin-flip')) {
+      const flipBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Flip'));
+      const coinEl = island.querySelector('.h-32.w-32.rounded-full, [aria-label*="Coin"]');
+      const coinSpan = coinEl ? coinEl.querySelector('span') : null;
+      const statusP = island.querySelector('p.text-center');
+
+      let headsCount = 0;
+      let tailsCount = 0;
+      let isFlipping = false;
+
+      function flipCoin() {
+        if (isFlipping) return;
+        isFlipping = true;
+        const isHeads = Math.random() < 0.5;
+
+        if (coinEl) {
+          coinEl.style.transition = 'transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+          coinEl.style.transform = 'rotateY(1800deg) scale(1.15)';
+          setTimeout(() => {
+            coinEl.style.transform = 'rotateY(0deg) scale(1)';
+            if (coinSpan) coinSpan.textContent = isHeads ? 'H' : 'T';
+            if (statusP) statusP.textContent = isHeads ? 'Heads!' : 'Tails!';
+            coinEl.className = isHeads ? 'mx-auto flex h-32 w-32 items-center justify-center rounded-full border-4 shadow-xl border-amber-500 bg-amber-400 text-amber-950 font-bold transition-all' : 'mx-auto flex h-32 w-32 items-center justify-center rounded-full border-4 shadow-xl border-zinc-400 bg-zinc-200 text-zinc-900 font-bold transition-all';
+            isFlipping = false;
+          }, 600);
+        }
+      }
+
+      if (flipBtn) flipBtn.onclick = flipCoin;
+      return;
+    }
+
+    // Dice Roller
+    if (ctx.path.includes('dice-roller')) {
+      const rollBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Roll'));
+      const dieTypeBtns = Array.from(island.querySelectorAll('button')).filter(b => /^d\d+$/.test((b.textContent || '').trim()));
+      const countInput = island.querySelector('input[type="number"]');
+      const area = island.querySelector('.grid.min-h-\\[14rem\\], .min-h-\\[200px\\], .relative.p-6, .p-5, .p-6');
+      const sumBadge = island.querySelector('.text-3xl.font-extrabold, .text-4xl.font-bold, .tabular-nums.font-bold');
+
+      let sides = 6;
+      dieTypeBtns.forEach(btn => {
+        btn.onclick = () => {
+          dieTypeBtns.forEach(b => b.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]'));
+          btn.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+          sides = parseInt(btn.textContent.trim().replace('d', ''), 10) || 6;
+          rollDice();
+        };
+      });
+
+      function rollDice() {
+        const count = countInput ? Math.max(1, Math.min(10, parseInt(countInput.value, 10) || 1)) : 1;
+        const results = [];
+        let sum = 0;
+        for (let i = 0; i < count; i++) {
+          const val = Math.floor(Math.random() * sides) + 1;
+          results.push(val);
+          sum += val;
+        }
+
+        if (sumBadge) sumBadge.textContent = sum.toString();
+
+        let container = island.querySelector('#dice-results-box');
+        if (!container && area) {
+          container = document.createElement('div');
+          container.id = 'dice-results-box';
+          container.className = 'flex flex-wrap items-center justify-center gap-3 py-6';
+          area.appendChild(container);
+        }
+
+        if (container) {
+          container.innerHTML = results.map(r => `
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] shadow-lg flex items-center justify-center font-extrabold text-2xl sm:text-3xl text-[var(--ink)] transform hover:scale-105 transition-transform animate-bounce select-none">
+              ${r}
+            </div>
+          `).join('');
+        }
+      }
+
+      if (rollBtn) rollBtn.onclick = rollDice;
+      return;
+    }
+
+    // Magic 8-Ball
+    if (ctx.path.includes('magic-8-ball')) {
+      const askBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Ask'));
+      const input = island.querySelector('input');
+      const ball = island.querySelector('.rounded-full.bg-black, [class*="rounded-full"][class*="black"], .rounded-full.bg-zinc-900, [class*="ball"]');
+      const answerP = island.querySelector('.text-center.font-bold, p.font-semibold, p.text-indigo-400');
+
+      const answers = [
+        "It is certain.", "It is decidedly so.", "Without a doubt.", "Yes definitely.",
+        "You may rely on it.", "As I see it, yes.", "Most likely.", "Outlook good.",
+        "Yes.", "Signs point to yes.", "Reply hazy, try again.", "Ask again later.",
+        "Better not tell you now.", "Cannot predict now.", "Concentrate and ask again.",
+        "Don't count on it.", "My reply is no.", "My sources say no.", "Outlook not so good.", "Very doubtful."
+      ];
+
+      function shakeBall() {
+        const question = (input ? input.value : '').trim();
+        const randAns = answers[Math.floor(Math.random() * answers.length)];
+
+        if (ball) {
+          ball.style.animation = 'ball-shake 0.6s ease-in-out';
+          setTimeout(() => {
+            ball.style.animation = 'none';
+            if (answerP) answerP.textContent = randAns;
+          }, 600);
+        } else if (answerP) {
+          answerP.textContent = randAns;
+        }
+      }
+
+      if (askBtn) askBtn.onclick = shakeBall;
+      if (input) {
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') shakeBall();
+        };
+      }
+      return;
+    }
+
+    // Random Number Generator
+    if (ctx.path.includes('random-number-generator')) {
+      const genBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate'));
+      const inputs = island.querySelectorAll('input');
+      const minInp = inputs[0];
+      const maxInp = inputs[1];
+      const countInp = inputs[2];
+      const uniqueCheck = island.querySelector('input[type="checkbox"]');
+      const resultsContainer = island.querySelector('.min-h-\\[100px\\], .p-4.rounded-xl, .flex-wrap.gap-2') || island;
+
+      function genNumbers() {
+        const min = minInp ? parseInt(minInp.value, 10) || 1 : 1;
+        const max = maxInp ? parseInt(maxInp.value, 10) || 100 : 100;
+        const count = countInp ? Math.max(1, Math.min(100, parseInt(countInp.value, 10) || 1)) : 1;
+        const unique = uniqueCheck ? uniqueCheck.checked : false;
+
+        const nums = [];
+        if (unique && count <= (max - min + 1)) {
+          const set = new Set();
+          while (set.size < count) {
+            set.add(Math.floor(Math.random() * (max - min + 1)) + min);
+          }
+          nums.push(...Array.from(set));
+        } else {
+          for (let i = 0; i < count; i++) {
+            nums.push(Math.floor(Math.random() * (max - min + 1)) + min);
+          }
+        }
+
+        let out = island.querySelector('#rng-output-box');
+        if (!out) {
+          out = document.createElement('div');
+          out.id = 'rng-output-box';
+          out.className = 'p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] mt-4';
+          resultsContainer.appendChild(out);
+        }
+
+        out.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs uppercase font-semibold text-[var(--muted)]">Generated Numbers (${nums.length})</span>
+            <button id="rng-copy-btn" class="px-3 py-1 text-xs font-semibold rounded bg-[var(--accent)] text-[var(--accent-ink)]">Copy</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${nums.map(n => `<span class="px-3 py-1.5 rounded-lg font-mono text-lg font-bold border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] tabular-nums">${n}</span>`).join('')}
+          </div>
+        `;
+        const cp = out.querySelector('#rng-copy-btn');
+        if (cp) cp.onclick = () => copyText(nums.join(', '), cp);
+      }
+
+      if (genBtn) genBtn.onclick = genNumbers;
+      return;
+    }
+
+    // Random Name Picker
+    if (ctx.path.includes('random-name-picker')) {
+      const drawBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Draw') || (b.textContent || '').includes('Pick'));
+      const clearBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Clear'));
+      const textarea = island.querySelector('textarea');
+      const winnerDisplay = island.querySelector('.text-2xl.font-bold, .text-3xl.font-bold, .text-4xl.font-extrabold') || island;
+
+      function pickName() {
+        const text = (textarea ? textarea.value : '').trim();
+        const names = text.split('\n').map(n => n.trim()).filter(Boolean);
+        if (!names.length) return;
+
+        let box = island.querySelector('#rnp-winner-box');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'rnp-winner-box';
+          box.className = 'p-6 rounded-2xl border-2 border-[var(--accent)] bg-[var(--tint-teal)] text-center my-4 shadow-lg animate-pulse';
+          textarea.parentElement.appendChild(box);
+        }
+
+        let step = 0;
+        const totalSteps = 15;
+        const interval = setInterval(() => {
+          step++;
+          const temp = names[Math.floor(Math.random() * names.length)];
+          box.innerHTML = `
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Selecting Winner...</span>
+            <div class="text-3xl font-extrabold text-[var(--ink)] mt-2">${temp}</div>
+          `;
+          if (step >= totalSteps) {
+            clearInterval(interval);
+            const winner = names[Math.floor(Math.random() * names.length)];
+            box.className = 'p-6 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 text-center my-4 shadow-xl';
+            box.innerHTML = `
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">🎉 Winner!</span>
+              <div class="text-4xl font-extrabold text-emerald-600 mt-2">${winner}</div>
+            `;
+          }
+        }, 80);
+      }
+
+      if (drawBtn) drawBtn.onclick = pickName;
+      if (clearBtn && textarea) clearBtn.onclick = () => { textarea.value = ''; };
+      return;
+    }
+
+    // Random List Shuffler
+    if (ctx.path.includes('random-list-shuffler')) {
+      const shuffleBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Shuffle'));
+      const textarea = island.querySelector('textarea');
+
+      function shuffleList() {
+        if (!textarea) return;
+        const items = textarea.value.split('\n').filter(Boolean);
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        textarea.value = items.join('\n');
+      }
+
+      if (shuffleBtn) shuffleBtn.onclick = shuffleList;
+      return;
+    }
+
+    // Random Team Generator
+    if (ctx.path.includes('random-team-generator')) {
+      const genBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate'));
+      const textarea = island.querySelector('textarea');
+      const countInp = island.querySelector('input[type="number"]');
+      const resultArea = island.querySelector('.grid.gap-4, .space-y-4') || island;
+
+      function generateTeams() {
+        const text = (textarea ? textarea.value : '').trim();
+        const names = text.split('\n').map(n => n.trim()).filter(Boolean);
+        if (!names.length) return;
+
+        // Shuffle
+        for (let i = names.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [names[i], names[j]] = [names[j], names[i]];
+        }
+
+        const numTeams = Math.max(2, Math.min(10, countInp ? parseInt(countInp.value, 10) || 2 : 2));
+        const teams = Array.from({ length: numTeams }, () => []);
+        names.forEach((name, i) => {
+          teams[i % numTeams].push(name);
+        });
+
+        let out = island.querySelector('#teams-output-box');
+        if (!out) {
+          out = document.createElement('div');
+          out.id = 'teams-output-box';
+          out.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6';
+          textarea.parentElement.appendChild(out);
+        }
+
+        out.innerHTML = teams.map((team, idx) => `
+          <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+            <h4 class="font-bold text-sm text-[var(--accent-deep)] uppercase tracking-wider mb-2">Team ${idx + 1} (${team.length})</h4>
+            <ul class="space-y-1 text-sm text-[var(--ink)]">
+              ${team.map(m => `<li class="px-2 py-1 rounded bg-[var(--bg)] border border-[var(--rule)]">${m}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('');
+      }
+
+      if (genBtn) genBtn.onclick = generateTeams;
+      return;
+    }
+
+    // Yes or No Decision Maker
+    if (ctx.path.includes('yes-or-no')) {
+      const askBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Ask') || (b.textContent || '').includes('Decide'));
+      const answerDisplay = island.querySelector('.text-5xl.font-extrabold, .text-6xl.font-extrabold, .text-center h2') || island;
+
+      function decide() {
+        const isYes = Math.random() < 0.5;
+        let box = island.querySelector('#yes-no-result-box');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'yes-no-result-box';
+          box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all';
+          askBtn.parentElement.appendChild(box);
+        }
+
+        box.className = `p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all ${isYes ? 'border-emerald-500 bg-emerald-500/10' : 'border-rose-500 bg-rose-500/10'}`;
+        box.innerHTML = `
+          <span class="text-xs font-semibold uppercase tracking-wider ${isYes ? 'text-emerald-600' : 'text-rose-500'}">The Oracle Has Decided</span>
+          <div class="text-6xl sm:text-7xl font-extrabold ${isYes ? 'text-emerald-600' : 'text-rose-500'} mt-2 select-none">${isYes ? 'YES' : 'NO'}</div>
+        `;
+      }
+
+      if (askBtn) askBtn.onclick = decide;
+      return;
+    }
+
+    // Drum Machine
+    if (ctx.path.includes('drum-machine')) {
+      const playBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Play') || (b.textContent || '').includes('▶'));
+      const clearBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Clear'));
+      const stepBtns = Array.from(island.querySelectorAll('button')).filter(b => b.className && b.className.includes('aspect-square'));
+
+      let isPlaying = false;
+      let currentStep = 0;
+      let timer = null;
+      const bpm = 120;
+
+      function playDrumSound(type) {
+        try {
+          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          if (type === 'kick') {
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.frequency.setValueAtTime(150, actx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.3);
+            gain.gain.setValueAtTime(1, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.3);
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.start();
+            osc.stop(actx.currentTime + 0.3);
+          } else if (type === 'snare') {
+            const node = actx.createBufferSource();
+            const buffer = actx.createBuffer(1, actx.sampleRate * 0.1, actx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+            node.buffer = buffer;
+            const filter = actx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 1000;
+            node.connect(filter);
+            filter.connect(actx.destination);
+            node.start();
+          } else if (type === 'hihat') {
+            const node = actx.createBufferSource();
+            const buffer = actx.createBuffer(1, actx.sampleRate * 0.05, actx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+            node.buffer = buffer;
+            const filter = actx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 7000;
+            node.connect(filter);
+            filter.connect(actx.destination);
+            node.start();
+          } else if (type === 'clap') {
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(400, actx.currentTime);
+            gain.gain.setValueAtTime(0.5, actx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.15);
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.start();
+            osc.stop(actx.currentTime + 0.15);
+          }
+        } catch (_) {}
+      }
+
+      stepBtns.forEach((btn, i) => {
+        btn.onclick = () => {
+          btn.classList.toggle('bg-[var(--accent)]');
+          const row = Math.floor(i / 16);
+          const types = ['kick', 'snare', 'hihat', 'clap'];
+          playDrumSound(types[row] || 'kick');
+        };
+      });
+
+      if (playBtn) {
+        playBtn.onclick = () => {
+          isPlaying = !isPlaying;
+          playBtn.textContent = isPlaying ? '⏹ Stop' : '▶ Play';
+          if (isPlaying) {
+            const stepDuration = (60 / bpm / 4) * 1000;
+            timer = setInterval(() => {
+              currentStep = (currentStep + 1) % 16;
+              const types = ['kick', 'snare', 'hihat', 'clap'];
+              for (let r = 0; r < 4; r++) {
+                const idx = r * 16 + currentStep;
+                const b = stepBtns[idx];
+                if (b && b.classList.contains('bg-[var(--accent)]')) {
+                  playDrumSound(types[r]);
+                }
+              }
+            }, stepDuration);
+          } else {
+            clearInterval(timer);
+          }
+        };
+      }
+
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          stepBtns.forEach(b => b.classList.remove('bg-[var(--accent)]'));
+        };
+      }
+      return;
+    }
+
+    // Bingo Card Generator
+    if (ctx.path.includes('bingo-card-generator')) {
+      const genBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate'));
+      const printBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Print'));
+      const area = island.querySelector('.grid.grid-cols-5, .bingo-print, [class*="bingo"]') || island;
+
+      function generateBingo() {
+        // Col 0 (B): 1-15, Col 1 (I): 16-30, Col 2 (N): 31-45, Col 3 (G): 46-60, Col 4 (O): 61-75
+        const cols = [
+          Array.from({ length: 15 }, (_, i) => i + 1).sort(() => Math.random() - 0.5).slice(0, 5),
+          Array.from({ length: 15 }, (_, i) => i + 16).sort(() => Math.random() - 0.5).slice(0, 5),
+          Array.from({ length: 15 }, (_, i) => i + 31).sort(() => Math.random() - 0.5).slice(0, 5),
+          Array.from({ length: 15 }, (_, i) => i + 46).sort(() => Math.random() - 0.5).slice(0, 5),
+          Array.from({ length: 15 }, (_, i) => i + 61).sort(() => Math.random() - 0.5).slice(0, 5)
+        ];
+        cols[2][2] = 'FREE';
+
+        let box = island.querySelector('#bingo-card-display');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'bingo-card-display';
+          box.className = 'max-w-md mx-auto p-4 rounded-2xl border-4 border-[var(--rule)] bg-[var(--card)] shadow-lg my-6';
+          genBtn.parentElement.appendChild(box);
+        }
+
+        const headers = ['B', 'I', 'N', 'G', 'O'];
+        box.innerHTML = `
+          <div class="grid grid-cols-5 gap-2 text-center font-extrabold text-xl text-[var(--accent-deep)] mb-2">
+            ${headers.map(h => `<div class="p-2 rounded-lg bg-[var(--tint-teal)]">${h}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-5 gap-2">
+            ${Array.from({ length: 25 }, (_, idx) => {
+              const r = Math.floor(idx / 5);
+              const c = idx % 5;
+              const val = cols[c][r];
+              const isFree = val === 'FREE';
+              return `
+                <button type="button" class="aspect-square flex items-center justify-center font-extrabold text-base sm:text-lg rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer ${isFree ? 'bg-amber-400/20 text-amber-600 border-amber-400 font-bold text-xs' : ''}">
+                  ${val}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        const cells = box.querySelectorAll('button');
+        cells.forEach(c => {
+          c.onclick = () => {
+            c.classList.toggle('bg-emerald-500');
+            c.classList.toggle('text-white');
+          };
+        });
+      }
+
+      if (genBtn) genBtn.onclick = generateBingo;
+      if (printBtn) printBtn.onclick = () => window.print();
+      generateBingo();
+      return;
+    }
+
+
     // A. Typing Speed Test
     if (ctx.path.includes('typing-speed-test')) {
       const island = document.querySelector('astro-island');
@@ -4531,14 +6478,6 @@
       return;
     }
   }
-
-  // Self-execute on DOM load
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
 
 
   // ------------------------------------------
@@ -4932,4 +6871,1065 @@
       startNewGame();
       return;
     }
+
+    // 3. Tic-Tac-Toe
+    if (ctx.path.includes('tic-tac-toe')) {
+      const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Computer') || (b.textContent || '').includes('Players'));
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const gridBtns = Array.from(island.querySelectorAll('.grid-cols-3 > button'));
+      const statusP = island.querySelector('.text-center p.font-bold, .space-y-4 p.font-bold, p.text-xl') || island.querySelector('p:has(span)');
+
+      let board = Array(9).fill(null);
+      let vsAi = true;
+      let turn = 'X';
+      let gameOver = false;
+
+      function checkWinner(b) {
+        const wins = [
+          [0,1,2],[3,4,5],[6,7,8],
+          [0,3,6],[1,4,7],[2,5,8],
+          [0,4,8],[2,4,6]
+        ];
+        for (const [x,y,z] of wins) {
+          if (b[x] && b[x] === b[y] && b[x] === b[z]) return b[x];
+        }
+        return b.every(Boolean) ? 'T' : null;
+      }
+
+      function renderTicTacToe() {
+        gridBtns.forEach((btn, i) => {
+          const val = board[i];
+          btn.textContent = val || '';
+          btn.disabled = !!val || gameOver;
+          if (val === 'X') {
+            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 border-[var(--accent)] bg-[var(--tint-teal)] text-[var(--accent-deep)]';
+          } else if (val === 'O') {
+            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 border-amber-400 bg-amber-500/10 text-amber-600';
+          } else {
+            btn.className = 'grid h-20 w-20 place-items-center rounded-xl border-2 text-4xl font-extrabold sm:h-24 sm:w-24 border-[var(--rule)] bg-[var(--card)] enabled:hover:border-[var(--accent)]';
+          }
+        });
+
+        const winner = checkWinner(board);
+        if (winner) {
+          gameOver = true;
+          if (statusP) statusP.textContent = winner === 'T' ? "It's a draw!" : `${winner} wins!`;
+        } else {
+          if (statusP) statusP.textContent = `${turn}'s turn`;
+        }
+      }
+
+      function aiMove() {
+        if (gameOver) return;
+        const emptyIndices = board.map((v, i) => v === null ? i : -1).filter(i => i !== -1);
+        if (emptyIndices.length === 0) return;
+        // Simple smart AI: win or block or random
+        let chosen = emptyIndices[0];
+        for (const i of emptyIndices) {
+          const test = [...board]; test[i] = 'O';
+          if (checkWinner(test) === 'O') { chosen = i; break; }
+        }
+        if (chosen === emptyIndices[0]) {
+          for (const i of emptyIndices) {
+            const test = [...board]; test[i] = 'X';
+            if (checkWinner(test) === 'X') { chosen = i; break; }
+          }
+        }
+        board[chosen] = 'O';
+        turn = 'X';
+        renderTicTacToe();
+      }
+
+      gridBtns.forEach((btn, i) => {
+        btn.onclick = () => {
+          if (gameOver || board[i]) return;
+          board[i] = turn;
+          turn = turn === 'X' ? 'O' : 'X';
+          renderTicTacToe();
+          if (vsAi && turn === 'O' && !gameOver) {
+            setTimeout(aiMove, 250);
+          }
+        };
+      });
+
+      modeBtns.forEach((btn, idx) => {
+        btn.onclick = () => {
+          vsAi = idx === 0;
+          modeBtns.forEach((b, i) => {
+            b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ' + (i === idx ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]');
+          });
+          resetTicTacToe();
+        };
+      });
+
+      function resetTicTacToe() {
+        board = Array(9).fill(null);
+        turn = 'X';
+        gameOver = false;
+        renderTicTacToe();
+      }
+
+      if (newGameBtn) newGameBtn.onclick = resetTicTacToe;
+      resetTicTacToe();
+      return;
+    }
+
+    // 4. Snake Game
+    if (ctx.path.includes('snake')) {
+      const container = island.querySelector('.grid.aspect-square') || island.querySelector('.touch-none');
+      const cells = island.querySelectorAll('.grid.aspect-square > div');
+      const scoreEl = island.querySelectorAll('.tabular-nums')[0];
+      const bestEl = island.querySelectorAll('.tabular-nums')[1];
+      const playBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Play') || (b.textContent || '').includes('Pause'));
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+
+      const size = 17;
+      let snake = [{x: 8, y: 8}, {x: 8, y: 9}, {x: 8, y: 10}];
+      let dir = {x: 0, y: -1};
+      let nextDir = {x: 0, y: -1};
+      let food = {x: 8, y: 4};
+      let isPlaying = false;
+      let gameInterval = null;
+      let score = 0;
+      let best = parseInt(localStorage.getItem('hivly_snake_best') || '0', 10);
+      if (bestEl) bestEl.textContent = best.toString();
+
+      function placeFood() {
+        while (true) {
+          const fx = Math.floor(Math.random() * size);
+          const fy = Math.floor(Math.random() * size);
+          if (!snake.some(s => s.x === fx && s.y === fy)) {
+            food = {x: fx, y: fy};
+            break;
+          }
+        }
+      }
+
+      function drawSnake() {
+        cells.forEach((c, idx) => {
+          c.className = 'h-full w-full rounded-sm transition-colors duration-75';
+          c.style.backgroundColor = '';
+        });
+
+        // Food
+        const foodIdx = food.y * size + food.x;
+        if (cells[foodIdx]) {
+          cells[foodIdx].style.backgroundColor = '#ef4444';
+        }
+
+        // Snake
+        snake.forEach((s, i) => {
+          const sIdx = s.y * size + s.x;
+          if (cells[sIdx]) {
+            cells[sIdx].style.backgroundColor = i === 0 ? '#10b981' : '#34d399';
+          }
+        });
+
+        if (scoreEl) scoreEl.textContent = score.toString();
+        if (score > best) {
+          best = score;
+          localStorage.setItem('hivly_snake_best', best.toString());
+          if (bestEl) bestEl.textContent = best.toString();
+        }
+      }
+
+      function stepSnake() {
+        dir = nextDir;
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+        // Wall collision
+        if (head.x < 0 || head.x >= size || head.y < 0 || head.y >= size) {
+          gameOverSnake();
+          return;
+        }
+
+        // Self collision
+        if (snake.some(s => s.x === head.x && s.y === head.y)) {
+          gameOverSnake();
+          return;
+        }
+
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+          score += 10;
+          placeFood();
+        } else {
+          snake.pop();
+        }
+        drawSnake();
+      }
+
+      function gameOverSnake() {
+        isPlaying = false;
+        clearInterval(gameInterval);
+        gameInterval = null;
+        if (playBtn) playBtn.innerHTML = '<svg class="lucide lucide-play w-4 h-4 mr-1.5" ...></svg>Play';
+      }
+
+      function togglePlay() {
+        isPlaying = !isPlaying;
+        if (isPlaying) {
+          if (playBtn) playBtn.innerHTML = '<svg class="lucide lucide-pause w-4 h-4 mr-1.5" ...></svg>Pause';
+          gameInterval = setInterval(stepSnake, 130);
+        } else {
+          if (playBtn) playBtn.innerHTML = '<svg class="lucide lucide-play w-4 h-4 mr-1.5" ...></svg>Play';
+          clearInterval(gameInterval);
+          gameInterval = null;
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'KeyW'].includes(e.code) && dir.y === 0) { e.preventDefault(); nextDir = {x: 0, y: -1}; if (!isPlaying) togglePlay(); }
+        else if (['ArrowDown', 'KeyS'].includes(e.code) && dir.y === 0) { e.preventDefault(); nextDir = {x: 0, y: 1}; if (!isPlaying) togglePlay(); }
+        else if (['ArrowLeft', 'KeyA'].includes(e.code) && dir.x === 0) { e.preventDefault(); nextDir = {x: -1, y: 0}; if (!isPlaying) togglePlay(); }
+        else if (['ArrowRight', 'KeyD'].includes(e.code) && dir.x === 0) { e.preventDefault(); nextDir = {x: 1, y: 0}; if (!isPlaying) togglePlay(); }
+      });
+
+      if (playBtn) playBtn.onclick = togglePlay;
+      if (newGameBtn) newGameBtn.onclick = () => {
+        gameOverSnake();
+        snake = [{x: 8, y: 8}, {x: 8, y: 9}, {x: 8, y: 10}];
+        dir = nextDir = {x: 0, y: -1};
+        score = 0;
+        placeFood();
+        drawSnake();
+      };
+
+      drawSnake();
+      return;
+    }
+
+    // 5. Connect Four
+    if (ctx.path.includes('connect-four')) {
+      const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Computer') || (b.textContent || '').includes('Players'));
+      const dropBtns = Array.from(island.querySelectorAll('[class*="mb-1.5"] button'));
+      const slotBtns = Array.from(island.querySelectorAll('.rounded-2xl .grid-cols-7 button'));
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const statusP = island.querySelector('.text-center p.font-bold, p.font-bold') || island.querySelector('p:has(span)');
+      const scorePs = Array.from(island.querySelectorAll('.text-2xl.font-extrabold'));
+
+      const R = 6, C = 7;
+      let grid = Array(R).fill(null).map(() => Array(C).fill(null));
+      let turn = 'R';
+      let vsAi = true;
+      let gameOver = false;
+      let rWins = 0, yWins = 0;
+
+      function checkC4Win() {
+        for (let r = 0; r < R; r++) {
+          for (let c = 0; c < C; c++) {
+            const p = grid[r][c];
+            if (!p) continue;
+            // Horiz
+            if (c + 3 < C && p === grid[r][c+1] && p === grid[r][c+2] && p === grid[r][c+3]) return p;
+            // Vert
+            if (r + 3 < R && p === grid[r+1][c] && p === grid[r+2][c] && p === grid[r+3][c]) return p;
+            // Diag down-right
+            if (r + 3 < R && c + 3 < C && p === grid[r+1][c+1] && p === grid[r+2][c+2] && p === grid[r+3][c+3]) return p;
+            // Diag up-right
+            if (r - 3 >= 0 && c + 3 < C && p === grid[r-1][c+1] && p === grid[r-2][c+2] && p === grid[r-3][c+3]) return p;
+          }
+        }
+        return grid.every(row => row.every(Boolean)) ? 'T' : null;
+      }
+
+      function renderC4() {
+        if (slotBtns.length >= 42) {
+          for (let r = 0; r < R; r++) {
+            for (let c = 0; c < C; c++) {
+              const idx = r * C + c;
+              const val = grid[r][c];
+              slotBtns[idx].className = `aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform ${val === 'R' ? 'bg-[#e74c3c] border-[#c0392b] shadow-inner scale-95' : val === 'Y' ? 'bg-[#f1c40f] border-[#d4ac0d] shadow-inner scale-95' : 'border-[var(--rule-navy)] bg-[var(--bg)]'}`;
+            }
+          }
+        }
+
+        const win = checkC4Win();
+        if (win) {
+          gameOver = true;
+          if (win === 'R') rWins++;
+          else if (win === 'Y') yWins++;
+          if (scorePs.length >= 2) {
+            scorePs[0].textContent = rWins.toString();
+            scorePs[1].textContent = yWins.toString();
+          }
+          if (statusP) statusP.textContent = win === 'T' ? "It's a draw!" : `${win === 'R' ? 'Red' : 'Yellow'} wins!`;
+        } else {
+          if (statusP) statusP.textContent = `${turn === 'R' ? 'Red' : 'Yellow'}'s turn`;
+          if (vsAi && turn === 'Y' && !gameOver) {
+            setTimeout(makeC4AiMove, 300);
+          }
+        }
+      }
+
+      function makeC4AiMove() {
+        if (gameOver || turn !== 'Y') return;
+        // 1. Try win
+        for (let c = 0; c < C; c++) {
+          if (!grid[0][c]) {
+            for (let r = R - 1; r >= 0; r--) {
+              if (!grid[r][c]) {
+                grid[r][c] = 'Y';
+                if (checkC4Win() === 'Y') {
+                  turn = 'R';
+                  renderC4();
+                  return;
+                }
+                grid[r][c] = null;
+                break;
+              }
+            }
+          }
+        }
+        // 2. Block user win
+        for (let c = 0; c < C; c++) {
+          if (!grid[0][c]) {
+            for (let r = R - 1; r >= 0; r--) {
+              if (!grid[r][c]) {
+                grid[r][c] = 'R';
+                if (checkC4Win() === 'R') {
+                  grid[r][c] = 'Y';
+                  turn = 'R';
+                  renderC4();
+                  return;
+                }
+                grid[r][c] = null;
+                break;
+              }
+            }
+          }
+        }
+        // 3. Fallback center
+        const prefs = [3, 2, 4, 1, 5, 0, 6];
+        for (const c of prefs) {
+          if (!grid[0][c]) {
+            dropDisc(c);
+            return;
+          }
+        }
+      }
+
+      function dropDisc(c) {
+        if (gameOver) return;
+        if (grid[0][c]) return;
+        for (let r = R - 1; r >= 0; r--) {
+          if (!grid[r][c]) {
+            grid[r][c] = turn;
+            turn = turn === 'R' ? 'Y' : 'R';
+            renderC4();
+            break;
+          }
+        }
+      }
+
+      dropBtns.forEach((btn, c) => {
+        btn.onclick = () => dropDisc(c);
+      });
+      slotBtns.forEach((btn, idx) => {
+        btn.onclick = () => dropDisc(idx % C);
+      });
+
+      modeBtns.forEach((btn, i) => {
+        btn.onclick = () => {
+          vsAi = i === 0;
+          modeBtns.forEach((b, bi) => {
+            b.setAttribute('aria-pressed', bi === i ? 'true' : 'false');
+            b.className = bi === i ? 'rounded-lg px-3 py-1.5 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-lg px-3 py-1.5 text-xs font-semibold border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)]';
+          });
+          resetC4();
+        };
+      });
+
+      function resetC4() {
+        grid = Array(R).fill(null).map(() => Array(C).fill(null));
+        turn = 'R';
+        gameOver = false;
+        renderC4();
+      }
+
+      if (newGameBtn) newGameBtn.onclick = resetC4;
+
+      renderC4();
+      return;
+    }
+
+    // 6. Hangman
+    if (ctx.path.includes('hangman')) {
+      const catSelect = island.querySelector('select');
+      const newWordBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const slotsContainer = island.querySelector('.flex.flex-wrap.gap-2.justify-center, .gap-2:has(span)');
+      const keyBtns = Array.from(island.querySelectorAll('.grid.gap-1 button, .flex-wrap.gap-1 button'));
+      const gallowsParts = island.querySelectorAll('svg line, svg circle');
+
+      const wordList = ['JAVASCRIPT', 'BROWSER', 'PRIVACY', 'SECURITY', 'CLIENT', 'WORKER', 'ALGORITHM', 'DATABASE', 'KEYBOARD', 'COMPILER'];
+      let word = 'JAVASCRIPT';
+      let guessed = new Set();
+      let mistakes = 0;
+      let gameOver = false;
+
+      function renderHangman() {
+        const letters = word.split('');
+        const slots = island.querySelectorAll('.min-w-\\[2rem\\], .w-8.h-10');
+        if (slots.length >= letters.length) {
+          letters.forEach((l, i) => {
+            slots[i].textContent = (guessed.has(l) || gameOver) ? l : '';
+            if (gameOver && !guessed.has(l)) slots[i].className += ' text-rose-500';
+          });
+        }
+
+        keyBtns.forEach(btn => {
+          const l = btn.textContent.trim().toUpperCase();
+          if (guessed.has(l)) {
+            btn.disabled = true;
+            btn.className = 'px-2.5 py-1.5 rounded text-xs font-bold bg-[var(--rule)] opacity-40 text-[var(--muted)]';
+          } else {
+            btn.disabled = gameOver;
+            btn.className = 'px-2.5 py-1.5 rounded text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:bg-[var(--tint-amber)]';
+          }
+        });
+      }
+
+      function guess(letter) {
+        if (gameOver || guessed.has(letter)) return;
+        guessed.add(letter);
+        if (!word.includes(letter)) {
+          mistakes++;
+          if (mistakes >= 6) gameOver = true;
+        } else {
+          if (word.split('').every(l => guessed.has(l))) {
+            gameOver = true;
+          }
+        }
+        renderHangman();
+      }
+
+      keyBtns.forEach(b => {
+        b.onclick = () => guess(b.textContent.trim().toUpperCase());
+      });
+
+      function newHangman() {
+        word = wordList[Math.floor(Math.random() * wordList.length)];
+        guessed = new Set();
+        mistakes = 0;
+        gameOver = false;
+        renderHangman();
+      }
+
+      if (newWordBtn) newWordBtn.onclick = newHangman;
+      newHangman();
+      return;
+    }
+
+    // 7. Word Guess (Wordle)
+    if (ctx.path.includes('word-guess')) {
+      const newWordBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const letterRows = island.querySelectorAll('.grid-cols-5');
+      const keyBtns = Array.from(island.querySelectorAll('button')).filter(b => b.textContent && b.textContent.trim().length === 1 && /[A-Z]/.test(b.textContent.trim()));
+      const bestP = island.querySelector('.font-bold.tabular-nums, p.font-bold');
+
+      const wordList = [
+        'CRANE', 'PLANT', 'GHOST', 'SHINE', 'CLOUD', 'BREAD', 'FLAME', 'TRACE', 'STONE', 'WATER',
+        'HOUSE', 'TRAIN', 'LIGHT', 'DREAM', 'HEART', 'SMILE', 'OCEAN', 'RIVER', 'STORM', 'MAGIC',
+        'BRAIN', 'CHAIR', 'TABLE', 'CLOCK', 'SWEET', 'APPLE', 'GRAPE', 'LEMON', 'MANGO', 'PEACH',
+        'BEACH', 'TIGER', 'ZEBRA', 'HORSE', 'PUPPY', 'EAGLE', 'ROBIN', 'SHARK', 'WHALE', 'SPACE',
+        'EARTH', 'SOLAR', 'MOUNT', 'FIELD', 'BLOOM', 'SPARK', 'SHADE', 'CANDY', 'SUGAR', 'FROST'
+      ];
+
+      let targetWord = 'CRANE';
+      let currentRow = 0;
+      let currentCol = 0;
+      let guesses = Array(6).fill('');
+      let gameOver = false;
+
+      function getBest() {
+        return localStorage.getItem('hivly_best_word_guess') || '—';
+      }
+      function updateBest() {
+        if (bestP) bestP.textContent = getBest();
+      }
+      updateBest();
+
+      function startNewWord() {
+        targetWord = wordList[Math.floor(Math.random() * wordList.length)];
+        currentRow = 0;
+        currentCol = 0;
+        guesses = Array(6).fill('');
+        gameOver = false;
+
+        // Reset tiles
+        letterRows.forEach(row => {
+          const cells = row.querySelectorAll('div');
+          cells.forEach(c => {
+            c.textContent = '';
+            c.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-[var(--bg)] text-[var(--ink)] border-[var(--rule)] transition-all';
+          });
+        });
+
+        // Reset key colors
+        keyBtns.forEach(btn => {
+          btn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase transition-colors border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)]';
+        });
+      }
+
+      function submitGuess() {
+        if (currentCol < 5 || gameOver) return;
+        const guess = guesses[currentRow];
+        const row = letterRows[currentRow];
+        if (!row) return;
+        const cells = Array.from(row.querySelectorAll('div'));
+
+        const targetArr = targetWord.split('');
+        const guessArr = guess.split('');
+        const status = Array(5).fill('absent');
+
+        // First pass: exact matches (Green)
+        for (let i = 0; i < 5; i++) {
+          if (guessArr[i] === targetArr[i]) {
+            status[i] = 'correct';
+            targetArr[i] = null;
+          }
+        }
+
+        // Second pass: present matches (Yellow)
+        for (let i = 0; i < 5; i++) {
+          if (status[i] !== 'correct') {
+            const idx = targetArr.indexOf(guessArr[i]);
+            if (idx !== -1) {
+              status[i] = 'present';
+              targetArr[idx] = null;
+            }
+          }
+        }
+
+        // Apply colors
+        cells.forEach((cell, i) => {
+          const letter = guessArr[i];
+          const keyBtn = keyBtns.find(b => b.textContent.trim() === letter);
+          if (status[i] === 'correct') {
+            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-emerald-600 text-white border-emerald-600 shadow-sm';
+            if (keyBtn) keyBtn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-emerald-600 text-white border-emerald-600';
+          } else if (status[i] === 'present') {
+            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-amber-500 text-white border-amber-500 shadow-sm';
+            if (keyBtn && !keyBtn.className.includes('bg-emerald')) keyBtn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-amber-500 text-white border-amber-500';
+          } else {
+            cell.className = 'grid aspect-square place-items-center rounded-md border text-2xl font-extrabold uppercase bg-zinc-600 text-zinc-100 border-zinc-600';
+            if (keyBtn && !keyBtn.className.includes('bg-emerald') && !keyBtn.className.includes('bg-amber')) keyBtn.className = 'grid h-11 w-8 sm:w-9 place-items-center rounded-md border text-sm font-bold uppercase bg-zinc-700 text-zinc-300 border-zinc-700 opacity-60';
+          }
+        });
+
+        if (guess === targetWord) {
+          gameOver = true;
+          const tries = currentRow + 1;
+          const prev = parseInt(getBest(), 10);
+          if (!prev || tries < prev) {
+            localStorage.setItem('hivly_best_word_guess', tries.toString());
+            updateBest();
+          }
+          return;
+        }
+
+        currentRow++;
+        currentCol = 0;
+        if (currentRow >= 6) {
+          gameOver = true;
+        }
+      }
+
+      function handleKey(k) {
+        if (gameOver) return;
+        const letter = k.toUpperCase();
+        if (/^[A-Z]$/.test(letter)) {
+          if (currentCol < 5 && currentRow < 6) {
+            guesses[currentRow] += letter;
+            const row = letterRows[currentRow];
+            if (row) {
+              const cells = row.querySelectorAll('div');
+              if (cells[currentCol]) {
+                cells[currentCol].textContent = letter;
+                cells[currentCol].classList.add('border-[var(--accent)]');
+              }
+            }
+            currentCol++;
+          }
+        } else if (letter === 'BACKSPACE' || letter === 'DELETE') {
+          if (currentCol > 0 && currentRow < 6) {
+            currentCol--;
+            guesses[currentRow] = guesses[currentRow].slice(0, currentCol);
+            const row = letterRows[currentRow];
+            if (row) {
+              const cells = row.querySelectorAll('div');
+              if (cells[currentCol]) {
+                cells[currentCol].textContent = '';
+                cells[currentCol].classList.remove('border-[var(--accent)]');
+              }
+            }
+          }
+        } else if (letter === 'ENTER') {
+          submitGuess();
+        }
+      }
+
+      keyBtns.forEach(b => {
+        b.onclick = () => handleKey(b.textContent.trim());
+      });
+
+      const enterBtn = island.querySelector('button[aria-label="Enter"]') || Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Enter'));
+      const delBtn = island.querySelector('button[aria-label="Backspace"]') || Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Del') || b.querySelector('svg.lucide-delete'));
+      if (enterBtn) enterBtn.onclick = () => handleKey('ENTER');
+      if (delBtn) delBtn.onclick = () => handleKey('BACKSPACE');
+
+      window.addEventListener('keydown', (e) => {
+        if (island && island.contains(document.activeElement)) {
+          handleKey(e.key);
+        } else if (!e.target.matches('input, textarea')) {
+          handleKey(e.key);
+        }
+      });
+
+      if (newWordBtn) newWordBtn.onclick = startNewWord;
+      startNewWord();
+      return;
+    }
+
+    // 8. Sudoku
+    if (ctx.path.includes('sudoku')) {
+      const gridBtns = Array.from(island.querySelectorAll('.grid-cols-9 > button'));
+      const numBtns = Array.from(island.querySelectorAll('button')).filter(b => b.textContent && /^[1-9]$/.test(b.textContent.trim()));
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const levelSelect = island.querySelector('select');
+      const eraseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Erase') || (b.textContent || '').includes('Clear'));
+
+      const puzzles = [
+        "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+        "003020600900305001001806400008102900700000008006708200002609500800203009005010300",
+        "200080300060070084030500209000105408000000000402706000301007040720040060004010003"
+      ];
+
+      let currentPuzzle = puzzles[0];
+      let board = Array(81).fill(0);
+      let givens = Array(81).fill(false);
+      let selectedIdx = 0;
+
+      function loadSudoku(str) {
+        board = str.split('').map(c => parseInt(c, 10));
+        givens = board.map(n => n !== 0);
+        selectedIdx = 0;
+        renderSudoku();
+      }
+
+      function renderSudoku() {
+        gridBtns.forEach((btn, idx) => {
+          const val = board[idx];
+          btn.textContent = val ? val.toString() : '';
+          const isGiven = givens[idx];
+          const isSelected = idx === selectedIdx;
+
+          let cls = 'relative grid h-9 w-9 sm:h-11 sm:w-11 place-items-center text-lg sm:text-xl font-bold tabular-nums transition-colors ';
+          if (isSelected) {
+            cls += 'bg-[var(--tint-teal)] text-[var(--accent-deep)] ring-2 ring-[var(--accent)] z-10';
+          } else if (isGiven) {
+            cls += 'bg-[var(--card)] text-[var(--ink)] font-extrabold';
+          } else {
+            cls += 'bg-[var(--bg)] text-[var(--accent-deep)]';
+          }
+          btn.className = cls;
+        });
+      }
+
+      gridBtns.forEach((btn, idx) => {
+        btn.onclick = () => {
+          selectedIdx = idx;
+          renderSudoku();
+        };
+      });
+
+      function setNumber(n) {
+        if (givens[selectedIdx]) return;
+        board[selectedIdx] = n;
+        renderSudoku();
+      }
+
+      numBtns.forEach(btn => {
+        btn.onclick = () => {
+          const n = parseInt(btn.textContent.trim(), 10);
+          setNumber(n);
+        };
+      });
+
+      if (eraseBtn) {
+        eraseBtn.onclick = () => setNumber(0);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (!gridBtns.length) return;
+        if (/^[1-9]$/.test(e.key)) {
+          setNumber(parseInt(e.key, 10));
+        } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+          setNumber(0);
+        } else if (e.key === 'ArrowRight') {
+          selectedIdx = (selectedIdx + 1) % 81;
+          renderSudoku();
+        } else if (e.key === 'ArrowLeft') {
+          selectedIdx = (selectedIdx + 80) % 81;
+          renderSudoku();
+        } else if (e.key === 'ArrowDown') {
+          selectedIdx = (selectedIdx + 9) % 81;
+          renderSudoku();
+        } else if (e.key === 'ArrowUp') {
+          selectedIdx = (selectedIdx + 72) % 81;
+          renderSudoku();
+        }
+      });
+
+      if (newGameBtn) {
+        newGameBtn.onclick = () => {
+          const nextP = puzzles[Math.floor(Math.random() * puzzles.length)];
+          loadSudoku(nextP);
+        };
+      }
+      if (levelSelect) {
+        levelSelect.onchange = () => {
+          const idx = Math.min(levelSelect.selectedIndex, puzzles.length - 1);
+          loadSudoku(puzzles[idx]);
+        };
+      }
+
+      loadSudoku(currentPuzzle);
+      return;
+    }
+
+    // 9. Checkers
+    if (ctx.path.includes('checkers')) {
+      const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Computer') || (b.textContent || '').includes('players'));
+      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
+      const statusP = island.querySelector('.text-center p.font-semibold, p.font-semibold');
+      const squares = Array.from(island.querySelectorAll('.grid-cols-8 > button'));
+
+      // 8x8 checkers
+      // 0: empty, 1: red, 2: red-king, -1: black, -2: black-king
+      let board = Array(64).fill(0);
+      let turn = -1; // -1: black (human), 1: red (computer/player 2)
+      let vsAi = true;
+      let selectedSquare = null;
+
+      function initCheckers() {
+        board = Array(64).fill(0);
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 8; c++) {
+            if ((r + c) % 2 === 1) board[r * 8 + c] = 1; // Red pieces top
+          }
+        }
+        for (let r = 5; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if ((r + c) % 2 === 1) board[r * 8 + c] = -1; // Black pieces bottom
+          }
+        }
+        turn = -1;
+        selectedSquare = null;
+        renderCheckers();
+      }
+
+      function renderCheckers() {
+        squares.forEach((sq, idx) => {
+          const r = Math.floor(idx / 8);
+          const c = idx % 8;
+          const isDark = (r + c) % 2 === 1;
+          const piece = board[idx];
+
+          sq.innerHTML = '';
+          let bgClass = isDark ? 'bg-[#3a5c44]' : 'bg-[#e9e2cf]';
+          if (idx === selectedSquare) bgClass = 'bg-[#4a7c59] ring-2 ring-amber-400';
+          sq.className = `relative grid aspect-square place-items-center ${bgClass} transition-colors cursor-pointer`;
+
+          if (piece !== 0) {
+            const disc = document.createElement('div');
+            const isRed = piece > 0;
+            const isKing = Math.abs(piece) === 2;
+            disc.className = `w-4/5 h-4/5 rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform ${isRed ? 'bg-rose-600 border-rose-700 text-white' : 'bg-zinc-900 border-zinc-950 text-amber-300'}`;
+            if (isKing) disc.textContent = '👑';
+            sq.appendChild(disc);
+          }
+        });
+
+        if (statusP) {
+          statusP.textContent = turn === -1 ? "Your turn (Black)" : (vsAi ? "Computer's turn (Red)..." : "Red's turn");
+        }
+      }
+
+      function getMoves(idx) {
+        const piece = board[idx];
+        if (!piece || Math.sign(piece) !== turn) return [];
+        const r = Math.floor(idx / 8);
+        const c = idx % 8;
+        const isKing = Math.abs(piece) === 2;
+        const dirs = [];
+        if (piece === -1 || isKing) dirs.push([-1, -1], [-1, 1]); // Black moves up
+        if (piece === 1 || isKing) dirs.push([1, -1], [1, 1]);   // Red moves down
+
+        const moves = [];
+        dirs.forEach(([dr, dc]) => {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const dest = nr * 8 + nc;
+            if (board[dest] === 0) {
+              moves.push({ from: idx, to: dest, jump: null });
+            } else if (Math.sign(board[dest]) !== Math.sign(piece)) {
+              // Check jump
+              const jnr = nr + dr, jnc = nc + dc;
+              if (jnr >= 0 && jnr < 8 && jnc >= 0 && jnc < 8) {
+                const jdest = jnr * 8 + jnc;
+                if (board[jdest] === 0) {
+                  moves.push({ from: idx, to: jdest, jump: dest });
+                }
+              }
+            }
+          }
+        });
+        return moves;
+      }
+
+      function executeMove(m) {
+        const piece = board[m.from];
+        board[m.from] = 0;
+        board[m.to] = piece;
+        if (m.jump !== null) board[m.jump] = 0;
+
+        // King promotion
+        const destR = Math.floor(m.to / 8);
+        if (piece === -1 && destR === 0) board[m.to] = -2;
+        if (piece === 1 && destR === 7) board[m.to] = 2;
+
+        turn = -turn;
+        selectedSquare = null;
+        renderCheckers();
+
+        if (vsAi && turn === 1) {
+          setTimeout(makeAiCheckersMove, 400);
+        }
+      }
+
+      function makeAiCheckersMove() {
+        const aiMoves = [];
+        for (let i = 0; i < 64; i++) {
+          if (board[i] > 0) {
+            const m = getMoves(i);
+            aiMoves.push(...m);
+          }
+        }
+        if (!aiMoves.length) {
+          if (statusP) statusP.textContent = "You win!";
+          return;
+        }
+        // Prefer jumps
+        const jumps = aiMoves.filter(m => m.jump !== null);
+        const chosen = jumps.length ? jumps[Math.floor(Math.random() * jumps.length)] : aiMoves[Math.floor(Math.random() * aiMoves.length)];
+        executeMove(chosen);
+      }
+
+      squares.forEach((sq, idx) => {
+        sq.onclick = () => {
+          if (vsAi && turn === 1) return;
+          const piece = board[idx];
+          if (selectedSquare === null) {
+            if (piece && Math.sign(piece) === turn) {
+              selectedSquare = idx;
+              renderCheckers();
+            }
+          } else {
+            const moves = getMoves(selectedSquare);
+            const chosen = moves.find(m => m.to === idx);
+            if (chosen) {
+              executeMove(chosen);
+            } else if (piece && Math.sign(piece) === turn) {
+              selectedSquare = idx;
+              renderCheckers();
+            } else {
+              selectedSquare = null;
+              renderCheckers();
+            }
+          }
+        };
+      });
+
+      if (newGameBtn) newGameBtn.onclick = initCheckers;
+      initCheckers();
+      return;
+    }
+
+    // 10. Word Search Maker
+    if (ctx.path.includes('word-search')) {
+      const textarea = island.querySelector('textarea');
+      const genBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate'));
+      const rightCol = island.querySelector('.grid.h-full.min-h-\\[240px\\], .md\\:grid-cols-\\[280px_1fr\\] > div:last-child');
+
+      function generateWordSearch() {
+        const text = (textarea ? textarea.value : '').trim();
+        const rawWords = text.split('\n').map(w => w.trim().toUpperCase().replace(/[^A-Z]/g, '')).filter(w => w.length >= 2);
+        const words = Array.from(new Set(rawWords)).slice(0, 12);
+        if (!words.length) return;
+
+        const maxLen = Math.max(...words.map(w => w.length));
+        const size = Math.max(10, Math.min(14, maxLen + 2));
+        const grid = Array(size).fill('').map(() => Array(size).fill(''));
+
+        // Place words
+        const directions = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0]];
+        words.forEach(word => {
+          let placed = false, attempts = 0;
+          while (!placed && attempts < 100) {
+            attempts++;
+            const dir = directions[Math.floor(Math.random() * directions.length)];
+            const r = Math.floor(Math.random() * size);
+            const c = Math.floor(Math.random() * size);
+            const endR = r + dir[0] * (word.length - 1);
+            const endC = c + dir[1] * (word.length - 1);
+
+            if (endR >= 0 && endR < size && endC >= 0 && endC < size) {
+              let canPlace = true;
+              for (let i = 0; i < word.length; i++) {
+                const cell = grid[r + dir[0] * i][c + dir[1] * i];
+                if (cell !== '' && cell !== word[i]) { canPlace = false; break; }
+              }
+              if (canPlace) {
+                for (let i = 0; i < word.length; i++) {
+                  grid[r + dir[0] * i][c + dir[1] * i] = word[i];
+                }
+                placed = true;
+              }
+            }
+          }
+        });
+
+        // Fill empty
+        const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (grid[r][c] === '') grid[r][c] = alpha[Math.floor(Math.random() * alpha.length)];
+          }
+        }
+
+        if (rightCol) {
+          rightCol.innerHTML = `
+            <div class="space-y-4">
+              <div class="grid gap-1 p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-inner overflow-auto" style="grid-template-columns: repeat(${size}, minmax(24px, 1fr)); max-width: 480px">
+                ${grid.flat().map((letter, i) => `
+                  <button type="button" class="ws-cell aspect-square flex items-center justify-center font-mono font-bold text-sm sm:text-base rounded hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors select-none">${letter}</button>
+                `).join('')}
+              </div>
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)]">
+                <p class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)] mb-2">Word Bank (${words.length})</p>
+                <div class="flex flex-wrap gap-2">
+                  ${words.map(w => `<span class="ws-word px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--card)] border border-[var(--rule)]">${w}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+
+          const cells = rightCol.querySelectorAll('.ws-cell');
+          cells.forEach(c => {
+            c.onclick = () => {
+              c.classList.toggle('bg-emerald-500');
+              c.classList.toggle('text-white');
+            };
+          });
+        }
+      }
+
+      if (genBtn) genBtn.onclick = generateWordSearch;
+      generateWordSearch();
+      return;
+    }
+
+    // 11. Crossword Puzzle Maker
+    if (ctx.path.includes('crossword-maker')) {
+      const textarea = island.querySelector('textarea');
+      const genBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate'));
+      const rightCol = island.querySelector('.md\\:grid-cols-\\[300px_1fr\\] > div:last-child');
+
+      function generateCrossword() {
+        const text = (textarea ? textarea.value : '').trim();
+        const lines = text.split('\n').filter(l => l.includes(':'));
+        const clues = lines.map(l => {
+          const [w, ...rest] = l.split(':');
+          return { word: w.trim().toUpperCase().replace(/[^A-Z]/g, ''), clue: rest.join(':').trim() };
+        }).filter(c => c.word.length >= 2).slice(0, 10);
+
+        if (!clues.length) return;
+        const size = 11;
+        const grid = Array(size).fill(null).map(() => Array(size).fill(null));
+
+        // Place first across in center
+        const first = clues[0];
+        const startR = Math.floor(size / 2);
+        const startC = Math.max(0, Math.floor((size - first.word.length) / 2));
+        for (let i = 0; i < first.word.length; i++) {
+          grid[startR][startC + i] = { letter: first.word[i], num: i === 0 ? 1 : null };
+        }
+
+        // Try place down
+        let nextNum = 2;
+        for (let ci = 1; ci < clues.length; ci++) {
+          const item = clues[ci];
+          let placed = false;
+          for (let i = 0; i < item.word.length && !placed; i++) {
+            const ch = item.word[i];
+            for (let c = 0; c < size && !placed; c++) {
+              if (grid[startR][c] && grid[startR][c].letter === ch) {
+                const r0 = startR - i;
+                if (r0 >= 0 && r0 + item.word.length < size) {
+                  let ok = true;
+                  for (let k = 0; k < item.word.length; k++) {
+                    if (r0 + k !== startR && grid[r0 + k][c] !== null) { ok = false; break; }
+                  }
+                  if (ok) {
+                    for (let k = 0; k < item.word.length; k++) {
+                      if (!grid[r0 + k][c]) {
+                        grid[r0 + k][c] = { letter: item.word[k], num: k === 0 ? nextNum : null };
+                      }
+                    }
+                    nextNum++;
+                    placed = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if (rightCol) {
+          rightCol.innerHTML = `
+            <div class="space-y-5">
+              <div class="grid gap-1 p-3 rounded-xl border border-[var(--rule)] bg-[var(--editor-bg)] shadow-md overflow-auto" style="grid-template-columns: repeat(${size}, minmax(28px, 1fr)); max-width: 440px">
+                ${grid.flat().map((cell) => `
+                  <div class="aspect-square relative flex items-center justify-center font-bold text-sm ${cell ? 'bg-[var(--card)] border border-[var(--rule)] text-[var(--ink)]' : 'bg-transparent'}">
+                    ${cell && cell.num ? `<span class="absolute top-0.5 left-0.5 text-[8px] text-[var(--muted)]">${cell.num}</span>` : ''}
+                    ${cell ? `<input type="text" maxlength="1" class="w-full h-full text-center uppercase bg-transparent font-bold focus:bg-[var(--tint-teal)] focus:outline-none" />` : ''}
+                  </div>
+                `).join('')}
+              </div>
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs text-[var(--ink)] space-y-2">
+                <p class="font-bold uppercase tracking-wider text-[var(--muted)]">Clues</p>
+                <ul class="list-disc list-inside space-y-1">
+                  ${clues.map(c => `<li><strong>${c.word.length} letters:</strong> ${c.clue}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (genBtn) genBtn.onclick = generateCrossword;
+      generateCrossword();
+      return;
+    }
+
+
   }
+
+  // Self-execute on DOM load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
