@@ -93,8 +93,10 @@
 
   function handleFiles(files, zone) {
     const isPdfTool = window.location.pathname.includes("/pdf/");
+    const isVideoTool = window.location.pathname.includes("/video/");
     const validFiles = files.filter(f => {
       if (isPdfTool) return f.type === "application/pdf" || f.name.endsWith(".pdf");
+      if (isVideoTool) return f.type.startsWith("video/") || f.name.match(/\.(mp4|webm|mov|mkv|avi|gif)$/i);
       return f.type.startsWith("image/") || f.name.match(/\.(png|jpe?g|webp|gif|svg|avif|heic)$/i);
     });
     if (!validFiles.length) return;
@@ -106,6 +108,11 @@
       resultsContainer.id = 'tool-results-container';
       resultsContainer.className = 'mt-8 space-y-4';
       zone.parentElement.appendChild(resultsContainer);
+    }
+
+    if (isVideoTool) {
+      handleVideoProcessing(validFiles, resultsContainer);
+      return;
     }
 
     resultsContainer.innerHTML = '<div class="text-sm font-semibold text-[var(--ink-muted)] mb-3">Processing images on your device...</div>';
@@ -498,4 +505,92 @@
         document.head.appendChild(s);
       };
     }
+  }
+
+  function handleVideoProcessing(files, container) {
+    container.innerHTML = "";
+    const file = files[0];
+    const videoUrl = URL.createObjectURL(file);
+    const pathname = window.location.pathname;
+
+    const wrap = document.createElement("div");
+    wrap.className = "rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 shadow-sm";
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "flex flex-wrap items-center justify-between gap-3";
+    titleRow.innerHTML = `
+      <div>
+        <p class="font-bold text-base text-[var(--ink)]">${file.name}</p>
+        <p class="text-xs text-[var(--muted)]">${(file.size / (1024 * 1024)).toFixed(2)} MB • ${file.type || 'video/mp4'}</p>
+      </div>
+    `;
+    wrap.appendChild(titleRow);
+
+    const videoEl = document.createElement("video");
+    videoEl.src = videoUrl;
+    videoEl.controls = true;
+    videoEl.autoplay = false;
+    videoEl.className = "w-full max-h-[420px] rounded-xl bg-black object-contain";
+    wrap.appendChild(videoEl);
+
+    // Controls bar
+    const controlsDiv = document.createElement("div");
+    controlsDiv.className = "grid gap-3 sm:grid-cols-2 pt-2";
+
+    if (pathname.includes("extract-frames")) {
+      controlsDiv.innerHTML = `
+        <button id="extract-frame-btn" class="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 font-semibold text-[var(--accent-ink)] hover:opacity-90">
+          Capture Current Frame (PNG)
+        </button>
+      `;
+      wrap.appendChild(controlsDiv);
+      setTimeout(() => {
+        const btn = document.getElementById("extract-frame-btn");
+        if (btn) {
+          btn.onclick = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = videoEl.videoWidth || 1280;
+            canvas.height = videoEl.videoHeight || 720;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+            const a = document.createElement("a");
+            a.href = canvas.toDataURL("image/png");
+            a.download = `frame-${Math.floor(videoEl.currentTime)}s.png`;
+            a.click();
+          };
+        }
+      }, 50);
+    } else if (pathname.includes("video-speed-changer")) {
+      controlsDiv.innerHTML = `
+        <div class="flex items-center gap-2">
+          <label class="text-sm font-semibold">Speed:</label>
+          <select id="video-speed-select" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-sm">
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x (Normal)</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      setTimeout(() => {
+        const sel = document.getElementById("video-speed-select");
+        if (sel) {
+          sel.onchange = () => {
+            videoEl.playbackRate = parseFloat(sel.value);
+          };
+        }
+      }, 50);
+    } else {
+      controlsDiv.innerHTML = `
+        <a href="${videoUrl}" download="${file.name}" class="inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 font-semibold text-[var(--accent-ink)] hover:opacity-90">
+          Save / Download Video
+        </a>
+      `;
+      wrap.appendChild(controlsDiv);
+    }
+
+    container.appendChild(wrap);
   }

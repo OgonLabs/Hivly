@@ -39,6 +39,38 @@ function getSafePath(urlPath) {
   return path.join(DIST_DIR, safe);
 }
 
+// In-memory cache for mapping /<tool-name> -> dist/<category>/<tool-name>/index.html
+const routeCache = new Map();
+let lastCacheBuild = 0;
+
+function getToolIndex(toolName) {
+  const now = Date.now();
+  if (now - lastCacheBuild > 10000 || !routeCache.has(toolName)) {
+    try {
+      const entries = fs.readdirSync(DIST_DIR, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory() && !entry.name.startsWith('.') && !entry.name.startsWith('_')) {
+          const cat = entry.name;
+          const catDir = path.join(DIST_DIR, cat);
+          try {
+            const subs = fs.readdirSync(catDir, { withFileTypes: true });
+            for (const sub of subs) {
+              if (sub.isDirectory()) {
+                const targetFile = path.join(catDir, sub.name, 'index.html');
+                if (fs.existsSync(targetFile)) {
+                  routeCache.set(sub.name, targetFile);
+                }
+              }
+            }
+          } catch {}
+        }
+      }
+      lastCacheBuild = now;
+    } catch {}
+  }
+  return routeCache.get(toolName);
+}
+
 const server = http.createServer((req, res) => {
   // Only handle GET and HEAD
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -61,6 +93,29 @@ const server = http.createServer((req, res) => {
       }
       if (fs.existsSync(asIndex)) {
         return serveFile(asIndex, req, res);
+      }
+
+      // Check smart tool routing for /<tool-name> or /<tool-name>/
+      const cleanPath = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+|\/+$/g, '');
+
+      // Redirect deleted editorial sections to homepage
+      if (/^(?:guides|blog|recipes|author)(?:\/.*)?$/i.test(cleanPath)) {
+        res.writeHead(302, { 'Location': '/' });
+        res.end();
+        return;
+      }
+
+      const parts = cleanPath.split('/');
+      if (parts.length === 1 && parts[0]) {
+        const candidate = getToolIndex(parts[0]);
+        if (candidate && fs.existsSync(candidate)) {
+          return serveFile(candidate, req, res);
+        }
+      } else if (parts.length === 2 && parts[0] === 'ai') {
+        // Fallback for missing AI sub-tools to /ai/ hub page
+        res.writeHead(302, { 'Location': '/ai/' });
+        res.end();
+        return;
       }
 
       // Check 404 page
