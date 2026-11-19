@@ -79,21 +79,19 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Extract host & subdomain
+  // Extract host & redirect any legacy subdomains to root domain
   const hostHeader = (req.headers.host || '').toLowerCase();
   const hostNoPort = hostHeader.split(':')[0];
-  let subdomain = '';
   if (hostNoPort.endsWith('.hivly.live')) {
     const prefix = hostNoPort.slice(0, -'.hivly.live'.length);
     const parts = prefix.split('.');
     if (parts.length === 1 && parts[0] !== 'www') {
-      subdomain = parts[0];
-    }
-  } else if (hostNoPort.endsWith('.localhost')) {
-    const prefix = hostNoPort.slice(0, -'.localhost'.length);
-    const parts = prefix.split('.');
-    if (parts.length === 1 && parts[0] !== 'www') {
-      subdomain = parts[0];
+      const sub = parts[0];
+      const cleanPath = req.url.split('?')[0].replace(/^\/+|\/+$/g, '');
+      const target = cleanPath.startsWith(sub + '/') ? '/' + cleanPath + '/' : '/' + sub + '/' + (cleanPath ? cleanPath + '/' : '');
+      res.writeHead(301, { 'Location': 'https://hivly.live' + target });
+      res.end();
+      return;
     }
   }
 
@@ -107,18 +105,8 @@ const server = http.createServer((req, res) => {
     }
   }
 
-  // Route /sitemap.xml (subdomain -> sitemaps/<subdomain>.xml; root -> sitemap-index.xml)
-  if (cleanUrl === '/sitemap.xml') {
-    if (subdomain) {
-      const subSitemap = path.join(DIST_DIR, 'sitemaps', `${subdomain}.xml`);
-      if (fs.existsSync(subSitemap)) {
-        return serveFile(subSitemap, req, res);
-      }
-    }
-    const indexSitemap = path.join(DIST_DIR, 'sitemap-index.xml');
-    if (fs.existsSync(indexSitemap)) {
-      return serveFile(indexSitemap, req, res);
-    }
+  // Route /sitemap.xml (Single Comprehensive Sitemap)
+  if (cleanUrl === '/sitemap.xml' || cleanUrl === '/sitemap-all.xml') {
     const rootSitemap = path.join(DIST_DIR, 'sitemap.xml');
     if (fs.existsSync(rootSitemap)) {
       return serveFile(rootSitemap, req, res);

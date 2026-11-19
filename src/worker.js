@@ -552,27 +552,39 @@ export default {
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
 
-    // 1. Determine subdomain (e.g. 'audio.hivly.live' -> 'audio')
-    let subdomain = '';
+    // 1. Inbound Subdomain Consolidation: 301 redirect any subdomain to single domain hivly.live
     if (hostname.endsWith('.hivly.live')) {
       const prefix = hostname.slice(0, -'.hivly.live'.length);
       const parts = prefix.split('.');
       if (parts.length === 1 && parts[0] !== 'www') {
-        subdomain = parts[0];
+        const sub = parts[0];
+        const cleanPath = pathname.replace(/^\/+|\/+$/g, '');
+        let targetPath = '';
+        if (CATEGORIES.has(sub)) {
+          if (cleanPath.startsWith(sub + '/')) {
+            targetPath = '/' + cleanPath + '/';
+          } else if (cleanPath) {
+            targetPath = '/' + sub + '/' + cleanPath + '/';
+          } else {
+            targetPath = '/' + sub + '/';
+          }
+        } else if (sub === 'tools' && cleanPath) {
+          targetPath = '/tools/' + cleanPath + '/';
+        } else {
+          targetPath = pathname;
+        }
+        return Response.redirect(`https://hivly.live${targetPath}`, 301);
       }
     }
 
-    // 2. Robots.txt and Sitemaps routing
+    // 2. Robots.txt and Sitemaps routing (Single Domain)
     if (pathname === '/robots.txt') {
       return env.ASSETS.fetch(new Request(new URL('/robots.txt', request.url), request));
     }
-    if (pathname === '/sitemap.xml') {
-      if (subdomain && CATEGORIES.has(subdomain)) {
-        return env.ASSETS.fetch(new Request(new URL('/sitemaps/' + subdomain + '.xml', request.url), request));
-      }
-      return env.ASSETS.fetch(new Request(new URL('/sitemap-index.xml', request.url), request));
+    if (pathname === '/sitemap.xml' || pathname === '/sitemap-all.xml') {
+      return env.ASSETS.fetch(new Request(new URL('/sitemap.xml', request.url), request));
     }
-    if (pathname === '/sitemap-index.xml' || pathname === '/sitemap-all.xml' || pathname.startsWith('/sitemaps/')) {
+    if (pathname === '/sitemap-index.xml' || pathname.startsWith('/sitemaps/')) {
       return env.ASSETS.fetch(new Request(new URL(pathname, request.url), request));
     }
 
@@ -616,57 +628,13 @@ export default {
       return resp;
     }
 
-    // 5. Subdomain-First Architecture: Redirect tool and category paths on root domain to their dedicated subdomains
-    if (!subdomain) {
-      const nonToolPages = new Set(['about', 'contact', 'privacy', 'terms', 'robots.txt', 'sitemap.xml', 'sitemap-index.xml', 'sitemap-all.xml', 'sitemaps', 'manifest.webmanifest', 'sw.js', 'proof', 'ai', 'brand', 'resonance']);
-      const clean = pathname.replace(/^\/+|\/+$/g, '');
-      const segments = clean.split('/');
-      const first = segments[0];
-
-      if (first && CATEGORIES.has(first) && !nonToolPages.has(first)) {
-        const subPath = segments.slice(1).join('/');
-        const dest = `https://${first}.hivly.live/${subPath ? subPath + '/' : ''}`;
-        return Response.redirect(dest, 301);
-      }
-
-      if (segments.length === 1 && segments[0] && TOOL_MAP[segments[0]]) {
-        const cat = TOOL_MAP[segments[0]];
-        const dest = `https://${cat}.hivly.live/${segments[0]}/`;
-        return Response.redirect(dest, 301);
-      }
-    }
-
-    // 5. Subdomain routing (e.g. audio.hivly.live)
-    if (subdomain && CATEGORIES.has(subdomain)) {
-      // Subdomain root: audio.hivly.live/ -> serve /audio/index.html
-      if (pathname === '/' || pathname === '') {
-        const targetUrl = new URL('/' + subdomain + '/', request.url);
-        return env.ASSETS.fetch(new Request(targetUrl, request));
-      }
-
-      // Subdomain tool path: audio.hivly.live/audio-fade/ -> /audio/audio-fade/
-      const cleanPath = pathname.replace(/^\/+|\/+$/g, '');
-      if (cleanPath) {
-        // If it already includes the category prefix (e.g. /audio/audio-fade)
-        if (cleanPath.startsWith(subdomain + '/')) {
-          return env.ASSETS.fetch(new Request(new URL('/' + cleanPath + '/', request.url), request));
-        }
-        // If it's a direct tool slug on the subdomain (e.g. /audio-fade)
-        const targetUrl = new URL('/' + subdomain + '/' + cleanPath + '/', request.url);
-        const resp = await env.ASSETS.fetch(new Request(targetUrl, request));
-        if (resp.status !== 404) {
-          return resp;
-        }
-      }
-    }
-
-    // 5. Default asset fetch (handles root domain hivly.live and category subfolders)
+    // 5. Default asset fetch (Single Domain: hivly.live)
     let response = await env.ASSETS.fetch(request);
     if (response.status !== 404) {
       return response;
     }
 
-    // 6. Transparent tool slug fallback on root domain (e.g. hivly.live/stopwatch -> /time/stopwatch/)
+    // 6. Transparent tool slug fallback (e.g. hivly.live/stopwatch/ -> /time/stopwatch/)
     const trimmed = pathname.replace(/^\/+|\/+$/g, '');
     if (trimmed && !trimmed.includes('/')) {
       const category = TOOL_MAP[trimmed];
