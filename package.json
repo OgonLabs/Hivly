@@ -1,0 +1,17 @@
+{
+  "name": "hivly",
+  "version": "1.0.0",
+  "description": "Fast, 100% private in-browser utilities.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "utilities",
+    "browser-tools",
+    "privacy-first"
+  ],
+  "author": "Fire162",
+  "license": "MIT"
+}
