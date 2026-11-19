@@ -208,6 +208,8 @@ const TOOL_MAP = {
   "compound-interest-calculator": "finance",
   "credit-card-payoff-calculator": "finance",
   "debt-payoff-calculator": "finance",
+  "debt-to-income-calculator": "finance",
+  "dti-calculator": "finance",
   "discount-calculator": "finance",
   "down-payment-calculator": "finance",
   "find-bic": "finance",

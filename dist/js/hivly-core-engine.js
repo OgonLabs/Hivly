@@ -69,6 +69,8 @@
     setupToolsSuite(ctx);
     setupQrSuite(ctx);
     setupDrawSuite(ctx);
+    setupPlaySuite(ctx);
+    setupExcelFilesSuite(ctx);
   }
 
   // Inject native textarea into empty CodeMirror containers
@@ -252,6 +254,8 @@
     const isText = ctx.category === 'text' || ctx.path.includes('/text/') || ctx.host.startsWith('text.') || /counter|case-converter|slugify|reverse/i.test(ctx.path);
     if (!isText) return;
 
+    const island = document.querySelector('astro-island') || document;
+
     // Word Counter & Character Counter
     if (ctx.path.includes('word-counter') || ctx.path.includes('character-counter')) {
       const input = document.getElementById('wc-input') ||
@@ -417,6 +421,138 @@
       }
       updateCase();
     }
+
+    // Binary Translator
+    if (ctx.path.includes('binary-translator')) {
+      const textareas = island.querySelectorAll('textarea');
+      const inArea = textareas[0];
+      const outArea = textareas[1];
+      const swapBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Swap'));
+      let textToBin = true;
+
+      function translateBinary() {
+        if (!inArea || !outArea) return;
+        const val = inArea.value;
+        if (!val) { outArea.value = ''; return; }
+        if (textToBin) {
+          outArea.value = Array.from(val).map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join(' ');
+        } else {
+          try {
+            outArea.value = val.trim().split(/\s+/).map(bin => String.fromCharCode(parseInt(bin, 2))).join('');
+          } catch (e) {
+            outArea.value = 'Invalid binary input';
+          }
+        }
+      }
+
+      if (swapBtn) {
+        swapBtn.onclick = () => {
+          textToBin = !textToBin;
+          const tmp = inArea.value;
+          inArea.value = outArea.value;
+          outArea.value = tmp;
+          translateBinary();
+        };
+      }
+      if (inArea) inArea.addEventListener('input', translateBinary);
+      translateBinary();
+    }
+
+    // Bionic Reading
+    if (ctx.path.includes('bionic-reading')) {
+      const textarea = island.querySelector('textarea');
+      const preview = island.querySelector('.prose, .leading-relaxed, .font-serif, .bg-\\[var\\(--bg\\)\\], .min-h-\\[200px\\]') || island.querySelectorAll('div')[island.querySelectorAll('div').length - 1];
+
+      function updateBionic() {
+        if (!textarea || !preview) return;
+        const text = textarea.value;
+        const html = text.split(/(\s+)/).map(token => {
+          if (/^\s+$/.test(token)) return token;
+          const len = token.length;
+          const mid = Math.ceil(len * 0.45);
+          return `<strong class="font-bold text-[var(--ink)]">${token.slice(0, mid)}</strong>${token.slice(mid)}`;
+        }).join('');
+        preview.innerHTML = html || '<span class="text-[var(--muted)]">Bionic reading preview will appear here...</span>';
+      }
+      if (textarea) textarea.addEventListener('input', updateBionic);
+      updateBionic();
+    }
+
+    // Find and Replace Text
+    if (ctx.path.includes('find-and-replace')) {
+      const inps = island.querySelectorAll('input:not([type="checkbox"])');
+      const textareas = island.querySelectorAll('textarea');
+      const inArea = textareas[0];
+      const outArea = textareas[1] || inArea;
+      const caseBox = island.querySelector('input[type="checkbox"]');
+
+      function doReplace() {
+        if (!inArea) return;
+        const findStr = inps[0]?.value || '';
+        const repStr = inps[1]?.value || '';
+        const text = inArea.value;
+        if (!findStr) {
+          if (outArea && outArea !== inArea) outArea.value = text;
+          return;
+        }
+        const flags = caseBox && caseBox.checked ? 'g' : 'gi';
+        const regex = new RegExp(findStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+        const result = text.replace(regex, repStr);
+        if (outArea && outArea !== inArea) outArea.value = result;
+      }
+      inps.forEach(i => i.addEventListener('input', doReplace));
+      if (inArea) inArea.addEventListener('input', doReplace);
+      if (caseBox) caseBox.addEventListener('change', doReplace);
+      doReplace();
+    }
+
+    // Sort Lines & Remove Duplicates & Remove Line Breaks
+    if (ctx.path.includes('sort-lines') || ctx.path.includes('duplicate-lines') || ctx.path.includes('remove-line-breaks')) {
+      const textareas = island.querySelectorAll('textarea');
+      const inArea = textareas[0];
+      const outArea = textareas[1] || inArea;
+
+      function processLines() {
+        if (!inArea) return;
+        const text = inArea.value;
+        let res = text;
+        if (ctx.path.includes('sort-lines')) {
+          res = text.split(/\r?\n/).sort((a, b) => a.localeCompare(b)).join('\n');
+        } else if (ctx.path.includes('duplicate-lines')) {
+          const seen = new Set();
+          res = text.split(/\r?\n/).filter(line => {
+            if (seen.has(line)) return false;
+            seen.add(line);
+            return true;
+          }).join('\n');
+        } else if (ctx.path.includes('remove-line-breaks')) {
+          res = text.replace(/\r?\n+/g, ' ').trim();
+        }
+        if (outArea && outArea !== inArea) outArea.value = res;
+      }
+      if (inArea) inArea.addEventListener('input', processLines);
+      processLines();
+    }
+
+    // Text Repeater
+    if (ctx.path.includes('text-repeater')) {
+      const inp = island.querySelector('input[type="number"], input');
+      const textareas = island.querySelectorAll('textarea');
+      const inArea = textareas[0];
+      const outArea = textareas[1] || inArea;
+
+      function repeatText() {
+        if (!inArea) return;
+        const count = Math.min(1000, Math.max(1, parseInt(inp?.value || '5', 10)));
+        const txt = inArea.value;
+        const repeated = Array(count).fill(txt).join('\n');
+        if (outArea && outArea !== inArea) outArea.value = repeated;
+      }
+      if (inp) inp.addEventListener('input', repeatText);
+      if (inArea) inArea.addEventListener('input', repeatText);
+      repeatText();
+    }
+
   }
 
   // ------------------------------------------
@@ -910,6 +1046,284 @@
       calcPercentage();
     }
 
+    // 3. Average Calculator
+    if (ctx.path.includes('average')) {
+      const textarea = island.querySelector('textarea');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums, .text-center .font-bold');
+      const statCards = island.querySelectorAll('.grid > div');
+
+      function calcAverage() {
+        if (!textarea || !hero) return;
+        const nums = (textarea.value || '').trim().split(/[,\s\n]+/).map(Number).filter(n => !isNaN(n));
+        if (nums.length === 0) {
+          hero.textContent = '—';
+          return;
+        }
+        const sum = nums.reduce((a, b) => a + b, 0);
+        const mean = sum / nums.length;
+        const sorted = [...nums].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const median = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+
+        const counts = {};
+        let maxCount = 0;
+        let mode = sorted[0];
+        nums.forEach(n => {
+          counts[n] = (counts[n] || 0) + 1;
+          if (counts[n] > maxCount) { maxCount = counts[n]; mode = n; }
+        });
+        const range = sorted[sorted.length - 1] - sorted[0];
+
+        hero.textContent = Number(mean.toFixed(4)).toString();
+        if (statCards.length >= 4) {
+          const mEl = statCards[0].querySelector('.font-bold');
+          const modEl = statCards[1].querySelector('.font-bold');
+          const rEl = statCards[2].querySelector('.font-bold');
+          const sEl = statCards[3].querySelector('.font-bold');
+          if (mEl) mEl.textContent = median.toString();
+          if (modEl) modEl.textContent = mode.toString();
+          if (rEl) rEl.textContent = range.toString();
+          if (sEl) sEl.textContent = sum.toLocaleString();
+        }
+      }
+      if (textarea) textarea.addEventListener('input', calcAverage);
+      calcAverage();
+      return;
+    }
+
+    // 4. Factorial Calculator
+    if (ctx.path.includes('factorial')) {
+      const inp = island.querySelector('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .text-2xl.sm\\:text-3xl, .tabular-nums');
+      const formulaP = island.querySelector('.text-sm.text-\\[var\\(--muted\\)\\], p.text-sm');
+
+      function calcFact() {
+        const n = Math.min(170, Math.max(0, parseInt(inp?.value || '0', 10)));
+        if (isNaN(n)) return;
+        let res = 1;
+        for (let i = 2; i <= n; i++) res *= i;
+        if (hero) hero.textContent = res.toLocaleString();
+        if (formulaP) formulaP.textContent = n <= 10 ? `${n}! = ${Array.from({length: n}, (_, i) => i + 1).reverse().join(' × ')}` : `${n}! (${res.toExponential(4)})`;
+      }
+      if (inp) inp.addEventListener('input', calcFact);
+      calcFact();
+      return;
+    }
+
+    // 5. Exponent Calculator
+    if (ctx.path.includes('exponent')) {
+      const inps = island.querySelectorAll('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
+      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+
+      function calcExp() {
+        const b = safeNum(inps[0]?.value, 2);
+        const e = safeNum(inps[1]?.value, 10);
+        const res = Math.pow(b, e);
+        if (hero) hero.textContent = isFinite(res) ? res.toLocaleString() : 'Infinity';
+        if (sub) sub.textContent = `${b}^${e} = ${isFinite(res) ? res.toLocaleString() : 'Infinity'}`;
+      }
+      inps.forEach(i => i.addEventListener('input', calcExp));
+      calcExp();
+      return;
+    }
+
+    // 6. LCM & GCD Calculator
+    if (ctx.path.includes('lcm-gcd')) {
+      const inp = island.querySelector('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
+      const gcdCard = Array.from(island.querySelectorAll('div, dl div')).find(d => (d.textContent || '').includes('GCD') || (d.textContent || '').includes('GCF'));
+
+      function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+      function lcm(a, b) { return (a * b) / gcd(a, b); }
+
+      function calcLcmGcd() {
+        const nums = (inp?.value || '12, 18').split(/[,\s]+/).map(n => parseInt(n.trim(), 10)).filter(n => !isNaN(n) && n > 0);
+        if (nums.length < 2) return;
+        const curGcd = nums.reduce((a, b) => gcd(a, b));
+        const curLcm = nums.reduce((a, b) => lcm(a, b));
+        if (hero) hero.textContent = curLcm.toLocaleString();
+        if (gcdCard) {
+          const valEl = gcdCard.querySelector('.font-bold, dd');
+          if (valEl) valEl.textContent = curGcd.toLocaleString();
+        }
+      }
+      if (inp) inp.addEventListener('input', calcLcmGcd);
+      calcLcmGcd();
+      return;
+    }
+
+    // 7. Prime Factorization
+    if (ctx.path.includes('prime-factor')) {
+      const inp = island.querySelector('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
+      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+
+      function calcPrimes() {
+        let n = parseInt(inp?.value || '60', 10);
+        if (isNaN(n) || n < 2) {
+          if (hero) hero.textContent = 'Enter an integer ≥ 2';
+          return;
+        }
+        const original = n;
+        const factors = {};
+        for (let d = 2; d * d <= n; d++) {
+          while (n % d === 0) {
+            factors[d] = (factors[d] || 0) + 1;
+            n /= d;
+          }
+        }
+        if (n > 1) factors[n] = (factors[n] || 0) + 1;
+
+        const supMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+        const expr = Object.entries(factors).map(([p, cnt]) => cnt > 1 ? `${p}${cnt.toString().split('').map(c => supMap[c] || c).join('')}` : p).join(' × ');
+        const flatList = Object.entries(factors).flatMap(([p, cnt]) => Array(cnt).fill(p)).join(' × ');
+
+        if (hero) hero.textContent = expr;
+        if (sub) sub.textContent = `${original} = ${flatList}`;
+      }
+      if (inp) inp.addEventListener('input', calcPrimes);
+      calcPrimes();
+      return;
+    }
+
+    // 8. Quadratic Formula
+    if (ctx.path.includes('quadratic')) {
+      const inps = island.querySelectorAll('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums, .break-words');
+      const discCard = Array.from(island.querySelectorAll('div, dl div')).find(d => (d.textContent || '').includes('Discriminant'));
+
+      function calcQuadFormula() {
+        const a = safeNum(inps[0]?.value, 1);
+        const b = safeNum(inps[1]?.value, -5);
+        const c = safeNum(inps[2]?.value, 6);
+
+        if (a === 0) {
+          if (hero) hero.textContent = 'a cannot be 0';
+          return;
+        }
+
+        const D = (b * b) - (4 * a * c);
+        if (discCard) {
+          const dVal = discCard.querySelector('.font-bold, dd');
+          if (dVal) dVal.textContent = D.toString();
+        }
+
+        if (D > 0) {
+          const x1 = (-b + Math.sqrt(D)) / (2 * a);
+          const x2 = (-b - Math.sqrt(D)) / (2 * a);
+          if (hero) hero.textContent = `x = ${Number(x1.toFixed(3))},  x = ${Number(x2.toFixed(3))}`;
+        } else if (D === 0) {
+          const x = -b / (2 * a);
+          if (hero) hero.textContent = `x = ${Number(x.toFixed(3))}`;
+        } else {
+          const real = (-b / (2 * a)).toFixed(2);
+          const imag = (Math.sqrt(-D) / (2 * a)).toFixed(2);
+          if (hero) hero.textContent = `x = ${real} ± ${imag}i`;
+        }
+      }
+      inps.forEach(i => i.addEventListener('input', calcQuadFormula));
+      calcQuadFormula();
+      return;
+    }
+
+    // 9. Standard Deviation Calculator
+    if (ctx.path.includes('standard-deviation')) {
+      const textarea = island.querySelector('textarea');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
+      const cards = island.querySelectorAll('.grid > div');
+
+      function calcSD() {
+        if (!textarea || !hero) return;
+        const nums = (textarea.value || '').trim().split(/[,\s\n]+/).map(Number).filter(n => !isNaN(n));
+        if (nums.length < 2) return;
+
+        const n = nums.length;
+        const mean = nums.reduce((a, b) => a + b, 0) / n;
+        const sumSq = nums.reduce((acc, x) => acc + Math.pow(x - mean, 2), 0);
+        const sampleVar = sumSq / (n - 1);
+        const sampleSD = Math.sqrt(sampleVar);
+        const popVar = sumSq / n;
+        const popSD = Math.sqrt(popVar);
+
+        hero.textContent = Number(sampleSD.toFixed(5)).toString();
+        if (cards.length >= 3) {
+          const pSD = cards[0].querySelector('.font-bold');
+          const sV = cards[1].querySelector('.font-bold');
+          const mE = cards[2].querySelector('.font-bold');
+          if (pSD) pSD.textContent = Number(popSD.toFixed(5)).toString();
+          if (sV) sV.textContent = Number(sampleVar.toFixed(5)).toString();
+          if (mE) mE.textContent = Number(mean.toFixed(5)).toString();
+        }
+      }
+      if (textarea) textarea.addEventListener('input', calcSD);
+      calcSD();
+      return;
+    }
+
+    // 10. Combination & Permutation
+    if (ctx.path.includes('combination') || ctx.path.includes('permutation')) {
+      const inps = island.querySelectorAll('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
+      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+      const permBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('nPr') || (b.textContent || '').includes('Permutation'));
+      const combBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('nCr') || (b.textContent || '').includes('Combination'));
+      let isPerm = false;
+
+      function fact(num) {
+        let r = 1;
+        for (let i = 2; i <= num; i++) r *= i;
+        return r;
+      }
+
+      function calcCombPerm() {
+        const n = Math.min(30, Math.max(0, parseInt(inps[0]?.value || '5', 10)));
+        const r = Math.min(n, Math.max(0, parseInt(inps[1]?.value || '2', 10)));
+        if (isNaN(n) || isNaN(r)) return;
+
+        let res = 1;
+        if (isPerm) {
+          res = fact(n) / fact(n - r);
+          if (hero) hero.textContent = res.toLocaleString();
+          if (sub) sub.textContent = `nPr = ${n}! ÷ (${n} − ${r})! = ${res.toLocaleString()}`;
+        } else {
+          res = fact(n) / (fact(r) * fact(n - r));
+          if (hero) hero.textContent = res.toLocaleString();
+          if (sub) sub.textContent = `nCr = ${n}! ÷ (${r}! × (${n} − ${r})!) = ${res.toLocaleString()}`;
+        }
+      }
+
+      if (combBtn && permBtn) {
+        combBtn.onclick = () => { isPerm = false; calcCombPerm(); };
+        permBtn.onclick = () => { isPerm = true; calcCombPerm(); };
+      }
+
+      inps.forEach(i => i.addEventListener('input', calcCombPerm));
+      calcCombPerm();
+      return;
+    }
+
+    // 11. Scientific Notation Converter
+    if (ctx.path.includes('scientific-notation')) {
+      const inp = island.querySelector('input');
+      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
+      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+
+      function calcSciNotation() {
+        const val = parseFloat(inp?.value || '12345');
+        if (isNaN(val) || !hero) return;
+        const sci = val.toExponential();
+        const [coef, exp] = sci.split('e');
+        const supExp = exp.replace('+', '').split('').map(c => ({'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'}[c] || c)).join('');
+        hero.textContent = `${Number(parseFloat(coef).toFixed(4))} × 10${supExp}`;
+        if (sub) sub.textContent = `Also written as ${sci}`;
+      }
+      if (inp) inp.addEventListener('input', calcSciNotation);
+      calcSciNotation();
+      return;
+    }
+
+
     // Fraction Calculator
     if (ctx.path.includes('fraction')) {
       const inputs = island.querySelectorAll('input[type="number"]');
@@ -1122,7 +1536,7 @@
         const PMT = safeNum(inputs[1].value, 0);
         const r = safeNum(inputs[2].value, 0) / 100;
         const t = Math.max(0, safeNum(inputs[3].value, 0));
-        const n = freqSelect ? (freqSelect.value.includes('quarter') ? 4 : freqSelect.value.includes('annu') ? 1 : 12) : 12;
+        const n = freqSelect ? (parseInt(freqSelect.value, 10) || (freqSelect.value.includes('quarter') ? 4 : freqSelect.value.includes('annu') ? 1 : freqSelect.value.includes('day') ? 365 : 12)) : 12;
 
         const ratePerPeriod = n > 0 ? r / n : 0;
         const totalPeriods = n * t;
@@ -1184,6 +1598,16 @@
         if (dds.length > 1) setSafeText(dds[1], formatMoney(taxesIns));
         if (dds.length > 2) setSafeText(dds[2], formatMoneyRound(totalInterest));
         if (dds.length > 3) setSafeText(dds[3], formatMoneyRound(totalCost));
+
+        // Update down payment percentage subtext under down payment input
+        const downPct = price > 0 ? ((down / price) * 100).toFixed(1) : '0.0';
+        const downLabel = inputs[1] ? inputs[1].closest('label') : null;
+        if (downLabel) {
+          const pctSpan = downLabel.querySelector('span.text-xs, span[class*="text-xs"]');
+          if (pctSpan && pctSpan.textContent.includes('price')) {
+            pctSpan.textContent = `${downPct}% of the price`;
+          }
+        }
       }
       inputs.forEach(i => i.addEventListener('input', calcMortgage));
       calcMortgage();
@@ -1548,6 +1972,286 @@
       calcInflation();
       return;
     }
+
+    // 17. Debt-to-Income (DTI) Calculator
+    if (ctx.path.includes('debt-to-income') || ctx.path.includes('dti')) {
+      function calcDTI() {
+        if (inputs.length < 2) return;
+        const income = safeNum(inputs[0].value, 0);
+        const housing = safeNum(inputs[1].value, 0);
+        const auto = inputs.length > 2 ? safeNum(inputs[2].value, 0) : 0;
+        const student = inputs.length > 3 ? safeNum(inputs[3].value, 0) : 0;
+        const cards = inputs.length > 4 ? safeNum(inputs[4].value, 0) : 0;
+        const other = inputs.length > 5 ? safeNum(inputs[5].value, 0) : 0;
+
+        const totalDebt = safeNum(housing + auto + student + cards + other, 0);
+        const frontDTI = income > 0 ? (housing / income) * 100 : 0;
+        const backDTI = income > 0 ? (totalDebt / income) * 100 : 0;
+        const max36 = safeNum(income * 0.36, 0);
+        const max43 = safeNum(income * 0.43, 0);
+
+        setSafeText(heroVal, `${backDTI.toFixed(1)}%`);
+        if (heroSub) {
+          if (backDTI <= 36) {
+            heroSub.textContent = 'Healthy (Below 36% ideal threshold)';
+          } else if (backDTI <= 43) {
+            heroSub.textContent = 'Manageable (Below 43% conventional limit)';
+          } else if (backDTI <= 50) {
+            heroSub.textContent = 'High Debt (Above 43% - may need FHA/VA)';
+          } else {
+            heroSub.textContent = 'Critical (Above 50% - high lender risk)';
+          }
+        }
+
+        if (dds.length > 0) setSafeText(dds[0], `${frontDTI.toFixed(1)}%`);
+        if (dds.length > 1) setSafeText(dds[1], formatMoneyRound(totalDebt));
+        if (dds.length > 2) setSafeText(dds[2], formatMoneyRound(max36));
+        if (dds.length > 3) setSafeText(dds[3], formatMoneyRound(max43));
+      }
+      inputs.forEach(i => i.addEventListener('input', calcDTI));
+      calcDTI();
+      return;
+    }
+
+    // 18. Debt Payoff Calculator
+    if (ctx.path.includes('debt-payoff') && !ctx.path.includes('credit-card')) {
+      function calcDebtPayoff() {
+        const numInputs = Array.from(inputs).filter(i => i.type === 'number');
+        if (numInputs.length < 3) return;
+        let totalBal = 0;
+        let totalMin = 0;
+        const extraPmt = numInputs.length >= 7 ? safeNum(numInputs[numInputs.length - 1].value, 0) : 0;
+
+        let weightedAprSum = 0;
+        let debtCount = 0;
+        for (let idx = 0; idx + 2 < numInputs.length - 1; idx += 3) {
+          const bal = safeNum(numInputs[idx].value, 0);
+          const apr = safeNum(numInputs[idx + 1].value, 0);
+          const minPmt = safeNum(numInputs[idx + 2].value, 0);
+          totalBal += bal;
+          totalMin += minPmt;
+          weightedAprSum += bal * apr;
+          debtCount++;
+        }
+        if (debtCount === 0) {
+          totalBal = safeNum(numInputs[0].value, 0);
+          totalMin = numInputs.length > 2 ? safeNum(numInputs[2].value, 0) : 100;
+          weightedAprSum = totalBal * 15;
+        }
+
+        const avgApr = totalBal > 0 ? (weightedAprSum / totalBal) / 100 / 12 : 0.01;
+        const totalMonthlyPayment = totalMin + extraPmt;
+
+        if (totalMonthlyPayment <= totalBal * avgApr) {
+          setSafeText(heroVal, 'Never (payment too low)');
+          if (heroSub) heroSub.textContent = 'Increase payment to cover interest';
+          return;
+        }
+
+        let curBal = totalBal;
+        let months = 0;
+        let totalInterest = 0;
+        while (curBal > 0 && months < 600) {
+          const interest = curBal * avgApr;
+          totalInterest += interest;
+          curBal = curBal + interest - totalMonthlyPayment;
+          months++;
+        }
+
+        const yrs = Math.floor(months / 12);
+        const remM = months % 12;
+        const durationStr = yrs > 0 ? `${yrs} yr ${remM} mo` : `${remM} mo`;
+        const totalPaid = totalBal + totalInterest;
+
+        setSafeText(heroVal, durationStr);
+        if (heroSub) heroSub.textContent = extraPmt > 0 ? `Paying $${extraPmt.toLocaleString()} extra each month` : 'Paying minimum amounts';
+        if (dds.length > 0) setSafeText(dds[0], formatMoneyRound(totalInterest));
+        if (dds.length > 1) setSafeText(dds[1], formatMoneyRound(totalPaid));
+      }
+      inputs.forEach(i => i.addEventListener('input', calcDebtPayoff));
+      calcDebtPayoff();
+      return;
+    }
+
+    // 19. Income Tax Calculator
+    if (ctx.path.includes('income-tax')) {
+      const statusSelect = island.querySelector('select');
+      function calcIncomeTax() {
+        const gross = safeNum(inputs[0]?.value, 0);
+        const status = statusSelect ? statusSelect.value : 'single';
+        const deductions = { single: 14600, married: 29200, head: 21900 };
+        const standardDeduction = deductions[status] || 14600;
+        const taxable = Math.max(0, gross - standardDeduction);
+
+        const brackets = {
+          single: [
+            [11600, 0.10], [47150, 0.12], [100525, 0.22], [191950, 0.24],
+            [243725, 0.32], [609350, 0.35], [Infinity, 0.37]
+          ],
+          married: [
+            [23200, 0.10], [94300, 0.12], [201050, 0.22], [383900, 0.24],
+            [487450, 0.32], [731200, 0.35], [Infinity, 0.37]
+          ],
+          head: [
+            [16550, 0.10], [63100, 0.12], [100500, 0.22], [191950, 0.24],
+            [243700, 0.32], [609350, 0.35], [Infinity, 0.37]
+          ]
+        };
+
+        const activeBrackets = brackets[status] || brackets.single;
+        let tax = 0;
+        let prev = 0;
+        let marginalRate = 10;
+        for (const [cap, rate] of activeBrackets) {
+          if (taxable > prev) {
+            const chunk = Math.min(taxable - prev, cap - prev);
+            tax += chunk * rate;
+            marginalRate = Math.round(rate * 100);
+            prev = cap;
+          } else {
+            break;
+          }
+        }
+        tax = Math.round(tax);
+        const afterTax = Math.max(0, gross - tax);
+        const effRate = gross > 0 ? ((tax / gross) * 100).toFixed(2) : '0.00';
+
+        setSafeText(heroVal, formatMoneyRound(tax));
+        if (heroSub) heroSub.textContent = `${effRate}% effective · ${marginalRate}% marginal`;
+        if (dds.length > 0) setSafeText(dds[0], formatMoneyRound(taxable));
+        if (dds.length > 1) setSafeText(dds[1], formatMoneyRound(afterTax));
+
+        const takeHomePct = gross > 0 ? Math.round((afterTax / gross) * 100) : 100;
+        updateDonut(takeHomePct, 100 - takeHomePct);
+      }
+      if (inputs[0]) inputs[0].addEventListener('input', calcIncomeTax);
+      if (statusSelect) statusSelect.addEventListener('change', calcIncomeTax);
+      calcIncomeTax();
+      return;
+    }
+
+    // 20. Validate IBAN
+    if (ctx.path.includes('validate-iban')) {
+      const input = island.querySelector('input');
+      const statusBanner = island.querySelector('.border-t, .space-y-4 > div');
+      const detailDl = island.querySelector('dl');
+
+      function validateIBAN() {
+        if (!input) return;
+        const raw = (input.value || '').replace(/\s+/g, '').toUpperCase();
+        if (!raw) return;
+
+        const country = raw.slice(0, 2);
+        const checkDigits = raw.slice(2, 4);
+        const bban = raw.slice(4);
+
+        const lengths = { DE: 22, FR: 27, GB: 22, IT: 27, ES: 24, NL: 18, CH: 21, AT: 20, BE: 16, PL: 28, PT: 25, SE: 24, NO: 15, DK: 18, FI: 18, IE: 22 };
+        const expectedLen = lengths[country] || 22;
+        const validLen = raw.length === expectedLen;
+        const validCountry = /^[A-Z]{2}$/.test(country);
+
+        let validDigits = false;
+        try {
+          const rearranged = raw.slice(4) + raw.slice(0, 4);
+          let numStr = '';
+          for (let i = 0; i < rearranged.length; i++) {
+            const ch = rearranged.charCodeAt(i);
+            if (ch >= 65 && ch <= 90) {
+              numStr += (ch - 55).toString();
+            } else if (ch >= 48 && ch <= 57) {
+              numStr += rearranged[i];
+            }
+          }
+          validDigits = (BigInt(numStr) % 97n) === 1n;
+        } catch (e) {
+          validDigits = false;
+        }
+
+        const isValid = validCountry && validLen && validDigits;
+        if (statusBanner) {
+          statusBanner.innerHTML = isValid
+            ? `<div class="flex items-start gap-2 rounded-lg border px-3 py-2 text-sm border-emerald-400/40 bg-emerald-500/10 text-emerald-800"><span class="font-semibold">This is a valid IBAN.</span></div>`
+            : `<div class="flex items-start gap-2 rounded-lg border px-3 py-2 text-sm border-rose-400/40 bg-rose-500/10 text-rose-800"><span class="font-semibold">Invalid IBAN (${!validDigits ? 'Incorrect check digits' : 'Invalid length'}).</span></div>`;
+        }
+
+        if (detailDl) {
+          const ddsList = detailDl.querySelectorAll('dd');
+          const formatted = raw.match(/.{1,4}/g)?.join(' ') || raw;
+          if (ddsList.length > 0) ddsList[0].textContent = formatted;
+          if (ddsList.length > 1) ddsList[1].textContent = country;
+          if (ddsList.length > 2) ddsList[2].textContent = checkDigits;
+          if (ddsList.length > 3) ddsList[3].textContent = bban;
+        }
+      }
+      if (input) input.addEventListener('input', validateIBAN);
+      validateIBAN();
+      return;
+    }
+
+    // 21. Calculate IBAN
+    if (ctx.path.includes('calculate-iban')) {
+      const countrySelect = island.querySelector('select');
+      const textInputs = island.querySelectorAll('input');
+      const copyBtn = island.querySelector('button');
+
+      function computeIBAN() {
+        const country = (countrySelect?.value || 'DE').toUpperCase();
+        const bankCode = (textInputs[0]?.value || '').trim();
+        const accountNum = (textInputs[1]?.value || '').trim();
+        if (!bankCode || !accountNum) return;
+
+        const paddedAcct = accountNum.padStart(10, '0');
+        const bban = bankCode + paddedAcct;
+
+        let numStr = '';
+        const rearranged = bban + country + '00';
+        for (let i = 0; i < rearranged.length; i++) {
+          const ch = rearranged.charCodeAt(i);
+          if (ch >= 65 && ch <= 90) numStr += (ch - 55).toString();
+          else numStr += rearranged[i];
+        }
+
+        let checkDigits = '00';
+        try {
+          const remainder = Number(BigInt(numStr) % 97n);
+          const checkVal = 98 - remainder;
+          checkDigits = checkVal.toString().padStart(2, '0');
+        } catch (e) {}
+
+        const fullIBAN = country + checkDigits + bban;
+        const formatted = fullIBAN.match(/.{1,4}/g)?.join(' ') || fullIBAN;
+        setSafeText(heroVal, formatted);
+
+        if (copyBtn) {
+          copyBtn.onclick = () => copyText(fullIBAN, copyBtn);
+        }
+      }
+      if (countrySelect) countrySelect.addEventListener('change', computeIBAN);
+      textInputs.forEach(i => i.addEventListener('input', computeIBAN));
+      computeIBAN();
+      return;
+    }
+
+    // 22. Check German Account Number & Find BIC
+    if (ctx.path.includes('check-account') || ctx.path.includes('find-bic')) {
+      const textInputs = island.querySelectorAll('input');
+      function updateAccountChecker() {
+        const blz = (textInputs[0]?.value || '').trim();
+        const knt = (textInputs[1]?.value || '').trim();
+        const statusEl = island.querySelector('.shadow-\\[0_18px_40px_-26px_rgba\\(20\\,50\\,35\\,0\\.4\\)\\] > div') || island.querySelector('.rounded-2xl.border.border-\\[var\\(--rule\\)\\].bg-\\[var\\(--bg\\)\\] > div');
+        if (blz && knt && statusEl) {
+          const isValidBlz = /^\d{8}$/.test(blz);
+          const isValidKnt = /^\d{1,10}$/.test(knt);
+          statusEl.innerHTML = (isValidBlz && isValidKnt)
+            ? `<div class="rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-center text-emerald-800 font-semibold">Valid German Account Structure</div>`
+            : `<div class="rounded-xl border border-rose-400/40 bg-rose-500/10 p-4 text-center text-rose-800 font-semibold">Invalid bank code or account number</div>`;
+        }
+      }
+      textInputs.forEach(i => i.addEventListener('input', updateAccountChecker));
+      updateAccountChecker();
+      return;
+    }
+
   }
 
   // ------------------------------------------
@@ -1673,6 +2377,227 @@
       calcWater();
       return;
     }
+
+    // 4. Calorie Deficit Calculator
+    if (ctx.path.includes('calorie-deficit')) {
+      function calcDeficit() {
+        if (inputs.length < 3) return;
+        const w = safeNum(inputs[0].value, 70);
+        const h = safeNum(inputs[1].value, 175);
+        const age = safeNum(inputs[2].value, 30);
+        const def = inputs.length > 3 ? safeNum(inputs[3].value, 500) : 500;
+
+        const bmr = 10 * w + 6.25 * h - 5 * age + 5;
+        const tdee = Math.round(bmr * 1.4);
+        const target = Math.max(1200, tdee - def);
+        const weeklyLossKg = (def * 7) / 7700;
+
+        setSafeText(heroVal, target.toLocaleString() + ' cal');
+        if (heroSub) heroSub.textContent = `~${weeklyLossKg.toFixed(2)} kg / week loss`;
+        if (dds.length > 0) setSafeText(dds[0], tdee.toLocaleString() + ' cal (Maintenance)');
+        if (dds.length > 1) setSafeText(dds[1], def.toLocaleString() + ' cal/day deficit');
+      }
+      inputs.forEach(i => i.addEventListener('input', calcDeficit));
+      calcDeficit();
+      return;
+    }
+
+    // 5. Calories Burned Calculator
+    if (ctx.path.includes('calories-burned')) {
+      const actSelect = island.querySelector('select');
+      function calcBurned() {
+        const w = safeNum(inputs[0]?.value, 70);
+        const dur = safeNum(inputs[1]?.value, 30);
+        const metMap = { run: 9.8, cycle: 7.5, swim: 8.0, walk: 3.5, hiit: 8.5, weight: 5.0 };
+        const actVal = (actSelect?.value || 'run').toLowerCase();
+        let met = 7.0;
+        for (const [k, v] of Object.entries(metMap)) {
+          if (actVal.includes(k)) { met = v; break; }
+        }
+        const burned = Math.round(dur * (met * 3.5 * w / 200));
+        setSafeText(heroVal, burned.toLocaleString() + ' cal');
+        if (heroSub) heroSub.textContent = `MET ${met} · ${dur} min workout`;
+        if (dds.length > 0) setSafeText(dds[0], Math.round((burned / dur) * 60).toLocaleString() + ' cal/hr');
+        if (dds.length > 1) setSafeText(dds[1], met.toString());
+      }
+      inputs.forEach(i => i.addEventListener('input', calcBurned));
+      if (actSelect) actSelect.addEventListener('change', calcBurned);
+      calcBurned();
+      return;
+    }
+
+    // 6. Ideal Weight Calculator
+    if (ctx.path.includes('ideal-weight')) {
+      function calcIdeal() {
+        const hCm = safeNum(inputs[0]?.value, 175);
+        const hM = hCm / 100;
+        if (hM <= 0) return;
+        const minW = (18.5 * hM * hM).toFixed(1);
+        const maxW = (24.9 * hM * hM).toFixed(1);
+        const devine = (50 + 2.3 * ((hCm / 2.54) - 60)).toFixed(1);
+
+        setSafeText(heroVal, `${minW} kg – ${maxW} kg`);
+        if (heroSub) heroSub.textContent = 'Healthy BMI range (18.5 – 24.9)';
+        if (dds.length > 0) setSafeText(dds[0], `${devine} kg (Devine Formula)`);
+        if (dds.length > 1) setSafeText(dds[1], `BMI 22.0 (Midpoint): ${(22.0 * hM * hM).toFixed(1)} kg`);
+      }
+      if (inputs[0]) inputs[0].addEventListener('input', calcIdeal);
+      calcIdeal();
+      return;
+    }
+
+    // 7. Lean Body Mass Calculator
+    if (ctx.path.includes('lean-body-mass')) {
+      function calcLBM() {
+        const w = safeNum(inputs[0]?.value, 75);
+        const fatPct = safeNum(inputs[1]?.value, 18);
+        const lbm = w * (1 - (fatPct / 100));
+        const fatKg = w - lbm;
+
+        setSafeText(heroVal, `${lbm.toFixed(1)} kg`);
+        if (heroSub) heroSub.textContent = `${(100 - fatPct).toFixed(1)}% lean muscle & bone`;
+        if (dds.length > 0) setSafeText(dds[0], `${fatKg.toFixed(1)} kg (Fat mass)`);
+        if (dds.length > 1) setSafeText(dds[1], `${fatPct.toFixed(1)}% body fat`);
+      }
+      inputs.forEach(i => i.addEventListener('input', calcLBM));
+      calcLBM();
+      return;
+    }
+
+    // 8. Macro Calculator
+    if (ctx.path.includes('macro')) {
+      function calcMacro() {
+        const cal = safeNum(inputs[0]?.value, 2000);
+        const pG = Math.round((cal * 0.30) / 4);
+        const cG = Math.round((cal * 0.40) / 4);
+        const fG = Math.round((cal * 0.30) / 9);
+
+        setSafeText(heroVal, `${cal.toLocaleString()} cal`);
+        if (heroSub) heroSub.textContent = 'Balanced Split (30% P / 40% C / 30% F)';
+        if (dds.length > 0) setSafeText(dds[0], `${pG} g (${Math.round(pG * 4)} cal)`);
+        if (dds.length > 1) setSafeText(dds[1], `${cG} g (${Math.round(cG * 4)} cal)`);
+        if (dds.length > 2) setSafeText(dds[2], `${fG} g (${Math.round(fG * 9)} cal)`);
+      }
+      if (inputs[0]) inputs[0].addEventListener('input', calcMacro);
+      calcMacro();
+      return;
+    }
+
+    // 9. One Rep Max (1RM) Calculator
+    if (ctx.path.includes('one-rep-max')) {
+      function calc1RM() {
+        const w = safeNum(inputs[0]?.value, 100);
+        const reps = Math.min(30, Math.max(1, safeNum(inputs[1]?.value, 5)));
+        const oneRM = reps === 1 ? w : w * (36 / (37 - reps));
+
+        setSafeText(heroVal, `${oneRM.toFixed(1)} kg`);
+        if (heroSub) heroSub.textContent = `Brzycki Formula (${reps} reps @ ${w} kg)`;
+        if (dds.length > 0) setSafeText(dds[0], `${(oneRM * 0.90).toFixed(1)} kg (90%)`);
+        if (dds.length > 1) setSafeText(dds[1], `${(oneRM * 0.80).toFixed(1)} kg (80%)`);
+        if (dds.length > 2) setSafeText(dds[2], `${(oneRM * 0.70).toFixed(1)} kg (70%)`);
+      }
+      inputs.forEach(i => i.addEventListener('input', calc1RM));
+      calc1RM();
+      return;
+    }
+
+    // 10. Protein Intake Calculator
+    if (ctx.path.includes('protein-intake')) {
+      const actSelect = island.querySelector('select');
+      function calcProtein() {
+        const w = safeNum(inputs[0]?.value, 75);
+        const goal = (actSelect?.value || 'mod').toLowerCase();
+        const factor = goal.includes('athlete') || goal.includes('muscle') ? [1.6, 2.2] :
+                       goal.includes('active') ? [1.2, 1.6] : [0.8, 1.2];
+        const minP = Math.round(w * factor[0]);
+        const maxP = Math.round(w * factor[1]);
+
+        setSafeText(heroVal, `${minP}–${maxP} g`);
+        if (heroSub) heroSub.textContent = `${factor[0]}–${factor[1]} g per kg body weight`;
+        if (dds.length > 0) setSafeText(dds[0], `${minP * 4}–${maxP * 4} cal from protein`);
+        if (dds.length > 1) setSafeText(dds[1], `${(w * 2.20462).toFixed(0)} lbs body weight`);
+      }
+      if (inputs[0]) inputs[0].addEventListener('input', calcProtein);
+      if (actSelect) actSelect.addEventListener('change', calcProtein);
+      calcProtein();
+      return;
+    }
+
+    // 11. Target Heart Rate Calculator
+    if (ctx.path.includes('target-heart-rate')) {
+      function calcTHR() {
+        const age = safeNum(inputs[0]?.value, 30);
+        const maxHR = Math.max(100, 220 - age);
+        const modMin = Math.round(maxHR * 0.50);
+        const modMax = Math.round(maxHR * 0.70);
+        const vigMin = Math.round(maxHR * 0.70);
+        const vigMax = Math.round(maxHR * 0.85);
+
+        setSafeText(heroVal, `${maxHR} bpm`);
+        if (heroSub) heroSub.textContent = `Max Heart Rate (Age ${age})`;
+        if (dds.length > 0) setSafeText(dds[0], `${modMin}–${modMax} bpm (50%–70%)`);
+        if (dds.length > 1) setSafeText(dds[1], `${vigMin}–${vigMax} bpm (70%–85%)`);
+      }
+      if (inputs[0]) inputs[0].addEventListener('input', calcTHR);
+      calcTHR();
+      return;
+    }
+
+    // 12. Waist to Hip Ratio Calculator
+    if (ctx.path.includes('waist-to-hip')) {
+      function calcWHR() {
+        const waist = safeNum(inputs[0]?.value, 80);
+        const hip = safeNum(inputs[1]?.value, 95);
+        if (hip <= 0) return;
+        const whr = waist / hip;
+        const risk = whr <= 0.80 ? 'Low risk' : whr <= 0.85 ? 'Moderate risk' : 'High health risk';
+
+        setSafeText(heroVal, whr.toFixed(2));
+        if (heroSub) heroSub.textContent = risk;
+        if (dds.length > 0) setSafeText(dds[0], `${waist} cm waist`);
+        if (dds.length > 1) setSafeText(dds[1], `${hip} cm hip`);
+      }
+      inputs.forEach(i => i.addEventListener('input', calcWHR));
+      calcWHR();
+      return;
+    }
+
+    // 13. Due Date Calculator & Ovulation Calculator
+    if (ctx.path.includes('due-date') || ctx.path.includes('ovulation')) {
+      const dateInp = island.querySelector('input[type="date"], input');
+      function calcDates() {
+        if (!dateInp) return;
+        const dVal = dateInp.value ? new Date(dateInp.value) : new Date();
+        if (isNaN(dVal.getTime())) return;
+
+        if (ctx.path.includes('due-date')) {
+          const due = new Date(dVal.getTime() + (280 * 86400000));
+          const dueStr = due.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const diffDays = Math.max(0, Math.floor((Date.now() - dVal.getTime()) / 86400000));
+          const weeks = Math.floor(diffDays / 7);
+          const remDays = diffDays % 7;
+
+          setSafeText(heroVal, dueStr);
+          if (heroSub) heroSub.textContent = `Estimated Due Date (40 weeks)`;
+          if (dds.length > 0) setSafeText(dds[0], `${weeks} weeks, ${remDays} days`);
+          if (dds.length > 1) setSafeText(dds[1], weeks < 13 ? 'First Trimester' : weeks < 27 ? 'Second Trimester' : 'Third Trimester');
+        } else {
+          // Ovulation
+          const ovDate = new Date(dVal.getTime() + (14 * 86400000));
+          const ovStr = ovDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          const fertileStart = new Date(ovDate.getTime() - (5 * 86400000)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+          setSafeText(heroVal, `${fertileStart} – ${ovStr}`);
+          if (heroSub) heroSub.textContent = 'Most Fertile Window';
+          if (dds.length > 0) setSafeText(dds[0], ovStr + ' (Estimated Ovulation)');
+          if (dds.length > 1) setSafeText(dds[1], '28-day cycle average');
+        }
+      }
+      if (dateInp) dateInp.addEventListener('input', calcDates);
+      calcDates();
+      return;
+    }
+
   }
 
   // ------------------------------------------
@@ -2404,54 +3329,556 @@
   }
 
   // ------------------------------------------
-  // 16. DRAW SUITE (Interactive Canvas Fallback)
+  // ------------------------------------------
+  // 16. DRAW SUITE (Specialized Creative Tools)
   // ------------------------------------------
   function setupDrawSuite(ctx) {
     const isDraw = ctx.category === 'draw' || ctx.path.includes('/draw/') || ctx.host.startsWith('draw.');
     if (!isDraw) return;
 
     const island = document.querySelector('astro-island');
-    if (!island || island.children.length > 0) return;
+    if (!island) return;
 
+    // A. Flowchart Maker
+    if (ctx.path.includes('flowchart')) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] p-3 bg-[var(--bg)]">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              <span class="text-[var(--muted)] mr-1">Add Shape:</span>
+              <button id="fc-add-start" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">⬭ Start/End</button>
+              <button id="fc-add-proc" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">▭ Process</button>
+              <button id="fc-add-dec" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">◇ Decision</button>
+              <button id="fc-add-io" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">▱ Input/Output</button>
+              <button id="fc-connect-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">➔ Connect</button>
+              <button id="fc-del-btn" type="button" class="rounded-lg border border-red-200 text-red-600 px-2 py-1.5 hover:bg-red-50">Delete</button>
+              <button id="fc-clear-btn" type="button" class="rounded-lg border border-[var(--rule)] px-2 py-1.5 hover:bg-black/5">Clear</button>
+            </div>
+            <button id="fc-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:opacity-90">
+              Download Flowchart (PNG)
+            </button>
+          </div>
+          <div class="relative bg-white cursor-crosshair">
+            <canvas id="fc-canvas" class="w-full h-[580px] block"></canvas>
+          </div>
+          <div class="p-2 border-t border-[var(--rule)] text-xs text-[var(--muted)] text-center">
+            Click shape to add. Drag to move. Double-click to rename. Click Connect and then two nodes to link with an arrow.
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById('fc-canvas');
+      if (!canvas) return;
+      const ctx2d = canvas.getContext('2d');
+      let nodes = [
+        { id: 1, type: 'start', text: 'Start Process', x: 220, y: 70, w: 140, h: 48 },
+        { id: 2, type: 'proc', text: 'Verify Input Data', x: 220, y: 170, w: 150, h: 54 },
+        { id: 3, type: 'dec', text: 'Valid Credentials?', x: 220, y: 290, w: 160, h: 68 },
+        { id: 4, type: 'proc', text: 'Grant Access', x: 440, y: 300, w: 140, h: 54 },
+        { id: 5, type: 'start', text: 'End', x: 440, y: 420, w: 120, h: 48 }
+      ];
+      let links = [
+        { from: 1, to: 2, label: '' },
+        { from: 2, to: 3, label: '' },
+        { from: 3, to: 4, label: 'Yes' },
+        { from: 4, to: 5, label: '' }
+      ];
+
+      let selectedNode = null;
+      let connectMode = false;
+      let connectSource = null;
+      let isDragging = false;
+      let dragOffset = { x: 0, y: 0 };
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx2d.scale(dpr, dpr);
+        render();
+      }
+
+      function render() {
+        const rect = canvas.getBoundingClientRect();
+        ctx2d.clearRect(0, 0, rect.width, rect.height);
+
+        // Dot grid
+        ctx2d.fillStyle = '#e5e7eb';
+        for (let x = 15; x < rect.width; x += 25) {
+          for (let y = 15; y < rect.height; y += 25) {
+            ctx2d.fillRect(x, y, 1.5, 1.5);
+          }
+        }
+
+        // Links
+        links.forEach(l => {
+          const fromNode = nodes.find(n => n.id === l.from);
+          const toNode = nodes.find(n => n.id === l.to);
+          if (fromNode && toNode) {
+            drawArrow(fromNode.x, fromNode.y, toNode.x, toNode.y, l.label);
+          }
+        });
+
+        // Nodes
+        nodes.forEach(n => {
+          const isSel = selectedNode === n;
+          ctx2d.save();
+          ctx2d.translate(n.x, n.y);
+          ctx2d.lineWidth = isSel ? 2.5 : 1.5;
+          ctx2d.strokeStyle = isSel ? '#0284c7' : '#374151';
+          ctx2d.fillStyle = isSel ? '#f0f9ff' : '#ffffff';
+
+          if (n.type === 'start') {
+            ctx2d.beginPath();
+            ctx2d.roundRect(-n.w/2, -n.h/2, n.w, n.h, n.h/2);
+            ctx2d.fill();
+            ctx2d.stroke();
+          } else if (n.type === 'dec') {
+            ctx2d.beginPath();
+            ctx2d.moveTo(0, -n.h/2);
+            ctx2d.lineTo(n.w/2, 0);
+            ctx2d.lineTo(0, n.h/2);
+            ctx2d.lineTo(-n.w/2, 0);
+            ctx2d.closePath();
+            ctx2d.fill();
+            ctx2d.stroke();
+          } else if (n.type === 'io') {
+            const skew = 12;
+            ctx2d.beginPath();
+            ctx2d.moveTo(-n.w/2 + skew, -n.h/2);
+            ctx2d.lineTo(n.w/2, -n.h/2);
+            ctx2d.lineTo(n.w/2 - skew, n.h/2);
+            ctx2d.lineTo(-n.w/2, n.h/2);
+            ctx2d.closePath();
+            ctx2d.fill();
+            ctx2d.stroke();
+          } else {
+            ctx2d.beginPath();
+            ctx2d.roundRect(-n.w/2, -n.h/2, n.w, n.h, 6);
+            ctx2d.fill();
+            ctx2d.stroke();
+          }
+
+          ctx2d.fillStyle = '#111827';
+          ctx2d.font = '600 13px system-ui, -apple-system, sans-serif';
+          ctx2d.textAlign = 'center';
+          ctx2d.textBaseline = 'middle';
+          ctx2d.fillText(n.text, 0, 0);
+          ctx2d.restore();
+        });
+      }
+
+      function drawArrow(x1, y1, x2, y2, label) {
+        ctx2d.save();
+        ctx2d.strokeStyle = '#4b5563';
+        ctx2d.fillStyle = '#4b5563';
+        ctx2d.lineWidth = 1.5;
+
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const arrowLen = 10;
+
+        ctx2d.beginPath();
+        ctx2d.moveTo(x1, y1);
+        ctx2d.lineTo(x2, y2);
+        ctx2d.stroke();
+
+        ctx2d.beginPath();
+        ctx2d.moveTo(x2, y2);
+        ctx2d.lineTo(x2 - arrowLen * Math.cos(angle - Math.PI / 6), y2 - arrowLen * Math.sin(angle - Math.PI / 6));
+        ctx2d.lineTo(x2 - arrowLen * Math.cos(angle + Math.PI / 6), y2 - arrowLen * Math.sin(angle + Math.PI / 6));
+        ctx2d.closePath();
+        ctx2d.fill();
+
+        if (label) {
+          ctx2d.fillStyle = '#2563eb';
+          ctx2d.font = '700 11px system-ui';
+          ctx2d.textAlign = 'center';
+          ctx2d.fillText(label, (x1 + x2)/2, (y1 + y2)/2 - 8);
+        }
+        ctx2d.restore();
+      }
+
+      function findNode(x, y) {
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          if (x >= n.x - n.w/2 && x <= n.x + n.w/2 && y >= n.y - n.h/2 && y <= n.y + n.h/2) {
+            return n;
+          }
+        }
+        return null;
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const node = findNode(x, y);
+
+        if (connectMode) {
+          if (node) {
+            if (!connectSource) {
+              connectSource = node;
+            } else if (connectSource !== node) {
+              const label = prompt('Arrow label (e.g. Yes/No, or empty):', '') || '';
+              links.push({ from: connectSource.id, to: node.id, label });
+              connectMode = false;
+              connectSource = null;
+              document.getElementById('fc-connect-btn').style.backgroundColor = '';
+            }
+          }
+          render();
+          return;
+        }
+
+        if (node) {
+          selectedNode = node;
+          isDragging = true;
+          dragOffset.x = x - node.x;
+          dragOffset.y = y - node.y;
+        } else {
+          selectedNode = null;
+        }
+        render();
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!isDragging || !selectedNode) return;
+        const rect = canvas.getBoundingClientRect();
+        selectedNode.x = Math.max(selectedNode.w/2, Math.min(rect.width - selectedNode.w/2, e.clientX - rect.left - dragOffset.x));
+        selectedNode.y = Math.max(selectedNode.h/2, Math.min(rect.height - selectedNode.h/2, e.clientY - rect.top - dragOffset.y));
+        render();
+      });
+
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      canvas.addEventListener('dblclick', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const node = findNode(e.clientX - rect.left, e.clientY - rect.top);
+        if (node) {
+          const newText = prompt('Edit label:', node.text);
+          if (newText !== null && newText.trim()) {
+            node.text = newText.trim();
+            render();
+          }
+        }
+      });
+
+      document.getElementById('fc-add-start').addEventListener('click', () => {
+        nodes.push({ id: Date.now(), type: 'start', text: 'Start/End', x: 180, y: 150, w: 130, h: 48 });
+        render();
+      });
+      document.getElementById('fc-add-proc').addEventListener('click', () => {
+        nodes.push({ id: Date.now(), type: 'proc', text: 'Step Action', x: 200, y: 200, w: 140, h: 54 });
+        render();
+      });
+      document.getElementById('fc-add-dec').addEventListener('click', () => {
+        nodes.push({ id: Date.now(), type: 'dec', text: 'Condition?', x: 220, y: 220, w: 150, h: 68 });
+        render();
+      });
+      document.getElementById('fc-add-io').addEventListener('click', () => {
+        nodes.push({ id: Date.now(), type: 'io', text: 'Data Input/Output', x: 180, y: 180, w: 140, h: 48 });
+        render();
+      });
+      document.getElementById('fc-connect-btn').addEventListener('click', (e) => {
+        connectMode = !connectMode;
+        connectSource = null;
+        e.target.style.backgroundColor = connectMode ? '#dbeafe' : '';
+      });
+      document.getElementById('fc-del-btn').addEventListener('click', () => {
+        if (selectedNode) {
+          links = links.filter(l => l.from !== selectedNode.id && l.to !== selectedNode.id);
+          nodes = nodes.filter(n => n !== selectedNode);
+          selectedNode = null;
+          render();
+        }
+      });
+      document.getElementById('fc-clear-btn').addEventListener('click', () => {
+        if (confirm('Clear entire flowchart?')) {
+          nodes = [];
+          links = [];
+          selectedNode = null;
+          render();
+        }
+      });
+      document.getElementById('fc-dl-btn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'flowchart.png';
+        a.click();
+      });
+
+      resize();
+      window.addEventListener('resize', resize);
+      return;
+    }
+
+    // B. Mind Map Maker
+    if (ctx.path.includes('mind-map')) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] p-3 bg-[var(--bg)]">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              <button id="mm-add-child" type="button" class="rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1.5 hover:opacity-90">+ Add Sub-topic</button>
+              <button id="mm-add-sibling" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 hover:border-[var(--accent)]">+ Add Sibling</button>
+              <button id="mm-del-node" type="button" class="rounded-lg border border-red-200 text-red-600 px-2.5 py-1.5 hover:bg-red-50">Delete</button>
+              <button id="mm-color-btn" type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1.5 hover:bg-black/5">Change Color</button>
+            </div>
+            <button id="mm-dl-btn" type="button" class="rounded-lg bg-gray-900 text-white px-4 py-1.5 text-sm font-semibold hover:bg-black">
+              Download Mind Map (PNG)
+            </button>
+          </div>
+          <div class="relative bg-white cursor-grab">
+            <canvas id="mm-canvas" class="w-full h-[580px] block"></canvas>
+          </div>
+          <div class="p-2 border-t border-[var(--rule)] text-xs text-[var(--muted)] text-center">
+            Click topic to select. Drag nodes to reposition. Double-click to rename topic.
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById('mm-canvas');
+      if (!canvas) return;
+      const ctx2d = canvas.getContext('2d');
+      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+      let nodes = [
+        { id: 1, parent: null, text: 'Central Project Idea', x: 380, y: 260, color: '#2563eb', isRoot: true },
+        { id: 2, parent: 1, text: 'Research & Discovery', x: 180, y: 150, color: '#10b981' },
+        { id: 3, parent: 1, text: 'Design & Architecture', x: 580, y: 150, color: '#f59e0b' },
+        { id: 4, parent: 1, text: 'Implementation Plan', x: 580, y: 370, color: '#8b5cf6' },
+        { id: 5, parent: 1, text: 'Testing & Launch', x: 180, y: 370, color: '#ec4899' }
+      ];
+
+      let selectedNode = nodes[0];
+      let isDragging = false;
+      let dragOffset = { x: 0, y: 0 };
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx2d.scale(dpr, dpr);
+        render();
+      }
+
+      function render() {
+        const rect = canvas.getBoundingClientRect();
+        ctx2d.clearRect(0, 0, rect.width, rect.height);
+
+        // Curved connections
+        nodes.forEach(n => {
+          if (n.parent) {
+            const p = nodes.find(item => item.id === n.parent);
+            if (p) {
+              ctx2d.beginPath();
+              ctx2d.moveTo(p.x, p.y);
+              const cp1x = (p.x + n.x) / 2;
+              const cp1y = p.y;
+              const cp2x = (p.x + n.x) / 2;
+              const cp2y = n.y;
+              ctx2d.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, n.x, n.y);
+              ctx2d.strokeStyle = n.color || '#9ca3af';
+              ctx2d.lineWidth = n.isRoot ? 3 : 2;
+              ctx2d.stroke();
+            }
+          }
+        });
+
+        // Nodes
+        nodes.forEach(n => {
+          const isSel = selectedNode === n;
+          ctx2d.save();
+          ctx2d.font = n.isRoot ? '700 14px system-ui' : '600 12px system-ui';
+          const textWidth = ctx2d.measureText(n.text).width;
+          const padX = n.isRoot ? 20 : 14;
+          const padY = n.isRoot ? 12 : 8;
+          const w = textWidth + padX * 2;
+          const h = (n.isRoot ? 24 : 18) + padY * 2;
+          n.w = w;
+          n.h = h;
+
+          ctx2d.fillStyle = n.isRoot ? '#1e293b' : '#ffffff';
+          ctx2d.strokeStyle = isSel ? '#0284c7' : (n.color || '#9ca3af');
+          ctx2d.lineWidth = isSel ? 3 : 2;
+
+          ctx2d.beginPath();
+          ctx2d.roundRect(n.x - w/2, n.y - h/2, w, h, n.isRoot ? 14 : 8);
+          ctx2d.fill();
+          ctx2d.stroke();
+
+          ctx2d.fillStyle = n.isRoot ? '#ffffff' : '#1f2937';
+          ctx2d.textAlign = 'center';
+          ctx2d.textBaseline = 'middle';
+          ctx2d.fillText(n.text, n.x, n.y);
+          ctx2d.restore();
+        });
+      }
+
+      function findNode(x, y) {
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          if (x >= n.x - (n.w||80)/2 && x <= n.x + (n.w||80)/2 && y >= n.y - (n.h||35)/2 && y <= n.y + (n.h||35)/2) {
+            return n;
+          }
+        }
+        return null;
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const n = findNode(x, y);
+        if (n) {
+          selectedNode = n;
+          isDragging = true;
+          dragOffset.x = x - n.x;
+          dragOffset.y = y - n.y;
+        } else {
+          selectedNode = null;
+        }
+        render();
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!isDragging || !selectedNode) return;
+        const rect = canvas.getBoundingClientRect();
+        selectedNode.x = e.clientX - rect.left - dragOffset.x;
+        selectedNode.y = e.clientY - rect.top - dragOffset.y;
+        render();
+      });
+
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      canvas.addEventListener('dblclick', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const n = findNode(e.clientX - rect.left, e.clientY - rect.top);
+        if (n) {
+          const newText = prompt('Rename topic:', n.text);
+          if (newText !== null && newText.trim()) {
+            n.text = newText.trim();
+            render();
+          }
+        }
+      });
+
+      document.getElementById('mm-add-child').addEventListener('click', () => {
+        const parent = selectedNode || nodes[0];
+        const offset = (Math.random() - 0.5) * 60;
+        const color = parent.isRoot ? colors[Math.floor(Math.random() * colors.length)] : parent.color;
+        const newNode = {
+          id: Date.now(),
+          parent: parent.id,
+          text: 'New Sub-topic',
+          x: parent.x + (parent.x < 380 ? -160 : 160),
+          y: parent.y + offset,
+          color
+        };
+        nodes.push(newNode);
+        selectedNode = newNode;
+        render();
+      });
+
+      document.getElementById('mm-add-sibling').addEventListener('click', () => {
+        if (!selectedNode || selectedNode.isRoot) return;
+        const parent = nodes.find(n => n.id === selectedNode.parent) || nodes[0];
+        const newNode = {
+          id: Date.now(),
+          parent: parent.id,
+          text: 'New Sibling Topic',
+          x: selectedNode.x,
+          y: selectedNode.y + 55,
+          color: selectedNode.color
+        };
+        nodes.push(newNode);
+        selectedNode = newNode;
+        render();
+      });
+
+      document.getElementById('mm-del-node').addEventListener('click', () => {
+        if (selectedNode && !selectedNode.isRoot) {
+          const idsToDelete = new Set([selectedNode.id]);
+          let added = true;
+          while (added) {
+            added = false;
+            nodes.forEach(n => {
+              if (idsToDelete.has(n.parent) && !idsToDelete.has(n.id)) {
+                idsToDelete.add(n.id);
+                added = true;
+              }
+            });
+          }
+          nodes = nodes.filter(n => !idsToDelete.has(n.id));
+          selectedNode = nodes[0];
+          render();
+        }
+      });
+
+      document.getElementById('mm-color-btn').addEventListener('click', () => {
+        if (selectedNode && !selectedNode.isRoot) {
+          const curIdx = colors.indexOf(selectedNode.color);
+          selectedNode.color = colors[(curIdx + 1) % colors.length];
+          render();
+        }
+      });
+
+      document.getElementById('mm-dl-btn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'mind-map.png';
+        a.click();
+      });
+
+      resize();
+      window.addEventListener('resize', resize);
+      return;
+    }
+
+    // C. Whiteboard & Drawing Board (General Creative Canvas)
     island.innerHTML = `
       <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] p-3 bg-[var(--bg)]">
-          <div class="flex items-center gap-2">
-            <input type="color" id="draw-color" value="#000000" class="h-8 w-8 cursor-pointer rounded border border-[var(--rule)] p-0.5">
-            <select id="draw-size" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-sm font-semibold">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="wb-tool-pen" type="button" class="wb-tool-btn rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] px-2.5 py-1 text-xs font-semibold">✏️ Pen</button>
+            <button id="wb-tool-rect" type="button" class="wb-tool-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--accent)]">▭ Rect</button>
+            <button id="wb-tool-circle" type="button" class="wb-tool-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--accent)]">⭕ Circle</button>
+            <button id="wb-tool-line" type="button" class="wb-tool-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--accent)]">📏 Line</button>
+            <button id="wb-tool-arrow" type="button" class="wb-tool-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--accent)]">↗ Arrow</button>
+            <button id="wb-tool-erase" type="button" class="wb-tool-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--accent)]">🧽 Eraser</button>
+            <input type="color" id="wb-color" value="#111827" class="h-7 w-7 cursor-pointer rounded border border-[var(--rule)] p-0.5">
+            <select id="wb-size" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
               <option value="2">2px Fine</option>
               <option value="5" selected>5px Normal</option>
               <option value="12">12px Thick</option>
               <option value="24">24px Marker</option>
             </select>
-            <button id="draw-erase-btn" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 text-sm font-semibold hover:border-[var(--accent)]">
-              Eraser
-            </button>
-            <button id="draw-clear-btn" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 text-sm font-semibold hover:border-red-400">
-              Clear
-            </button>
+            <button id="wb-undo-btn" type="button" class="rounded-lg border border-[var(--rule)] px-2 py-1 text-xs font-semibold hover:bg-black/5">↩ Undo</button>
+            <button id="wb-clear-btn" type="button" class="rounded-lg border border-red-200 text-red-600 px-2 py-1 text-xs font-semibold hover:bg-red-50">Clear</button>
           </div>
-          <button id="draw-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:opacity-90">
+          <button id="wb-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs sm:text-sm font-semibold text-[var(--accent-ink)] hover:opacity-90">
             Download PNG
           </button>
         </div>
         <div class="relative bg-white cursor-crosshair">
-          <canvas id="draw-canvas" class="w-full h-[550px] block"></canvas>
+          <canvas id="wb-canvas" class="w-full h-[580px] block"></canvas>
         </div>
       </div>
     `;
 
-    const canvas = document.getElementById('draw-canvas');
+    const canvas = document.getElementById('wb-canvas');
     if (!canvas) return;
     const ctx2d = canvas.getContext('2d');
-    const colorPicker = document.getElementById('draw-color');
-    const sizeSelect = document.getElementById('draw-size');
-    const eraseBtn = document.getElementById('draw-erase-btn');
-    const clearBtn = document.getElementById('draw-clear-btn');
-    const dlBtn = document.getElementById('draw-dl-btn');
-
+    let currentTool = 'pen';
     let isDrawing = false;
-    let isErasing = false;
+    let startX = 0, startY = 0;
+    const history = [];
+
+    function saveState() {
+      if (history.length > 25) history.shift();
+      history.push(canvas.toDataURL());
+    }
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -2463,9 +3890,8 @@
       ctx2d.fillRect(0, 0, rect.width, rect.height);
       ctx2d.lineCap = 'round';
       ctx2d.lineJoin = 'round';
+      saveState();
     }
-    resize();
-    window.addEventListener('resize', resize);
 
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
@@ -2474,60 +3900,489 @@
       return { x: clientX - rect.left, y: clientY - rect.top };
     }
 
-    function startDraw(e) {
+    let snapshot = null;
+
+    canvas.addEventListener('mousedown', (e) => {
       isDrawing = true;
       const p = getPos(e);
-      ctx2d.beginPath();
-      ctx2d.moveTo(p.x, p.y);
-    }
+      startX = p.x;
+      startY = p.y;
+      snapshot = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
+      if (currentTool === 'pen' || currentTool === 'erase') {
+        ctx2d.beginPath();
+        ctx2d.moveTo(p.x, p.y);
+      }
+    });
 
-    function draw(e) {
+    canvas.addEventListener('mousemove', (e) => {
       if (!isDrawing) return;
-      e.preventDefault();
       const p = getPos(e);
-      ctx2d.lineWidth = parseInt(sizeSelect.value, 10);
-      ctx2d.strokeStyle = isErasing ? '#ffffff' : colorPicker.value;
-      ctx2d.lineTo(p.x, p.y);
-      ctx2d.stroke();
-    }
+      const color = document.getElementById('wb-color').value;
+      const size = parseInt(document.getElementById('wb-size').value, 10);
+      ctx2d.lineWidth = size;
+      ctx2d.strokeStyle = currentTool === 'erase' ? '#ffffff' : color;
+      ctx2d.fillStyle = color;
 
-    function stopDraw() {
-      if (!isDrawing) return;
-      isDrawing = false;
-      ctx2d.closePath();
-    }
+      if (currentTool === 'pen' || currentTool === 'erase') {
+        ctx2d.lineTo(p.x, p.y);
+        ctx2d.stroke();
+      } else {
+        ctx2d.putImageData(snapshot, 0, 0);
+        ctx2d.beginPath();
+        if (currentTool === 'rect') {
+          ctx2d.strokeRect(startX, startY, p.x - startX, p.y - startY);
+        } else if (currentTool === 'circle') {
+          const r = Math.hypot(p.x - startX, p.y - startY);
+          ctx2d.arc(startX, startY, r, 0, 2 * Math.PI);
+          ctx2d.stroke();
+        } else if (currentTool === 'line' || currentTool === 'arrow') {
+          ctx2d.moveTo(startX, startY);
+          ctx2d.lineTo(p.x, p.y);
+          ctx2d.stroke();
+          if (currentTool === 'arrow') {
+            const angle = Math.atan2(p.y - startY, p.x - startX);
+            const headLen = size * 3;
+            ctx2d.beginPath();
+            ctx2d.moveTo(p.x, p.y);
+            ctx2d.lineTo(p.x - headLen * Math.cos(angle - Math.PI / 6), p.y - headLen * Math.sin(angle - Math.PI / 6));
+            ctx2d.lineTo(p.x - headLen * Math.cos(angle + Math.PI / 6), p.y - headLen * Math.sin(angle + Math.PI / 6));
+            ctx2d.closePath();
+            ctx2d.fill();
+          }
+        }
+      }
+    });
 
-    canvas.addEventListener('mousedown', startDraw);
-    canvas.addEventListener('mousemove', draw);
-    window.addEventListener('mouseup', stopDraw);
+    window.addEventListener('mouseup', () => {
+      if (isDrawing) {
+        isDrawing = false;
+        saveState();
+      }
+    });
 
-    canvas.addEventListener('touchstart', startDraw, { passive: false });
-    canvas.addEventListener('touchmove', draw, { passive: false });
-    window.addEventListener('touchend', stopDraw);
-
-    if (eraseBtn) {
-      eraseBtn.addEventListener('click', () => {
-        isErasing = !isErasing;
-        eraseBtn.style.backgroundColor = isErasing ? 'var(--tint-amber)' : '';
-        eraseBtn.textContent = isErasing ? 'Pen' : 'Eraser';
+    const toolBtns = document.querySelectorAll('.wb-tool-btn');
+    function selectTool(tool, btn) {
+      currentTool = tool;
+      toolBtns.forEach(b => {
+        b.className = 'wb-tool-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--accent)]';
       });
+      btn.className = 'wb-tool-btn rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] px-2.5 py-1 text-xs font-semibold';
     }
 
-    if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
-        const rect = canvas.getBoundingClientRect();
-        ctx2d.fillStyle = '#ffffff';
-        ctx2d.fillRect(0, 0, rect.width, rect.height);
-      });
+    document.getElementById('wb-tool-pen').addEventListener('click', (e) => selectTool('pen', e.target));
+    document.getElementById('wb-tool-rect').addEventListener('click', (e) => selectTool('rect', e.target));
+    document.getElementById('wb-tool-circle').addEventListener('click', (e) => selectTool('circle', e.target));
+    document.getElementById('wb-tool-line').addEventListener('click', (e) => selectTool('line', e.target));
+    document.getElementById('wb-tool-arrow').addEventListener('click', (e) => selectTool('arrow', e.target));
+    document.getElementById('wb-tool-erase').addEventListener('click', (e) => selectTool('erase', e.target));
+
+    document.getElementById('wb-undo-btn').addEventListener('click', () => {
+      if (history.length > 1) {
+        history.pop();
+        const prev = history[history.length - 1];
+        const img = new Image();
+        img.onload = () => {
+          ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+          ctx2d.drawImage(img, 0, 0, canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height);
+        };
+        img.src = prev;
+      }
+    });
+
+    document.getElementById('wb-clear-btn').addEventListener('click', () => {
+      const rect = canvas.getBoundingClientRect();
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillRect(0, 0, rect.width, rect.height);
+      saveState();
+    });
+
+    document.getElementById('wb-dl-btn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'whiteboard.png';
+      a.click();
+    });
+
+    resize();
+    window.addEventListener('resize', resize);
+  }
+
+  // ------------------------------------------
+  // 17. PLAY SUITE (Interactive Games & Generators)
+  // ------------------------------------------
+  function setupPlaySuite(ctx) {
+
+    // B. Password Generator
+    if (ctx.path.includes('password-generator')) {
+      const island = document.querySelector('astro-island') || document;
+      const slider = island.querySelector('input[type="range"]');
+      const lenDisplay = island.querySelector('label span.font-bold');
+      const checkboxes = island.querySelectorAll('input[type="checkbox"]');
+      const genBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate'));
+
+      let outCard = island.querySelector('#pw-card-container');
+      if (!outCard) {
+        outCard = document.createElement('div');
+        outCard.id = 'pw-card-container';
+        outCard.className = 'p-5 sm:p-6 space-y-4';
+        outCard.innerHTML = `
+          <div class="flex items-center justify-between gap-3 p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-inner">
+            <div id="pw-output-text" class="font-mono text-lg sm:text-2xl font-bold tracking-wider text-[var(--ink)] break-all select-all select-text"></div>
+            <button id="pw-copy-action-btn" type="button" class="shrink-0 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90">Copy</button>
+          </div>
+          <div class="flex items-center justify-between text-xs text-[var(--muted)]">
+            <span>Strength: <strong id="pw-strength-text" class="text-emerald-600 font-bold">Very Strong</strong></span>
+            <span id="pw-bits-text">96 bits entropy</span>
+          </div>
+          <div class="w-full bg-[var(--rule)] h-2 rounded-full overflow-hidden">
+            <div id="pw-strength-meter-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+          </div>
+        `;
+        const innerContainer = island.querySelector('.overflow-hidden.rounded-2xl') || island;
+        innerContainer.appendChild(outCard);
+      }
+
+      function generatePassword() {
+        const len = slider ? parseInt(slider.value, 10) : 16;
+        if (lenDisplay) lenDisplay.textContent = len.toString();
+
+        const lower = 'abcdefghijklmnopqrstuvwxyz';
+        const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const numbers = '0123456789';
+        const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+        const lookalikes = /[l1IO0]/g;
+
+        const useLower = checkboxes[0] ? checkboxes[0].checked : true;
+        const useUpper = checkboxes[1] ? checkboxes[1].checked : true;
+        const useNum = checkboxes[2] ? checkboxes[2].checked : true;
+        const useSym = checkboxes[3] ? checkboxes[3].checked : true;
+        const excludeLookalikes = checkboxes[4] ? checkboxes[4].checked : false;
+
+        let charset = '';
+        if (useLower) charset += lower;
+        if (useUpper) charset += upper;
+        if (useNum) charset += numbers;
+        if (useSym) charset += symbols;
+        if (excludeLookalikes) charset = charset.replace(lookalikes, '');
+        if (!charset) charset = lower + numbers;
+
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        let password = '';
+        for (let i = 0; i < len; i++) {
+          password += charset[arr[i] % charset.length];
+        }
+
+        const outText = island.querySelector('#pw-output-text');
+        const copyBtn = island.querySelector('#pw-copy-action-btn');
+        const strengthText = island.querySelector('#pw-strength-text');
+        const bitsText = island.querySelector('#pw-bits-text');
+        const bar = island.querySelector('#pw-strength-meter-bar');
+
+        if (outText) outText.textContent = password;
+        if (copyBtn) {
+          copyBtn.onclick = () => copyText(password, copyBtn);
+        }
+
+        // Entropy
+        const poolSize = charset.length;
+        const entropy = Math.round(len * Math.log2(poolSize));
+        if (bitsText) bitsText.textContent = `${entropy} bits entropy`;
+
+        if (strengthText && bar) {
+          if (entropy < 40) {
+            strengthText.textContent = 'Weak';
+            strengthText.className = 'text-rose-500 font-bold';
+            bar.className = 'bg-rose-500 h-full rounded-full transition-all duration-300';
+            bar.style.width = '25%';
+          } else if (entropy < 65) {
+            strengthText.textContent = 'Moderate';
+            strengthText.className = 'text-amber-500 font-bold';
+            bar.className = 'bg-amber-500 h-full rounded-full transition-all duration-300';
+            bar.style.width = '55%';
+          } else if (entropy < 85) {
+            strengthText.textContent = 'Strong';
+            strengthText.className = 'text-emerald-500 font-bold';
+            bar.className = 'bg-emerald-500 h-full rounded-full transition-all duration-300';
+            bar.style.width = '80%';
+          } else {
+            strengthText.textContent = 'Very Strong';
+            strengthText.className = 'text-emerald-600 font-bold';
+            bar.className = 'bg-emerald-600 h-full rounded-full transition-all duration-300';
+            bar.style.width = '100%';
+          }
+        }
+      }
+
+      if (slider) slider.addEventListener('input', generatePassword);
+      checkboxes.forEach(c => c.addEventListener('change', generatePassword));
+      if (genBtn) genBtn.addEventListener('click', generatePassword);
+      generatePassword();
+      return;
     }
 
-    if (dlBtn) {
-      dlBtn.addEventListener('click', () => {
-        const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/png');
-        a.download = 'sketch.png';
-        a.click();
+    const isPlay = ctx.category === 'play' || ctx.path.includes('/play/') || ctx.host.startsWith('play.');
+    if (!isPlay) return;
+
+    // A. Typing Speed Test
+    if (ctx.path.includes('typing-speed-test')) {
+      const island = document.querySelector('astro-island');
+      if (!island) return;
+
+      const durationBtns = Array.from(island.querySelectorAll('button')).filter(b => /^\d+s$/.test((b.textContent || '').trim()));
+      const restartBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Restart');
+      const input = island.querySelector('input');
+      const passageContainer = island.querySelector('[role="textbox"]') || island.querySelector('.cursor-text');
+      const passageP = passageContainer ? passageContainer.querySelector('p') : island.querySelector('p');
+
+      if (!input || !passageP) return;
+
+      let testDuration = 30;
+      let timer = null;
+      let timeLeft = testDuration;
+      let isRunning = false;
+
+      const charSpans = Array.from(passageP.querySelectorAll('span.relative.inline-block > span, span.w-3'));
+      const targetText = charSpans.map(s => s.textContent || '').join('');
+
+      let caret = passageP.querySelector('.pointer-events-none.absolute');
+      if (!caret) {
+        caret = document.createElement('span');
+        caret.className = 'pointer-events-none absolute bottom-0 top-0 w-0.5 rounded-full bg-[var(--accent)]';
+        caret.style.cssText = 'animation: caret-blink 1s step-end infinite; left: 0;';
+        passageP.style.position = 'relative';
+        passageP.appendChild(caret);
+      }
+
+      let timerBadge = island.querySelector('#typing-timer-display');
+      if (!timerBadge) {
+        timerBadge = document.createElement('div');
+        timerBadge.id = 'typing-timer-display';
+        timerBadge.className = 'tnum px-3 py-1 rounded-lg bg-[var(--card)] border border-[var(--rule)] text-sm font-bold text-[var(--accent-deep)]';
+        timerBadge.textContent = `${testDuration}s`;
+        const topBar = island.querySelector('.border-b');
+        if (topBar) topBar.appendChild(timerBadge);
+      }
+
+      function updateCaret(idx) {
+        if (idx < charSpans.length && charSpans[idx]) {
+          const span = charSpans[idx];
+          const spanRect = span.getBoundingClientRect();
+          const pRect = passageP.getBoundingClientRect();
+          caret.style.left = (spanRect.left - pRect.left) + 'px';
+          caret.style.top = (spanRect.top - pRect.top) + 'px';
+          caret.style.height = spanRect.height + 'px';
+          span.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+
+      function resetTest() {
+        if (timer) clearInterval(timer);
+        timer = null;
+        isRunning = false;
+        timeLeft = testDuration;
+        timerBadge.textContent = `${testDuration}s`;
+        input.value = '';
+        input.disabled = false;
+        input.focus();
+
+        charSpans.forEach(s => {
+          s.className = 'text-[var(--muted)]';
+        });
+        updateCaret(0);
+
+        const resBox = island.querySelector('#typing-results-modal');
+        if (resBox) resBox.remove();
+      }
+
+      durationBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          testDuration = parseInt(btn.textContent, 10) || 30;
+          durationBtns.forEach(b => {
+            b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          btn.setAttribute('aria-pressed', 'true');
+          resetTest();
+        });
       });
+
+      if (restartBtn) restartBtn.addEventListener('click', resetTest);
+      if (passageContainer) passageContainer.addEventListener('click', () => input.focus());
+
+      input.addEventListener('input', () => {
+        const val = input.value;
+        if (!isRunning && val.length > 0) {
+          isRunning = true;
+          timer = setInterval(() => {
+            timeLeft--;
+            timerBadge.textContent = `${timeLeft}s`;
+            if (timeLeft <= 0) {
+              finishTest();
+            }
+          }, 1000);
+        }
+
+        charSpans.forEach((span, i) => {
+          if (i < val.length) {
+            if (val[i] === targetText[i]) {
+              span.className = 'text-emerald-500 font-bold dark:text-emerald-400';
+            } else {
+              span.className = 'text-red-500 underline font-bold bg-red-50 dark:bg-red-950/40';
+            }
+          } else {
+            span.className = 'text-[var(--muted)]';
+          }
+        });
+
+        updateCaret(val.length);
+
+        if (val.length >= targetText.length) {
+          finishTest();
+        }
+      });
+
+      function finishTest() {
+        if (timer) clearInterval(timer);
+        timer = null;
+        isRunning = false;
+        input.disabled = true;
+
+        const val = input.value;
+        let correct = 0;
+        let errors = 0;
+        for (let i = 0; i < val.length; i++) {
+          if (val[i] === targetText[i]) correct++;
+          else errors++;
+        }
+
+        const elapsedSec = Math.max(1, testDuration - timeLeft);
+        const wpm = Math.round((correct / 5) / (elapsedSec / 60));
+        const accuracy = Math.round((correct / Math.max(1, val.length)) * 100);
+
+        let resBox = island.querySelector('#typing-results-modal');
+        if (!resBox) {
+          resBox = document.createElement('div');
+          resBox.id = 'typing-results-modal';
+          resBox.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 text-center shadow-lg';
+          passageContainer.appendChild(resBox);
+        }
+
+        resBox.innerHTML = `
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="p-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)]">
+              <p class="text-xs font-semibold text-[var(--muted)] uppercase">Speed</p>
+              <p class="tnum text-3xl font-bold text-[var(--accent-deep)]">${wpm} <span class="text-sm font-normal text-[var(--muted)]">WPM</span></p>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)]">
+              <p class="text-xs font-semibold text-[var(--muted)] uppercase">Accuracy</p>
+              <p class="tnum text-3xl font-bold text-emerald-600">${accuracy}%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)]">
+              <p class="text-xs font-semibold text-[var(--muted)] uppercase">Characters</p>
+              <p class="tnum text-3xl font-bold text-[var(--ink)]">${correct} <span class="text-xs font-normal text-red-500">/${errors} err</span></p>
+            </div>
+          </div>
+          <button id="typing-try-again-btn" type="button" class="rounded-xl bg-[var(--accent)] px-6 py-2.5 font-bold text-[var(--accent-ink)] hover:opacity-90">
+            Restart Test
+          </button>
+        `;
+
+        resBox.querySelector('#typing-try-again-btn').addEventListener('click', resetTest);
+      }
+
+      resetTest();
+      return;
+    }
+
+    // B. Coin Flip
+    if (ctx.path.includes('coin-flip')) {
+      const flipBtn = document.querySelector('button');
+      if (!flipBtn) return;
+      const coinCircle = document.querySelector('.rounded-full') || document.createElement('div');
+      let heads = 0, tails = 0, total = 0;
+
+      flipBtn.addEventListener('click', () => {
+        flipBtn.disabled = true;
+        coinCircle.style.transition = 'transform 0.6s cubic-bezier(0.17, 0.67, 0.83, 0.67)';
+        coinCircle.style.transform = 'rotateY(720deg) scale(1.1)';
+
+        setTimeout(() => {
+          const isHeads = Math.random() < 0.5;
+          total++;
+          if (isHeads) heads++; else tails++;
+          const resultText = document.querySelector('p.text-4xl, p.text-3xl, h2, .tnum');
+          if (resultText) resultText.textContent = isHeads ? 'HEADS' : 'TAILS';
+          coinCircle.style.transform = 'none';
+          flipBtn.disabled = false;
+        }, 600);
+      });
+      return;
+    }
+
+    // C. Dice Roller
+    if (ctx.path.includes('dice-roller')) {
+      const rollBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').includes('Roll'));
+      const dBtns = Array.from(document.querySelectorAll('button')).filter(b => /^d\d+$/i.test((b.textContent || '').replace(/\s+/g, '')));
+      let sides = 6;
+
+      dBtns.forEach(b => {
+        b.addEventListener('click', () => {
+          sides = parseInt(b.textContent.replace(/\D/g, ''), 10) || 6;
+          dBtns.forEach(x => {
+            x.className = 'rounded-lg px-2.5 py-1 text-sm font-semibold transition-colors border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          b.className = 'rounded-lg px-2.5 py-1 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+        });
+      });
+
+      if (rollBtn) {
+        rollBtn.addEventListener('click', () => {
+          const val = Math.floor(Math.random() * sides) + 1;
+          const display = document.querySelector('p.text-5xl, p.text-4xl, .tnum.font-bold');
+          if (display) {
+            display.textContent = val;
+          }
+        });
+      }
+      return;
+    }
+
+    // D. Yes or No
+    if (ctx.path.includes('yes-or-no')) {
+      const askBtn = document.querySelector('button');
+      if (askBtn) {
+        askBtn.addEventListener('click', () => {
+          const isYes = Math.random() < 0.5;
+          const disp = document.querySelector('p.text-5xl, p.text-4xl, .tnum.font-bold, h2');
+          if (disp) {
+            disp.textContent = isYes ? 'YES' : 'NO';
+            disp.className = isYes ? 'tnum text-6xl font-bold text-emerald-600' : 'tnum text-6xl font-bold text-red-600';
+          }
+        });
+      }
+      return;
+    }
+
+    // E. Magic 8-Ball
+    if (ctx.path.includes('magic-8-ball')) {
+      const answers = [
+        'It is certain', 'Without a doubt', 'You may rely on it', 'Yes definitely',
+        'As I see it, yes', 'Most likely', 'Outlook good', 'Signs point to yes',
+        'Reply hazy, try again', 'Ask again later', 'Better not tell you now',
+        'Cannot predict now', 'Concentrate and ask again', 'Don\'t count on it',
+        'My reply is no', 'My sources say no', 'Outlook not so good', 'Very doubtful'
+      ];
+      const askBtn = document.querySelector('button');
+      if (askBtn) {
+        askBtn.addEventListener('click', () => {
+          const ans = answers[Math.floor(Math.random() * answers.length)];
+          const disp = document.querySelector('p.text-2xl, p.text-3xl, .tnum, h2');
+          if (disp) disp.textContent = ans;
+        });
+      }
+      return;
     }
   }
 
@@ -2538,3 +4393,152 @@
     init();
   }
 })();
+
+
+  // ------------------------------------------
+  // 18. EXCEL & FILES SUITE
+  // ------------------------------------------
+  function setupExcelFilesSuite(ctx) {
+    const isExcel = ctx.category === 'excel' || ctx.path.includes('/excel/') || ctx.host.startsWith('excel.');
+    const isFiles = ctx.category === 'files' || ctx.path.includes('/files/') || ctx.host.startsWith('files.');
+    if (!isExcel && !isFiles) return;
+
+    const island = document.querySelector('astro-island') || document;
+    const dropZone = island.querySelector('.border-dashed');
+    const textareas = island.querySelectorAll('textarea');
+
+    // Excel & CSV to JSON
+    if (ctx.path.includes('excel-to-json') || ctx.path.includes('csv-to-json')) {
+      const chooseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Choose file') || (b.textContent || '').includes('Upload'));
+      const fileInp = document.createElement('input');
+      fileInp.type = 'file';
+      fileInp.accept = '.csv,.json,.xlsx,.txt';
+      fileInp.style.display = 'none';
+      document.body.appendChild(fileInp);
+
+      if (chooseBtn) chooseBtn.addEventListener('click', () => fileInp.click());
+
+      function handleFileContent(text, name) {
+        let jsonRes = '';
+        if (name.endsWith('.json')) {
+          jsonRes = text;
+        } else {
+          // Parse CSV
+          const lines = text.split(/\r?\n/).filter(l => l.trim().length);
+          if (lines.length >= 2) {
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, ''));
+            const rows = lines.slice(1).map(line => {
+              const vals = line.split(',').map(v => v.trim().replace(/^["']|["']$/g, ''));
+              const obj = {};
+              headers.forEach((h, i) => { obj[h] = vals[i] || ''; });
+              return obj;
+            });
+            jsonRes = JSON.stringify(rows, null, 2);
+          }
+        }
+
+        if (jsonRes && dropZone) {
+          dropZone.innerHTML = `
+            <div class="w-full text-left space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-[var(--ink)]">${name} (${text.length.toLocaleString()} chars)</span>
+                <button id="excel-json-copy" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-xs">Copy JSON</button>
+              </div>
+              <textarea class="w-full h-64 p-3 font-mono text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] resize-y">${jsonRes}</textarea>
+            </div>
+          `;
+          const copyBtn = dropZone.querySelector('#excel-json-copy');
+          if (copyBtn) copyBtn.addEventListener('click', () => copyText(jsonRes, copyBtn));
+        }
+      }
+
+      fileInp.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => handleFileContent(reader.result, file.name);
+        reader.readAsText(file);
+      });
+
+      if (dropZone) {
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = ''; });
+        dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = '';
+          const file = e.dataTransfer.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => handleFileContent(reader.result, file.name);
+          reader.readAsText(file);
+        });
+      }
+      return;
+    }
+
+    // Dummy File Generator
+    if (ctx.path.includes('dummy-file')) {
+      const sizeInp = island.querySelector('input[type="number"], input');
+      const unitSelect = island.querySelector('select');
+      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Download') || (b.textContent || '').includes('Generate'));
+
+      if (dlBtn) {
+        dlBtn.addEventListener('click', () => {
+          const sz = parseInt(sizeInp?.value || '1', 10);
+          const unit = (unitSelect?.value || 'mb').toLowerCase();
+          const mult = unit.includes('gb') ? 1024 * 1024 * 1024 : unit.includes('kb') ? 1024 : 1024 * 1024;
+          const totalBytes = Math.min(25 * 1024 * 1024, sz * mult);
+          const buffer = new Uint8Array(totalBytes);
+          const blob = new Blob([buffer], { type: 'application/octet-stream' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `dummy_${sz}${unit}.bin`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+      return;
+    }
+
+    // File Hash Checksum
+    if (ctx.path.includes('checksum') || ctx.path.includes('file-hash')) {
+      const chooseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Choose file') || (b.textContent || '').includes('Upload'));
+      const fileInp = document.createElement('input');
+      fileInp.type = 'file';
+      fileInp.style.display = 'none';
+      document.body.appendChild(fileInp);
+
+      if (chooseBtn) chooseBtn.addEventListener('click', () => fileInp.click());
+
+      async function hashFile(file) {
+        const buf = await file.arrayBuffer();
+        const sha256Buf = await crypto.subtle.digest('SHA-256', buf);
+        const sha256Hex = Array.from(new Uint8Array(sha256Buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const sha1Buf = await crypto.subtle.digest('SHA-1', buf);
+        const sha1Hex = Array.from(new Uint8Array(sha1Buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        if (dropZone) {
+          dropZone.innerHTML = `
+            <div class="w-full text-left space-y-3 font-mono text-xs">
+              <p class="font-bold text-sm text-[var(--ink)]">${file.name} (${file.size.toLocaleString()} bytes)</p>
+              <div>
+                <span class="text-[var(--muted)] block">SHA-256:</span>
+                <div class="p-2.5 rounded bg-[var(--bg)] border border-[var(--rule)] select-all break-all">${sha256Hex}</div>
+              </div>
+              <div>
+                <span class="text-[var(--muted)] block">SHA-1:</span>
+                <div class="p-2.5 rounded bg-[var(--bg)] border border-[var(--rule)] select-all break-all">${sha1Hex}</div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      fileInp.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) hashFile(file);
+      });
+      return;
+    }
+  }
