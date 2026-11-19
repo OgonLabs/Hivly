@@ -1,4 +1,4 @@
-// Cloudflare Worker for Hivly
+// Cloudflare Worker for Hivly (Supports Root & Multi-Subdomain Routing)
 const TOOL_MAP = {
   "3d-model-viewer": "3d",
   "glb-viewer": "3d",
@@ -36,7 +36,6 @@ const TOOL_MAP = {
   "trail-making-test": "brain",
   "verbal-memory": "brain",
   "visual-memory": "brain",
-  "rum": "cdn-cgi",
   "cmyk-converter": "color",
   "color-blender": "color",
   "color-blindness-simulator": "color",
@@ -545,13 +544,25 @@ const TOOL_MAP = {
   "video-to-mp3": "video",
   "watermark-video": "video"
 };
+const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "color", "contact", "convert", "cook", "date", "dev", "draw", "excel", "fence", "files", "finance", "font", "game", "health", "image", "invoice", "math", "pdf", "play", "print", "privacy", "proof", "qr", "resonance", "resume", "signature", "study", "terms", "test", "text", "time", "tools", "video"]);
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
 
-    // 1. Editorial legacy redirects
+    // 1. Determine subdomain (e.g. 'audio.hivly.live' -> 'audio')
+    let subdomain = '';
+    if (hostname.endsWith('.hivly.live')) {
+      const prefix = hostname.slice(0, -'.hivly.live'.length);
+      const parts = prefix.split('.');
+      if (parts.length === 1 && parts[0] !== 'www') {
+        subdomain = parts[0];
+      }
+    }
+
+    // 2. Editorial legacy redirects
     if (
       pathname.startsWith('/blog/') ||
       pathname.startsWith('/guides/') ||
@@ -564,13 +575,51 @@ export default {
       return Response.redirect(new URL('/ai/', request.url), 302);
     }
 
-    // 2. Fetch static asset
+    // 3. Static asset direct match (CSS, JS, images, fonts, icons)
+    if (
+      pathname.startsWith('/_astro/') ||
+      pathname.startsWith('/js/') ||
+      pathname.startsWith('/assets/') ||
+      pathname.startsWith('/images/') ||
+      pathname.endsWith('.png') ||
+      pathname.endsWith('.ico') ||
+      pathname.endsWith('.svg') ||
+      pathname.endsWith('.webmanifest')
+    ) {
+      return env.ASSETS.fetch(request);
+    }
+
+    // 4. Subdomain routing (e.g. audio.hivly.live)
+    if (subdomain && CATEGORIES.has(subdomain)) {
+      // Subdomain root: audio.hivly.live/ -> serve /audio/index.html
+      if (pathname === '/' || pathname === '') {
+        const targetUrl = new URL('/' + subdomain + '/', request.url);
+        return env.ASSETS.fetch(new Request(targetUrl, request));
+      }
+
+      // Subdomain tool path: audio.hivly.live/audio-fade/ -> /audio/audio-fade/
+      const cleanPath = pathname.replace(/^\/+|\/+$/g, '');
+      if (cleanPath) {
+        // If it already includes the category prefix (e.g. /audio/audio-fade)
+        if (cleanPath.startsWith(subdomain + '/')) {
+          return env.ASSETS.fetch(new Request(new URL('/' + cleanPath + '/', request.url), request));
+        }
+        // If it's a direct tool slug on the subdomain (e.g. /audio-fade)
+        const targetUrl = new URL('/' + subdomain + '/' + cleanPath + '/', request.url);
+        const resp = await env.ASSETS.fetch(new Request(targetUrl, request));
+        if (resp.status !== 404) {
+          return resp;
+        }
+      }
+    }
+
+    // 5. Default asset fetch (handles root domain hivly.live and category subfolders)
     let response = await env.ASSETS.fetch(request);
     if (response.status !== 404) {
       return response;
     }
 
-    // 3. Transparent tool slug fallback (e.g. /stopwatch -> /time/stopwatch/)
+    // 6. Transparent tool slug fallback on root domain (e.g. hivly.live/stopwatch -> /time/stopwatch/)
     const trimmed = pathname.replace(/^\/+|\/+$/g, '');
     if (trimmed && !trimmed.includes('/')) {
       const category = TOOL_MAP[trimmed];

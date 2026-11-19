@@ -10,7 +10,7 @@ export default defineConfig({
 		},
 		triggers: [
 			triggers.fetch({ pattern: "hivly.live/*", zone: "hivly.live" }),
-			triggers.fetch({ pattern: "www.hivly.live/*", zone: "hivly.live" }),
+			triggers.fetch({ pattern: "*.hivly.live/*", zone: "hivly.live" }),
 		],
 		env: {
 			ASSETS: bindings.assets(),
