@@ -640,13 +640,12 @@ export default {
       return response;
     }
 
-    // 6. Transparent tool slug fallback (e.g. hivly.live/stopwatch/ -> /time/stopwatch/)
+    // 6. Root tool slug 301 redirect to canonical /<category>/<tool>/
     const trimmed = pathname.replace(/^\/+|\/+$/g, '');
     if (trimmed && !trimmed.includes('/')) {
       const category = TOOL_MAP[trimmed];
       if (category) {
-        const targetUrl = new URL('/' + category + '/' + trimmed + '/', request.url);
-        return env.ASSETS.fetch(new Request(targetUrl, request));
+        return Response.redirect(`https://hivly.live/${category}/${trimmed}/`, 301);
       }
     }
 

@@ -169,7 +169,11 @@ const server = http.createServer((req, res) => {
       if (parts.length === 1 && parts[0]) {
         const candidate = getToolIndex(parts[0]);
         if (candidate && fs.existsSync(candidate)) {
-          return serveFile(candidate, req, res);
+          const rel = path.relative(DIST_DIR, candidate);
+          const cat = rel.split(path.sep)[0];
+          res.writeHead(301, { 'Location': '/' + cat + '/' + parts[0] + '/' });
+          res.end();
+          return;
         }
       } else if (parts.length === 2 && parts[0] === 'ai') {
         // Fallback for missing AI sub-tools to /ai/ hub page

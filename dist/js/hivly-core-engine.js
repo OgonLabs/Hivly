@@ -17,16 +17,35 @@
   function getToolContext() {
     const host = window.location.hostname.toLowerCase();
     const path = window.location.pathname.toLowerCase();
+    const parts = path.split('/').filter(Boolean);
     let category = '';
-    if (host.includes('.')) {
+    let tool = '';
+
+    if (parts.length === 1) {
+      tool = parts[0];
+      // Infer category from tool name
+      if (/interest|mortgage|loan|apr|cd-|credit|debt|tax|salary|retirement|down-payment|inflation|investment|refinance|savings/i.test(tool)) category = 'finance';
+      else if (/calorie|bmi|bmr|tdee|weight|body-fat|water-intake/i.test(tool)) category = 'health';
+      else if (/converter|roman-numeral|number-base/i.test(tool)) category = 'convert';
+      else if (/counter|case-converter|slugify|reverse-text/i.test(tool)) category = 'text';
+      else if (/percentage|fraction|quadratic/i.test(tool)) category = 'math';
+      else if (/stopwatch|timer|countdown|clock/i.test(tool)) category = 'time';
+      else if (/font|fancy-text|bold-text/i.test(tool)) category = 'font';
+      else if (/base64|json-|url-encode|uuid|hash/i.test(tool)) category = 'dev';
+      else if (/color|palette|contrast/i.test(tool)) category = 'color';
+      else if (/whiteboard|draw|mind-map/i.test(tool)) category = 'draw';
+      else if (/qr-/i.test(tool)) category = 'qr';
+    } else if (parts.length >= 2) {
+      category = parts[0];
+      tool = parts[1];
+    }
+
+    if (!category && host.includes('.')) {
       const sub = host.split('.')[0];
       if (sub !== 'www' && sub !== 'hivly') category = sub;
     }
-    if (!category) {
-      const parts = path.split('/').filter(Boolean);
-      if (parts.length > 0) category = parts[0];
-    }
-    return { host, path, category };
+
+    return { host, path, category, tool };
   }
 
   function init() {
@@ -173,7 +192,7 @@
   // 1. TEXT SUITE
   // ------------------------------------------
   function setupTextSuite(ctx) {
-    const isText = ctx.category === 'text' || ctx.path.includes('/text/') || ctx.host.startsWith('text.');
+    const isText = ctx.category === 'text' || ctx.path.includes('/text/') || ctx.host.startsWith('text.') || /counter|case-converter|slugify|reverse/i.test(ctx.path);
     if (!isText) return;
 
     // Word Counter & Character Counter
@@ -347,7 +366,7 @@
   // 2. CONVERT SUITE (Universal Unit Converters)
   // ------------------------------------------
   function setupConvertSuite(ctx) {
-    const isConvert = ctx.category === 'convert' || ctx.path.includes('/convert/') || ctx.host.startsWith('convert.');
+    const isConvert = ctx.category === 'convert' || ctx.path.includes('/convert/') || ctx.host.startsWith('convert.') || /converter|roman-numeral|number-base/i.test(ctx.path);
     if (!isConvert) return;
 
     // 1. Number base converter
@@ -786,7 +805,7 @@
   // 3. MATH SUITE
   // ------------------------------------------
   function setupMathSuite(ctx) {
-    const isMath = ctx.category === 'math' || ctx.path.includes('/math/') || ctx.host.startsWith('math.');
+    const isMath = ctx.category === 'math' || ctx.path.includes('/math/') || ctx.host.startsWith('math.') || /percentage|fraction|quadratic/i.test(ctx.path);
     if (!isMath) return;
 
     const island = document.querySelector('astro-island') || document;
@@ -1009,13 +1028,13 @@
   // 5. FINANCE SUITE (Real Live Calculations)
   // ------------------------------------------
   function setupFinanceSuite(ctx) {
-    const isFinance = ctx.category === 'finance' || ctx.path.includes('/finance/') || ctx.host.startsWith('finance.');
+    const isFinance = ctx.category === 'finance' || ctx.path.includes('/finance/') || ctx.host.startsWith('finance.') || /interest|mortgage|loan|apr|cd-|credit|debt|discount|tax|salary|retirement|down-payment|inflation|investment|refinance|savings|tip/i.test(ctx.path);
     if (!isFinance) return;
 
     const island = document.querySelector('astro-island') || document;
     const inputs = island.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), input.tnum');
-    const heroCard = island.querySelector('.rounded-xl.bg-\\[var\\(--tint-teal\\)\\], .rounded-xl.bg-\\[var\\(--tint-amber\\)\\]');
-    const heroVal = heroCard ? heroCard.querySelector('.text-4xl, .text-5xl, .text-3xl, .tnum.font-bold') : null;
+    const heroCard = island.querySelector('[class*="tint-teal"], [class*="tint-amber"]') || island.querySelector('.text-center');
+    const heroVal = heroCard ? heroCard.querySelector('p.font-bold, p.text-4xl, p.text-5xl, p.tnum, .text-4xl, .text-5xl, .tnum.font-bold') : island.querySelector('p.text-4xl.font-bold, p.text-5xl.font-bold, p.tnum.font-bold');
     const heroSub = heroCard ? heroCard.querySelector('p:last-child') : null;
     const dds = Array.from(island.querySelectorAll('dd.tnum, dd.font-bold, dd'));
     const donutCircles = Array.from(island.querySelectorAll('svg circle[stroke-dasharray]'));
@@ -1154,26 +1173,29 @@
     }
 
     // 4. Loan Calculator (Generic)
-    if (ctx.path.includes('loan-calculator') || ctx.path.includes('personal-loan')) {
+    if ((ctx.path.includes('loan-calculator') && !ctx.path.includes('auto-loan')) || ctx.path.includes('personal-loan')) {
       function calcLoan() {
         if (inputs.length < 3) return;
-        const P = parseFloat(inputs[0].value) || 0;
-        const r = (parseFloat(inputs[1].value) || 0) / 100 / 12;
-        const n = parseFloat(inputs[2].value) || 60;
+        const P = safeNum(inputs[0].value, 0);
+        const r = safeNum(inputs[1].value, 0) / 100 / 12;
+        const n = Math.max(1, safeNum(inputs[2].value, 60));
 
         let monthly = 0;
         if (r > 0 && n > 0) {
-          monthly = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+          const pow = Math.pow(1 + r, n);
+          monthly = pow > 1 ? (P * r * pow) / (pow - 1) : P / n;
         } else if (n > 0) {
           monthly = P / n;
         }
+        monthly = safeNum(monthly, 0);
 
         const totalCost = monthly * n;
-        const totalInterest = totalCost - P;
+        const totalInterest = Math.max(0, totalCost - P);
 
-        setSafeText(heroVal, '$' + monthly.toFixed(2));
-        if (dds.length > 0) setSafeText(dds[0], '$' + Math.round(totalInterest).toLocaleString());
-        if (dds.length > 1) setSafeText(dds[1], '$' + Math.round(totalCost).toLocaleString());
+        setSafeText(heroVal, formatMoney(monthly));
+        if (heroSub) heroSub.textContent = `Paid off in ${Math.round(n / 12)} yr`;
+        if (dds.length > 0) setSafeText(dds[0], formatMoneyRound(totalInterest));
+        if (dds.length > 1) setSafeText(dds[1], formatMoneyRound(totalCost));
       }
       inputs.forEach(i => i.addEventListener('input', calcLoan));
       calcLoan();
@@ -1475,13 +1497,13 @@
   // 6. HEALTH SUITE (Real Live Calculations)
   // ------------------------------------------
   function setupHealthSuite(ctx) {
-    const isHealth = ctx.category === 'health' || ctx.path.includes('/health/') || ctx.host.startsWith('health.');
+    const isHealth = ctx.category === 'health' || ctx.path.includes('/health/') || ctx.host.startsWith('health.') || /calorie|bmi|bmr|tdee|weight|body-fat|water/i.test(ctx.path);
     if (!isHealth) return;
 
     const island = document.querySelector('astro-island') || document;
     const inputs = island.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), input.tnum');
-    const heroCard = island.querySelector('.rounded-xl.bg-\\[var\\(--tint-teal\\)\\], .rounded-xl.bg-\\[var\\(--tint-amber\\)\\]');
-    const heroVal = heroCard ? heroCard.querySelector('.text-4xl, .text-5xl, .text-3xl, .tnum.font-bold') : null;
+    const heroCard = island.querySelector('[class*="tint-teal"], [class*="tint-amber"]') || island.querySelector('.text-center');
+    const heroVal = heroCard ? heroCard.querySelector('p.font-bold, p.text-4xl, p.text-5xl, p.tnum, .text-4xl, .text-5xl, .tnum.font-bold') : island.querySelector('p.text-4xl.font-bold, p.text-5xl.font-bold, p.tnum.font-bold');
     const heroSub = heroCard ? heroCard.querySelector('p:last-child') : null;
     const dds = Array.from(island.querySelectorAll('dd.tnum, dd.font-bold, dd'));
 
