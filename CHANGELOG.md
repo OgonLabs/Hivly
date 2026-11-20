@@ -5,6 +5,15 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.1] - 2026-11-20 22:05 IST
+
+### Added
+* Injected user's Google AdSense tag (`ca-pub-4078921734446949`) across all 859 HTML pages in `<head>`.
+* Created permanent baseline checkpoint branch `checkpoint-hivly-net-theme` and tag `v1.6.0-hivly-net-baseline` to preserve the original theme and structure.
+
+### Fixed
+* Verified 0 occurrences of old AdSense client IDs across all files.
+
 ## [1.6.0] - 2026-11-20 21:55 IST
 
 ### Added
