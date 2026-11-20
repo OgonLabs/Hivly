@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [2.0.0] - 2026-11-21 03:25 IST
 
 ### Added
-* Deployed new Honeycomb UI Redesign across the homepage featuring a live interactive search bar, quick task tags, category navigation, and default dark mode.
+* Deployed new Honeycomb UI Redesign across the homepage and rolled out the Honeycomb Dark Theme platform-wide across all 876 category hubs, tool workspaces, and error pages with synchronized Dark/Light header toggle and zero-FOUC preloading.
 * Cryptographically secure client-side algorithms across all privacy and developer tools:
   * `bip39-generator`: Real 128/256-bit entropy via `crypto.getRandomValues`, official 2048-wordlist lookup, and SHA-256 checksum validation.
   * `hmac-generator`: RFC 2104 compliant Web Crypto HMAC-SHA256 with hex and base64 digests.
