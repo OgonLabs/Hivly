@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-11-20 06:15 IST
+
+### Added
+* Full-featured Mermaid Live Diagram Editor on [`/dev/mermaid-editor/`](https://hivly.live/dev/mermaid-editor/) and [`/draw/diagram-maker/`](https://hivly.live/draw/diagram-maker/) with local offline `mermaid.min.js`, 7 pre-built diagram templates, syntax status badge, interactive SVG zoom, and SVG/PNG exports.
+* Dedicated AI Suite Engine powering all `/ai/*` tools with live multi-model cost calculators (GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Flash, DeepSeek-V3/R1, Llama 3.3 70B), cross-model comparison tables, real-time BPE token estimators, and AI writing heuristic/cliché analysis.
+* Dedicated functionality across image subtools: `image-to-base64` (copy URI/raw), `color-palette` (6-color swatch extractor with HEX copy), `image-to-ascii` (character map + TXT export), `crop-image` (16:9 crop), `circle-crop` (transparent circular PNG), and `watermark-image` (text canvas drawing).
+
+### Fixed
+* Fixed `/files/dummy-file-generator/`: interactive toggle for `Blank`, `Random`, and `Text` modes, live summary text updates on size/unit change, and accurate byte buffer generation (0-filled, crypto random, or repeating text).
+* Fixed image tools falsely running generic JPEG compression with `-XX%` savings badges on non-compression utilities (crop, palette, ascii, base64, watermark, rotate).
+* Replaced whiteboard fallback on `/draw/diagram-maker/` with the Mermaid Diagram Editor.
+
 ## [1.1.0] - 2026-11-20 05:55 IST
 
 ### Added
