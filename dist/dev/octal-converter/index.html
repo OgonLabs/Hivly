@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-cluster="dev">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Octal — Free Online Tool · Hivly Dev</title>
+  <meta name="description" content="Free online Octal. Fast, 100% private, client-side tool running directly in your browser with zero server uploads."/>
+  <link rel="canonical" href="https://hivly.live/dev/octal-converter/"/>
+  <link rel="alternate" hreflang="en" href="https://hivly.live/dev/octal-converter/"/>
+  <link rel="icon" sizes="any" href="/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#1b2640"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="Octal · Hivly"/>
+  <meta property="og:description" content="Free online Octal. Fast, 100% private, client-side tool running directly in your browser with zero server uploads."/>
+  <meta property="og:url" content="https://hivly.live/dev/octal-converter/"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Octal",
+    "url": "https://hivly.live/dev/octal-converter/",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any (web browser)",
+    "description": "Free online Octal. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Hivly",
+      "url": "https://hivly.live/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.0V9ksDsp.css"/>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script defer src="/js/hivly-core-engine.js"></script>
+</head>
+<body class="min-h-screen bg-[var(--paper)] text-[var(--ink)] antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+  <!-- Header -->
+  <header class="relative z-10 border-b border-[var(--rule)] bg-[var(--paper)]">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--ink)] hover:opacity-90">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-black text-base">H</span>
+          <span>Hivly</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-[var(--ink-soft)]">
+          <a href="/tools/" class="hover:text-[var(--ink)]">All Tools</a>
+          <a href="/dev/" class="text-[var(--ink)] font-semibold">Dev</a>
+          <a href="/about/" class="hover:text-[var(--ink)]">About</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/tools/" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-all">
+          Browse 550+ Tools
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-12">
+    <!-- Breadcrumbs -->
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs font-medium text-[var(--muted)] flex items-center gap-2">
+      <a href="/" class="hover:underline">Home</a>
+      <span>/</span>
+      <a href="/dev/" class="hover:underline">Dev</a>
+      <span>/</span>
+      <span class="text-[var(--ink)]">Octal</span>
+    </nav>
+
+    <!-- Hero Title -->
+    <div class="mb-6 space-y-2">
+      <h1 class="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">
+        Octal
+      </h1>
+      <p class="text-sm sm:text-base text-[var(--muted)] max-w-2xl leading-relaxed">
+        Free online Octal. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.
+      </p>
+    </div>
+
+    <!-- Tool Workspace -->
+    <section class="tool-workspace mb-10">
+      <astro-island client="load" data-tool="octal-converter" data-category="dev">
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-[0_18px_40px_-22px_rgba(15,30,55,0.35)]">
+          <!-- Top bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 text-sm">
+            <span class="font-semibold text-[var(--ink)]">Octal</span>
+            <span class="text-xs font-medium text-[var(--muted)] flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> 100% Client-Side
+            </span>
+          </div>
+
+          <!-- Interactive Area Container -->
+          <div id="tool-interactive-area" class="p-4 sm:p-6 space-y-4">
+            <!-- Dynamic workspace populated by hivly-core-engine.js -->
+            <div class="space-y-4">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Input</label>
+              <textarea id="tool-input-text" class="w-full min-h-[140px] p-3 text-sm font-mono rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--accent)] resize-y" placeholder="Enter input here..."></textarea>
+              
+              <div class="flex flex-wrap items-center gap-3">
+                <button id="tool-action-btn" type="button" class="rounded-xl px-5 py-2.5 text-sm font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 shadow-sm transition-all active:scale-95 cursor-pointer">
+                  Process
+                </button>
+                <button id="tool-clear-btn" type="button" class="rounded-xl px-4 py-2 text-sm font-semibold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
+                  Clear
+                </button>
+                <button id="tool-copy-btn" type="button" class="rounded-xl px-4 py-2 text-sm font-semibold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
+                  Copy Result
+                </button>
+              </div>
+
+              <div class="pt-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Result</label>
+                <div id="tool-output-box" class="w-full min-h-[80px] p-4 text-sm font-mono rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] whitespace-pre-wrap select-all">
+                  Result will appear here...
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </astro-island>
+    </section>
+
+    <!-- How it works & Features -->
+    <section class="prose space-y-6 pt-6 border-t border-[var(--rule)] text-sm leading-relaxed text-[var(--ink-soft)]">
+      <h2 class="text-xl font-bold text-[var(--ink)]">How to use Octal</h2>
+      <ol class="list-decimal pl-5 space-y-2">
+        <li>Enter or paste your text, numbers, or parameters in the input field above.</li>
+        <li>Click <strong>Process</strong> (or modify settings) to execute the operation instantly.</li>
+        <li>Copy or download your formatted results using the one-click action buttons.</li>
+      </ol>
+
+      <h2 class="text-xl font-bold text-[var(--ink)] mt-8">Privacy &amp; Security</h2>
+      <p>
+        Like all Hivly utilities, this tool runs <strong>100% locally in your browser</strong> using client-side JavaScript. No data is ever transmitted, logged, or stored on our servers. You can use it offline after loading the page.
+      </p>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-16 border-t border-[var(--rule)] bg-[var(--paper-2)] py-8 text-xs text-[var(--muted)]">
+    <div class="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6">
+      <p>&copy; 2026 Hivly. Private, fast client-side browser tools.</p>
+      <div class="flex items-center gap-4">
+        <a href="/tools/" class="hover:underline">All Tools</a>
+        <a href="/about/" class="hover:underline">About</a>
+        <a href="/privacy/" class="hover:underline">Privacy</a>
+        <a href="/terms/" class="hover:underline">Terms</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
