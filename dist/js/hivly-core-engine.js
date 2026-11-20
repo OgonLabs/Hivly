@@ -312,6 +312,7 @@
     }
   };
 
+  window.applyTheme = applyTheme;
   function applyTheme(themeKey) {
     const t = HIVLY_THEMES[themeKey] || HIVLY_THEMES['default'];
     let style = document.getElementById('hivly-active-theme-style');
@@ -1719,9 +1720,6 @@
         inputs.forEach(i => i.addEventListener('input', calcQuad));
         calcQuad();
       }
-    }
-  }
-
 
     // 14. Scientific Calculator (/math/scientific-calculator/)
     if (ctx.path.includes('scientific-calculator') || ctx.tool === 'scientific-calculator') {
@@ -2053,6 +2051,9 @@
       calcRatio();
       return;
     }
+
+    }
+  }
 
   // ------------------------------------------
   // 4. DATE SUITE

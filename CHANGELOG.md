@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   * **Cyber Lime**: Neo-Brutalist high-energy light theme (`#10b981` / `#18181b` borders).
   * **Sunset Coral**: Luxury dark quartz & warm rose aesthetic (`#f43f5e` / `#100e17`).
 
+### Fixed
+* Resolved scope nesting in `setupMathSuite` and exposed `window.applyTheme` for seamless click-to-preview functionality.
+
 ## [1.6.1] - 2026-11-20 22:05 IST
 
 ### Added
