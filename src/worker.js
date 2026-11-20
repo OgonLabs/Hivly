@@ -880,9 +880,6 @@ export default {
     ) {
       return Response.redirect(new URL('/', request.url), 302);
     }
-    if (pathname !== '/ai/' && pathname.startsWith('/ai/')) {
-      return Response.redirect(new URL('/ai/', request.url), 302);
-    }
 
     // 4. Static asset direct match (CSS, JS, images, fonts, icons)
     if (
