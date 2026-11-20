@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 * Dedicated functionality across image subtools: `image-to-base64` (copy URI/raw), `color-palette` (6-color swatch extractor with HEX copy), `image-to-ascii` (character map + TXT export), `crop-image` (16:9 crop), `circle-crop` (transparent circular PNG), and `watermark-image` (text canvas drawing).
 
 ### Fixed
+* Removed legacy wildcard 302 redirect in [`/root/hivly/src/worker.js`](file:///root/hivly/src/worker.js) that erroneously bounced all `/ai/*` subtools (e.g. `/ai/llm-cost-calculator/`) to `/ai/`.
 * Fixed `/files/dummy-file-generator/`: interactive toggle for `Blank`, `Random`, and `Text` modes, live summary text updates on size/unit change, and accurate byte buffer generation (0-filled, crypto random, or repeating text).
 * Fixed image tools falsely running generic JPEG compression with `-XX%` savings badges on non-compression utilities (crop, palette, ascii, base64, watermark, rotate).
 * Replaced whiteboard fallback on `/draw/diagram-maker/` with the Mermaid Diagram Editor.
