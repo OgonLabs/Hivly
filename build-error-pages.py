@@ -202,7 +202,25 @@ def render_error_html(active_code="404", is_tester=False):
         """)
     pills_joined = "".join(pills_html)
 
-    # Category cards
+    # Build tester toolbar only if is_tester is True
+    aside_toolbar = f"""
+  <!-- Interactive Error Previewer / Tester Toolbar -->
+  <aside aria-label="Error Code Testing Bar" class="border-b border-[var(--rule)] bg-white/90 backdrop-blur-md px-4 py-2.5 shadow-xs sticky top-[57px] z-40">
+    <div class="mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase tracking-wide bg-[var(--paper-3)] text-[var(--ink)]">
+          <svg class="w-3.5 h-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/></svg>
+          Error Lab
+        </span>
+        <span class="text-xs text-[var(--ink-muted)] hidden md:inline">Click any code to preview its UI instantly:</span>
+      </div>
+
+      <!-- Quick switcher pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto py-1 max-w-full">
+        {pills_joined}
+      </div>
+    </div>
+  </aside>""" if is_tester else ""
     categories = [
         {"name": "PDF Suite", "desc": "Merge, split, compress, edit", "url": "/pdf/", "badge": "16 tools", "icon": "file-text"},
         {"name": "Image Studio", "desc": "Convert, compress, crop, resize", "url": "/image/", "badge": "34 tools", "icon": "image"},
@@ -327,23 +345,7 @@ def render_error_html(active_code="404", is_tester=False):
     </nav>
   </header>
 
-  <!-- Interactive Error Previewer / Tester Toolbar -->
-  <aside aria-label="Error Code Testing Bar" class="border-b border-[var(--rule)] bg-white/90 backdrop-blur-md px-4 py-2.5 shadow-xs sticky top-[57px] z-40">
-    <div class="mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase tracking-wide bg-[var(--paper-3)] text-[var(--ink)]">
-          <svg class="w-3.5 h-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/></svg>
-          Error Lab
-        </span>
-        <span class="text-xs text-[var(--ink-muted)] hidden md:inline">Click any code to preview its UI instantly:</span>
-      </div>
-
-      <!-- Quick switcher pills -->
-      <div class="flex items-center gap-1.5 overflow-x-auto py-1 max-w-full">
-        {pills_joined}
-      </div>
-    </div>
-  </aside>
+  {aside_toolbar}
 
   <!-- Main Hero Error Content -->
   <main class="flex-1 mx-auto max-w-4xl px-4 py-10 sm:py-16 w-full">
@@ -644,13 +646,13 @@ def main():
         f.write(render_error_html("404", is_tester=True))
     print(f"Generated: {perror_idx}")
 
-    # 4. Generate individual error pages for each code: /dist/error/<code-num>/index.html
+    # 4. Generate individual clean error pages for each code: /dist/error/<code-num>/index.html
     for code in ERRORS.keys():
         sub_dir = os.path.join(error_dir, code)
         os.makedirs(sub_dir, exist_ok=True)
         sub_file = os.path.join(sub_dir, "index.html")
         with open(sub_file, "w", encoding="utf-8") as f:
-            f.write(render_error_html(code, is_tester=True))
+            f.write(render_error_html(code, is_tester=False))
         print(f"Generated: {sub_file}")
 
 if __name__ == "__main__":

@@ -5,6 +5,19 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-11-20 22:55 IST
+
+### Added
+* Built interactive UI/UX Design Lab at [`/theme-lab/`](https://hivly.live/theme-lab/) showcasing 4 distinct modern design systems:
+  * **Linear Dark Quartz**: Deep obsidian canvas, 1px fine glass borders, electric indigo/cyan glow, and precision monospace accents.
+  * **Vercel Geist Minimal**: High-contrast Swiss minimalist monochrome, razor-sharp 1px micro-borders, and zero clutter.
+  * **shadcn Modern Slate**: Accessible modern SaaS slate tokens, soft elevation shadows, and smooth rounded squircles.
+  * **Bento Vibrant Suite**: Clean bento-grid card layout, pastel category badges, and floating glass search.
+* Added live interactive JSON tool runner inside the Theme Lab to demonstrate real input controls, file dropzones, action buttons, and result cards across all 4 design systems.
+
+### Removed
+* Stripped the developer Error Lab testing toolbar from all production error pages (`404.html`, `500.html`), keeping the testing switcher exclusively in the private `/error/` developer sandbox.
+
 ## [1.7.2] - 2026-11-20 22:45 IST
 
 ### Added
