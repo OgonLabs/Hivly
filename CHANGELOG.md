@@ -5,11 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-11-20 05:55 IST
+
+### Added
+* 266 missing standalone tool routes across all categories (Text, Dev, AI, Finance, Fence, Brain, Study, Print, Cook, QR, Health) eliminating internal 404 navigation errors across the platform.
+* Universal interactive engine in `/js/hivly-core-engine.js` powering live computation, real-time calculations, clipboard copying, and form clearing for all 812 platform tools.
+* Interactive handlers for Study suite (GPA calculator with dynamic row addition/deletion, Weighted Grade calculator, Final Grade needed calculator, interactive flip Flashcards deck, Words to Pages, and Reading Time estimator).
+* Interactive handlers for Resume suite (reactive cover letter preview updating and printable PDF generation).
 
 ### Fixed
 * Standardized inline color rendering and state styling across dynamic tools (Stroop Test, Reaction Time, Simon, 2048, Solitaire, Minesweeper, Checkers, and Time tools) without modifying global stylesheets.
 * Resolved non-standard `:has-text(...)` pseudo-class syntax error in Solitaire DOM queries.
+* Eliminated inactive action and copy buttons across static SSR pages lacking Astro component bundles.
 
 ## [1.0.0] - 2026-11-20 01:25 IST
 
