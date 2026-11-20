@@ -5,6 +5,11 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] - 2026-11-20 23:05 IST
+
+### Removed
+* Deleted temporary `/theme-lab/` showcase directory and preserved original baseline platform theme intact across all tools, categories, and homepage.
+
 ## [1.8.0] - 2026-11-20 22:55 IST
 
 ### Added
