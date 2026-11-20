@@ -603,7 +603,7 @@
 
     // Load simple client-side QR renderer
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js';
+    s.src = '/js/qrious.min.js';
     s.onload = () => {
       const qrText = document.getElementById('qr-text');
       const qrSize = document.getElementById('qr-size-range');
@@ -680,7 +680,7 @@
         btn.disabled = true;
 
         const s = document.createElement("script");
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+        s.src = "/js/pdf-lib.min.js";
         s.onload = async () => {
           const { PDFDocument } = window.PDFLib;
           const mergedPdf = await PDFDocument.create();
@@ -713,7 +713,7 @@
         btn.disabled = true;
 
         const s = document.createElement("script");
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+        s.src = "/js/pdf-lib.min.js";
         s.onload = async () => {
           const { PDFDocument } = window.PDFLib;
           const bytes = await files[0].arrayBuffer();

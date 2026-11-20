@@ -5,6 +5,16 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-11-20 06:55 IST
+
+### Added
+* Dedicated client-side Excel & Spreadsheet Engine powered by locally hosted SheetJS ([`xlsx.full.min.js`](https://hivly.live/js/xlsx.full.min.js)), bringing real-time CSV/XLSX/JSON/SQL/XML/HTML conversions, live preview tables, duplicate row stripping, matrix transposition, and formula translation to all `/excel/*` tools.
+* Comprehensive PDF Processing Suite powered by locally hosted PDF-Lib ([`pdf-lib.min.js`](https://hivly.live/js/pdf-lib.min.js)), enabling offline page counting, multi-file merging, object stream compression, 90°/180° rotation, range extraction, page deletion, pagination numbering, and text watermarking across all 16 `/pdf/*` tools.
+* Local caching for all core JavaScript dependencies (`mermaid.min.js`, `xlsx.full.min.js`, `pdf-lib.min.js`, `qrious.min.js`), eliminating all external CDN dependencies for 100% offline, privacy-first execution.
+
+### Fixed
+* Prevented duplicate file upload handlers in [`/root/hivly/dist/js/audio-tools-engine.js`](file:///root/hivly/dist/js/audio-tools-engine.js) by ignoring related tool `<a>` link cards with dashed borders and adding binding guards on file input change listeners.
+
 ## [1.2.0] - 2026-11-20 06:15 IST
 
 ### Added

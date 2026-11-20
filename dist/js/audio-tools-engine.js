@@ -23,15 +23,17 @@
   }
 
   function setupAudioDropZones() {
-    const dropZones = document.querySelectorAll('.border-dashed');
+    const dropZones = document.querySelectorAll('div.border-dashed:not(a), div.rounded-2xl.border-2.border-dashed:not(a)');
     if (!dropZones.length) return;
 
     dropZones.forEach((zone) => {
+      if (zone.tagName === 'A' || zone.closest('a')) return;
       const container = zone.closest('.overflow-hidden.rounded-2xl') || zone.parentElement;
       const fileInput = zone.querySelector('input[type="file"]') || document.querySelector('input[type="file"]');
       const chooseBtn = zone.querySelector('button');
 
-      if (chooseBtn && fileInput) {
+      if (chooseBtn && fileInput && !chooseBtn.dataset.bound) {
+        chooseBtn.dataset.bound = 'true';
         chooseBtn.addEventListener('click', (e) => {
           e.preventDefault();
           fileInput.click();
@@ -61,7 +63,8 @@
         }
       });
 
-      if (fileInput) {
+      if (fileInput && !fileInput.dataset.bound) {
+        fileInput.dataset.bound = 'true';
         fileInput.addEventListener('change', () => {
           if (fileInput.files && fileInput.files.length) {
             handleAudioFile(fileInput.files[0], container);

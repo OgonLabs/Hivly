@@ -72,6 +72,7 @@
     setupDrawSuite(ctx);
     setupPlaySuite(ctx);
     setupExcelFilesSuite(ctx);
+    setupPdfSuite(ctx);
     setupGamesSuite(ctx);
     setupDynamicToolsEngine(ctx);
     setupAiSuite(ctx);
@@ -180,6 +181,22 @@
       btn.textContent = 'Copied!';
       setTimeout(() => { btn.innerHTML = orig; }, 1500);
     }
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(str) {
+    if (!str && str !== 0) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function downloadFile(content, filename, type) {
@@ -9370,79 +9387,9 @@
     if (!isExcel && !isFiles) return;
 
     const island = document.querySelector('astro-island') || document;
-    const dropZone = island.querySelector('.border-dashed');
-    const textareas = island.querySelectorAll('textarea');
+    const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');
 
-    // Excel & CSV to JSON
-    if (ctx.path.includes('excel-to-json') || ctx.path.includes('csv-to-json')) {
-      const chooseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Choose file') || (b.textContent || '').includes('Upload'));
-      const fileInp = document.createElement('input');
-      fileInp.type = 'file';
-      fileInp.accept = '.csv,.json,.xlsx,.txt';
-      fileInp.style.display = 'none';
-      document.body.appendChild(fileInp);
-
-      if (chooseBtn) chooseBtn.addEventListener('click', () => fileInp.click());
-
-      function handleFileContent(text, name) {
-        let jsonRes = '';
-        if (name.endsWith('.json')) {
-          jsonRes = text;
-        } else {
-          // Parse CSV
-          const lines = text.split(/\r?\n/).filter(l => l.trim().length);
-          if (lines.length >= 2) {
-            const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, ''));
-            const rows = lines.slice(1).map(line => {
-              const vals = line.split(',').map(v => v.trim().replace(/^["']|["']$/g, ''));
-              const obj = {};
-              headers.forEach((h, i) => { obj[h] = vals[i] || ''; });
-              return obj;
-            });
-            jsonRes = JSON.stringify(rows, null, 2);
-          }
-        }
-
-        if (jsonRes && dropZone) {
-          dropZone.innerHTML = `
-            <div class="w-full text-left space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-[var(--ink)]">${name} (${text.length.toLocaleString()} chars)</span>
-                <button id="excel-json-copy" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-xs">Copy JSON</button>
-              </div>
-              <textarea class="w-full h-64 p-3 font-mono text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] resize-y">${jsonRes}</textarea>
-            </div>
-          `;
-          const copyBtn = dropZone.querySelector('#excel-json-copy');
-          if (copyBtn) copyBtn.addEventListener('click', () => copyText(jsonRes, copyBtn));
-        }
-      }
-
-      fileInp.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => handleFileContent(reader.result, file.name);
-        reader.readAsText(file);
-      });
-
-      if (dropZone) {
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; });
-        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = ''; });
-        dropZone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          dropZone.style.borderColor = '';
-          const file = e.dataTransfer.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => handleFileContent(reader.result, file.name);
-          reader.readAsText(file);
-        });
-      }
-      return;
-    }
-
-    // Dummy File Generator (/files/dummy-file-generator/)
+    // 1. Dummy File Generator (/files/dummy-file-generator/)
     if (ctx.path.includes('dummy-file')) {
       const sizeInp = island.querySelector('input[aria-label="File size amount"], input[type="number"]');
       const unitSelect = island.querySelector('select');
@@ -9466,7 +9413,6 @@
         const fname = (nameInp?.value || 'test-file').trim();
         const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
         
-        // Find summary text container (typically in the bottom action area)
         const summarySpan = island.querySelector('div.flex.flex-wrap.items-center.gap-3 > span.text-sm');
         if (summarySpan) {
           summarySpan.innerHTML = `Creates <span class="font-semibold text-[var(--ink)]">${fname}.${fext}</span> at exactly ${sz.toFixed(2)} ${unit}.`;
@@ -9486,12 +9432,10 @@
             }
           });
 
-          // Update description
           if (descPara && descriptions[selectedType]) {
             descPara.textContent = descriptions[selectedType];
           }
 
-          // Auto-adjust default extension if untouched
           if (extInp) {
             if (selectedType === 'text' && (extInp.value === 'bin' || !extInp.value)) {
               extInp.value = 'txt';
@@ -9520,9 +9464,8 @@
           let bytes = 0;
           if (unit === 'KB') bytes = Math.round(sz * 1024);
           else if (unit === 'GB') bytes = Math.round(sz * 1024 * 1024 * 1024);
-          else bytes = Math.round(sz * 1024 * 1024); // MB default
+          else bytes = Math.round(sz * 1024 * 1024);
 
-          // Safety ceiling: 50MB in browser memory
           const maxAllowed = 50 * 1024 * 1024;
           if (bytes > maxAllowed) {
             alert('Notice: Browser memory limits in-browser generation to 50 MB. Generating 50 MB file.');
@@ -9547,7 +9490,6 @@
               }
               blob = new Blob([buffer], { type: 'application/octet-stream' });
             } else {
-              // Text mode
               const line = "Hivly dummy test file line: The quick brown fox jumps over the lazy dog.\n";
               const lineBytes = new TextEncoder().encode(line);
               const buffer = new Uint8Array(bytes);
@@ -9578,7 +9520,7 @@
       return;
     }
 
-    // File Hash Checksum
+    // 2. File Hash / Checksum
     if (ctx.path.includes('checksum') || ctx.path.includes('file-hash')) {
       const chooseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Choose file') || (b.textContent || '').includes('Upload'));
       const fileInp = document.createElement('input');
@@ -9618,8 +9560,978 @@
       });
       return;
     }
+
+    // 3. Formula Translator (/excel/excel-formula-translator/)
+    if (ctx.path.includes('formula-translator')) {
+      const formulas = {
+        'SUM': { es: 'SUMA', fr: 'SOMME', de: 'SUMME', desc: 'Adds all numbers in a range of cells.' },
+        'AVERAGE': { es: 'PROMEDIO', fr: 'MOYENNE', de: 'MITTELWERT', desc: 'Calculates the average of numbers.' },
+        'COUNT': { es: 'CONTAR', fr: 'NB', de: 'ANZAHL', desc: 'Counts the number of cells containing numbers.' },
+        'MAX': { es: 'MAX', fr: 'MAX', de: 'MAX', desc: 'Returns the largest value in a set of values.' },
+        'MIN': { es: 'MIN', fr: 'MIN', de: 'MIN', desc: 'Returns the smallest value in a set of values.' },
+        'IF': { es: 'SI', fr: 'SI', de: 'WENN', desc: 'Checks whether a condition is met, returning different values.' },
+        'VLOOKUP': { es: 'BUSCARV', fr: 'RECHERCHEV', de: 'SVERWEIS', desc: 'Looks for a value in the leftmost column of a table.' },
+        'HLOOKUP': { es: 'BUSCARH', fr: 'RECHERCHEH', de: 'WVERWEIS', desc: 'Looks for a value in the top row of a table.' },
+        'INDEX': { es: 'INDICE', fr: 'INDEX', de: 'INDEX', desc: 'Returns a value at row and column intersection.' },
+        'MATCH': { es: 'COINCIDIR', fr: 'EQUIV', de: 'VERGLEICH', desc: 'Returns relative position of an item.' },
+        'CONCATENATE': { es: 'CONCATENAR', fr: 'CONCATENER', de: 'VERKETTEN', desc: 'Joins several text strings together.' },
+        'COUNTIF': { es: 'CONTAR.SI', fr: 'NB.SI', de: 'ZÄHLENWENN', desc: 'Counts cells that meet a criterion.' },
+        'SUMIF': { es: 'SUMAR.SI', fr: 'SOMME.SI', de: 'SUMMEWENN', desc: 'Sums cells that meet a criterion.' },
+        'IFERROR': { es: 'SI.ERROR', fr: 'SIERREUR', de: 'WENNFEHLER', desc: 'Returns value if error, else formula result.' },
+        'XLOOKUP': { es: 'BUSCARX', fr: 'RECHERCHEX', de: 'XVERWEIS', desc: 'Modern search and return function.' },
+        'FILTER': { es: 'FILTRAR', fr: 'FILTRE', de: 'FILTER', desc: 'Filters range based on criteria.' },
+        'UNIQUE': { es: 'UNICOS', fr: 'UNIQUE', de: 'EINDEUTIG', desc: 'Returns list of unique values.' },
+        'SORT': { es: 'ORDENAR', fr: 'TRIER', de: 'SORTIEREN', desc: 'Sorts contents of a range or array.' },
+        'TODAY': { es: 'HOY', fr: 'AUJOURDHUI', de: 'HEUTE', desc: 'Returns current date.' },
+        'NOW': { es: 'AHORA', fr: 'MAINTENANT', de: 'JETZT', desc: 'Returns current date and time.' }
+      };
+
+      const input = island.querySelector('textarea, input[type="text"]');
+      const langSelects = island.querySelectorAll('select');
+      const swapBtn = Array.from(island.querySelectorAll('button')).find(b => b.textContent.includes('Swap'));
+      const clearBtn = Array.from(island.querySelectorAll('button')).find(b => b.textContent.includes('Clear'));
+      const sampleBtns = Array.from(island.querySelectorAll('button')).filter(b => b.textContent.includes('='));
+
+      function translateFormula(text, fromLang, toLang) {
+        let res = text;
+        Object.keys(formulas).forEach(fn => {
+          let fromName = fn;
+          if (fromLang !== 'en') fromName = formulas[fn][fromLang] || fn;
+          let toName = fn;
+          if (toLang !== 'en') toName = formulas[fn][toLang] || fn;
+
+          const regex = new RegExp(`\\b${fromName}\\b`, 'gi');
+          res = res.replace(regex, toName);
+        });
+        return res;
+      }
+
+      function update() {
+        if (!input) return;
+        const val = input.value || '=SUM(A1:A10)';
+        const fromLang = langSelects[0]?.value || 'en';
+        const toLang = langSelects[1]?.value || 'fr';
+        const translated = translateFormula(val, fromLang, toLang);
+        
+        const outEl = island.querySelector('input[readonly], textarea[readonly], p.font-mono');
+        if (outEl) {
+          if ('value' in outEl) outEl.value = translated;
+          else outEl.textContent = translated;
+        }
+      }
+
+      if (input) input.addEventListener('input', update);
+      langSelects.forEach(s => s.addEventListener('change', update));
+      sampleBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (input) {
+            input.value = btn.textContent.trim();
+            update();
+          }
+        });
+      });
+      if (clearBtn && input) {
+        clearBtn.addEventListener('click', () => {
+          input.value = '';
+          update();
+        });
+      }
+      if (swapBtn && langSelects.length >= 2) {
+        swapBtn.addEventListener('click', () => {
+          const tmp = langSelects[0].value;
+          langSelects[0].value = langSelects[1].value;
+          langSelects[1].value = tmp;
+          update();
+        });
+      }
+      update();
+      return;
+    }
+
+    // 4. Excel & CSV Processing Suite (All other /excel/* tools)
+    function loadXlsxLib() {
+      if (window.XLSX && window.XLSX.read) return Promise.resolve(window.XLSX);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/js/xlsx.full.min.js';
+        s.onload = () => resolve(window.XLSX);
+        s.onerror = () => reject(new Error('Failed to load local XLSX engine'));
+        document.head.appendChild(s);
+      });
+    }
+
+    let fileInp = island.querySelector('input[type="file"]');
+    if (!fileInp) {
+      fileInp = document.createElement('input');
+      fileInp.type = 'file';
+      fileInp.accept = '.csv,.xlsx,.xls,.tsv,.json,.txt';
+      fileInp.style.display = 'none';
+      document.body.appendChild(fileInp);
+    } else {
+      fileInp.accept = '.csv,.xlsx,.xls,.tsv,.json,.txt';
+    }
+
+    const buttons = Array.from(island.querySelectorAll('button')).filter(b => !b.closest('.tools-menu'));
+    const browseBtns = buttons.filter(b => {
+      const t = (b.textContent || '').toLowerCase();
+      return t.includes('browse') || t.includes('choose') || t.includes('upload') || t.includes('select');
+    });
+
+    browseBtns.forEach(btn => {
+      if (!btn.dataset.bound) {
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          fileInp.click();
+        });
+      }
+    });
+
+    const sampleBtns = buttons.filter(b => (b.textContent || '').toLowerCase().includes('sample'));
+    sampleBtns.forEach(btn => {
+      if (!btn.dataset.bound) {
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const sampleData = [
+            ['Name', 'Department', 'Salary', 'Location'],
+            ['Alice Smith', 'Engineering', '115000', 'San Francisco'],
+            ['Bob Jones', 'Marketing', '92000', 'New York'],
+            ['Charlie Brown', 'Design', '88000', 'Chicago'],
+            ['Dana White', 'Engineering', '125000', 'Austin'],
+            ['Evan Wright', 'Finance', '95000', 'Boston']
+          ];
+          processSpreadsheetAoa(sampleData, 'sample_dataset.csv');
+        });
+      }
+    });
+
+    if (dropZone && !dropZone.dataset.bound) {
+      dropZone.dataset.bound = 'true';
+      ['dragenter', 'dragover'].forEach(name => {
+        dropZone.addEventListener(name, (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = 'var(--accent, #f59e0b)';
+          dropZone.style.background = 'rgba(245, 158, 11, 0.05)';
+        });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        dropZone.addEventListener(name, (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = '';
+          dropZone.style.background = '';
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length) {
+          handleIncomingFiles(Array.from(dt.files));
+        }
+      });
+    }
+
+    if (fileInp && !fileInp.dataset.bound) {
+      fileInp.dataset.bound = 'true';
+      fileInp.addEventListener('change', () => {
+        if (fileInp.files && fileInp.files.length) {
+          handleIncomingFiles(Array.from(fileInp.files));
+        }
+      });
+    }
+
+    const ta = island.querySelector('textarea');
+    if (ta && !ta.dataset.bound) {
+      ta.dataset.bound = 'true';
+      ta.addEventListener('input', () => {
+        const val = ta.value.trim();
+        if (val.length > 10) {
+          if (val.startsWith('[') || val.startsWith('{')) {
+            try {
+              const parsed = JSON.parse(val);
+              const arr = Array.isArray(parsed) ? parsed : [parsed];
+              loadXlsxLib().then(XLSX => {
+                const ws = XLSX.utils.json_to_sheet(arr);
+                const aoa = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                processSpreadsheetAoa(aoa, 'pasted_data.json');
+              });
+            } catch(e) {}
+          } else {
+            loadXlsxLib().then(XLSX => {
+              const wb = XLSX.read(val, { type: 'string' });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+              processSpreadsheetAoa(aoa, 'pasted_data.csv');
+            });
+          }
+        }
+      });
+    }
+
+    async function handleIncomingFiles(files) {
+      if (!files.length) return;
+      const file = files[0];
+      const XLSX = await loadXlsxLib();
+
+      let aoa = [];
+      let filename = file.name;
+
+      if (file.name.endsWith('.json')) {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        const arr = Array.isArray(json) ? json : [json];
+        const ws = XLSX.utils.json_to_sheet(arr);
+        aoa = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      } else if (file.name.match(/\.(xlsx|xls)$/i)) {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      } else {
+        const text = await file.text();
+        const wb = XLSX.read(text, { type: 'string' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      }
+
+      processSpreadsheetAoa(aoa, filename, files);
+    }
+
+    async function processSpreadsheetAoa(aoa, filename, allFiles) {
+      if (!aoa || !aoa.length) return;
+      const XLSX = await loadXlsxLib();
+      const path = ctx.path;
+
+      let resultsContainer = document.getElementById('excel-results-container');
+      if (!resultsContainer) {
+        resultsContainer = document.createElement('div');
+        resultsContainer.id = 'excel-results-container';
+        resultsContainer.className = 'mt-8 overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm';
+        const mountPoint = dropZone ? (dropZone.closest('.overflow-hidden.rounded-2xl') || dropZone) : island;
+        mountPoint.parentNode.insertBefore(resultsContainer, mountPoint.nextSibling);
+      }
+
+      let transformedAoa = aoa;
+      let extraInfo = '';
+
+      if (path.includes('remove-duplicate-rows')) {
+        const seen = new Set();
+        const unique = [];
+        let dupCount = 0;
+        aoa.forEach((row, idx) => {
+          if (idx === 0) { unique.push(row); return; }
+          const key = JSON.stringify(row);
+          if (seen.has(key)) {
+            dupCount++;
+          } else {
+            seen.add(key);
+            unique.push(row);
+          }
+        });
+        transformedAoa = unique;
+        extraInfo = `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800">Removed ${dupCount} duplicate rows</span>`;
+      } else if (path.includes('transpose-data')) {
+        const maxCols = Math.max(...aoa.map(r => r.length));
+        transformedAoa = Array.from({ length: maxCols }, (_, colIdx) =>
+          aoa.map(row => (row[colIdx] !== undefined ? row[colIdx] : ''))
+        );
+        extraInfo = `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">Transposed: ${aoa.length} rows × ${maxCols} cols → ${transformedAoa.length} rows × ${transformedAoa[0].length} cols</span>`;
+      }
+
+      const headers = transformedAoa[0] || [];
+      const dataRows = transformedAoa.slice(1);
+      const totalRows = dataRows.length;
+      const totalCols = headers.length;
+
+      const ws = XLSX.utils.aoa_to_sheet(transformedAoa);
+      const csvOutput = XLSX.utils.sheet_to_csv(ws);
+      const jsonObjects = XLSX.utils.sheet_to_json(ws);
+      const jsonOutput = JSON.stringify(jsonObjects, null, 2);
+
+      let sqlOutput = '';
+      if (path.includes('csv-to-sql') || path.includes('sql')) {
+        const tableName = filename.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_') || 'imported_data';
+        const cols = headers.map(h => `\`${String(h).trim().replace(/`/g, '')}\``).join(', ');
+        const inserts = dataRows.slice(0, 500).map(row => {
+          const vals = headers.map((_, i) => {
+            const val = row[i];
+            if (val === undefined || val === null || val === '') return 'NULL';
+            if (typeof val === 'number') return val;
+            return `'${String(val).replace(/'/g, "''")}'`;
+          }).join(', ');
+          return `INSERT INTO \`${tableName}\` (${cols}) VALUES (${vals});`;
+        }).join('\n');
+        sqlOutput = `-- Generated by Hivly Excel Engine\n${inserts}`;
+      }
+
+      let xmlOutput = '';
+      if (path.includes('csv-to-xml') || path.includes('xml')) {
+        const records = dataRows.slice(0, 500).map(row => {
+          const fields = headers.map((h, i) => {
+            const tag = String(h).trim().replace(/[^a-zA-Z0-9_]/g, '_') || `col_${i}`;
+            const val = row[i] !== undefined && row[i] !== null ? String(row[i]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+            return `    <${tag}>${val}</${tag}>`;
+          }).join('\n');
+          return `  <record>\n${fields}\n  </record>`;
+        }).join('\n');
+        xmlOutput = `<?xml version="1.0" encoding="UTF-8"?>\n<data>\n${records}\n</data>`;
+      }
+
+      let htmlTableOutput = '';
+      if (path.includes('excel-to-html') || path.includes('html')) {
+        htmlTableOutput = XLSX.utils.sheet_to_html(ws);
+      }
+
+      const previewRows = transformedAoa.slice(0, 6);
+      const tableHtml = `
+        <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] mt-4">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-[var(--card)] border-b border-[var(--rule)]">
+                ${(previewRows[0] || []).map(h => `<th class="px-3 py-2 font-bold text-[var(--ink)] whitespace-nowrap">${escapeHtml(String(h))}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--rule)]">
+              ${previewRows.slice(1).map(r => `
+                <tr class="hover:bg-black/5">
+                  ${(previewRows[0] || []).map((_, i) => `<td class="px-3 py-2 text-[var(--ink)] whitespace-nowrap">${escapeHtml(String(r[i] !== undefined ? r[i] : ''))}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      let outputText = csvOutput;
+      let outputMode = 'CSV';
+      let downloadExt = 'csv';
+      let downloadMime = 'text/csv';
+
+      if (path.includes('json')) {
+        outputText = jsonOutput;
+        outputMode = 'JSON';
+        downloadExt = 'json';
+        downloadMime = 'application/json';
+      } else if (path.includes('sql')) {
+        outputText = sqlOutput;
+        outputMode = 'SQL';
+        downloadExt = 'sql';
+        downloadMime = 'application/sql';
+      } else if (path.includes('xml')) {
+        outputText = xmlOutput;
+        outputMode = 'XML';
+        downloadExt = 'xml';
+        downloadMime = 'application/xml';
+      } else if (path.includes('html')) {
+        outputText = htmlTableOutput;
+        outputMode = 'HTML';
+        downloadExt = 'html';
+        downloadMime = 'text/html';
+      }
+
+      resultsContainer.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-base text-[var(--ink)]">${filename}</h3>
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">${totalRows} rows × ${totalCols} columns</span>
+                ${extraInfo}
+              </div>
+              <p class="text-xs text-[var(--muted)] mt-1">Processed locally on your device with SheetJS</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="excel-dl-xlsx" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 flex items-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Download XLSX
+              </button>
+              <button id="excel-dl-csv" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] flex items-center gap-1.5">
+                Download CSV
+              </button>
+              <button id="excel-copy-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+                Copy ${outputMode}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+              <span>Data Preview (${Math.min(5, totalRows)} of ${totalRows} rows)</span>
+              <span>100% Client-Side</span>
+            </div>
+            ${tableHtml}
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+              <span>${outputMode} Output</span>
+              <span class="font-mono text-[11px] lowercase text-[var(--muted)]">${outputText.length.toLocaleString()} characters</span>
+            </div>
+            <textarea id="excel-output-textarea" class="w-full h-44 p-3 font-mono text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] resize-y outline-none leading-relaxed">${escapeHtml(outputText)}</textarea>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('excel-dl-xlsx').addEventListener('click', () => {
+        const outWb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(outWb, ws, 'Sheet1');
+        const baseName = filename.replace(/\.[^/.]+$/, '');
+        XLSX.writeFile(outWb, `${baseName}-converted.xlsx`);
+      });
+
+      document.getElementById('excel-dl-csv').addEventListener('click', () => {
+        const blob = new Blob([csvOutput], { type: 'text/csv;charset=utf-8' });
+        const baseName = filename.replace(/\.[^/.]+$/, '');
+        downloadBlob(blob, `${baseName}-converted.csv`);
+      });
+
+      const copyBtn = document.getElementById('excel-copy-btn');
+      copyBtn.addEventListener('click', () => copyText(outputText, copyBtn));
+
+      const primaryBtn = island.querySelector('button[disabled]');
+      if (primaryBtn) {
+        primaryBtn.disabled = false;
+        primaryBtn.onclick = (e) => {
+          e.preventDefault();
+          if (path.includes('xlsx') || path.includes('excel')) {
+            const outWb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(outWb, ws, 'Sheet1');
+            const baseName = filename.replace(/\.[^/.]+$/, '');
+            XLSX.writeFile(outWb, `${baseName}-converted.xlsx`);
+          } else {
+            const blob = new Blob([outputText], { type: downloadMime });
+            const baseName = filename.replace(/\.[^/.]+$/, '');
+            downloadBlob(blob, `${baseName}-converted.${downloadExt}`);
+          }
+        };
+      }
+    }
   }
 
+  // ------------------------------------------
+  // 19. PDF PROCESSING SUITE (100% Client-Side via Local PDFLib)
+  // ------------------------------------------
+  function setupPdfSuite(ctx) {
+    const isPdf = ctx.category === 'pdf' || ctx.path.includes('/pdf/') || ctx.host.startsWith('pdf.');
+    if (!isPdf) return;
+
+    const island = document.querySelector('astro-island') || document;
+    const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');
+    let fileInp = island.querySelector('input[type="file"]');
+
+    if (!fileInp) {
+      fileInp = document.createElement('input');
+      fileInp.type = 'file';
+      fileInp.accept = 'application/pdf,.pdf';
+      fileInp.style.display = 'none';
+      document.body.appendChild(fileInp);
+    } else {
+      fileInp.accept = 'application/pdf,.pdf';
+      if (ctx.path.includes('merge-pdf')) fileInp.multiple = true;
+    }
+
+    const buttons = Array.from(island.querySelectorAll('button')).filter(b => !b.closest('.tools-menu'));
+    const chooseBtns = buttons.filter(b => {
+      const t = (b.textContent || '').toLowerCase();
+      return t.includes('choose') || t.includes('browse') || t.includes('select') || t.includes('upload');
+    });
+
+    chooseBtns.forEach(btn => {
+      if (!btn.dataset.bound) {
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          fileInp.click();
+        });
+      }
+    });
+
+    if (dropZone && !dropZone.dataset.bound) {
+      dropZone.dataset.bound = 'true';
+      ['dragenter', 'dragover'].forEach(name => {
+        dropZone.addEventListener(name, (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = 'var(--accent, #f59e0b)';
+          dropZone.style.background = 'rgba(245, 158, 11, 0.05)';
+        });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        dropZone.addEventListener(name, (e) => {
+          e.preventDefault();
+          dropZone.style.borderColor = '';
+          dropZone.style.background = '';
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length) {
+          const pdfs = Array.from(dt.files).filter(f => f.type === 'application/pdf' || f.name.endsWith('.pdf'));
+          if (pdfs.length) handlePdfFiles(pdfs);
+        }
+      });
+    }
+
+    if (fileInp && !fileInp.dataset.bound) {
+      fileInp.dataset.bound = 'true';
+      fileInp.addEventListener('change', () => {
+        if (fileInp.files && fileInp.files.length) {
+          handlePdfFiles(Array.from(fileInp.files));
+        }
+      });
+    }
+
+    function loadPdfLib() {
+      if (window.PDFLib) return Promise.resolve(window.PDFLib);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/js/pdf-lib.min.js';
+        s.onload = () => resolve(window.PDFLib);
+        s.onerror = () => reject(new Error('Failed to load local PDF library'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function handlePdfFiles(files) {
+      if (!files.length) return;
+      let resultsContainer = document.getElementById('pdf-results-container');
+      if (!resultsContainer) {
+        resultsContainer = document.createElement('div');
+        resultsContainer.id = 'pdf-results-container';
+        resultsContainer.className = 'mt-8 overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm';
+        const mountPoint = dropZone ? (dropZone.closest('.overflow-hidden.rounded-2xl') || dropZone) : island;
+        mountPoint.parentNode.insertBefore(resultsContainer, mountPoint.nextSibling);
+      }
+
+      resultsContainer.innerHTML = `
+        <div class="flex items-center justify-center py-10">
+          <div class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent"></div>
+          <span class="ml-3 font-semibold text-sm text-[var(--ink)]">Reading PDF(s) on your device...</span>
+        </div>
+      `;
+
+      try {
+        const { PDFDocument, rgb, degrees, StandardFonts } = await loadPdfLib();
+        const path = ctx.path;
+
+        if (path.includes('count-pdf-pages')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+          const pages = pdf.getPages();
+          const dims = pages.slice(0, 5).map((p, i) => `Page ${i+1}: ${Math.round(p.getWidth())} × ${Math.round(p.getHeight())} pt (${p.getWidth() > p.getHeight() ? 'Landscape' : 'Portrait'})`).join('<br>');
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold font-mono">${(files[0].size / 1024).toFixed(1)} KB</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                  <span class="text-xs text-[var(--muted)] uppercase font-semibold">Total Pages</span>
+                  <p class="text-3xl font-extrabold text-[var(--accent-deep)] mt-1">${count}</p>
+                </div>
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                  <span class="text-xs text-[var(--muted)] uppercase font-semibold">Avg Page Size</span>
+                  <p class="text-lg font-bold text-[var(--ink)] mt-1">${(files[0].size / 1024 / count).toFixed(1)} KB</p>
+                </div>
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center col-span-2 sm:col-span-1">
+                  <span class="text-xs text-[var(--muted)] uppercase font-semibold">Primary Format</span>
+                  <p class="text-lg font-bold text-[var(--ink)] mt-1">${pages[0]?.getWidth() > 590 && pages[0]?.getWidth() < 620 ? 'A4 / Letter' : 'Custom Dimensions'}</p>
+                </div>
+              </div>
+              <div class="text-xs text-[var(--muted)] bg-[var(--bg)] p-3 rounded-lg border border-[var(--rule)] font-mono leading-relaxed">
+                ${dims}
+                ${count > 5 ? `<br>...and ${count - 5} more pages` : ''}
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (path.includes('merge-pdf')) {
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${files.length} PDFs Ready to Merge</h3>
+                  <p class="text-xs text-[var(--muted)]">Drag or upload more files to reorder</p>
+                </div>
+                <button id="pdf-do-merge" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Merge & Download PDF
+                </button>
+              </div>
+              <div class="space-y-2">
+                ${files.map((f, i) => `
+                  <div class="flex items-center justify-between p-3 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs">
+                    <span class="font-semibold text-[var(--ink)]">${i + 1}. 📄 ${escapeHtml(f.name)}</span>
+                    <span class="text-[var(--muted)] font-mono">${(f.size / 1024).toFixed(1)} KB</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-do-merge').addEventListener('click', async () => {
+            const btn = document.getElementById('pdf-do-merge');
+            btn.disabled = true;
+            btn.textContent = 'Merging pages...';
+            try {
+              const merged = await PDFDocument.create();
+              for (const f of files) {
+                const b = await f.arrayBuffer();
+                const src = await PDFDocument.load(b);
+                const pages = await merged.copyPages(src, src.getPageIndices());
+                pages.forEach(p => merged.addPage(p));
+              }
+              const bytes = await merged.save();
+              downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged-document.pdf');
+              btn.textContent = '✓ Merged & Downloaded!';
+              setTimeout(() => { btn.textContent = 'Merge & Download PDF'; btn.disabled = false; }, 2000);
+            } catch(e) {
+              alert('Error merging PDFs: ' + e.message);
+              btn.disabled = false;
+              btn.textContent = 'Merge & Download PDF';
+            }
+          });
+          return;
+        }
+
+        if (path.includes('compress-pdf')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const savedBytes = await pdf.save({ useObjectStreams: true });
+          const origKb = (files[0].size / 1024).toFixed(1);
+          const compKb = (savedBytes.length / 1024).toFixed(1);
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <p class="text-xs text-[var(--muted)]">Compressed using object streams & structure optimization</p>
+                </div>
+                <button id="pdf-dl-compressed" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Download Compressed PDF
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                  <span class="text-xs text-[var(--muted)] uppercase font-semibold">Original Size</span>
+                  <p class="text-2xl font-bold text-[var(--ink)] mt-1">${origKb} KB</p>
+                </div>
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                  <span class="text-xs text-[var(--muted)] uppercase font-semibold">Compressed Size</span>
+                  <p class="text-2xl font-bold text-emerald-600 mt-1">${compKb} KB</p>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-dl-compressed').addEventListener('click', () => {
+            downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), `compressed-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('rotate-pdf')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <p class="text-xs text-[var(--muted)]">${count} page${count > 1 ? 's' : ''} detected</p>
+                </div>
+                <button id="pdf-dl-rotated" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Rotate & Download PDF
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Rotation Angle</label>
+                  <select id="pdf-rotate-angle" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold">
+                    <option value="90">90° Clockwise</option>
+                    <option value="180">180° Half Turn</option>
+                    <option value="270">270° Counter-Clockwise</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Apply To</label>
+                  <select id="pdf-rotate-scope" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold">
+                    <option value="all">All Pages (1 to ${count})</option>
+                    <option value="odd">Odd Pages Only (1, 3, 5...)</option>
+                    <option value="even">Even Pages Only (2, 4, 6...)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-dl-rotated').addEventListener('click', async () => {
+            const angle = parseInt(document.getElementById('pdf-rotate-angle').value, 10);
+            const scope = document.getElementById('pdf-rotate-scope').value;
+            const pdfDoc = await PDFDocument.load(bytes);
+            const pages = pdfDoc.getPages();
+            pages.forEach((p, idx) => {
+              const pageNum = idx + 1;
+              if (scope === 'all' || (scope === 'odd' && pageNum % 2 === 1) || (scope === 'even' && pageNum % 2 === 0)) {
+                const cur = p.getRotation().angle;
+                p.setRotation(degrees((cur + angle) % 360));
+              }
+            });
+            const outBytes = await pdfDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `rotated-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('watermark-pdf')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <p class="text-xs text-[var(--muted)]">Add custom text watermark across ${count} page${count > 1 ? 's' : ''}</p>
+                </div>
+                <button id="pdf-dl-watermarked" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Apply Watermark & Download
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Watermark Text</label>
+                  <input id="pdf-wm-text" type="text" value="CONFIDENTIAL" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Opacity</label>
+                  <select id="pdf-wm-opacity" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                    <option value="0.2">20% Light</option>
+                    <option value="0.35" selected>35% Medium</option>
+                    <option value="0.6">60% Dark</option>
+                    <option value="0.85">85% Solid</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Angle</label>
+                  <select id="pdf-wm-angle" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                    <option value="45" selected>45° Diagonal</option>
+                    <option value="0">0° Horizontal</option>
+                    <option value="-45">-45° Diagonal</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-dl-watermarked').addEventListener('click', async () => {
+            const txt = (document.getElementById('pdf-wm-text').value || 'CONFIDENTIAL').trim();
+            const opacity = parseFloat(document.getElementById('pdf-wm-opacity').value);
+            const angle = parseInt(document.getElementById('pdf-wm-angle').value, 10);
+            const pdfDoc = await PDFDocument.load(bytes);
+            const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            const pages = pdfDoc.getPages();
+
+            pages.forEach(p => {
+              const w = p.getWidth();
+              const h = p.getHeight();
+              const fontSize = Math.max(24, Math.min(64, Math.round(w / 12)));
+              const textWidth = font.widthOfTextAtSize(txt, fontSize);
+              p.drawText(txt, {
+                x: (w - textWidth) / 2,
+                y: h / 2,
+                size: fontSize,
+                font,
+                color: rgb(0.7, 0.2, 0.2),
+                rotate: degrees(angle),
+                opacity
+              });
+            });
+
+            const outBytes = await pdfDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `watermarked-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('add-page-numbers')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <p class="text-xs text-[var(--muted)]">Number ${count} pages automatically</p>
+                </div>
+                <button id="pdf-dl-numbered" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Number & Download PDF
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Numbering Format</label>
+                  <select id="pdf-num-format" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                    <option value="page_of">Page {n} of {total}</option>
+                    <option value="slash">{n} / {total}</option>
+                    <option value="simple">{n}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Position</label>
+                  <select id="pdf-num-pos" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                    <option value="bottom-center" selected>Bottom Center</option>
+                    <option value="bottom-right">Bottom Right</option>
+                    <option value="top-right">Top Right</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-dl-numbered').addEventListener('click', async () => {
+            const fmt = document.getElementById('pdf-num-format').value;
+            const pos = document.getElementById('pdf-num-pos').value;
+            const pdfDoc = await PDFDocument.load(bytes);
+            const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+            const pages = pdfDoc.getPages();
+
+            pages.forEach((p, idx) => {
+              const n = idx + 1;
+              let label = `Page ${n} of ${count}`;
+              if (fmt === 'slash') label = `${n} / ${count}`;
+              else if (fmt === 'simple') label = `${n}`;
+
+              const fontSize = 10;
+              const textWidth = font.widthOfTextAtSize(label, fontSize);
+              const w = p.getWidth();
+              const h = p.getHeight();
+
+              let x = (w - textWidth) / 2;
+              let y = 25;
+              if (pos === 'bottom-right') x = w - textWidth - 36;
+              else if (pos === 'top-right') { x = w - textWidth - 36; y = h - 36; }
+
+              p.drawText(label, { x, y, size: fontSize, font, color: rgb(0.2, 0.2, 0.2) });
+            });
+
+            const outBytes = await pdfDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `numbered-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('split-pdf') || path.includes('extract-pages') || path.includes('delete-pages')) {
+          const isDelete = path.includes('delete-pages');
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <p class="text-xs text-[var(--muted)]">${count} total pages detected</p>
+                </div>
+                <button id="pdf-dl-split" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  ${isDelete ? 'Remove Pages & Download' : 'Extract Pages & Download'}
+                </button>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--ink)] mb-1">
+                  ${isDelete ? 'Enter page numbers to remove (e.g. 2, 4-5):' : 'Enter page numbers/ranges to extract (e.g. 1-3, 5):'}
+                </label>
+                <input id="pdf-page-range" type="text" value="${isDelete ? '2' : '1'}" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold font-mono">
+                <p class="text-[11px] text-[var(--muted)] mt-1">Comma-separated page numbers or ranges from 1 to ${count}.</p>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-dl-split').addEventListener('click', async () => {
+            const rangeStr = document.getElementById('pdf-page-range').value.trim();
+            const targetIndices = new Set();
+            rangeStr.split(',').forEach(part => {
+              const p = part.trim();
+              if (p.includes('-')) {
+                const [start, end] = p.split('-').map(x => parseInt(x.trim(), 10));
+                if (!isNaN(start) && !isNaN(end)) {
+                  for (let i = Math.max(1, start); i <= Math.min(count, end); i++) targetIndices.add(i - 1);
+                }
+              } else {
+                const num = parseInt(p, 10);
+                if (!isNaN(num) && num >= 1 && num <= count) targetIndices.add(num - 1);
+              }
+            });
+
+            let finalIndices = [];
+            if (isDelete) {
+              for (let i = 0; i < count; i++) {
+                if (!targetIndices.has(i)) finalIndices.push(i);
+              }
+            } else {
+              finalIndices = Array.from(targetIndices).sort((a, b) => a - b);
+            }
+
+            if (!finalIndices.length) {
+              alert('No valid pages selected!');
+              return;
+            }
+
+            const pdfDoc = await PDFDocument.load(bytes);
+            const newDoc = await PDFDocument.create();
+            const copied = await newDoc.copyPages(pdfDoc, finalIndices);
+            copied.forEach(p => newDoc.addPage(p));
+            const outBytes = await newDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${isDelete ? 'cleaned' : 'extracted'}-${files[0].name}`);
+          });
+          return;
+        }
+
+        // Generic PDF fallback
+        const bytes = await files[0].arrayBuffer();
+        const pdf = await PDFDocument.load(bytes);
+        const count = pdf.getPageCount();
+        const savedBytes = await pdf.save({ useObjectStreams: true });
+
+        resultsContainer.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+              <div>
+                <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                <p class="text-xs text-[var(--muted)]">${count} pages · Ready</p>
+              </div>
+              <button id="pdf-dl-generic" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                Download PDF
+              </button>
+            </div>
+            <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs text-[var(--muted)]">
+              Processed privately on-device with zero server uploads.
+            </div>
+          </div>
+        `;
+        document.getElementById('pdf-dl-generic').addEventListener('click', () => {
+          downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), `processed-${files[0].name}`);
+        });
+
+      } catch(err) {
+        resultsContainer.innerHTML = `
+          <div class="p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs">
+            <p class="font-bold">Error reading PDF:</p>
+            <p class="mt-1">${escapeHtml(err.message)}</p>
+          </div>
+        `;
+      }
+    }
+  }
 
   // ------------------------------------------
   // 19. INTERACTIVE GAMES SUITE
