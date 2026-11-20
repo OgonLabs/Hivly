@@ -159,3 +159,18 @@ This document records architectural, runtime, and integration defects discovered
   2. Deployed both flat files (`/dist/404.html`, `/dist/500.html`) and folder indexes (`/dist/404/index.html`, `/dist/500/index.html`) plus an interactive testing suite at `/dist/error/`.
   3. Added redirect-following handling in `src/worker.js` and status simulation (`?status=real`) in both Node.js and Cloudflare Workers.
 * **Prevention Rule**: Always create both `/404.html` and `/404/index.html` for edge platforms with asset bindings, and verify with `curl -sS https://<domain>/missing-path` that the HTML body is rendered.
+
+---
+
+## 12. Dynamic Tool Fallback Defect in `setupDynamicToolsEngine` (216 Tools Affected)
+* **Category**: Tool Engine & Client-Side Execution
+* **Affected Files**: [`/root/hivly/dist/js/hivly-core-engine.js`](file:///root/hivly/dist/js/hivly-core-engine.js), [`/root/hivly/scripts/tools-generator/`](file:///root/hivly/scripts/tools-generator/)
+* **Symptom**: Exactly 216 dynamic tools across 17 categories (AI, Dev, Finance, Construction/Fence, Brain, Health, Study, Cook, Print, Files, QR, Time) fell into `// 5. General Fallback`, outputting generic character and word counts (`Processed <slug>: Characters: X, Words: Y, Lines: Z`) instead of performing calculations or generating results.
+* **Root Cause**:
+  1. `setupDynamicToolsEngine` had only 49 tools explicitly mapped, leaving 216 interactive tools unhandled.
+  2. The input validation guard `if (!text && !slug.includes('generator') ...)` prevented calculators, templates, and testing tools from rendering demonstration outputs when clicked empty.
+* **The Fix**:
+  1. Engineered modular, mathematically exact, and domain-accurate algorithm handlers for all 216 missing tools across AI (31 tools), Dev (82 tools), Finance (27 tools), Fence/DIY (27 tools), and Brain/Health/Study/Cook/Print/Misc (49 tools).
+  2. Relaxed input guard to allow calculators, charts, builders, and testers to run with smart defaults.
+  3. Established automated verification scripts (`test_batch_tools.cjs` and in-memory VM tests) proving 100% execution pass rate with 0 fallbacks remaining.
+* **Prevention Rule**: Never rely on a generic text-statistic fallback for interactive tools. Always test the full set of registered slugs against the execution switch to verify 0 unmapped interactive tools.

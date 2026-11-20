@@ -1,0 +1,1514 @@
+[
+  {
+    "cat": "ai",
+    "slug": "llm-speed-calculator",
+    "title": "LLM Speed",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "self-host-vs-api-calculator",
+    "title": "Self-Host vs API",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-cost-per-user-calculator",
+    "title": "Cost Per User",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "quantization-size-calculator",
+    "title": "Quant Size",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-writing-heuristic-checker",
+    "title": "AI Writing Signals",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-glossary",
+    "title": "AI Glossary",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-vs-human-writing-calculator",
+    "title": "AI vs Human",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-model-comparison",
+    "title": "Model Comparison",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-subscription-cost-calculator",
+    "title": "AI Subscriptions",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-roi-calculator",
+    "title": "AI ROI Calculator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-chatbot-cost-calculator",
+    "title": "Chatbot Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "fine-tuning-cost-calculator",
+    "title": "Fine-Tuning Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-carbon-footprint-calculator",
+    "title": "AI Footprint",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "embedding-cost-calculator",
+    "title": "Embedding Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-agent-conversation-cost-calculator",
+    "title": "Agent Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "voice-agent-cost-calculator",
+    "title": "Voice Agent",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "model-switch-savings-calculator",
+    "title": "Switch Savings",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "context-window-planner",
+    "title": "Context Window Planner",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-gpu-cost-calculator",
+    "title": "GPU Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "document-token-cost-estimator",
+    "title": "Doc Tokens",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "prompt-token-estimator",
+    "title": "Prompt Token Estimator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "reasoning-token-cost-calculator",
+    "title": "Reasoning Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "chatgpt-plus-vs-api-calculator",
+    "title": "Plus vs API",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "image-token-calculator",
+    "title": "Image Token Calculator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-rate-limit-calculator",
+    "title": "Rate Limit Calculator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-readability-checker",
+    "title": "Readability Checker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "dataset-size-calculator",
+    "title": "Dataset Size",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "prompt-caching-savings-calculator",
+    "title": "Caching Savings",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-spending-forecast",
+    "title": "Spending Forecast",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "ai",
+    "slug": "ai-coding-cost-calculator",
+    "title": "Coding Tools",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "pitch-perception-test",
+    "title": "Pitch / Tone-Deaf",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "countdown-numbers-game",
+    "title": "Countdown Numbers",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "brain-age-test",
+    "title": "Brain Age",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "corsi-block-test",
+    "title": "Corsi Blocks",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "reading-speed-test",
+    "title": "Reading Speed",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "hearing-age-test",
+    "title": "Hearing Age",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "subitizing-test",
+    "title": "Subitizing",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "peripheral-vision-test",
+    "title": "Peripheral Vision",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "auditory-reaction-time",
+    "title": "Auditory Reaction",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "digit-span-test",
+    "title": "Digit Span",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "color-blindness-test",
+    "title": "Color Blindness",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "brain",
+    "slug": "time-perception-test",
+    "title": "Time Perception",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "convert",
+    "slug": "ring-size-converter",
+    "title": "Ring Size",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "convert",
+    "slug": "clothing-size-converter",
+    "title": "Clothing Size",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "convert",
+    "slug": "shoe-size-converter",
+    "title": "Shoe Size",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "kitchen-conversion-chart",
+    "title": "Kitchen Chart",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "baking-substitutions-chart",
+    "title": "Baking Swaps",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "oven-temperature-chart",
+    "title": "Oven Temp Chart",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "party-drink-calculator",
+    "title": "Party Drinks",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "gas-mark-converter",
+    "title": "Gas Mark",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "instant-pot-cooking-times-chart",
+    "title": "Instant Pot Times",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "grill-temperature-converter",
+    "title": "Grill Temperature",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "cook",
+    "slug": "air-fryer-cooking-times-chart",
+    "title": "Air Fryer Times",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "date",
+    "slug": "military-time-converter",
+    "title": "Military Time",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "date",
+    "slug": "pet-age-calculator",
+    "title": "Pet Age",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "date",
+    "slug": "days-since-counter",
+    "title": "Days Since",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-clip-path-generator",
+    "title": "CSS Clip-Path Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "cubic-bezier-generator",
+    "title": "Cubic Bezier Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "rsa-key-generator",
+    "title": "RSA Key Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-keyframes-generator",
+    "title": "CSS Animation Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "csv-to-sql-advanced",
+    "title": "CSV to SQL",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "github-actions-generator",
+    "title": "GH Actions",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-toggle-switch-generator",
+    "title": "Toggle Switch",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "base32-base58-encoder",
+    "title": "Base32 / Base58",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "websocket-tester",
+    "title": "WebSocket",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-border-radius-generator",
+    "title": "Border Radius",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "yaml-validator",
+    "title": "YAML Validator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "xml-sitemap-generator",
+    "title": "XML Sitemap Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "html-to-markdown",
+    "title": "HTML to Markdown",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "regex-explainer",
+    "title": "Regex Explainer",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "database-migration-generator",
+    "title": "DB Migrate",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "string-obfuscator",
+    "title": "String Obfuscator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "rest-api-tester",
+    "title": "REST Tester",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "docker-compose-builder",
+    "title": "Docker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "phone-number-parser",
+    "title": "Phone Number Parser",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "sql-formatter-advanced",
+    "title": "SQL Format",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "terraform-snippet-generator",
+    "title": "Terraform",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "json-to-toml",
+    "title": "JSON \u2192 TOML",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "seo-tags-generator",
+    "title": "SEO Tags Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "nginx-config-generator",
+    "title": "Nginx",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "k8s-yaml-generator",
+    "title": "K8s YAML",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "query-plan-analyzer",
+    "title": "Query Plan",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "utm-builder",
+    "title": "UTM Builder",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "bip39-generator",
+    "title": "BIP39 Mnemonic",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "meta-tag-generator",
+    "title": "Meta Tag Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "json-to-xml",
+    "title": "JSON \u2192 XML",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "neumorphism-generator",
+    "title": "Neumorphism",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "open-graph-generator",
+    "title": "Open Graph Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-triangle-generator",
+    "title": "Triangle",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "json-to-go",
+    "title": "JSON \u2192 Go",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "csp-generator",
+    "title": "CSP Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "json-to-typescript",
+    "title": "JSON \u2192 TypeScript",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "sql-to-orm",
+    "title": "SQL to ORM",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "graphql-playground",
+    "title": "GraphQL",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "erd-generator",
+    "title": "ERD",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "privacy-policy-generator",
+    "title": "Privacy Policy",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-filter-generator",
+    "title": "Filter",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-text-shadow-generator",
+    "title": "Text Shadow",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-flexbox-generator",
+    "title": "CSS Flexbox Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "terms-of-service-generator",
+    "title": "Terms of Service",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "html-table-generator",
+    "title": "HTML Table",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "pgp-tool",
+    "title": "PGP Tool",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "hmac-generator",
+    "title": "HMAC Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "html-entity-encoder",
+    "title": "HTML Entities",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "bcrypt-generator",
+    "title": "Bcrypt Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-scrollbar-generator",
+    "title": "Scrollbar CSS",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "csrf-token-generator",
+    "title": "CSRF Token Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "security-txt-generator",
+    "title": "security.txt Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "octal-converter",
+    "title": "Octal",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "ulid-generator",
+    "title": "ULID Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-transform-generator",
+    "title": "CSS Transform Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-grid-generator",
+    "title": "CSS Grid Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "xml-validator",
+    "title": "XML Validator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "sri-hash-generator",
+    "title": "SRI Hash Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "json-to-zod",
+    "title": "JSON \u2192 Zod",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "user-agent-parser",
+    "title": "User Agent Parser",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "totp-generator",
+    "title": "TOTP Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "cookie-consent-generator",
+    "title": "Cookie Consent",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "markdown-to-html",
+    "title": "Markdown to HTML",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "json-to-json-schema",
+    "title": "JSON \u2192 JSON Schema",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "glassmorphism-css-generator",
+    "title": "Glassmorphism",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "markdown-table-generator",
+    "title": "Markdown Table",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-gradient-generator",
+    "title": "Gradient",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-button-generator",
+    "title": "Button CSS",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "docker-run-to-compose",
+    "title": "Run to Compose",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-loader-generator",
+    "title": "Loader CSS",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "schema-markup-generator",
+    "title": "Schema Markup Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "nanoid-generator",
+    "title": "Nano ID Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "dev",
+    "slug": "css-box-shadow-generator",
+    "title": "Box Shadow",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "draw",
+    "slug": "org-chart-maker",
+    "title": "Org Chart",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "lumber-calculator",
+    "title": "Lumber",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "battery-life-calculator",
+    "title": "Battery Life",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "ohms-law-calculator",
+    "title": "Ohm's Law",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "paver-calculator",
+    "title": "Pavers",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "watts-amps-volts-calculator",
+    "title": "Watts/Amps/Volts",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "rebar-calculator",
+    "title": "Rebar",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "wallpaper-calculator",
+    "title": "Wallpaper",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "tile-calculator",
+    "title": "Tile",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "resistor-color-code-calculator",
+    "title": "Resistor Colour Code",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "excavation-calculator",
+    "title": "Excavation",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "led-resistor-calculator",
+    "title": "LED Resistor",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "capacitor-code-calculator",
+    "title": "Capacitor Code",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "sod-calculator",
+    "title": "Sod",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "topsoil-calculator",
+    "title": "Topsoil",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "retaining-wall-calculator",
+    "title": "Retaining Wall",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "drywall-calculator",
+    "title": "Drywall",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "roofing-calculator",
+    "title": "Roofing",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "brick-calculator",
+    "title": "Brick",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "wire-gauge-calculator",
+    "title": "Wire Gauge",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "resistance-calculator",
+    "title": "Resistance",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "voltage-drop-calculator",
+    "title": "Voltage Drop",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "electricity-cost-calculator",
+    "title": "Electricity Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "insulation-calculator",
+    "title": "Insulation",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "ac-power-calculator",
+    "title": "AC Power",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "stair-calculator",
+    "title": "Stairs",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "fence",
+    "slug": "power-factor-calculator",
+    "title": "Power Factor",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "files",
+    "slug": "ai-metadata-remover",
+    "title": "AI Metadata",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "no-spend-challenge-tracker",
+    "title": "No-Spend Challenge",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "sinking-funds-tracker",
+    "title": "Sinking Funds Tracker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "fundraising-thermometer",
+    "title": "Fundraising Thermometer",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "depreciation-calculator",
+    "title": "Depreciation",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "freelance-rate-calculator",
+    "title": "Freelance Rate",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "selling-price-calculator",
+    "title": "Selling Price",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "100-envelope-challenge",
+    "title": "100 Envelope Challenge",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "islamic-mortgage-calculator",
+    "title": "Islamic Mortgage",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "rule-of-72-calculator",
+    "title": "Rule of 72",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "margin-calculator",
+    "title": "Margin",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "bill-payment-tracker",
+    "title": "Bill Payment Tracker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "iban-generator",
+    "title": "IBAN Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "debt-snowball-avalanche-calculator",
+    "title": "Snowball vs Avalanche",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "pay-raise-calculator",
+    "title": "Pay Raise",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "commission-calculator",
+    "title": "Commission",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "markup-calculator",
+    "title": "Markup",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "break-even-calculator",
+    "title": "Break-even",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "ira-calculator",
+    "title": "IRA",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "gst-calculator",
+    "title": "GST",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "debt-snowball-tracker",
+    "title": "Debt Snowball Tracker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "ev-charging-cost-calculator",
+    "title": "EV Charging Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "cpi-inflation-calculator",
+    "title": "CPI Inflation",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "subscription-cost-calculator",
+    "title": "Subscription Cost",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "net-worth-calculator",
+    "title": "Net Worth",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "unit-price-calculator",
+    "title": "Unit Price",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "finance",
+    "slug": "overtime-pay-calculator",
+    "title": "Overtime Pay",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "font",
+    "slug": "word-cloud-generator",
+    "title": "Word Cloud",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "medication-schedule",
+    "title": "Medication Schedule",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "macro-tracker",
+    "title": "Macro Tracker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "blood-pressure-log",
+    "title": "Blood Pressure Log",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "body-measurement-tracker",
+    "title": "Body Measurements",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "blood-sugar-log",
+    "title": "Blood Sugar Log",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "sweat-rate-calculator",
+    "title": "Sweat Rate",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "health",
+    "slug": "dog-pregnancy-calculator",
+    "title": "Dog Pregnancy",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "play",
+    "slug": "what-generation-am-i",
+    "title": "My Generation",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "play",
+    "slug": "love-calculator",
+    "title": "Love Calculator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "meeting-notes-template",
+    "title": "Meeting Notes",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "eisenhower-matrix",
+    "title": "Eisenhower Matrix",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "student-planner",
+    "title": "Student Planner",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "time-blindness-visualizer",
+    "title": "Time Visualizer",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "life-in-weeks",
+    "title": "Life in Weeks",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "digital-planner-generator",
+    "title": "Planner Builder",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "gift-wrap-calculator",
+    "title": "Gift Wrap",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "task-breakdown-tool",
+    "title": "Task Breakdown",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "body-doubling-timer",
+    "title": "Body Doubling",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "teacher-planner",
+    "title": "Teacher Planner",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "print",
+    "slug": "dopamine-menu-builder",
+    "title": "Dopamine Menu",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "qr",
+    "slug": "hashtag-generator",
+    "title": "Hashtag Generator",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "qr",
+    "slug": "whatsapp-link-generator",
+    "title": "WhatsApp Link",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "qr",
+    "slug": "paypal-link-generator",
+    "title": "PayPal Link",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "qr",
+    "slug": "youtube-timestamp-link",
+    "title": "YouTube Timestamp",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "qr",
+    "slug": "mailto-link-generator",
+    "title": "Mailto Link",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "study",
+    "slug": "semester-planner",
+    "title": "Semester Planner",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "study",
+    "slug": "ez-grader",
+    "title": "EZ Grader",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "study",
+    "slug": "moving-checklist",
+    "title": "Moving Checklist",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "study",
+    "slug": "reading-log",
+    "title": "Reading Log",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "study",
+    "slug": "cornell-notes-template",
+    "title": "Cornell Notes Template",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "study",
+    "slug": "assignment-tracker",
+    "title": "Assignment Tracker",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  },
+  {
+    "cat": "time",
+    "slug": "sunrise-sunset-widget",
+    "title": "Sunrise &amp; Sunset",
+    "placeholder": "Enter input here...",
+    "btn": "Process"
+  }
+]
