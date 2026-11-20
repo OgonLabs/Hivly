@@ -5,6 +5,19 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-11-20 21:15 IST
+
+### Added
+* Full Unicode font transformation engine across all 20 `/font/*` tools and 23 style presets in [`/font/fancy-text-generator/`](https://hivly.live/font/fancy-text-generator/): Bold, Italic (with Planck `ℎ`), Bold Italic, Cursive/Script, Gothic/Fraktur, Double-struck, Monospace, Small Caps, Bubble (outline & filled), Square (outline & filled), Vaporwave/Fullwidth, Spaced Out, Upside Down, Strikethrough, Underline, Slashed, Overline, Glitch/Zalgo, and Wingdings.
+* Dedicated real-time interactive handlers for [`/font/glitch-text-generator/`](https://hivly.live/font/glitch-text-generator/) (dynamic slider intensity and zalgo text generator), [`/font/invisible-character/`](https://hivly.live/font/invisible-character/) (Hangul Filler `\u3164` and Zero-Width space presets with count multiplier), and [`/font/emoji-keyboard/`](https://hivly.live/font/emoji-keyboard/) (1-click copy feedback).
+* Master tools verification checklist tracking all 819 tools across 39 categories ([`CHECKLIST.md`](/root/hivly/CHECKLIST.md)).
+
+### Fixed
+* Resolved Google Search Console error `Invalid URL in field 'id' (in 'itemListElement.item')` across 148 pages by converting relative Schema.org BreadcrumbList item paths to canonical absolute URLs (`https://hivly.live/...`).
+* Stripped delayed Google AdSense loader script (`pagead2.googlesyndication.com`) across 103 static HTML files, making the platform 100% ad-free, cleaner, and faster.
+* Fixed Unicode surrogate-pair indexing bug in `setupFontSuite` that caused broken character corruption in script, gothic, and double-struck fonts.
+* Handled leetspeak converter, numeronym generator, and roman numeral date conversion in `setupGenericInteractiveArea`.
+
 ## [1.4.0] - 2026-11-20 16:45 IST
 
 ### Added
