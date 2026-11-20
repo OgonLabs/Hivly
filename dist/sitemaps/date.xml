@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://date.hivly.live/</loc>
+    <loc>https://hivly.live/date/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/add-subtract-days/</loc>
+    <loc>https://hivly.live/date/add-subtract-days/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/age-calculator/</loc>
+    <loc>https://hivly.live/date/age-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/birthday-countdown/</loc>
+    <loc>https://hivly.live/date/birthday-countdown/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/business-days-calculator/</loc>
+    <loc>https://hivly.live/date/business-days-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/chinese-zodiac/</loc>
+    <loc>https://hivly.live/date/chinese-zodiac/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/date-difference-calculator/</loc>
+    <loc>https://hivly.live/date/date-difference-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/day-of-week-calculator/</loc>
+    <loc>https://hivly.live/date/day-of-week-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/day-of-year/</loc>
+    <loc>https://hivly.live/date/day-of-year/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/days-in-month/</loc>
+    <loc>https://hivly.live/date/days-in-month/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/days-until-calculator/</loc>
+    <loc>https://hivly.live/date/days-until-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/leap-year-calculator/</loc>
+    <loc>https://hivly.live/date/leap-year-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/moon-phase-calculator/</loc>
+    <loc>https://hivly.live/date/moon-phase-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/time-duration-calculator/</loc>
+    <loc>https://hivly.live/date/time-duration-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/week-number-calculator/</loc>
+    <loc>https://hivly.live/date/week-number-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://date.hivly.live/zodiac-sign-calculator/</loc>
+    <loc>https://hivly.live/date/zodiac-sign-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

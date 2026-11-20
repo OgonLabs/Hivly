@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://math.hivly.live/</loc>
+    <loc>https://hivly.live/math/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/average-calculator/</loc>
+    <loc>https://hivly.live/math/average-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/combination-permutation/</loc>
+    <loc>https://hivly.live/math/combination-permutation/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/equation-solver/</loc>
+    <loc>https://hivly.live/math/equation-solver/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/exponent-calculator/</loc>
+    <loc>https://hivly.live/math/exponent-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/factorial-calculator/</loc>
+    <loc>https://hivly.live/math/factorial-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/fraction-calculator/</loc>
+    <loc>https://hivly.live/math/fraction-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/lcm-gcd-calculator/</loc>
+    <loc>https://hivly.live/math/lcm-gcd-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/matrix-calculator/</loc>
+    <loc>https://hivly.live/math/matrix-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/percentage-calculator/</loc>
+    <loc>https://hivly.live/math/percentage-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/prime-factorization/</loc>
+    <loc>https://hivly.live/math/prime-factorization/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/quadratic-formula/</loc>
+    <loc>https://hivly.live/math/quadratic-formula/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/ratio-calculator/</loc>
+    <loc>https://hivly.live/math/ratio-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/scientific-calculator/</loc>
+    <loc>https://hivly.live/math/scientific-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/scientific-notation-converter/</loc>
+    <loc>https://hivly.live/math/scientific-notation-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://math.hivly.live/standard-deviation-calculator/</loc>
+    <loc>https://hivly.live/math/standard-deviation-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

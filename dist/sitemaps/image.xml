@@ -1,212 +1,212 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://image.hivly.live/</loc>
+    <loc>https://hivly.live/image/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/add-text-to-photo/</loc>
+    <loc>https://hivly.live/image/add-text-to-photo/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/animated-webp-maker/</loc>
+    <loc>https://hivly.live/image/animated-webp-maker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/apng-maker/</loc>
+    <loc>https://hivly.live/image/apng-maker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/app-icon-generator/</loc>
+    <loc>https://hivly.live/image/app-icon-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/aspect-ratio-calculator/</loc>
+    <loc>https://hivly.live/image/aspect-ratio-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/blur-face/</loc>
+    <loc>https://hivly.live/image/blur-face/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/change-dpi/</loc>
+    <loc>https://hivly.live/image/change-dpi/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/circle-crop/</loc>
+    <loc>https://hivly.live/image/circle-crop/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/color-palette/</loc>
+    <loc>https://hivly.live/image/color-palette/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/compress-image/</loc>
+    <loc>https://hivly.live/image/compress-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/convert-image/</loc>
+    <loc>https://hivly.live/image/convert-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/crop-image/</loc>
+    <loc>https://hivly.live/image/crop-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/emoji-optimizer/</loc>
+    <loc>https://hivly.live/image/emoji-optimizer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/fake-facebook-post-generator/</loc>
+    <loc>https://hivly.live/image/fake-facebook-post-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/fake-instagram-post-generator/</loc>
+    <loc>https://hivly.live/image/fake-instagram-post-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/fake-tweet-generator/</loc>
+    <loc>https://hivly.live/image/fake-tweet-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/flip-image/</loc>
+    <loc>https://hivly.live/image/flip-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/gif-maker/</loc>
+    <loc>https://hivly.live/image/gif-maker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/heic-to-jpg/</loc>
+    <loc>https://hivly.live/image/heic-to-jpg/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/html-to-image/</loc>
+    <loc>https://hivly.live/image/html-to-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/image-redactor/</loc>
+    <loc>https://hivly.live/image/image-redactor/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/image-to-ascii/</loc>
+    <loc>https://hivly.live/image/image-to-ascii/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/image-to-base64/</loc>
+    <loc>https://hivly.live/image/image-to-base64/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/image-to-pdf/</loc>
+    <loc>https://hivly.live/image/image-to-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/image-to-text/</loc>
+    <loc>https://hivly.live/image/image-to-text/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/instagram-grid-splitter/</loc>
+    <loc>https://hivly.live/image/instagram-grid-splitter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/measure-in-photo/</loc>
+    <loc>https://hivly.live/image/measure-in-photo/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/mobile-wallpaper-generator/</loc>
+    <loc>https://hivly.live/image/mobile-wallpaper-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/passport-photo-maker/</loc>
+    <loc>https://hivly.live/image/passport-photo-maker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/placeholder-image-generator/</loc>
+    <loc>https://hivly.live/image/placeholder-image-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/remove-background/</loc>
+    <loc>https://hivly.live/image/remove-background/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/remove-gif-background/</loc>
+    <loc>https://hivly.live/image/remove-gif-background/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/resize-image/</loc>
+    <loc>https://hivly.live/image/resize-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/rotate-image/</loc>
+    <loc>https://hivly.live/image/rotate-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/social-image-resizer/</loc>
+    <loc>https://hivly.live/image/social-image-resizer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/social-media-safe-zone-checker/</loc>
+    <loc>https://hivly.live/image/social-media-safe-zone-checker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/svg-to-png/</loc>
+    <loc>https://hivly.live/image/svg-to-png/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/upscale-image/</loc>
+    <loc>https://hivly.live/image/upscale-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/watermark-image/</loc>
+    <loc>https://hivly.live/image/watermark-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/youtube-thumbnail-downloader/</loc>
+    <loc>https://hivly.live/image/youtube-thumbnail-downloader/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://image.hivly.live/youtube-thumbnail-maker/</loc>
+    <loc>https://hivly.live/image/youtube-thumbnail-maker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

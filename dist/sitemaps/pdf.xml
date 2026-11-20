@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://pdf.hivly.live/</loc>
+    <loc>https://hivly.live/pdf/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/add-page-numbers/</loc>
+    <loc>https://hivly.live/pdf/add-page-numbers/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/compress-pdf/</loc>
+    <loc>https://hivly.live/pdf/compress-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/crop-pdf/</loc>
+    <loc>https://hivly.live/pdf/crop-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/delete-pages/</loc>
+    <loc>https://hivly.live/pdf/delete-pages/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/extract-pages/</loc>
+    <loc>https://hivly.live/pdf/extract-pages/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/merge-pdf/</loc>
+    <loc>https://hivly.live/pdf/merge-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/organize-pdf/</loc>
+    <loc>https://hivly.live/pdf/organize-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/pdf-to-image/</loc>
+    <loc>https://hivly.live/pdf/pdf-to-image/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/pdf-to-text/</loc>
+    <loc>https://hivly.live/pdf/pdf-to-text/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/protect-pdf/</loc>
+    <loc>https://hivly.live/pdf/protect-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/rotate-pdf/</loc>
+    <loc>https://hivly.live/pdf/rotate-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/sign-pdf/</loc>
+    <loc>https://hivly.live/pdf/sign-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/split-pdf/</loc>
+    <loc>https://hivly.live/pdf/split-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/unlock-pdf/</loc>
+    <loc>https://hivly.live/pdf/unlock-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pdf.hivly.live/watermark-pdf/</loc>
+    <loc>https://hivly.live/pdf/watermark-pdf/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

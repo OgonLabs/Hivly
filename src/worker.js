@@ -815,8 +815,31 @@ const TOOL_MAP = {
 };
 const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "color", "contact", "convert", "cook", "date", "dev", "draw", "excel", "fence", "files", "finance", "font", "game", "health", "image", "invoice", "math", "pdf", "play", "print", "privacy", "proof", "qr", "resonance", "resume", "signature", "study", "terms", "test", "text", "time", "tools", "video"]);
 
+function withSecurityHeaders(response) {
+  if (!response) return response;
+  const newHeaders = new Headers(response.headers);
+  newHeaders.set('X-Content-Type-Options', 'nosniff');
+  newHeaders.set('X-Frame-Options', 'SAMEORIGIN');
+  newHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: newHeaders
+  });
+}
+
 export default {
   async fetch(request, env) {
+    try {
+      const resp = await this.handleFetch(request, env);
+      return withSecurityHeaders(resp);
+    } catch (err) {
+      return withSecurityHeaders(new Response('500 Internal Server Error', { status: 500 }));
+    }
+  },
+
+  async handleFetch(request, env) {
     try {
       const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
@@ -899,7 +922,8 @@ export default {
         return new Response('export default function() { return function() {}; }; export const client = {};', {
           headers: {
             'Content-Type': 'application/javascript; charset=utf-8',
-            'Cache-Control': 'public, max-age=31536000, immutable'
+            'Cache-Control': 'no-cache, no-store',
+            'X-Content-Type-Options': 'nosniff'
           }
         });
       }

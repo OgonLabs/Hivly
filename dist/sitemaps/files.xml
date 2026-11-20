@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://files.hivly.live/</loc>
+    <loc>https://hivly.live/files/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/base64-file-encoder/</loc>
+    <loc>https://hivly.live/files/base64-file-encoder/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/dummy-file-generator/</loc>
+    <loc>https://hivly.live/files/dummy-file-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/duplicate-file-finder/</loc>
+    <loc>https://hivly.live/files/duplicate-file-finder/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/exif-viewer/</loc>
+    <loc>https://hivly.live/files/exif-viewer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/favicon-generator/</loc>
+    <loc>https://hivly.live/files/favicon-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/file-hash-checksum/</loc>
+    <loc>https://hivly.live/files/file-hash-checksum/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/file-splitter/</loc>
+    <loc>https://hivly.live/files/file-splitter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/file-type-detector/</loc>
+    <loc>https://hivly.live/files/file-type-detector/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/filename-sanitizer/</loc>
+    <loc>https://hivly.live/files/filename-sanitizer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/line-ending-converter/</loc>
+    <loc>https://hivly.live/files/line-ending-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/media-info-viewer/</loc>
+    <loc>https://hivly.live/files/media-info-viewer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/metadata-remover/</loc>
+    <loc>https://hivly.live/files/metadata-remover/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/subtitle-editor/</loc>
+    <loc>https://hivly.live/files/subtitle-editor/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/zip-creator/</loc>
+    <loc>https://hivly.live/files/zip-creator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://files.hivly.live/zip-extractor/</loc>
+    <loc>https://hivly.live/files/zip-extractor/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

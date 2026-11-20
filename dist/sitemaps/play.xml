@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://play.hivly.live/</loc>
+    <loc>https://hivly.live/play/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/bingo-card-generator/</loc>
+    <loc>https://hivly.live/play/bingo-card-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/coin-flip/</loc>
+    <loc>https://hivly.live/play/coin-flip/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/dice-roller/</loc>
+    <loc>https://hivly.live/play/dice-roller/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/drum-machine/</loc>
+    <loc>https://hivly.live/play/drum-machine/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/magic-8-ball/</loc>
+    <loc>https://hivly.live/play/magic-8-ball/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/meme-generator/</loc>
+    <loc>https://hivly.live/play/meme-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/password-generator/</loc>
+    <loc>https://hivly.live/play/password-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/random-list-shuffler/</loc>
+    <loc>https://hivly.live/play/random-list-shuffler/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/random-name-picker/</loc>
+    <loc>https://hivly.live/play/random-name-picker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/random-number-generator/</loc>
+    <loc>https://hivly.live/play/random-number-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/random-team-generator/</loc>
+    <loc>https://hivly.live/play/random-team-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/random-word-generator/</loc>
+    <loc>https://hivly.live/play/random-word-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/spin-the-wheel/</loc>
+    <loc>https://hivly.live/play/spin-the-wheel/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/typing-speed-test/</loc>
+    <loc>https://hivly.live/play/typing-speed-test/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.hivly.live/yes-or-no/</loc>
+    <loc>https://hivly.live/play/yes-or-no/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

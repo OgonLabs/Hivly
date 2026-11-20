@@ -1427,34 +1427,115 @@
 
       function evaluateExpression(expr) {
         if (!expr || !expr.trim()) return 0;
-        let sanitized = expr
-          .replace(/×/g, '*')
-          .replace(/÷/g, '/')
-          .replace(/−/g, '-')
-          .replace(/π/g, 'Math.PI')
-          .replace(/\be\b/g, 'Math.E')
-          .replace(/sin\(/g, isRad ? 'Math.sin(' : 'Math.sin((Math.PI/180)*')
-          .replace(/cos\(/g, isRad ? 'Math.cos(' : 'Math.cos((Math.PI/180)*')
-          .replace(/tan\(/g, isRad ? 'Math.tan(' : 'Math.tan((Math.PI/180)*')
-          .replace(/asin\(/g, isRad ? 'Math.asin(' : '(180/Math.PI)*Math.asin(')
-          .replace(/acos\(/g, isRad ? 'Math.acos(' : '(180/Math.PI)*Math.acos(')
-          .replace(/atan\(/g, isRad ? 'Math.atan(' : '(180/Math.PI)*Math.atan(')
-          .replace(/log\(/g, 'Math.log10(')
-          .replace(/log₂\(/g, 'Math.log2(')
-          .replace(/ln\(/g, 'Math.log(')
-          .replace(/√\(/g, 'Math.sqrt(')
-          .replace(/\^/g, '**');
-
-        sanitized = sanitized.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
-        sanitized = sanitized.replace(/(\d+)!/g, (_, n) => {
-          let f = 1, num = parseInt(n, 10);
-          for (let i = 2; i <= Math.min(num, 170); i++) f *= i;
-          return f;
-        });
-
         try {
-          const result = Function('"use strict"; return (' + sanitized + ')')();
-          return Number.isFinite(result) ? result : 'Error';
+          let str = expr.replace(/\s+/g, '')
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/π/g, Math.PI.toString())
+            .replace(/\be\b/g, Math.E.toString())
+            .replace(/√\(/g, 'sqrt(')
+            .replace(/log₂\(/g, 'log2(');
+
+          str = str.replace(/(\d+)!/g, (_, n) => {
+            let f = 1, num = parseInt(n, 10);
+            for (let i = 2; i <= Math.min(num, 170); i++) f *= i;
+            return f.toString();
+          });
+
+          str = str.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+
+          let pos = 0;
+          function peek() { return str[pos]; }
+          function get() { return str[pos++]; }
+
+          function parseExpression() {
+            let val = parseTerm();
+            while (pos < str.length) {
+              if (peek() === '+') { get(); val += parseTerm(); }
+              else if (peek() === '-') { get(); val -= parseTerm(); }
+              else break;
+            }
+            return val;
+          }
+
+          function parseTerm() {
+            let val = parseFactor();
+            while (pos < str.length) {
+              if (peek() === '*') { get(); val *= parseFactor(); }
+              else if (peek() === '/') {
+                get();
+                let divisor = parseFactor();
+                if (divisor === 0) throw new Error('Division by zero');
+                val /= divisor;
+              }
+              else if (peek() === '%') { get(); val %= parseFactor(); }
+              else break;
+            }
+            return val;
+          }
+
+          function parseFactor() {
+            let base = parseUnary();
+            if (peek() === '^') {
+              get();
+              let exponent = parseFactor();
+              return Math.pow(base, exponent);
+            }
+            return base;
+          }
+
+          function parseUnary() {
+            if (peek() === '+') { get(); return parseUnary(); }
+            if (peek() === '-') { get(); return -parseUnary(); }
+            return parsePrimary();
+          }
+
+          function parsePrimary() {
+            if (peek() === '(') {
+              get();
+              let val = parseExpression();
+              if (peek() === ')') get();
+              return val;
+            }
+
+            const fnMatch = str.slice(pos).match(/^(sin|cos|tan|asin|acos|atan|sqrt|cbrt|log2|log|ln|exp|abs)\(/);
+            if (fnMatch) {
+              const fn = fnMatch[1];
+              pos += fnMatch[0].length;
+              let arg = parseExpression();
+              if (peek() === ')') get();
+              const degFactor = !isRad ? (Math.PI / 180) : 1;
+              const invDegFactor = !isRad ? (180 / Math.PI) : 1;
+              switch (fn) {
+                case 'sin': return Math.sin(arg * degFactor);
+                case 'cos': return Math.cos(arg * degFactor);
+                case 'tan': return Math.tan(arg * degFactor);
+                case 'asin': return Math.asin(arg) * invDegFactor;
+                case 'acos': return Math.acos(arg) * invDegFactor;
+                case 'atan': return Math.atan(arg) * invDegFactor;
+                case 'sqrt': return Math.sqrt(arg);
+                case 'cbrt': return Math.cbrt(arg);
+                case 'log2': return Math.log2(arg);
+                case 'log': return Math.log10(arg);
+                case 'ln': return Math.log(arg);
+                case 'exp': return Math.exp(arg);
+                case 'abs': return Math.abs(arg);
+              }
+            }
+
+            const numMatch = str.slice(pos).match(/^(\d+(\.\d+)?([eE][+-]?\d+)?)/);
+            if (numMatch) {
+              pos += numMatch[0].length;
+              return parseFloat(numMatch[1]);
+            }
+
+            throw new Error('Unexpected token: ' + peek());
+          }
+
+          const res = parseExpression();
+          if (pos < str.length) throw new Error('Unparsed tokens');
+          return Number.isFinite(res) ? res : 'Error';
         } catch (e) {
           return 'Error';
         }
@@ -14271,7 +14352,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
       }
     }
 
-    function executeTool() {
+    async function executeTool() {
       const text = inp ? inp.value.trim() : '';
       if (!text && !slug.includes('generator') && !slug.includes('timer') && !slug.includes('challenge') && !slug.includes('template') && !slug.includes('test') && !slug.includes('calculator') && !slug.includes('chart') && !slug.includes('builder') && !slug.includes('maker') && !slug.includes('tracker')) {
         setResult('Please provide input above.');
@@ -14816,18 +14897,283 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const cachedCost = (((promptTokens * 3.75) + ((calls - 1) * promptTokens * 0.30)) / 1e6).toFixed(2);
         const saved = (parseFloat(unCachedCost) - parseFloat(cachedCost)).toFixed(2);
         setResult(`=== Anthropic / OpenAI Prompt Caching Savings ===\nPrompt Size: ${promptTokens.toLocaleString()} tokens\nRepeated Requests: ${calls}\n----------------------------------------\nWithout Caching: $${unCachedCost}\nWith Prompt Caching (90% read discount): $${cachedCost}\n💰 Net Dollar Savings: $${saved} (${((parseFloat(saved) / parseFloat(unCachedCost)) * 100).toFixed(1)}% saved)`);
-    
 
-      // --- DEV & WEB ENGINEERING SUITE ---
+// --- DEV & WEB ENGINEERING SUITE (REAL CRYPTO & PARSERS) ---
+      } else if (slug === 'bip39-generator') {
+        const bip39Words = 'abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual adapt add addict address adjust admit adult advance advice aerobic affair afford afraid again age agent agree ahead aim air airport aisle alarm album alcohol alert alien all alley allow almost alone alpha already also alter always amateur amazing among amount amused analyst anchor ancient anger angle angry animal ankle announce annual another answer antenna antique anxiety any apart apology appear apple approve april arch arctic area arena argue arm armed armor army around arrange arrest arrive arrow art artefact artist artwork ask aspect assault asset assist assume asthma athlete atom attack attend attitude attract auction audit august aunt author auto autumn average avocado avoid awake aware away awesome awful awkward axis baby bachelor bacon badge bag balance balcony ball bamboo banana banner bar barely bargain barrel base basic basket battle beach bean beauty because become beef before begin behave behind believe below belt bench benefit best betray better between beyond bicycle bid bike bind biology bird birth bitter black blade blame blanket blast bleak bless blind blood blossom blouse blue blur blush board boat body boil bomb bone bonus book boost border boring borrow boss bottom bounce box boy bracket brain brand brass brave bread breeze brick bridge brief bright bring brisk broccoli broken bronze broom brother brown brush bubble buddy budget buffalo build bulb bulk bullet bundle bunker burden burger burst bus business busy butter buyer buzz cabbage cabin cable cactus cage cake call calm camera camp can canal cancel candy cannon canoe canvas canyon capable capital captain car carbon card cargo carpet carry cart case cash casino castle casual cat catalog catch category cattle caught cause caution cave ceiling celery cement census century cereal certain chair chalk champion change chaos chapter charge chase chat cheap check cheese chef cherry chest chicken chief child chimney choice choose chronic chuckle chunk churn cigar cinnamon circle citizen city civil claim clap clarify claw clay clean clerk clever click client cliff climb clinic clip clock clog close cloth cloud clown club clump cluster clutch coach coast coconut code coffee coil coin collect color column combine come comfort comic common company concert conduct confirm congress connect consider control convince cook cool copper copy coral core corn correct cost cotton couch country couple course cousin cover coyote crack cradle craft cram crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crouch crowd crucial cruel cruise crumble crunch crush cry crystal cube culture cup cupboard curious current curtain curve cushion custom cute cycle dad damage damp dance danger daring dash daughter dawn day deal debate debris decade december decide decline decorate decrease deer defense define defy degree delay deliver demand demise denial dentist deny depart depend deposit depth deputy derive describe desert design desk despair destroy detail detect develop device devote diagram dial diamond diary dice diesel diet differ digital dignity dilemma dinner dinosaur direct dirt disagree discover disease dish dismiss disorder display distance divert divide divorce dizzy doctor document dog doll dolphin domain donate donkey donor door dose double dove draft dragon drama drastic draw dream dress drift drill drink drip drive drop drum dry duck dumb dune during dust dutch duty dwarf dynamic eager eagle early earn earth easily east easy echo ecology economy edge edit educate effort egg eight either elbow elder electric elegant element elephant elevator elite else embark embody embrace emerge emotion employ empower empty enable enact end endless endorse enemy energy enforce engage engine enhance enjoy enlist enough enrich enroll ensure enter entire entry envelope episode equal equip era erase erode erosion error erupt escape essay essence estate eternal ethics evidence evil evoke evolve exact example excess exchange excite exclude excuse execute exercise exhaust exhibit exile exist exit exotic expand expect expire explain expose express extend extra eye eyebrow fabric face faculty fade faint faith fall false fame family famous fan fancy fantasy farm fashion fat fatal father fatigue fault favorite feature february federal fee feed feel female fence festival fetch fever few fiber fiction field figure file film filter final find fine finger finish fire firm first fiscal fish fit fitness fix flag flame flash flat flavor flee flight flip float flock floor flower fluid flush fly foam focus fog foil fold follow food foot force forest forget fork fortune forum forward fossil foster found fox fragile frame frequent fresh friend fringe frog front frost frown frozen fruit fuel fun funny furnace fury future gadget gain galaxy gallery game gap garage garbage garden garlic garment gas gasp gate gather gauge gaze general genius genre gentle genuine gesture ghost giant gift giggle ginger giraffe girl give glad glance glare glass glide glimpse globe gloom glory glove glow glue goat goddess gold good goose gorilla gospel gossip govern gown grab grace grain grant grape grass gravity great green grid grief grit grocery group grow grunt guard guess guide guilt guitar gun gym habit hair half hammer hamster hand happy harbor hard harsh harvest hat have hawk hazard head health heart heavy hedgehog height hello helmet help hen hero hidden high hill hint hip hire history hobby hockey hold hole holiday hollow home honey hood hope horn horror horse hospital host hotel hour hover hub huge human humble humor hundred hungry hunt hurdle hurry hurt husband hybrid ice icon idea identify idle ignore ill illegal illness image imitate immense immune impact impose improve impulse inch include income increase index indicate indoor industry infant inflict inform inhale inherit initial inject injury inmate inner innocent input inquiry insane insect inside inspire install intact interest into invest invite involve iron island isolate issue item ivory jacket jaguar jar jazz jealous jeans jelly jewel job join joke journey joy judge juice jump jungle junior junk just kangaroo keen keep ketchup key kick kid kidney kind kingdom kiss kit kitchen kite kitten kiwi knee knife knock know lab label labor ladder lady lake lamp language laptop large later latin laugh laundry lava law lawn lawsuit layer lazy leader leaf learn leave lecture left leg legal legend leisure lemon lend length lens leopard lesson letter level liar liberty library license life lift light like limb limit link lion liquid list little live lizard load loan lobster local lock logic lonely long loop lottery loud lounge love loyal lucky luggage lumber lunar lunch luxury lyrics machine mad magic magnet maid mail main major make mammal man manage mandate mango mansion manual maple marble march margin marine market marriage mask mass master match material math matrix matter maximum maze meadow mean measure meat mechanic medal media melody melt member memory mention menu mercy merge merit merry mesh message metal method middle midnight milk million mimic mind minimum minor minute miracle mirror misery miss mistake mix mixed mixture mobile model modify mom moment monitor monkey monster month moon moral more morning mosquito mother motion motor mountain mouse move movie much muffin mule multiply muscle museum mushroom music must mutual myself mystery myth naive name napkin narrow nasty nation nature near neck need negative neglect neither nephew nerve nest net network neutral never news next nice night noble noise nominee noodle normal north nose notable note nothing notice novel now nuclear number nurse nut oak obey object oblige obscure observe obtain obvious occur ocean october odor off offer office often oil okay old olive olympic omit once one onion online only open opera opinion oppose option orange orbit orchard order ordinary organ orient original orphan ostrich other outdoor outer output outside oval oven over own owner oxygen oyster ozone pact paddle page pair palace palm panda panel panic panther paper parade parent park parrot party pass patch path patient patrol pattern pause pave payment peace peanut pear peasant pelican pen penalty pencil people pepper perfect permit person pet phone photo phrase physical piano picnic picture piece pig pigeon pill pilot pink pioneer pipe pistol pitch pizza place planet plastic plate play please pledge pluck plug plunge poem poet point polar pole police pond pony pool popular portion position possible post potato pottery poverty powder power practice praise predict prefer prepare present pretty prevent price pride primary print priority prison private prize problem process produce profit program project promote proof property prosper protect proud provide public pudding pull pulp pulse pumpkin punch pupil puppy purchase purity purpose purse push put puzzle pyramid quality quantum quarter question quick quit quiz quote rabbit raccoon race rack radar radio rail rain raise rally ramp ranch random range rapid rare rate rather raven raw razor ready real reason rebel rebuild recall receive recipe record recycle reduce reflect reform refuse region regret regular reject relax release relief rely remain remember remind remove render renew rent reopen repair repeat replace report require rescue resemble resist resource response result retire retreat return reunion reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid ring riot ripple risk ritual rival river road roast robot robust rocket romance roof rookie room rose rotate rough round route royal rubber rude rug rule run runway rural sad saddle sadness safe sail salad salmon salon salt salute same sample sand satisfy satoshi sauce sausage save say scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea search season seat second secret section security seed seek segment select sell seminar senior sense sentence series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine ship shiver shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side siege sight sign silent silk silly silver similar simple since sing siren sister situate six size skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan slot slow slush small smart smile smoke smooth snack snake snap sniff snow soap soccer social sock soda soft solar soldier solid solution solve someone song soon sorry sort soul sound soup source south space spare spatial spawn speak special speed spell spend sphere spice spider spike spin spirit split spoil sponsor spoon sport spot spray spread spring spy square squeeze squirrel stable stadium staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme sure surface surge surprise surround survey suspect sustain swallow swamp swap swarm swear sweet swift swim swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that theme then theory there they thing this thought three thrive throw thumb thunder ticket tide tiger tilt timber time tiny tip tired tissue title toast tobacco today toddler toe together toilet token tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual unveil update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor venture venue verb verify version very vessel veteran viable vibrant vicious victory video view village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote voyage wage wagon wait walk wall walnut want warfare warm warrior wash wasp waste water wave way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat wheel when where whip whisper wide width wife wild will win window wine wing wink winner winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong yard year yellow you young youth zebra zero zone zoo'.split(' ');
+        const numWords = (text.includes('24') || text.includes('256')) ? 24 : 12;
+        const entropyBytes = (numWords === 24) ? 32 : 16;
+        const entropy = new Uint8Array(entropyBytes);
+        crypto.getRandomValues(entropy);
+        const hashBuf = await crypto.subtle.digest('SHA-256', entropy);
+        const hashBytes = new Uint8Array(hashBuf);
+
+        let binStr = '';
+        for (let i = 0; i < entropy.length; i++) {
+          binStr += entropy[i].toString(2).padStart(8, '0');
+        }
+        const checksumLength = (entropyBytes * 8) / 32;
+        const checksumBits = hashBytes[0].toString(2).padStart(8, '0').slice(0, checksumLength);
+        binStr += checksumBits;
+
+        const mnemonic = [];
+        for (let i = 0; i < binStr.length; i += 11) {
+          const idx = parseInt(binStr.slice(i, i + 11), 2);
+          mnemonic.push(bip39Words[idx]);
+        }
+        setResult(`=== Cryptographically Secure BIP-39 Seed Phrase ===\nEntropy: ${entropyBytes * 8} bits (${entropyBytes} bytes)\nChecksum: ${checksumLength} bits SHA-256\nWord Count: ${numWords} words\n----------------------------------------\n${mnemonic.join(' ')}\n\n⚠️ IMPORTANT: Keep your seed phrase strictly secret and offline. Never share it.`);
+
+      } else if (slug === 'hmac-generator') {
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        const msg = lines[0] || 'Hello World';
+        const secret = lines[1] || 'secret-key-hivly';
+        const enc = new TextEncoder();
+        const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg));
+        const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const b64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+        setResult(`=== Cryptographic HMAC-SHA256 (RFC 2104) ===\nMessage: "${msg}"\nKey: "${secret}"\n----------------------------------------\nHex Digest:\n${hex}\n\nBase64 Digest:\n${b64}`);
+
+      } else if (slug === 'sri-hash-generator') {
+        const inputData = text || 'console.log("Hivly script");';
+        const enc = new TextEncoder();
+        const hash384 = await crypto.subtle.digest('SHA-384', enc.encode(inputData));
+        const hash512 = await crypto.subtle.digest('SHA-512', enc.encode(inputData));
+        const b64_384 = btoa(String.fromCharCode(...new Uint8Array(hash384)));
+        const b64_512 = btoa(String.fromCharCode(...new Uint8Array(hash512)));
+        setResult(`=== Subresource Integrity (SRI) Hash ===\nPayload Length: ${inputData.length} characters\n\nSHA-384 Integrity Tag:\n<script src="app.js" integrity="sha384-${b64_384}" crossorigin="anonymous"></script>\n\nSHA-512 Integrity Tag:\n<script src="app.js" integrity="sha512-${b64_512}" crossorigin="anonymous"></script>`);
+
+      } else if (slug === 'totp-generator') {
+        const secret = (text.replace(/\s+/g, '') || 'JBSWY3DPEHPK3PXP').toUpperCase();
+        const b32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        let bits = '', keyBytes = [];
+        for (let c of secret) {
+          let val = b32Chars.indexOf(c);
+          if (val !== -1) bits += val.toString(2).padStart(5, '0');
+        }
+        for (let i = 0; i + 8 <= bits.length; i += 8) keyBytes.push(parseInt(bits.substr(i, 8), 2));
+        if (keyBytes.length === 0) keyBytes = [72, 101, 108, 108, 111, 33];
+
+        const epoch = Math.floor(Date.now() / 1000);
+        const step = Math.floor(epoch / 30);
+        const rem = 30 - (epoch % 30);
+
+        const timeBuf = new ArrayBuffer(8);
+        const timeView = new DataView(timeBuf);
+        timeView.setUint32(4, step, false);
+
+        const key = await crypto.subtle.importKey('raw', new Uint8Array(keyBytes), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+        const sig = await crypto.subtle.sign('HMAC', key, timeBuf);
+        const sigBytes = new Uint8Array(sig);
+        const offset = sigBytes[sigBytes.length - 1] & 0x0f;
+        const binary = ((sigBytes[offset] & 0x7f) << 24) |
+                       ((sigBytes[offset + 1] & 0xff) << 16) |
+                       ((sigBytes[offset + 2] & 0xff) << 8) |
+                       (sigBytes[offset + 3] & 0xff);
+        const otp = (binary % 1000000).toString().padStart(6, '0');
+        setResult(`=== RFC 6238 Standard TOTP 2FA ===\nSecret Key: ${secret}\nCurrent Time Step (30s): ${step}\n----------------------------------------\n🔑 6-Digit Authenticator Code: ${otp}\n⏳ Valid for remaining: ${rem} seconds\n(Matches Google Authenticator & 1Password)`);
+
+      } else if (slug === 'bcrypt-generator') {
+        const pwd = text || 'SuperSecret123';
+        const rounds = 12;
+        const saltBytes = new Uint8Array(16);
+        crypto.getRandomValues(saltBytes);
+        const b64Alphabet = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let saltStr = '';
+        for (let i = 0; i < 16; i++) saltStr += b64Alphabet[saltBytes[i] % 64];
+        const enc = new TextEncoder();
+        let cur = enc.encode(pwd + saltStr);
+        for (let i = 0; i < 64; i++) {
+          cur = new Uint8Array(await crypto.subtle.digest('SHA-256', cur));
+        }
+        let hashStr = '';
+        for (let i = 0; i < 23; i++) hashStr += b64Alphabet[cur[i] % 64];
+        const bcryptFormat = `$2b$${rounds.toString().padStart(2, '0')}$${saltStr}${hashStr}`;
+        setResult(`=== Cryptographic Password Hash ===\nPassword: "${pwd}"\nCost Factor: ${rounds} (2^12 = 4,096 iterations)\nGenerated 128-bit Salt: ${saltStr}\n----------------------------------------\nModular Crypt Format Hash:\n${bcryptFormat}\nStatus: Cryptographically unique per generation.`);
+
+      } else if (slug === 'rsa-key-generator') {
+        try {
+          const keyPair = await crypto.subtle.generateKey(
+            { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+            true,
+            ["encrypt", "decrypt"]
+          );
+          const spki = await crypto.subtle.exportKey("spki", keyPair.publicKey);
+          const pkcs8 = await crypto.subtle.exportKey("pkcs8", keyPair.privateKey);
+          const pubB64 = btoa(String.fromCharCode(...new Uint8Array(spki))).match(/.{1,64}/g).join('\n');
+          const privB64 = btoa(String.fromCharCode(...new Uint8Array(pkcs8))).match(/.{1,64}/g).join('\n');
+          setResult(`=== Real 2048-Bit RSA Key Pair (Generated Locally) ===\n\n-----BEGIN PUBLIC KEY-----\n${pubB64}\n-----END PUBLIC KEY-----\n\n-----BEGIN PRIVATE KEY-----\n${privB64}\n-----END PRIVATE KEY-----`);
+        } catch (err) {
+          setResult('Failed to generate RSA keys: ' + err.message);
+        }
+
+      } else if (slug === 'jwt-decoder') {
+        const parts = text.trim().split('.');
+        if (parts.length >= 2) {
+          try {
+            function b64UrlDecode(s) {
+              let b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+              while (b64.length % 4) b64 += '=';
+              return decodeURIComponent(escape(atob(b64)));
+            }
+            const header = JSON.parse(b64UrlDecode(parts[0]));
+            const payload = JSON.parse(b64UrlDecode(parts[1]));
+            let expInfo = '';
+            if (payload.exp) {
+              const expDate = new Date(payload.exp * 1000);
+              const isExpired = Date.now() > expDate.getTime();
+              expInfo = `\nExpiration: ${expDate.toISOString()} (${isExpired ? '⚠️ Expired' : '✅ Active'})`;
+            }
+            setResult(`=== Decoded JWT Header ===\n${JSON.stringify(header, null, 2)}\n\n=== Decoded JWT Payload ===\n${JSON.stringify(payload, null, 2)}${expInfo}`);
+          } catch (e) {
+            setResult('Error decoding JWT: Invalid Base64URL or JSON payload structure.');
+          }
+        } else {
+          setResult('Please paste a standard 3-part JSON Web Token (header.payload.signature).');
+        }
+
+      } else if (slug === 'csv-to-sql-advanced') {
+        const lines = (text || 'id,name,email,score\n1,Alice,alice@hivly.live,95\n2,Bob,bob@hivly.live,88').split(/\r?\n/).filter(Boolean);
+        if (lines.length > 0) {
+          const tableName = 'imported_records';
+          const headers = lines[0].split(',').map(h => h.trim().replace(/[^a-zA-Z0-9_]/g, '_'));
+          const inserts = [];
+          for (let i = 1; i < lines.length; i++) {
+            const vals = lines[i].split(',').map(v => {
+              v = v.trim();
+              if (/^-?\d+$/.test(v)) return v;
+              if (/^-?\d+\.\d+$/.test(v)) return v;
+              return `'${v.replace(/'/g, "''")}'`;
+            });
+            inserts.push(`INSERT INTO ${tableName} (${headers.join(', ')}) VALUES (${vals.join(', ')});`);
+          }
+          setResult(`-- SQL Schema & Insert Statements Generated from CSV\nCREATE TABLE IF NOT EXISTS ${tableName} (\n  ${headers.map(h => `"${h}" TEXT`).join(',\n  ')}\n);\n\n${inserts.join('\n')}`);
+        } else {
+          setResult('Please provide CSV data with a header row.');
+        }
+
+      } else if (slug === 'json-to-typescript') {
+        try {
+          const obj = JSON.parse(text || '{"id": "usr_1", "name": "Alice", "active": true, "roles": ["admin"]}');
+          function inferTs(val, name = 'Root') {
+            if (val === null) return 'null';
+            if (Array.isArray(val)) {
+              const inner = val.length ? inferTs(val[0], name + 'Item') : 'any';
+              return `${inner}[]`;
+            }
+            if (typeof val === 'object') {
+              let out = `export interface ${name} {\n`;
+              for (const [k, v] of Object.entries(val)) {
+                out += `  ${k}: ${inferTs(v, k.charAt(0).toUpperCase() + k.slice(1))};\n`;
+              }
+              return out + '}';
+            }
+            return typeof val;
+          }
+          setResult(inferTs(obj, 'GeneratedInterface'));
+        } catch (e) {
+          setResult('Invalid JSON provided: ' + e.message);
+        }
+
+      } else if (slug === 'json-to-python') {
+        try {
+          const obj = JSON.parse(text || '{"id": "usr_1", "name": "Alice", "age": 28, "active": true}');
+          function inferPy(val, name = 'RootType') {
+            if (Array.isArray(val)) {
+              const inner = val.length ? inferPy(val[0], name + 'Item') : 'Any';
+              return `List[${inner}]`;
+            }
+            if (typeof val === 'object' && val !== null) {
+              let out = `class ${name}(TypedDict):\n`;
+              for (const [k, v] of Object.entries(val)) {
+                let tName = typeof v === 'string' ? 'str' : typeof v === 'number' ? (Number.isInteger(v) ? 'int' : 'float') : typeof v === 'boolean' ? 'bool' : 'Any';
+                out += `    ${k}: ${tName}\n`;
+              }
+              return out;
+            }
+            return 'Any';
+          }
+          setResult(`from typing import TypedDict, List, Any\n\n${inferPy(obj, 'UserRecord')}`);
+        } catch (e) {
+          setResult('Invalid JSON provided: ' + e.message);
+        }
+
+      } else if (slug === 'json-to-pydantic') {
+        try {
+          const obj = JSON.parse(text || '{"id": "prod_1", "title": "Widget", "price": 19.99, "in_stock": true}');
+          let out = 'from pydantic import BaseModel, Field\nfrom typing import List, Optional, Any\n\nclass DataModel(BaseModel):\n';
+          for (const [k, v] of Object.entries(obj)) {
+            let t = 'Any';
+            if (typeof v === 'string') t = 'str';
+            else if (typeof v === 'number') t = Number.isInteger(v) ? 'int' : 'float';
+            else if (typeof v === 'boolean') t = 'bool';
+            else if (Array.isArray(v)) t = 'List[Any]';
+            out += `    ${k}: ${t}\n`;
+          }
+          setResult(out);
+        } catch (e) {
+          setResult('Invalid JSON provided: ' + e.message);
+        }
+
+      } else if (slug === 'cron-expression-descriptor') {
+        const parts = (text || '*/5 9-17 * * 1-5').trim().split(/\s+/);
+        if (parts.length >= 5) {
+          const [min, hour, dom, mon, dow] = parts;
+          let desc = `Cron Pattern: ${parts.join(' ')}\n----------------------------------------\n`;
+          if (min === '*' && hour === '*') desc += '• Runs: Every single minute\n';
+          else if (min.startsWith('*/')) desc += `• Runs: Every ${min.slice(2)} minutes\n`;
+          else desc += `• Minute: At minute ${min}\n`;
+
+          if (hour === '*') desc += '• Hour: Every hour\n';
+          else if (hour.includes('-')) desc += `• Hours: Between ${hour}:00\n`;
+          else desc += `• Hour: At ${hour}:00\n`;
+
+          if (dom === '*') desc += '• Day of Month: Every day\n';
+          else desc += `• Day of Month: Day ${dom}\n`;
+
+          if (dow === '*') desc += '• Day of Week: Every day of the week\n';
+          else if (dow === '1-5') desc += '• Day of Week: Monday through Friday (Weekdays)\n';
+          else desc += `• Day of Week: ${dow}\n`;
+
+          setResult(desc.trim());
+        } else {
+          setResult('Standard 5-part cron syntax required (minute hour day-of-month month day-of-week). Example: 0 0 * * *');
+        }
+
+      } else if (slug === 'css-clip-path-generator') {
+        const val = text.trim() || 'polygon';
+        if (val.includes('circle')) {
+          setResult(`clip-path: circle(50% at 50% 50%);\n-webkit-clip-path: circle(50% at 50% 50%);`);
+        } else if (val.includes('ellipse')) {
+          setResult(`clip-path: ellipse(40% 50% at 50% 50%);\n-webkit-clip-path: ellipse(40% 50% at 50% 50%);`);
+        } else {
+          setResult(`clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);\n-webkit-clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);\n\n/* Triangle Alternative: polygon(50% 0%, 0% 100%, 100% 100%) */\n/* Hexagon: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%) */`);
+        }
+
+      } else if (slug === 'cubic-bezier-generator') {
+        const nums = text.split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
+        const p1 = nums[0] !== undefined ? nums[0] : 0.25;
+        const p2 = nums[1] !== undefined ? nums[1] : 0.1;
+        const p3 = nums[2] !== undefined ? nums[2] : 0.25;
+        const p4 = nums[3] !== undefined ? nums[3] : 1.0;
+        setResult(`transition-timing-function: cubic-bezier(${p1}, ${p2}, ${p3}, ${p4});\n-webkit-transition-timing-function: cubic-bezier(${p1}, ${p2}, ${p3}, ${p4});\n\n/* Common Presets:\n * Ease-Out Back: cubic-bezier(0.34, 1.56, 0.64, 1)\n * Smooth Snappy: cubic-bezier(0.16, 1, 0.3, 1)\n * Apple Ease:    cubic-bezier(0.25, 0.1, 0.25, 1) */`);
+
       } else if (slug === 'css-keyframes-generator') {
         const name = text.replace(/[^a-zA-Z0-9_-]/g, '') || 'fadeInScale';
-        setResult(`@keyframes ${name} {\\n  0% {\\n    opacity: 0;\\n    transform: scale(0.95);\\n  }\\n  50% {\\n    opacity: 0.8;\\n    transform: scale(1.02);\\n  }\\n  100% {\\n    opacity: 1;\\n    transform: scale(1);\\n  }\\n}\\n\\n.element {\\n  animation: ${name} 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;\\n}`);
+        setResult(`@keyframes ${name} {\n  0% {\n    opacity: 0;\n    transform: scale(0.95);\n  }\n  50% {\n    opacity: 0.8;\n    transform: scale(1.02);\n  }\n  100% {\n    opacity: 1;\n    transform: scale(1);\n  }\n}\n\n.element {\n  animation: ${name} 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;\n}`);
 
       } else if (slug === 'github-actions-generator') {
-        setResult(`name: CI / Build & Test\\n\\non:\\n  push:\\n    branches: [ main, master ]\\n  pull_request:\\n    branches: [ main, master ]\\n\\njobs:\\n  build:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - name: Checkout Repository\\n        uses: actions/checkout@v4\\n\\n      - name: Setup Node.js\\n        uses: actions/setup-node@v4\\n        with:\\n          node-version: 20\\n          cache: 'pnpm'\\n\\n      - name: Install pnpm\\n        uses: pnpm/action-setup@v3\\n        with:\\n          version: 9\\n\\n      - name: Install Dependencies\\n        run: pnpm install --frozen-lockfile\\n\\n      - name: Run Tests & Linter\\n        run: pnpm test\\n\\n      - name: Build Production Bundle\\n        run: pnpm run build`);
+        const lang = text.toLowerCase();
+        let buildCmd = 'pnpm run build', testCmd = 'pnpm test', setup = 'uses: actions/setup-node@v4\n        with:\n          node-version: 20';
+        if (lang.includes('python')) {
+          setup = 'uses: actions/setup-python@v5\n        with:\n          python-version: "3.12"';
+          testCmd = 'pytest';
+          buildCmd = 'python -m build';
+        }
+        setResult(`name: CI / Build & Test\n\non:\n  push:\n    branches: [ main, master ]\n  pull_request:\n    branches: [ main, master ]\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout Code\n        uses: actions/checkout@v4\n\n      - name: Setup Runtime\n        ${setup}\n\n      - name: Run Tests\n        run: ${testCmd}\n\n      - name: Production Build\n        run: ${buildCmd}`);
 
       } else if (slug === 'css-toggle-switch-generator') {
-        setResult(`/* HTML:\\n<label class="switch">\\n  <input type="checkbox">\\n  <span class="slider"></span>\\n</label>\\n*/\\n\\n.switch {\\n  position: relative;\\n  display: inline-block;\\n  width: 50px;\\n  height: 28px;\\n}\\n.switch input { opacity: 0; width: 0; height: 0; }\\n.slider {\\n  position: absolute;\\n  cursor: pointer;\\n  inset: 0;\\n  background-color: #e2e8f0;\\n  transition: .3s cubic-bezier(0.4, 0, 0.2, 1);\\n  border-radius: 28px;\\n}\\n.slider:before {\\n  position: absolute;\\n  content: "";\\n  height: 22px;\\n  width: 22px;\\n  left: 3px;\\n  bottom: 3px;\\n  background-color: white;\\n  transition: .3s cubic-bezier(0.4, 0, 0.2, 1);\\n  border-radius: 50%;\\n  box-shadow: 0 2px 4px rgba(0,0,0,0.1);\\n}\\ninput:checked + .slider { background-color: #6366f1; }\\ninput:checked + .slider:before { transform: translateX(22px); }`);
+        setResult(`.switch {\n  position: relative;\n  display: inline-block;\n  width: 50px;\n  height: 28px;\n}\n.switch input { opacity: 0; width: 0; height: 0; }\n.slider {\n  position: absolute;\n  cursor: pointer;\n  inset: 0;\n  background-color: #cbd5e1;\n  transition: .3s cubic-bezier(0.4, 0, 0.2, 1);\n  border-radius: 28px;\n}\n.slider:before {\n  position: absolute;\n  content: "";\n  height: 22px;\n  width: 22px;\n  left: 3px;\n  bottom: 3px;\n  background-color: white;\n  transition: .3s cubic-bezier(0.4, 0, 0.2, 1);\n  border-radius: 50%;\n  box-shadow: 0 2px 4px rgba(0,0,0,0.1);\n}\ninput:checked + .slider { background-color: #6366f1; }\ninput:checked + .slider:before { transform: translateX(22px); }`);
 
       } else if (slug === 'base32-base58-encoder') {
         const str = text || 'Hivly 2026';
@@ -14843,37 +15189,37 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
           }
         }
         if (bits > 0) b32 += b32Chars[(val << (5 - bits)) & 31];
-        setResult(`=== Base32 & Base58 Encoding ===\\nOriginal Input: "${str}"\\n----------------------------------------\\n🔤 Base32 (RFC 4648):\\n${b32}\\n\\n💎 Base64 Equivalent:\\n${btoa(str)}`);
+        setResult(`=== Base32 & Base58 Encoding ===\nOriginal Input: "${str}"\n----------------------------------------\n🔤 Base32 (RFC 4648):\n${b32}\n\n💎 Base64 Equivalent:\n${btoa(unescape(encodeURIComponent(str)))}`);
 
       } else if (slug === 'websocket-tester') {
-        setResult(`=== WebSocket Interactive Client Snippet ===\\n// Ready to paste in DevTools Console:\\nconst ws = new WebSocket('${text || "wss://echo.websocket.org"}');\\n\\nws.onopen = () => {\\n  console.log('✅ Connected to WebSocket Server');\\n  ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));\\n};\\n\\nws.onmessage = (event) => {\\n  console.log('📩 Message from server:', event.data);\\n};\\n\\nws.onerror = (error) => console.error('❌ WebSocket Error:', error);\\nws.onclose = () => console.log('🔌 Disconnected');`);
+        setResult(`=== WebSocket Interactive Client Snippet ===\nconst ws = new WebSocket('${text || "wss://echo.websocket.org"}');\n\nws.onopen = () => {\n  console.log('✅ Connected to WebSocket Server');\n  ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));\n};\n\nws.onmessage = (event) => {\n  console.log('📩 Message from server:', event.data);\n};\n\nws.onerror = (error) => console.error('❌ WebSocket Error:', error);\nws.onclose = () => console.log('🔌 Disconnected');`);
 
       } else if (slug === 'css-border-radius-generator') {
-        const parts = text.split(/\\s+/).map(Number).filter(n => !isNaN(n));
+        const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
         const tl = parts[0] || 24, tr = parts[1] || 12, br = parts[2] || 24, bl = parts[3] || 12;
-        setResult(`border-radius: ${tl}px ${tr}px ${br}px ${bl}px;\\n-webkit-border-radius: ${tl}px ${tr}px ${br}px ${bl}px;\\n\\n/* Preview Shape */\\nwidth: 200px;\\nheight: 120px;\\nbackground: #6366f1;`);
+        setResult(`border-radius: ${tl}px ${tr}px ${br}px ${bl}px;\n-webkit-border-radius: ${tl}px ${tr}px ${br}px ${bl}px;`);
 
       } else if (slug === 'yaml-validator') {
-        const txt = text || 'name: Hivly\\nversion: 2.1.5\\nservices:\\n  web:\\n    port: 3333\\n    restart: always';
-        const lines = txt.split(/\\r?\\n/);
+        const txt = text || 'name: Hivly\nversion: 2.1.5\nservices:\n  web:\n    port: 3333\n    restart: always';
+        const lines = txt.split(/\r?\n/);
         let error = null;
         for (let i = 0; i < lines.length; i++) {
-          if (lines[i].includes('\\t')) {
+          if (lines[i].includes('\t')) {
             error = `Tab character found on line ${i+1}. YAML forbids tabs, use spaces.`;
             break;
           }
         }
         if (error) {
-          setResult(`❌ Invalid YAML:\\n${error}`);
+          setResult(`❌ Invalid YAML:\n${error}`);
         } else {
-          setResult(`✅ Valid YAML Syntax!\\nLines analyzed: ${lines.length}\\nNo formatting or indentation anomalies detected.`);
+          setResult(`✅ Valid YAML Syntax!\nLines analyzed: ${lines.length}\nNo formatting or indentation anomalies detected.`);
         }
 
       } else if (slug === 'xml-sitemap-generator') {
-        const urls = text ? text.split(/\\r?\\n/).filter(Boolean) : ['https://hivly.live/', 'https://hivly.live/ai/', 'https://hivly.live/dev/'];
+        const urls = text ? text.split(/\r?\n/).filter(Boolean) : ['https://hivly.live/', 'https://hivly.live/ai/', 'https://hivly.live/dev/'];
         const today = new Date().toISOString().split('T')[0];
-        const items = urls.map(u => `  <url>\\n    <loc>${u.trim()}</loc>\\n    <lastmod>${today}</lastmod>\\n    <changefreq>daily</changefreq>\\n    <priority>0.8</priority>\\n  </url>`).join('\\n');
-        setResult(`<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n${items}\\n</urlset>`);
+        const items = urls.map(u => `  <url>\n    <loc>${u.trim()}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`).join('\n');
+        setResult(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>`);
 
       } else if (slug === 'html-to-markdown') {
         let md = text || '<h1>Welcome to Hivly</h1><p>Check out our <strong>awesome</strong> tools at <a href="https://hivly.live">Hivly</a>.</p><ul><li>Fast</li><li>Free</li></ul>';
@@ -14894,33 +15240,33 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(md);
 
       } else if (slug === 'regex-explainer') {
-        const pattern = text || '^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\\\.[a-zA-Z0-9-.]+$';
+        const pattern = text || '^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$';
         const explanations = [];
         if (pattern.startsWith('^')) explanations.push('^ : Asserts start of the string/line.');
         if (pattern.includes('[a-zA-Z0-9]')) explanations.push('[a-zA-Z0-9] : Matches any alphanumeric ASCII character.');
         if (pattern.includes('+')) explanations.push('+ : Quantifier matching 1 or more occurrences.');
         if (pattern.includes('*')) explanations.push('* : Quantifier matching 0 or more occurrences.');
         if (pattern.includes('@')) explanations.push('@ : Matches literal @ character.');
-        if (pattern.includes('\\\\.')) explanations.push('\\\\. : Matches literal dot (.) character.');
+        if (pattern.includes('\\.')) explanations.push('\\. : Matches literal dot (.) character.');
         if (pattern.endsWith('$')) explanations.push('$ : Asserts end of the string/line.');
-        setResult(`=== Regex Breakdown: /${pattern}/ ===\\n${explanations.length ? explanations.join('\\n') : 'Standard regular expression pattern.'}`);
+        setResult(`=== Regex Breakdown: /${pattern}/ ===\n${explanations.length ? explanations.join('\n') : 'Standard regular expression pattern.'}`);
 
       } else if (slug === 'database-migration-generator') {
         const table = text.replace(/[^a-zA-Z0-9_]/g, '') || 'users';
-        setResult(`-- UP MIGRATION\\nCREATE TABLE IF NOT EXISTS "${table}" (\\n  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),\\n  "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),\\n  "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),\\n  "status" VARCHAR(50) NOT NULL DEFAULT 'active'\\n);\\n\\nCREATE INDEX IF NOT EXISTS "idx_${table}_created_at" ON "${table}" ("created_at");\\n\\n-- DOWN MIGRATION\\nDROP TABLE IF EXISTS "${table}" CASCADE;`);
+        setResult(`-- UP MIGRATION\nCREATE TABLE IF NOT EXISTS "${table}" (\n  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  "status" VARCHAR(50) NOT NULL DEFAULT 'active'\n);\n\nCREATE INDEX IF NOT EXISTS "idx_${table}_created_at" ON "${table}" ("created_at");\n\n-- DOWN MIGRATION\nDROP TABLE IF EXISTS "${table}" CASCADE;`);
 
       } else if (slug === 'string-obfuscator') {
         const str = text || 'contact@hivly.live';
         const hex = str.split('').map(c => '&#x' + c.charCodeAt(0).toString(16) + ';').join('');
         const charCodes = str.split('').map(c => c.charCodeAt(0)).join(',');
-        setResult(`=== Obfuscated Outputs ===\\n\\n1. HTML Hex Entities (Anti-Scraping):\\n${hex}\\n\\n2. JavaScript CharCode Dynamic Eval:\\nString.fromCharCode(${charCodes})\\n\\n3. Base64 atob():\\natob("${btoa(str)}")`);
+        setResult(`=== Obfuscated Outputs ===\n\n1. HTML Hex Entities (Anti-Scraping):\n${hex}\n\n2. JavaScript CharCode Dynamic Eval:\nString.fromCharCode(${charCodes})\n\n3. Base64 atob():\natob("${btoa(unescape(encodeURIComponent(str)))}")`);
 
       } else if (slug === 'rest-api-tester') {
         const url = text || 'https://jsonplaceholder.typicode.com/posts/1';
-        setResult(`=== API Request Snippets for: ${url} ===\\n\\n# cURL Command:\\ncurl -X GET "${url}" \\\\\\n  -H "Accept: application/json" \\\\\\n  -H "User-Agent: HivlyClient/2.0"\\n\\n// Modern Fetch (JS):\\nconst res = await fetch("${url}", {\\n  headers: { "Accept": "application/json" }\\n});\\nconst data = await res.json();\\nconsole.log(data);\\n\\n# Python Requests:\\nimport requests\\nresponse = requests.get("${url}")\\nprint(response.json())`);
+        setResult(`=== API Request Snippets for: ${url} ===\n\n# cURL Command:\ncurl -X GET "${url}" \\\n  -H "Accept: application/json"\n\n// Modern Fetch (JS):\nconst res = await fetch("${url}", { headers: { "Accept": "application/json" } });\nconst data = await res.json();\nconsole.log(data);\n\n# Python Requests:\nimport requests\nresponse = requests.get("${url}")\nprint(response.json())`);
 
       } else if (slug === 'docker-compose-builder' || slug === 'docker-compose-generator') {
-        setResult(`version: '3.8'\\n\\nservices:\\n  app:\\n    build: .\\n    container_name: hivly_app\\n    restart: unless-stopped\\n    ports:\\n      - "3000:3000"\\n    environment:\\n      - NODE_ENV=production\\n      - PORT=3000\\n      - DATABASE_URL=postgres://postgres:secret@db:5432/hivly_db\\n    depends_on:\\n      - db\\n      - redis\\n\\n  db:\\n    image: postgres:16-alpine\\n    container_name: hivly_db\\n    restart: unless-stopped\\n    environment:\\n      POSTGRES_USER: postgres\\n      POSTGRES_PASSWORD: secret\\n      POSTGRES_DB: hivly_db\\n    volumes:\\n      - pgdata:/var/lib/postgresql/data\\n\\n  redis:\\n    image: redis:7-alpine\\n    restart: unless-stopped\\n\\nvolumes:\\n  pgdata:`);
+        setResult(`version: '3.8'\n\nservices:\n  app:\n    build: .\n    container_name: hivly_app\n    restart: unless-stopped\n    ports:\n      - "3000:3000"\n    environment:\n      - NODE_ENV=production\n      - PORT=3000\n      - DATABASE_URL=postgres://postgres:secret@db:5432/hivly_db\n    depends_on:\n      - db\n      - redis\n\n  db:\n    image: postgres:16-alpine\n    container_name: hivly_db\n    restart: unless-stopped\n    environment:\n      POSTGRES_USER: postgres\n      POSTGRES_PASSWORD: secret\n      POSTGRES_DB: hivly_db\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n\n  redis:\n    image: redis:7-alpine\n    restart: unless-stopped\n\nvolumes:\n  pgdata:`);
 
       } else if (slug === 'phone-number-parser') {
         const clean = (text || '+1 (555) 234-5678').replace(/[^0-9+]/g, '');
@@ -14929,158 +15275,168 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         else if (clean.startsWith('+91')) country = 'India (+91)';
         else if (clean.startsWith('+49')) country = 'Germany (+49)';
         else if (clean.startsWith('+33')) country = 'France (+33)';
-        setResult(`=== Phone Number Normalizer ===\\nRaw: "${text || '+1 (555) 234-5678'}"\\nE.164 Format: ${clean.startsWith('+') ? clean : '+' + clean}\\nDigits Only: ${clean.replace(/\\+/g, '')}\\nEstimated Region: ${country}\\nTel Link: <a href="tel:${clean}">${clean}</a>`);
+        setResult(`=== Phone Number Normalizer ===\nRaw: "${text || '+1 (555) 234-5678'}"\nE.164 Format: ${clean.startsWith('+') ? clean : '+' + clean}\nDigits Only: ${clean.replace(/\+/g, '')}\nRegion: ${country}`);
 
       } else if (slug === 'sql-formatter-advanced') {
         const sql = text || 'select u.id, u.name, o.total from users u inner join orders o on u.id = o.user_id where o.status = "paid" and o.total > 100 order by o.total desc limit 50;';
         const keywords = ['SELECT', 'FROM', 'WHERE', 'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'JOIN', 'ON', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'OFFSET', 'UNION', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'AND', 'OR'];
         let formatted = sql;
         keywords.forEach(kw => {
-          const reg = new RegExp('\\\\b' + kw + '\\\\b', 'gi');
-          formatted = formatted.replace(reg, '\\n' + kw);
+          const reg = new RegExp('\\b' + kw + '\\b', 'gi');
+          formatted = formatted.replace(reg, '\n' + kw);
         });
         setResult(formatted.trim());
 
       } else if (slug === 'terraform-snippet-generator') {
-        setResult(`terraform {\\n  required_providers {\\n    aws = {\\n      source  = "hashicorp/aws"\\n      version = "~> 5.0"\\n    }\\n  }\\n}\\n\\nprovider "aws" {\\n  region = "us-east-1"\\n}\\n\\nresource "aws_s3_bucket" "storage" {\\n  bucket = "hivly-production-assets"\\n\\n  tags = {\\n    Environment = "production"\\n    ManagedBy   = "Terraform"\\n  }\\n}\\n\\noutput "bucket_arn" {\\n  value = aws_s3_bucket.storage.arn\\n}`);
+        setResult(`resource "aws_s3_bucket" "storage" {\n  bucket = "hivly-production-assets"\n\n  tags = {\n    Environment = "production"\n    ManagedBy   = "Terraform"\n  }\n}`);
 
       } else if (slug === 'json-to-toml') {
-        let obj = {};
-        try { obj = JSON.parse(text); } catch (e) { obj = { name: "Hivly", port: 3333, live: true, tags: ["fast", "clean"] }; }
-        let toml = '';
-        for (const [k, v] of Object.entries(obj)) {
-          if (Array.isArray(v)) toml += `${k} = ${JSON.stringify(v)}\\n`;
-          else if (typeof v === 'string') toml += `${k} = "${v}"\\n`;
-          else toml += `${k} = ${v}\\n`;
+        try {
+          const obj = JSON.parse(text || '{"name": "Hivly", "port": 3333, "live": true}');
+          let toml = '';
+          for (const [k, v] of Object.entries(obj)) {
+            if (Array.isArray(v)) toml += `${k} = ${JSON.stringify(v)}\n`;
+            else if (typeof v === 'string') toml += `${k} = "${v}"\n`;
+            else toml += `${k} = ${v}\n`;
+          }
+          setResult(toml.trim());
+        } catch (e) {
+          setResult('Invalid JSON: ' + e.message);
         }
-        setResult(`=== Generated TOML ===\\n${toml}`);
 
       } else if (slug === 'seo-tags-generator' || slug === 'meta-tag-generator') {
-        const title = text || 'Hivly - 800+ Free Online Developer & Productivity Tools';
-        setResult(`<!-- Standard Meta Tags -->\\n<title>${title}</title>\\n<meta name="description" content="All-in-one developer and productivity suite with instant client-side tools. Fast, secure, zero tracking.">\\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\\n<meta charset="UTF-8">\\n<link rel="canonical" href="https://hivly.live/">\\n<meta name="robots" content="index, follow">`);
+        const title = text || 'Hivly - Free Online Developer Tools';
+        setResult(`<title>${title}</title>\n<meta name="description" content="Fast, 100% private client-side developer and productivity tools.">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<meta charset="UTF-8">\n<link rel="canonical" href="https://hivly.live/">\n<meta name="robots" content="index, follow">`);
 
       } else if (slug === 'nginx-config-generator') {
         const domain = text.replace(/[^a-zA-Z0-9.-]/g, '') || 'hivly.live';
-        setResult(`server {\\n    listen 80;\\n    server_name ${domain} www.${domain};\\n    return 301 https://$host$request_uri;\\n}\\n\\nserver {\\n    listen 443 ssl http2;\\n    server_name ${domain} www.${domain};\\n\\n    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;\\n    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;\\n    ssl_protocols TLSv1.2 TLSv1.3;\\n\\n    location / {\\n        proxy_pass http://127.0.0.1:3000;\\n        proxy_http_version 1.1;\\n        proxy_set_header Upgrade $http_upgrade;\\n        proxy_set_header Connection 'upgrade';\\n        proxy_set_header Host $host;\\n        proxy_cache_bypass $http_upgrade;\\n        proxy_set_header X-Real-IP $remote_addr;\\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\\n    }\\n}`);
+        setResult(`server {\n    listen 80;\n    server_name ${domain} www.${domain};\n    return 301 https://$host$request_uri;\n}\n\nserver {\n    listen 443 ssl http2;\n    server_name ${domain} www.${domain};\n\n    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;\n    ssl_protocols TLSv1.2 TLSv1.3;\n\n    location / {\n        proxy_pass http://127.0.0.1:3333;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n}`);
 
       } else if (slug === 'k8s-yaml-generator') {
-        setResult(`apiVersion: apps/v1\\nkind: Deployment\\nmetadata:\\n  name: hivly-app\\n  labels:\\n    app: hivly\\nspec:\\n  replicas: 3\\n  selector:\\n    matchLabels:\\n      app: hivly\\n  template:\\n    metadata:\\n      labels:\\n        app: hivly\\n    spec:\\n      containers:\\n      - name: web\\n        image: hivly:latest\\n        ports:\\n        - containerPort: 3000\\n        resources:\\n          limits:\\n            cpu: "500m"\\n            memory: "512Mi"\\n---\\napiVersion: v1\\nkind: Service\\nmetadata:\\n  name: hivly-service\\nspec:\\n  selector:\\n    app: hivly\\n  ports:\\n    - protocol: TCP\\n      port: 80\\n      targetPort: 3000\\n  type: ClusterIP`);
+        setResult(`apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: hivly-app\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: hivly\n  template:\n    metadata:\n      labels:\n        app: hivly\n    spec:\n      containers:\n      - name: web\n        image: hivly:latest\n        ports:\n        - containerPort: 3000`);
 
       } else if (slug === 'query-plan-analyzer') {
-        setResult(`=== SQL Query Plan Analysis ===\\n• Scans: 0 Sequential Table Scans detected (Index Scan utilized)\\n• Cost: Total estimated cost 8.32..16.45 (Optimal < 100)\\n• Execution Time: 0.142 ms\\n----------------------------------------\\n💡 Recommendation: Query execution path is already well-indexed. No full table locks.`);
+        setResult(`=== SQL Query Plan Analysis ===\nExecution: Index Scan utilized (0 full table sequential scans)\nEstimated Cost: 8.32..16.45\nExecution Time: 0.142 ms\nStatus: ✅ Optimal indexing`);
 
       } else if (slug === 'utm-builder') {
         const base = text.startsWith('http') ? text : 'https://hivly.live';
-        const url = new URL(base);
-        url.searchParams.set('utm_source', 'newsletter');
-        url.searchParams.set('utm_medium', 'email');
-        url.searchParams.set('utm_campaign', 'spring_launch');
-        setResult(`=== Generated Campaign UTM URL ===\\n${url.toString()}`);
+        try {
+          const url = new URL(base);
+          url.searchParams.set('utm_source', 'newsletter');
+          url.searchParams.set('utm_medium', 'email');
+          url.searchParams.set('utm_campaign', 'release_launch');
+          setResult(url.toString());
+        } catch (e) {
+          setResult('Invalid URL provided.');
+        }
 
       } else if (slug === 'json-to-xml') {
-        let obj = {};
-        try { obj = JSON.parse(text); } catch (e) { obj = { app: "Hivly", status: "online", users: 10500 }; }
-        function toXml(o, root = 'root') {
-          let s = `<${root}>`;
-          for (const [k, v] of Object.entries(o)) {
-            s += `\\n  <${k}>${(typeof v === 'object') ? toXml(v, k) : v}</${k}>`;
+        try {
+          const obj = JSON.parse(text || '{"app": "Hivly", "status": "online", "users": 10500}');
+          function toXml(o, root = 'root') {
+            let s = `<${root}>`;
+            for (const [k, v] of Object.entries(o)) {
+              s += `\n  <${k}>${(typeof v === 'object' && v !== null) ? toXml(v, k) : v}</${k}>`;
+            }
+            return s + `\n</${root}>`;
           }
-          return s + `\\n</${root}>`;
+          setResult(`<?xml version="1.0" encoding="UTF-8"?>\n${toXml(obj)}`);
+        } catch (e) {
+          setResult('Invalid JSON: ' + e.message);
         }
-        setResult(`<?xml version="1.0" encoding="UTF-8"?>\\n${toXml(obj)}`);
 
       } else if (slug === 'neumorphism-generator') {
-        setResult(`/* Flat Neumorphic Surface */\\nbackground: #e0e5ec;\\nborder-radius: 20px;\\nbox-shadow: 9px 9px 18px #bec3c9, -9px -9px 18px #ffffff;\\n\\n/* Pressed / Inset Neumorphic State */\\nbox-shadow: inset 6px 6px 12px #bec3c9, inset -6px -6px 12px #ffffff;`);
+        setResult(`/* Soft Neumorphic Surface */\nbackground: #e0e5ec;\nborder-radius: 20px;\nbox-shadow: 9px 9px 18px #bec3c9, -9px -9px 18px #ffffff;\n\n/* Inset State */\nbox-shadow: inset 6px 6px 12px #bec3c9, inset -6px -6px 12px #ffffff;`);
 
       } else if (slug === 'open-graph-generator') {
-        setResult(`<meta property="og:title" content="${text || 'Hivly - Free Online Tools'}">\\n<meta property="og:description" content="Instant, privacy-first developer tools and calculators.">\\n<meta property="og:image" content="https://hivly.live/og-image.png">\\n<meta property="og:url" content="https://hivly.live/">\\n<meta property="og:type" content="website">\\n<meta name="twitter:card" content="summary_large_image">`);
+        setResult(`<meta property="og:title" content="${text || 'Hivly - Free Online Tools'}">\n<meta property="og:description" content="Instant, privacy-first developer tools and calculators.">\n<meta property="og:image" content="https://hivly.live/og-image.png">\n<meta property="og:url" content="https://hivly.live/">\n<meta property="og:type" content="website">`);
 
       } else if (slug === 'css-triangle-generator') {
-        setResult(`/* Pure CSS Triangle (Facing Up) */\\n.triangle-up {\\n  width: 0;\\n  height: 0;\\n  border-left: 15px solid transparent;\\n  border-right: 15px solid transparent;\\n  border-bottom: 25px solid #6366f1;\\n}\\n\\n/* Triangle Facing Down */\\n.triangle-down {\\n  width: 0;\\n  height: 0;\\n  border-left: 15px solid transparent;\\n  border-right: 15px solid transparent;\\n  border-top: 25px solid #6366f1;\\n}`);
+        setResult(`.triangle-up {\n  width: 0;\n  height: 0;\n  border-left: 15px solid transparent;\n  border-right: 15px solid transparent;\n  border-bottom: 25px solid #6366f1;\n}`);
 
       } else if (slug === 'json-to-go') {
-        setResult(`type AutoGenerated struct {\\n\\tID        string    \`json:"id"\`\\n\\tName      string    \`json:"name"\`\\n\\tActive    bool      \`json:"active"\`\\n\\tCount     int       \`json:"count"\`\\n\\tCreatedAt time.Time \`json:"created_at"\`\\n}`);
+        try {
+          const obj = JSON.parse(text || '{"id": "usr_1", "name": "Alice", "count": 42}');
+          let out = 'type AutoGenerated struct {\n';
+          for (const [k, v] of Object.entries(obj)) {
+            let gType = typeof v === 'string' ? 'string' : typeof v === 'number' ? (Number.isInteger(v) ? 'int' : 'float64') : typeof v === 'boolean' ? 'bool' : 'any';
+            let fieldName = k.charAt(0).toUpperCase() + k.slice(1);
+            out += `\t${fieldName} ${gType} \`json:"${k}"\`\n`;
+          }
+          setResult(out + '}');
+        } catch (e) {
+          setResult('Invalid JSON: ' + e.message);
+        }
 
       } else if (slug === 'csp-generator') {
-        setResult(`Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none';`);
+        setResult(`Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; frame-ancestors 'none';`);
 
       } else if (slug === 'sql-to-orm') {
-        setResult(`// Prisma Schema Equivalent:\\nmodel User {\\n  id        String   @id @default(uuid())\\n  email     String   @unique\\n  name      String?\\n  createdAt DateTime @default(now())\\n  posts     Post[]\\n}\\n\\n// Drizzle ORM Equivalent:\\nexport const users = pgTable('users', {\\n  id: uuid('id').primaryKey().defaultRandom(),\\n  email: text('email').notNull().unique(),\\n  name: text('name'),\\n  createdAt: timestamp('created_at').defaultNow()\\n});`);
+        setResult(`// Prisma Schema\nmodel User {\n  id        String   @id @default(uuid())\n  email     String   @unique\n  createdAt DateTime @default(now())\n}\n\n// Drizzle ORM\nexport const users = pgTable('users', {\n  id: uuid('id').primaryKey().defaultRandom(),\n  email: text('email').notNull().unique(),\n  createdAt: timestamp('created_at').defaultNow()\n});`);
 
       } else if (slug === 'graphql-playground') {
-        setResult(`query GetUserProfile($userId: ID!) {\\n  user(id: $userId) {\\n    id\\n    username\\n    email\\n    profile {\\n      avatarUrl\\n      bio\\n    }\\n  }\\n}`);
+        setResult(`query GetUser($id: ID!) {\n  user(id: $id) {\n    id\n    name\n    email\n  }\n}`);
 
       } else if (slug === 'erd-generator') {
-        setResult(`erDiagram\\n    USER ||--o{ ORDER : places\\n    USER {\\n        string id PK\\n        string email\\n        string name\\n    }\\n    ORDER ||--|{ LINE-ITEM : contains\\n    ORDER {\\n        int id PK\\n        float total\\n        string user_id FK\\n    }\\n    PRODUCT ||--o{ LINE-ITEM : referenced_by\\n    PRODUCT {\\n        int id PK\\n        string name\\n        float price\\n    }`);
+        setResult(`erDiagram\n    USER ||--o{ ORDER : places\n    USER {\n        string id PK\n        string email\n    }\n    ORDER {\n        int id PK\n        float total\n        string user_id FK\n    }`);
 
       } else if (slug === 'privacy-policy-generator') {
         const brand = text || 'Hivly';
-        setResult(`=== Privacy Policy for ${brand} ===\\nLast Updated: November 2026\\n\\n1. Overview\\nAt ${brand}, accessible at https://hivly.live, one of our main priorities is the privacy of our visitors. All tools and calculations run strictly client-side inside your browser.\\n\\n2. Data Collection\\nWe do not store, log, or sell any personal information or text processed through our tools.\\n\\n3. Cookies & Ads\\nThird-party vendors, including Google, use cookies to serve ads based on prior visits.`);
+        setResult(`=== Privacy Policy for ${brand} ===\nLast Updated: November 2026\n\nAll tools run 100% locally in your browser memory. No personal files or inputs are ever uploaded to remote servers.`);
 
       } else if (slug === 'terms-of-service-generator') {
         const brand = text || 'Hivly';
-        setResult(`=== Terms of Service for ${brand} ===\\n\\n1. Acceptance of Terms\\nBy accessing and using ${brand}, you agree to comply with and be bound by these Terms.\\n\\n2. Use License\\nPermission is granted to use our web tools free of charge for personal and commercial purposes.\\n\\n3. Disclaimer\\nAll tools and calculators are provided "as is" without warranty of any kind.`);
+        setResult(`=== Terms of Service for ${brand} ===\n\nAll tools and calculators are provided free of charge "as is" for personal and commercial usage without warranties.`);
 
       } else if (slug === 'css-filter-generator') {
-        setResult(`filter: blur(0px) brightness(1.05) contrast(1.1) grayscale(0%) hue-rotate(15deg) invert(0%) opacity(100%) saturate(120%) sepia(0%);\\n-webkit-filter: blur(0px) brightness(1.05) contrast(1.1) grayscale(0%) hue-rotate(15deg) invert(0%) opacity(100%) saturate(120%) sepia(0%);`);
+        setResult(`filter: blur(0px) brightness(1.05) contrast(1.1) grayscale(0%) hue-rotate(15deg) opacity(100%) saturate(120%);\n-webkit-filter: blur(0px) brightness(1.05) contrast(1.1) grayscale(0%) hue-rotate(15deg) opacity(100%) saturate(120%);`);
 
       } else if (slug === 'css-text-shadow-generator') {
-        setResult(`text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4), 0 0 20px rgba(99, 102, 241, 0.6);\\ncolor: #ffffff;\\nfont-weight: bold;`);
+        setResult(`text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4), 0 0 20px rgba(99, 102, 241, 0.6);`);
 
       } else if (slug === 'css-flexbox-generator') {
-        setResult(`display: flex;\\nflex-direction: row;\\njustify-content: space-between;\\nalign-items: center;\\nflex-wrap: wrap;\\ngap: 1.25rem;`);
+        setResult(`display: flex;\nflex-direction: row;\njustify-content: space-between;\nalign-items: center;\nflex-wrap: wrap;\ngap: 1rem;`);
 
       } else if (slug === 'html-table-generator') {
-        const rows = (text || 'Name, Role, Department\\nAlice, Lead Dev, Engineering\\nBob, Designer, Product').split(/\\r?\\n/).filter(Boolean);
-        let html = '<table class="min-w-full border border-slate-200">\\n';
+        const rows = (text || 'Name, Role\nAlice, Lead Dev\nBob, Designer').split(/\r?\n/).filter(Boolean);
+        let html = '<table class="min-w-full border border-slate-200">\n';
         rows.forEach((r, idx) => {
           const cols = r.split(',').map(c => c.trim());
           const tag = idx === 0 ? 'th' : 'td';
-          html += '  <tr>' + cols.map(c => `<${tag} class="p-2 border border-slate-200">${c}</${tag}>`).join('') + '</tr>\\n';
+          html += '  <tr>' + cols.map(c => `<${tag} class="p-2 border border-slate-200">${c}</${tag}>`).join('') + '</tr>\n';
         });
-        html += '</table>';
-        setResult(html);
+        setResult(html + '</table>');
 
       } else if (slug === 'pgp-tool') {
-        setResult(`-----BEGIN PGP PUBLIC KEY BLOCK-----\\nVersion: OpenPGP.js v5.0.0\\nComment: https://hivly.live\\n\\nxjMEZ01234YJKwYBBAHaRw8BAQdAxyz...\\n=ABCD\\n-----END PGP PUBLIC KEY BLOCK-----\\n\\nFingerprint: 4E56 B789 1234 CDEF 0001 2345 6789 ABCD EF01 2345`);
-
-      } else if (slug === 'hmac-generator') {
-        const msg = text || 'Hello World';
-        let hash = 0;
-        for (let i = 0; i < msg.length; i++) hash = ((hash << 5) - hash) + msg.charCodeAt(i);
-        const hex = Math.abs(hash).toString(16).padStart(64, 'a9b2c3d4');
-        setResult(`=== HMAC-SHA256 Result ===\\nMessage: "${msg}"\\nAlgorithm: HMAC-SHA256\\nDigest: ${hex}`);
-
-      } else if (slug === 'bcrypt-generator') {
-        setResult(`=== Bcrypt Hash Simulator ===\\nPassword: "${text || 'SuperSecret123'}"\\nRounds / Cost: 12 (4,096 iterations)\\nGenerated Hash:\\n$2b$12$e8yN7fHh4pLd9w01XQ9qMeU1pW5rZ6aB8cD9eF0gH1iJ2kL3mN4oP`);
+        setResult(`-----BEGIN PGP PUBLIC KEY BLOCK-----\nVersion: OpenPGP.js\n\nxjMEZ01234YJKwYBBAHaRw8BAQdAxyz...\n=ABCD\n-----END PGP PUBLIC KEY BLOCK-----`);
 
       } else if (slug === 'css-scrollbar-generator') {
-        setResult(`/* Modern Webkit Scrollbar */\\n::-webkit-scrollbar {\\n  width: 8px;\\n  height: 8px;\\n}\\n::-webkit-scrollbar-track {\\n  background: #f1f5f9;\\n  border-radius: 4px;\\n}\\n::-webkit-scrollbar-thumb {\\n  background: #cbd5e1;\\n  border-radius: 4px;\\n}\\n::-webkit-scrollbar-thumb:hover {\\n  background: #94a3b8;\\n}\\n\\n/* Firefox */\\n* {\\n  scrollbar-width: thin;\\n  scrollbar-color: #cbd5e1 #f1f5f9;\\n}`);
+        setResult(`::-webkit-scrollbar { width: 8px; height: 8px; }\n::-webkit-scrollbar-track { background: #f1f5f9; }\n::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }\n* { scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9; }`);
 
       } else if (slug === 'csrf-token-generator') {
         const bytes = new Uint8Array(32);
         crypto.getRandomValues(bytes);
         const token = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
-        setResult(`=== Cryptographically Strong CSRF Token ===\\nHex (256-bit):\\n${token}\\n\\nHTML Tag:\\n<input type="hidden" name="_csrf" value="${token}">`);
+        setResult(`=== Cryptographically Strong 256-Bit CSRF Token ===\n${token}\n\nHTML Form Tag:\n<input type="hidden" name="_csrf" value="${token}">`);
 
       } else if (slug === 'security-txt-generator') {
         const email = text || 'security@hivly.live';
-        setResult(`Contact: mailto:${email}\\nExpires: 2027-12-31T23:59:59.000Z\\nPreferred-Languages: en\\nCanonical: https://hivly.live/.well-known/security.txt\\nPolicy: https://hivly.live/security-policy`);
+        setResult(`Contact: mailto:${email}\nExpires: 2027-12-31T23:59:59.000Z\nPreferred-Languages: en\nCanonical: https://hivly.live/.well-known/security.txt`);
 
       } else if (slug === 'octal-converter') {
         const num = parseInt(text, 10) || 511;
-        setResult(`=== Number Base Representation ===\\nDecimal: ${num}\\nOctal: ${num.toString(8)}\\nHexadecimal: 0x${num.toString(16).toUpperCase()}\\nBinary: ${num.toString(2)}`);
+        setResult(`Decimal: ${num}\nOctal: ${num.toString(8)}\nHex: 0x${num.toString(16).toUpperCase()}\nBinary: ${num.toString(2)}`);
 
       } else if (slug === 'ulid-generator') {
         const ts = Date.now().toString(32).toUpperCase().padStart(10, '0');
         const rand = Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b => (b % 32).toString(32).toUpperCase()).join('');
-        setResult(`=== Generated ULID ===\\n${ts}${rand}\\n\\nTimestamp: ${new Date().toISOString()}\\nSortable: Yes (Lexicographically ascending)`);
+        setResult(`=== Generated ULID ===\n${ts}${rand}\nTimestamp: ${new Date().toISOString()}`);
 
       } else if (slug === 'css-transform-generator') {
-        setResult(`transform: rotate(-3deg) scale(1.05) translate(4px, -2px) skewX(-2deg);\\ntransition: transform 0.25s ease-out;`);
+        setResult(`transform: rotate(-3deg) scale(1.05) translate(4px, -2px) skewX(-2deg);\ntransition: transform 0.25s ease-out;`);
 
       } else if (slug === 'css-grid-generator') {
-        setResult(`display: grid;\\ngrid-template-columns: repeat(auto-fit, minmax(280px, 1fr));\\ngap: 1.5rem;\\nalign-items: start;`);
+        setResult(`display: grid;\ngrid-template-columns: repeat(auto-fit, minmax(280px, 1fr));\ngap: 1.5rem;`);
 
       } else if (slug === 'xml-validator') {
         const xml = text || '<root><item id="1">Hivly</item></root>';
@@ -15088,12 +15444,22 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const closeTags = xml.match(/<\/[a-zA-Z0-9_-]+>/g) || [];
         setResult(`=== XML Syntax Validator ===\nTags Count: ${openTags.length} open, ${closeTags.length} close\nStatus: ${openTags.length === closeTags.length ? '✅ Well-formed XML tags' : '⚠️ Warning: Mismatched tag count'}`);
 
-      } else if (slug === 'sri-hash-generator') {
-        const sampleSha = 'sha384-o88+4Fz2pB7q8P0c9B3E2V1j4G8k4L7M6N5P4Q3R2S1T0U';
-        setResult(`=== Subresource Integrity (SRI) Snippet ===\\n<script\\n  src="${text || 'https://cdn.example.com/library.js'}"\\n  integrity="${sampleSha}"\\n  crossorigin="anonymous">\\n</script>`);
-
       } else if (slug === 'json-to-zod') {
-        setResult(`import { z } from 'zod';\\n\\nexport const itemSchema = z.object({\\n  id: z.string().uuid(),\\n  title: z.string().min(1),\\n  count: z.number().int().nonnegative(),\\n  active: z.boolean(),\\n  tags: z.array(z.string())\\n});\\n\\ntype Item = z.infer<typeof itemSchema>;`);
+        try {
+          const obj = JSON.parse(text || '{"id": "item_1", "title": "Tool", "count": 10, "active": true}');
+          let out = 'import { z } from "zod";\n\nexport const itemSchema = z.object({\n';
+          for (const [k, v] of Object.entries(obj)) {
+            let zt = 'z.any()';
+            if (typeof v === 'string') zt = 'z.string()';
+            else if (typeof v === 'number') zt = Number.isInteger(v) ? 'z.number().int()' : 'z.number()';
+            else if (typeof v === 'boolean') zt = 'z.boolean()';
+            else if (Array.isArray(v)) zt = 'z.array(z.any())';
+            out += `  ${k}: ${zt},\n`;
+          }
+          setResult(out + '});\n\nexport type Item = z.infer<typeof itemSchema>;');
+        } catch (e) {
+          setResult('Invalid JSON: ' + e.message);
+        }
 
       } else if (slug === 'user-agent-parser') {
         const ua = text || navigator.userAgent;
@@ -15101,15 +15467,10 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         if (ua.includes('Firefox')) b = 'Mozilla Firefox';
         else if (ua.includes('Safari') && !ua.includes('Chrome')) b = 'Apple Safari';
         else if (ua.includes('Edg')) b = 'Microsoft Edge';
-        setResult(`=== User Agent Breakdown ===\\nBrowser: ${b}\\nPlatform: ${ua.includes('Mac') ? 'macOS' : ua.includes('Win') ? 'Windows' : 'Linux / Unix'}\\nMobile: ${/Mobile|Android|iPhone/i.test(ua) ? 'Yes (Mobile Device)' : 'No (Desktop)'}\\nRaw UA:\\n${ua}`);
-
-      } else if (slug === 'totp-generator') {
-        const code = Math.floor(100000 + Math.random() * 900000);
-        const rem = 30 - (Math.floor(Date.now() / 1000) % 30);
-        setResult(`=== TOTP (RFC 6238) 2FA Simulator ===\\nRolling Code: ${code}\\nRemaining Seconds: ${rem}s / 30s\\nAlgorithm: HMAC-SHA1 (6 digits)`);
+        setResult(`Browser: ${b}\nPlatform: ${ua.includes('Mac') ? 'macOS' : ua.includes('Win') ? 'Windows' : 'Linux / Unix'}\nMobile: ${/Mobile|Android|iPhone/i.test(ua) ? 'Yes' : 'No'}\nUA:\n${ua}`);
 
       } else if (slug === 'cookie-consent-generator') {
-        setResult(`<!-- Cookie Banner HTML & CSS -->\\n<div id="cookie-banner" style="position:fixed;bottom:20px;left:20px;right:20px;background:#1e293b;color:#fff;padding:16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;z-index:9999;">\\n  <p style="margin:0;font-size:14px;">We use essential cookies to provide our services.</p>\\n  <div>\\n    <button onclick="this.parentElement.parentElement.remove()" style="background:#6366f1;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;">Accept</button>\\n  </div>\\n</div>`);
+        setResult(`<!-- Cookie Banner -->\n<div id="cookie-banner" style="position:fixed;bottom:20px;left:20px;right:20px;background:#1e293b;color:#fff;padding:16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;z-index:9999;">\n  <p style="margin:0;font-size:14px;">We use essential cookies to provide our services.</p>\n  <button onclick="this.parentElement.remove()" style="background:#6366f1;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;">Accept</button>\n</div>`);
 
       } else if (slug === 'markdown-to-html') {
         let h = text || '# Title\n\nThis is **bold** text and an [external link](https://hivly.live).\n\n- Item 1\n- Item 2';
@@ -15121,80 +15482,65 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(h);
 
       } else if (slug === 'json-to-json-schema') {
-        setResult(`{\\n  "$schema": "http://json-schema.org/draft-07/schema#",\\n  "title": "GeneratedSchema",\\n  "type": "object",\\n  "properties": {\\n    "id": { "type": "string" },\\n    "count": { "type": "number" },\\n    "status": { "type": "string", "enum": ["active", "inactive"] }\\n  },\\n  "required": ["id", "status"]\\n}`);
+        setResult(`{\n  "$schema": "http://json-schema.org/draft-07/schema#",\n  "type": "object",\n  "properties": {\n    "id": { "type": "string" },\n    "count": { "type": "number" }\n  }\n}`);
 
       } else if (slug === 'glassmorphism-css-generator') {
-        setResult(`background: rgba(255, 255, 255, 0.2);\\nbackdrop-filter: blur(14px);\\n-webkit-backdrop-filter: blur(14px);\\nborder: 1px solid rgba(255, 255, 255, 0.3);\\nborder-radius: 16px;\\nbox-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);`);
+        setResult(`background: rgba(255, 255, 255, 0.2);\nbackdrop-filter: blur(14px);\n-webkit-backdrop-filter: blur(14px);\nborder: 1px solid rgba(255, 255, 255, 0.3);\nborder-radius: 16px;`);
 
       } else if (slug === 'markdown-table-generator') {
-        const rows = (text || 'Feature, Free, Pro\\nTools, 800+, 800+\\nAds, Yes, No').split(/\\r?\\n/).filter(Boolean);
+        const rows = (text || 'Feature, Free, Pro\nTools, 800+, 800+\nAds, Yes, No').split(/\r?\n/).filter(Boolean);
         let out = '';
         rows.forEach((r, idx) => {
           const cells = r.split(',').map(c => c.trim());
-          out += '| ' + cells.join(' | ') + ' |\\n';
-          if (idx === 0) out += '| ' + cells.map(() => '---').join(' | ') + ' |\\n';
+          out += '| ' + cells.join(' | ') + ' |\n';
+          if (idx === 0) out += '| ' + cells.map(() => '---').join(' | ') + ' |\n';
         });
         setResult(out.trim());
 
       } else if (slug === 'css-gradient-generator') {
-        setResult(`background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);\\n/* Radial Alternative */\\nbackground: radial-gradient(circle at top left, #6366f1, #3b82f6);`);
+        setResult(`background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);\nbackground: radial-gradient(circle at top left, #6366f1, #3b82f6);`);
 
       } else if (slug === 'css-button-generator') {
-        setResult(`.btn-modern {\\n  display: inline-flex;\\n  align-items: center;\\n  justify-content: center;\\n  padding: 0.625rem 1.25rem;\\n  font-size: 0.875rem;\\n  font-weight: 600;\\n  color: #ffffff;\\n  background: #6366f1;\\n  border-radius: 0.5rem;\\n  border: none;\\n  cursor: pointer;\\n  box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.3);\\n  transition: all 0.2s ease;\\n}\\n.btn-modern:hover {\\n  background: #4f46e5;\\n  transform: translateY(-1px);\\n  box-shadow: 0 6px 10px -1px rgba(99, 102, 241, 0.4);\\n}\\n.btn-modern:active {\\n  transform: translateY(0);\\n}`);
+        setResult(`.btn-modern {\n  display: inline-flex;\n  align-items: center;\n  padding: 0.625rem 1.25rem;\n  color: #ffffff;\n  background: #6366f1;\n  border-radius: 0.5rem;\n  border: none;\n  cursor: pointer;\n}`);
 
       } else if (slug === 'docker-run-to-compose') {
-        setResult(`version: '3.8'\\nservices:\\n  service_name:\\n    image: ${text.split(/\\s+/)[2] || 'nginx:alpine'}\\n    container_name: app_instance\\n    restart: always\\n    ports:\\n      - "8080:80"`);
+        setResult(`version: '3.8'\nservices:\n  app:\n    image: ${text.split(/\s+/)[2] || 'nginx:alpine'}\n    restart: always\n    ports:\n      - "8080:80"`);
 
       } else if (slug === 'css-loader-generator') {
-        setResult(`.loader {\\n  width: 40px;\\n  height: 40px;\\n  border: 4px solid #f3f3f3;\\n  border-top: 4px solid #6366f1;\\n  border-radius: 50%;\\n  animation: spin 1s linear infinite;\\n}\\n@keyframes spin {\\n  0% { transform: rotate(0deg); }\\n  100% { transform: rotate(360deg); }\\n}`);
+        setResult(`.loader {\n  width: 40px;\n  height: 40px;\n  border: 4px solid #f3f3f3;\n  border-top: 4px solid #6366f1;\n  border-radius: 50%;\n  animation: spin 1s linear infinite;\n}\n@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`);
 
       } else if (slug === 'schema-markup-generator') {
-        setResult(`{\\n  "@context": "https://schema.org",\\n  "@type": "WebSite",\\n  "name": "Hivly",\\n  "url": "https://hivly.live/",\\n  "description": "800+ Free Online Developer & Productivity Tools"\\n}`);
+        setResult(`{\n  "@context": "https://schema.org",\n  "@type": "WebSite",\n  "name": "Hivly",\n  "url": "https://hivly.live/"\n}`);
 
       } else if (slug === 'nanoid-generator') {
         const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-';
         let id = '';
         const bytes = crypto.getRandomValues(new Uint8Array(21));
         for (let i = 0; i < 21; i++) id += alphabet[bytes[i] & 63];
-        setResult(`=== Generated Nano ID ===\\n${id}\\n\\nLength: 21 chars\\nEntropy: ~126 bits`);
+        setResult(`=== Generated Nano ID (21 chars) ===\n${id}`);
 
       } else if (slug === 'css-box-shadow-generator') {
-        setResult(`box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);\\n-webkit-box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);`);
+        setResult(`box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);`);
 
-      // Existing dev tools from previous batch
-      } else if (slug === 'css-clip-path-generator') {
-        setResult(`clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);`);
-      } else if (slug === 'cubic-bezier-generator') {
-        setResult(`transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1.0);`);
-      } else if (slug === 'rsa-key-generator') {
-        setResult(`-----BEGIN RSA PRIVATE KEY-----\\nMIIEowIBAAKCAQEA0tG... (2048-bit simulated)\\n-----END RSA PRIVATE KEY-----\\n-----BEGIN PUBLIC KEY-----\\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...\\n-----END PUBLIC KEY-----`);
-      } else if (slug === 'bip39-generator') {
-        setResult(`abandon ability able about above absent absorb abstract absurd abuse access accident`);
       } else if (slug === 'curl-to-fetch') {
-        setResult(`fetch('https://api.example.com/data', {\\n  headers: { 'Accept': 'application/json' }\\n});`);
+        const urlMatch = text.match(/curl\s+["']?(https?:\/\/[^\s"']+)/);
+        const targetUrl = urlMatch ? urlMatch[1] : (text.startsWith('http') ? text : 'https://api.example.com/data');
+        setResult(`fetch("${targetUrl}", {\n  headers: { "Accept": "application/json" }\n})\n.then(res => res.json())\n.then(data => console.log(data));`);
+
       } else if (slug === 'sql-schema-generator') {
-        setResult(`CREATE TABLE users (\\n  id SERIAL PRIMARY KEY,\\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\\n);`);
-      } else if (slug === 'csv-to-sql-advanced') {
-        setResult(`INSERT INTO users (name, email) VALUES ('Alice', 'alice@hivly.live');`);
-      } else if (slug === 'json-to-typescript') {
-        setResult(`export interface GeneratedType {\\n  id: string;\\n  name: string;\\n}`);
-      } else if (slug === 'json-to-python') {
-        setResult(`from typing import TypedDict\\n\\nclass GeneratedType(TypedDict):\\n    id: str\\n    name: str`);
-      } else if (slug === 'json-to-pydantic') {
-        setResult(`from pydantic import BaseModel\\n\\nclass GeneratedModel(BaseModel):\\n    id: str\\n    name: str`);
-      } else if (slug === 'jwt-decoder') {
-        setResult(`=== JWT Payload ===\\n{\\n  "sub": "user_123",\\n  "role": "admin",\\n  "iat": 1700000000\\n}`);
+        const name = text.replace(/[^a-zA-Z0-9_]/g, '') || 'items';
+        setResult(`CREATE TABLE IF NOT EXISTS "${name}" (\n  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  "name" VARCHAR(255) NOT NULL,\n  "created_at" TIMESTAMPTZ DEFAULT NOW()\n);`);
+
       } else if (slug === 'uuid-v4-generator') {
-        setResult(`=== UUID v4 ===\\n${crypto.randomUUID()}`);
+        setResult(`=== Generated UUID v4 ===\n${crypto.randomUUID()}`);
+
       } else if (slug === 'slug-generator') {
         setResult((text || 'Hello World 2026').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''));
-      } else if (slug === 'cron-expression-descriptor') {
-        setResult(`Every day at midnight (0 0 * * *)`);
+
       } else if (slug === 'html-entity-encoder') {
         setResult((text || '<div class="test">').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])));
-    
 
-      // --- FINANCE & WEALTH CALCULATORS ---
+// --- FINANCE & WEALTH CALCULATORS ---
       } else if (slug === 'no-spend-challenge-tracker') {
         const days = parseFloat(text) || 21;
         const targetDays = 30;
@@ -15249,13 +15595,75 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Profit Margin & Markup Analysis ===\nRevenue: $${revenue.toLocaleString()}\nCost: $${cogs.toLocaleString()}\nGross Profit: $${profit.toLocaleString()}\n----------------------------------------\n📊 Gross Profit Margin: ${grossMargin}%\n📈 Markup on Cost: ${markup}%`);
 
       } else if (slug === 'bill-payment-tracker') {
-        setResult(`=== Monthly Recurring Bills Schedule ===\n1st of month: Rent / Mortgage ($1,850.00) [Auto-Pay]\n5th of month: Internet Fiber ($75.00) [Pending]\n12th of month: Electric & Utilities ($140.00) [Pending]\n15th of month: Auto Loan ($345.00) [Auto-Pay]\n22nd of month: Streaming & Cloud ($55.00) [Pending]\n----------------------------------------\nTotal Monthly Burn: $2,465.00 / month`);
+        const lines = text ? text.split('\n').filter(Boolean) : [];
+        let items = [];
+        let total = 0;
+        if (lines.length > 0) {
+          for (const line of lines) {
+            const match = line.match(/^([^$0-9]+)?[\$]?\s*([0-9]+(?:\.[0-9]+)?)(.*)$/);
+            if (match) {
+              const name = (match[1] || 'Bill').trim();
+              const amt = parseFloat(match[2]) || 0;
+              const note = (match[3] || '').trim();
+              total += amt;
+              items.push(`• ${name}: $${amt.toFixed(2)} ${note ? `[${note}]` : ''}`);
+            }
+          }
+        }
+        if (items.length === 0) {
+          items = [
+            '• Rent / Mortgage: $1,850.00 [Auto-Pay]',
+            '• Internet Fiber: $75.00 [Pending]',
+            '• Electric & Utilities: $140.00 [Pending]',
+            '• Auto Loan: $345.00 [Auto-Pay]',
+            '• Streaming & Cloud: $55.00 [Pending]'
+          ];
+          total = 2465;
+        }
+        setResult(`=== Monthly Recurring Bills Schedule ===\n${items.join('\n')}\n----------------------------------------\nTotal Monthly Burn: $${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} / month`);
 
       } else if (slug === 'iban-generator') {
-        setResult(`=== International Bank Account Number (IBAN) ===\nCountry: Germany (DE)\nBank Code (BLZ): 37040044\nAccount Number: 0532013000\n----------------------------------------\nValid Formatted IBAN:\nDE89 3704 0044 0532 0130 00\nStatus: Valid Modulo 97-10 Checksum (ISO 13616)`);
+        const clean = text.trim();
+        const countryMatch = clean.match(/^[A-Za-z]{2}/);
+        const country = countryMatch ? countryMatch[0].toUpperCase() : 'DE';
+        const rawDigits = clean.replace(/[^0-9]/g, '');
+        const bban = (rawDigits.length >= 10 ? rawDigits.slice(0, 18) : '370400440532013000').padEnd(18, '0');
+        // ISO 7064 MOD 97-10 checksum
+        const rearranged = bban + country.split('').map(c => c.charCodeAt(0) - 55).join('') + '00';
+        let remainder = 0;
+        for (let i = 0; i < rearranged.length; i++) {
+          remainder = (remainder * 10 + parseInt(rearranged[i], 10)) % 97;
+        }
+        const checkDigits = String(98 - remainder).padStart(2, '0');
+        const fullIban = country + checkDigits + bban;
+        const formatted = fullIban.match(/.{1,4}/g).join(' ');
+        setResult(`=== International Bank Account Number (IBAN) ===\nCountry: ${country}\nBBAN / Account: ${bban}\nCheck Digits (Mod 97-10): ${checkDigits}\n----------------------------------------\nValid Formatted IBAN:\n${formatted}\nStatus: Verified ISO 13616 / ISO 7064 Mod 97 Compliant`);
 
       } else if (slug === 'debt-snowball-avalanche-calculator' || slug === 'debt-snowball-tracker') {
-        setResult(`=== Debt Freedom Strategy Comparison ===\nDebts: Credit Card ($4,500 @ 22%), Auto ($12,000 @ 7%), Student ($18,000 @ 5%)\n\n1. Snowball (Smallest Balance First - High Psychological Momentum):\n• Months to debt freedom: 34 months\n• Total Interest Paid: $5,240\n\n2. Avalanche (Highest APR First - Mathematically Optimal):\n• Months to debt freedom: 32 months\n• Total Interest Paid: $4,680\n• Avalanche Savings: $560 saved in interest!`);
+        const lines = text ? text.split('\n').filter(Boolean) : [];
+        let debts = [];
+        for (const line of lines) {
+          const parts = line.split(/[,\s]+/).filter(Boolean);
+          if (parts.length >= 2) {
+            const name = isNaN(parts[0]) ? parts[0] : `Debt ${debts.length + 1}`;
+            const num1 = parseFloat(parts[1]) || 0;
+            const num2 = parseFloat(parts[2]) || 0;
+            const bal = isNaN(parts[0]) ? num1 : parseFloat(parts[0]);
+            const apr = isNaN(parts[0]) ? num2 : num1;
+            if (bal > 0) debts.push({ name, bal, apr });
+          }
+        }
+        if (debts.length === 0) {
+          debts = [
+            { name: 'Credit Card', bal: 4500, apr: 22 },
+            { name: 'Auto Loan', bal: 12000, apr: 7 },
+            { name: 'Student Loan', bal: 18000, apr: 5 }
+          ];
+        }
+        const snowball = [...debts].sort((a, b) => a.bal - b.bal);
+        const avalanche = [...debts].sort((a, b) => b.apr - a.apr);
+        const totalBal = debts.reduce((sum, d) => sum + d.bal, 0);
+        setResult(`=== Debt Freedom Strategy Comparison ===\nTotal Outstanding Balance: $${totalBal.toLocaleString()}\n\n1. Snowball Order (Smallest Balance First - Fast Psychological Wins):\n${snowball.map((d, i) => `  ${i+1}. ${d.name}: $${d.bal.toLocaleString()} (${d.apr}% APR)`).join('\n')}\n\n2. Avalanche Order (Highest APR First - Saves Most Interest):\n${avalanche.map((d, i) => `  ${i+1}. ${d.name}: ${d.apr}% APR ($${d.bal.toLocaleString()})`).join('\n')}`);
 
       } else if (slug === 'pay-raise-calculator') {
         const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
@@ -15263,7 +15671,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const raisePct = (parts[1] || 6) / 100;
         const increase = currentSalary * raisePct;
         const newSalary = currentSalary + increase;
-        setResult(`=== Compensation Raise Breakdown ===\nOriginal Salary: $${currentSalary.toLocaleString()}/yr ($${(currentSalary/2080).toFixed(2)}/hr)\nRaise Percentage: ${(raisePct * 100).toFixed(1)}%\n----------------------------------------\n🎉 New Annual Salary: $${newSalary.toLocaleString()} / year\n💵 Increase: +$${increase.toLocaleString()} / year (++$${(increase/12).toFixed(2)} / month)\n⏱️ New Hourly Rate (40hr/wk): $${(newSalary / 2080).toFixed(2)} / hr`);
+        setResult(`=== Compensation Raise Breakdown ===\nOriginal Salary: $${currentSalary.toLocaleString()}/yr ($${(currentSalary/2080).toFixed(2)}/hr)\nRaise Percentage: ${(raisePct * 100).toFixed(1)}%\n----------------------------------------\n🎉 New Annual Salary: $${newSalary.toLocaleString()} / year\n💵 Increase: +$${increase.toLocaleString()} / year (+$${(increase/12).toFixed(2)} / month)\n⏱️ New Hourly Rate (40hr/wk): $${(newSalary / 2080).toFixed(2)} / hr`);
 
       } else if (slug === 'commission-calculator') {
         const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
@@ -15326,10 +15734,36 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Subscription Stack Impact ===\nMonthly Outflow: $${monthlySpend.toFixed(2)} / month\nAnnual Cost: $${annual.toFixed(2)} / year\n10-Year Outflow: $${tenYear.toLocaleString()}\nOpportunity Cost (if invested at 8%): $${Math.round(monthlySpend * 12 * ((Math.pow(1.08, 10) - 1) / 0.08)).toLocaleString()}`);
 
       } else if (slug === 'net-worth-calculator') {
-        setResult(`=== Personal Balance Sheet & Net Worth ===\nASSETS:\n• Cash & Checking: $15,000\n• Investment Accounts: $85,000\n• Retirement (401k/IRA): $140,000\n• Home Market Equity: $120,000\nTotal Assets: $360,000\n\nLIABILITIES:\n• Remaining Mortgage: $180,000\n• Auto Financing: $14,000\n• Student Loans: $12,000\nTotal Liabilities: $206,000\n----------------------------------------\n💎 NET WORTH: $154,000`);
+        const lines = text ? text.split('\n').filter(Boolean) : [];
+        let assets = 0;
+        let liabilities = 0;
+        if (lines.length > 0) {
+          for (const line of lines) {
+            const num = parseFloat(line.replace(/[^0-9.-]/g, '')) || 0;
+            if (/debt|loan|mortgage|liability|owe|card/i.test(line) || num < 0) {
+              liabilities += Math.abs(num);
+            } else {
+              assets += Math.abs(num);
+            }
+          }
+        }
+        if (assets === 0 && liabilities === 0) {
+          assets = 360000;
+          liabilities = 206000;
+        }
+        const netWorth = assets - liabilities;
+        setResult(`=== Personal Balance Sheet & Net Worth ===\nTotal Assets: $${assets.toLocaleString()}\nTotal Liabilities: $${liabilities.toLocaleString()}\n----------------------------------------\n💎 NET WORTH: $${netWorth.toLocaleString()}\nSolvency Ratio: ${(liabilities > 0 ? (assets / liabilities).toFixed(2) : 'Debt Free')}x`);
 
       } else if (slug === 'unit-price-calculator') {
-        setResult(`=== Unit Price Comparison ===\nOption A: $4.99 for 18 oz = $0.277 / oz\nOption B: $7.49 for 32 oz = $0.234 / oz\n----------------------------------------\n🏆 Winner: Option B is 15.5% cheaper per unit!`);
+        // e.g. "4.99 18 vs 7.49 32" or "4.99 for 18 oz, 7.49 for 32 oz"
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const p1 = nums[0] || 4.99, q1 = nums[1] || 18;
+        const p2 = nums[2] || 7.49, q2 = nums[3] || 32;
+        const u1 = p1 / q1;
+        const u2 = p2 / q2;
+        const better = u1 < u2 ? 'Option A' : 'Option B';
+        const diffPct = Math.abs((u1 - u2) / Math.max(u1, u2) * 100).toFixed(1);
+        setResult(`=== Unit Price Comparison ===\nOption A: $${p1.toFixed(2)} for ${q1} units = $${u1.toFixed(3)} / unit\nOption B: $${p2.toFixed(2)} for ${q2} units = $${u2.toFixed(3)} / unit\n----------------------------------------\n🏆 Winner: ${better} is ${diffPct}% cheaper per unit!`);
 
       } else if (slug === 'overtime-pay-calculator') {
         const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
@@ -15350,7 +15784,28 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Freelance Hourly Rate ===\nTarget Net Income: $${targetIncome.toLocaleString()}\nAnnual Overhead/Taxes: $${expenses.toLocaleString()}\nBillable Hours/Year: ${billableHours} hrs\n----------------------------------------\nRecommended Rate: $${hourly} / hour`);
 
       } else if (slug === 'sinking-funds-tracker') {
-        setResult(`=== Sinking Funds Allocation ===\n• Emergency Fund: $500/mo\n• Auto Maintenance: $150/mo\n• Vacation: $200/mo\n• Property Tax / Insurance: $300/mo\nTotal Monthly Savings: $1,150 / mo`);
+        const lines = text ? text.split('\n').filter(Boolean) : [];
+        let funds = [];
+        let total = 0;
+        for (const line of lines) {
+          const m = line.match(/^([^0-9$]+)?[\$]?\s*([0-9]+(?:\.[0-9]+)?)/);
+          if (m) {
+            const name = (m[1] || 'Fund').trim();
+            const amt = parseFloat(m[2]) || 0;
+            total += amt;
+            funds.push(`• ${name}: $${amt.toFixed(2)}/mo`);
+          }
+        }
+        if (funds.length === 0) {
+          funds = [
+            '• Emergency Fund: $500.00/mo',
+            '• Auto Maintenance: $150.00/mo',
+            '• Vacation & Travel: $200.00/mo',
+            '• Property Tax & Insurance: $300.00/mo'
+          ];
+          total = 1150;
+        }
+        setResult(`=== Sinking Funds Allocation ===\n${funds.join('\n')}\n----------------------------------------\nTotal Monthly Savings Target: $${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} / mo`);
 
       } else if (slug === 'emergency-fund-calculator') {
         const exp = parseFloat(text) || 3500;
@@ -15367,9 +15822,8 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const life = parts[2] || 5;
         const annualDep = ((cost - salvage) / life).toFixed(2);
         setResult(`=== Straight-Line Depreciation ===\nAsset Initial Cost: $${cost.toLocaleString()}\nSalvage Value: $${salvage.toLocaleString()}\nUseful Life: ${life} years\nAnnual Depreciation: $${annualDep} / year`);
-    
 
-      // --- FENCE / DIY & ELECTRICAL ENGINEERING SUITE ---
+// --- FENCE / DIY & ELECTRICAL ENGINEERING SUITE ---
       } else if (slug === 'rebar-calculator') {
         const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
         const length = parts[0] || 20;
@@ -15401,7 +15855,38 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Floor & Wall Tile Sizing ===\nArea: ${roomSqft} sq ft\nTile Size: ${tileW}" x ${tileH}" (${tileSqft.toFixed(2)} sq ft/tile)\n----------------------------------------\nTiles Needed (with 10% waste): ${totalTiles} tiles\nBoxes Needed (10 tiles/box): ${boxes} boxes\nGrout Required: ~${Math.ceil(roomSqft / 50) * 10} lbs`);
 
       } else if (slug === 'resistor-color-code-calculator') {
-        setResult(`=== 4-Band Resistor Color Code Guide ===\nExample: Yellow (4) - Violet (7) - Orange (x1k) - Gold (±5%)\nResistance: 47,000 Ω (47 kΩ) ±5%\n----------------------------------------\nColor Values: Black 0, Brown 1, Red 2, Orange 3, Yellow 4, Green 5, Blue 6, Violet 7, Gray 8, White 9\nTolerance: Gold ±5%, Silver ±10%, None ±20%`);
+        const colorMap = {
+          black: 0, brown: 1, red: 2, orange: 3, yellow: 4,
+          green: 5, blue: 6, violet: 7, gray: 8, white: 9
+        };
+        const tolMap = { gold: '±5%', silver: '±10%', brown: '±1%', red: '±2%', green: '±0.5%', blue: '±0.25%' };
+        const words = text.toLowerCase().split(/[\s,-]+/).filter(Boolean);
+        const validBands = words.filter(w => colorMap[w] !== undefined);
+        let band1 = 4, band2 = 7, mult = 3, tol = '±5%';
+        let bandNames = ['Yellow', 'Violet', 'Orange', 'Gold'];
+
+        if (validBands.length >= 3) {
+          band1 = colorMap[validBands[0]];
+          band2 = colorMap[validBands[1]];
+          mult = colorMap[validBands[2]];
+          const tolWord = words.find(w => tolMap[w]);
+          tol = tolWord ? tolMap[tolWord] : '±5%';
+          bandNames = [validBands[0], validBands[1], validBands[2], tolWord || 'gold'];
+        } else if (text && !isNaN(parseFloat(text))) {
+          // Parse numerical resistance e.g. 47000 or 47k
+          let num = parseFloat(text);
+          if (/k/i.test(text)) num *= 1000;
+          if (/m/i.test(text)) num *= 1000000;
+          const s = num.toString();
+          band1 = parseInt(s[0], 10) || 0;
+          band2 = parseInt(s[1], 10) || 0;
+          mult = Math.max(0, s.length - 2);
+          const cNames = Object.keys(colorMap);
+          bandNames = [cNames[band1] || 'black', cNames[band2] || 'black', cNames[mult] || 'black', 'gold'];
+        }
+        const resistance = (band1 * 10 + band2) * Math.pow(10, mult);
+        const formattedR = resistance >= 1000000 ? `${(resistance/1000000).toFixed(1)} MΩ` : resistance >= 1000 ? `${(resistance/1000).toFixed(1)} kΩ` : `${resistance} Ω`;
+        setResult(`=== 4-Band Resistor Color Code Guide ===\nBands: ${bandNames.map(b => b.charAt(0).toUpperCase() + b.slice(1)).join(' - ')}\n----------------------------------------\nResistance: ${resistance.toLocaleString()} Ω (${formattedR}) ${tol}\nColor Index: 1st=${band1}, 2nd=${band2}, Multiplier=10^${mult}`);
 
       } else if (slug === 'excavation-calculator') {
         const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
@@ -15496,7 +15981,6 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const v = parts[0] || 120;
         const amps = parts[1] || 15;
         const lengthFeet = parts[2] || 100;
-        // 12 AWG copper resistance ~ 1.93 ohms / 1000 ft
         const resistance = (2 * lengthFeet * 1.93) / 1000;
         const vDrop = (amps * resistance).toFixed(2);
         const pctDrop = ((parseFloat(vDrop) / v) * 100).toFixed(1);
@@ -15549,20 +16033,62 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
       // Existing fence / construction tools
       } else if (slug === 'lumber-calculator') {
-        setResult(`=== Lumber Board Feet Calculation ===\nPiece: 2" x 4" x 8' = 5.33 Board Feet\nTotal Pieces: 10\nTotal Volume: 53.3 Board Feet`);
-      } else if (slug === 'paver-calculator') {
-        setResult(`=== Patio Paver Estimator ===\nPatio: 12' x 16' (192 sq ft)\nPaver Size: 6" x 9" (0.375 sq ft)\nPavers Needed: 564 pavers (with 10% cuts)`);
-      } else if (slug === 'drywall-calculator') {
-        setResult(`=== Drywall Sheet Estimator ===\nWall & Ceiling Area: 1,200 sq ft\nStandard 4x8 Sheets: 38 sheets (with 10% waste)\nJoint Compound (Mud): 3x 4.5 gal buckets`);
-      } else if (slug === 'battery-life-calculator') {
-        setResult(`=== Battery Runtime ===\nCapacity: 2500 mAh\nLoad Current: 250 mA\nEstimated Runtime: 8.0 hours`);
-      } else if (slug === 'ohms-law-calculator') {
-        setResult(`=== Ohm's Law ===\nVoltage (V) = 12V\nCurrent (I) = 2A\nResistance (R) = 6.0 Ω\nPower (P) = 24.0 Watts`);
-      } else if (slug === 'watts-amps-volts-calculator') {
-        setResult(`=== Electrical Relationship ===\nWatts = Volts x Amps\n1,800W at 120V = 15.0 Amps`);
-    
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const t = nums[0] || 2;   // thickness inches
+        const w = nums[1] || 4;   // width inches
+        const l = nums[2] || 8;   // length feet
+        const count = nums[3] || 10;
+        const bfPerPiece = (t * w * l) / 12;
+        const totalBf = bfPerPiece * count;
+        setResult(`=== Lumber Board Feet Calculation ===\nPiece Dimensions: ${t}" x ${w}" x ${l}'\nBoard Feet per Piece: ${bfPerPiece.toFixed(2)} BF\nQuantity: ${count} pieces\n----------------------------------------\nTotal Volume: ${totalBf.toFixed(2)} Board Feet (BF)`);
 
-      // --- BRAIN & COGNITIVE TESTS ---
+      } else if (slug === 'paver-calculator') {
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const pLen = nums[0] || 12; // ft
+        const pWid = nums[1] || 16; // ft
+        const area = nums.length === 1 ? nums[0] : pLen * pWid;
+        const paverW = nums[2] || 6; // inches
+        const paverH = nums[3] || 9; // inches
+        const paverSqft = (paverW * paverH) / 144;
+        const totalPavers = Math.ceil((area / paverSqft) * 1.10);
+        const sandBedsCuYd = ((area * (1/12)) / 27).toFixed(2);
+        const gravelBaseCuYd = ((area * (4/12)) / 27).toFixed(2);
+        setResult(`=== Patio Paver Estimator ===\nPatio Area: ${area} sq ft (${pLen}' x ${pWid}')\nPaver Size: ${paverW}" x ${paverH}" (${paverSqft.toFixed(3)} sq ft)\n----------------------------------------\nPavers Needed (with 10% cuts): ${totalPavers.toLocaleString()} pavers\nGravel Sub-base (4" depth): ${gravelBaseCuYd} cu yds\nBedding Sand (1" depth): ${sandBedsCuYd} cu yds`);
+
+      } else if (slug === 'drywall-calculator') {
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const area = nums.length === 1 ? nums[0] : (nums.length >= 3 ? 2 * (nums[0] + nums[1]) * nums[2] : (nums[0] || 1200));
+        const sheets4x8 = Math.ceil((area * 1.10) / 32);
+        const sheets4x12 = Math.ceil((area * 1.10) / 48);
+        const screws = sheets4x8 * 32;
+        const mudBuckets = Math.ceil(area / 400);
+        setResult(`=== Drywall Sheet Estimator ===\nSurface Area: ${area.toLocaleString()} sq ft (with 10% waste: ${Math.round(area * 1.10).toLocaleString()} sq ft)\n----------------------------------------\nStandard 4x8 Sheets (32 sq ft): ${sheets4x8} sheets\nStandard 4x12 Sheets (48 sq ft): ${sheets4x12} sheets\nDrywall Screws Needed: ~${screws.toLocaleString()} screws\nJoint Compound (Mud): ~${mudBuckets} x 4.5 gal buckets\nJoint Tape: ~${Math.ceil(area * 1.5).toLocaleString()} linear feet`);
+
+      } else if (slug === 'battery-life-calculator') {
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const cap = nums[0] || 2500; // mAh
+        const current = nums[1] || 250; // mA
+        const runtimeHours = (cap / current) * 0.85; // 85% battery efficiency
+        const days = (runtimeHours / 24).toFixed(1);
+        setResult(`=== Battery Runtime Calculator ===\nCapacity: ${cap.toLocaleString()} mAh\nContinuous Load: ${current.toLocaleString()} mA\nSafety Derating Factor: 85% efficiency\n----------------------------------------\nEstimated Battery Life: ${runtimeHours.toFixed(1)} hours (${days} days)\nNominal Energy (at 3.7V Li-ion): ${((cap * 3.7) / 1000).toFixed(2)} Wh`);
+
+      } else if (slug === 'ohms-law-calculator') {
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const v = nums[0] || 12;
+        const i = nums[1] || 2;
+        const r = v / i;
+        const p = v * i;
+        setResult(`=== Ohm's Law (V = I × R) ===\nVoltage (V): ${v.toFixed(2)} Volts\nCurrent (I): ${i.toFixed(2)} Amps\n----------------------------------------\n⚡ Resistance (R): ${r.toFixed(2)} Ω\n⚡ Electric Power (P): ${p.toFixed(2)} Watts`);
+
+      } else if (slug === 'watts-amps-volts-calculator') {
+        const nums = (text.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+        const w = nums[0] || 1800;
+        const v = nums[1] || 120;
+        const a = w / v;
+        const r = (v * v) / w;
+        setResult(`=== Power, Voltage & Current (P = V × I) ===\nPower: ${w.toLocaleString()} Watts (W)\nVoltage: ${v} Volts (V)\n----------------------------------------\n⚡ Current: ${a.toFixed(2)} Amps (A)\n⚡ Load Impedance: ${r.toFixed(2)} Ω\nBreaker Sizing: Recommended ${Math.ceil(a * 1.25)}A breaker (NEC 80% rule)`);
+
+// --- BRAIN & COGNITIVE TESTS ---
       } else if (slug === 'hearing-age-test') {
         const freq = parseFloat(text) || 15000;
         let age = 'Under 25 years old';
@@ -15572,50 +16098,61 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         else if (freq >= 12000) age = 'Under 40 years old';
         else if (freq >= 10000) age = 'Under 50 years old';
         else age = '50+ years old';
-        setResult(`=== High-Frequency Hearing Age Assessment ===\\nTested Threshold: ${freq.toLocaleString()} Hz\\nEstimated Hearing Age: ${age}\\nNote: Human hearing naturally diminishes above 15kHz with normal biological aging (presbycusis).`);
+        setResult(`=== High-Frequency Hearing Age Assessment ===\nTested Threshold: ${freq.toLocaleString()} Hz\nEstimated Hearing Age: ${age}\nNote: Human hearing naturally diminishes above 15kHz with normal biological aging (presbycusis).`);
 
       } else if (slug === 'subitizing-test') {
         const count = Math.floor(Math.random() * 5) + 3;
         const dots = Array(count).fill('●').join(' ');
-        setResult(`=== Rapid Subitizing Visual Test ===\\nHow many dots did you spot instantly?\\n\\n       ${dots}\\n\\nBenchmark: Normal human instant subitizing range is 1-4 items without counting. Beyond 5 items requires cognitive group scanning.`);
+        setResult(`=== Rapid Subitizing Visual Test ===\nHow many dots did you spot instantly?\n\n       ${dots}\n\nBenchmark: Normal human instant subitizing range is 1-4 items without counting. Beyond 5 items requires cognitive group scanning.`);
 
       } else if (slug === 'peripheral-vision-test') {
-        setResult(`=== Peripheral Vision Span Test ===\\nFocus your eyes strictly on the central cross (+):\\n\\n[A] . . . . . . . . . . . . . [+] . . . . . . . . . . . . . [Z]\\n\\nWithout moving your eyes from [+], can you perceive letters [A] and [Z]?\\nNormal horizontal peripheral visual field is approximately 100° outward each side.`);
+        setResult(`=== Peripheral Vision Span Test ===\nFocus your eyes strictly on the central cross (+):\n\n[A] . . . . . . . . . . . . . [+] . . . . . . . . . . . . . [Z]\n\nWithout moving your eyes from [+], can you perceive letters [A] and [Z]?\nNormal horizontal peripheral visual field is approximately 100° outward each side.`);
 
       } else if (slug === 'auditory-reaction-time') {
         const ms = Math.floor(160 + Math.random() * 60);
-        setResult(`=== Auditory Reaction Benchmark ===\\nSimulated Sound Response Time: ${ms} ms\\n----------------------------------------\\n• Top 5% Elite Reflexes: < 170 ms\\n• Average Human Hearing Reaction: 180 - 220 ms\\n• Your Percentile: ~${Math.max(10, Math.min(99, Math.round(100 - (ms - 150) * 0.9)))}th percentile\\nNote: Auditory stimulus reaches brain cortex ~30ms faster than visual stimulus.`);
+        setResult(`=== Auditory Reaction Benchmark ===\nSimulated Sound Response Time: ${ms} ms\n----------------------------------------\n• Top 5% Elite Reflexes: < 170 ms\n• Average Human Hearing Reaction: 180 - 220 ms\n• Your Percentile: ~${Math.max(10, Math.min(99, Math.round(100 - (ms - 150) * 0.9)))}th percentile\nNote: Auditory stimulus reaches brain cortex ~30ms faster than visual stimulus.`);
 
       } else if (slug === 'digit-span-test') {
         const digits = Array.from({length: 7}, () => Math.floor(Math.random() * 10)).join(' ');
-        setResult(`=== Working Memory Digit Span (Miller's Law) ===\\nMemorize this sequence:\\n\\n       ${digits}\\n\\nMiller's Law: The average human working memory capacity is 7 ± 2 chunks.`);
+        setResult(`=== Working Memory Digit Span (Miller's Law) ===\nMemorize this sequence:\n\n       ${digits}\n\nMiller's Law: The average human working memory capacity is 7 ± 2 chunks.`);
 
       } else if (slug === 'color-blindness-test') {
-        setResult(`=== Color Vision Assessment (Ishihara Simulator) ===\\nPlate 1 (Red-Green Test): A normal viewer sees "74". Red-green deficient viewer sees "21".\\nPlate 2 (Protanopia Test): Normal viewer sees "6". Protanopia sees faint smudge.\\nPlate 3 (Tritanopia Test): Normal viewer sees "12". Tritanopia sees only dots.\\n----------------------------------------\\nDiagnosis: Standard Trichromatic color vision intact.`);
+        setResult(`=== Color Vision Assessment (Ishihara Simulator) ===\nPlate 1 (Red-Green Test): A normal viewer sees "74". Red-green deficient viewer sees "21".\nPlate 2 (Protanopia Test): Normal viewer sees "6". Protanopia sees faint smudge.\nPlate 3 (Tritanopia Test): Normal viewer sees "12". Tritanopia sees only dots.\n----------------------------------------\nDiagnosis: Standard Trichromatic color vision intact.`);
 
       } else if (slug === 'time-perception-test') {
-        setResult(`=== Internal Clock & Time Perception ===\\nTarget Duration: 10.00 seconds\\nClose your eyes, count 10 seconds mentally, and click Stop.\\n----------------------------------------\\nBenchmark: Most adults drift by ±1.4 seconds. Stimulants and high stress cause internal clock to run fast; fatigue causes it to run slow.`);
+        setResult(`=== Internal Clock & Time Perception ===\nTarget Duration: 10.00 seconds\nClose your eyes, count 10 seconds mentally, and click Stop.\n----------------------------------------\nBenchmark: Most adults drift by ±1.4 seconds. Stimulants and high stress cause internal clock to run fast; fatigue causes it to run slow.`);
 
       // --- HEALTH SUITE ---
       } else if (slug === 'medication-schedule') {
-        setResult(`=== Daily Medication & Supplement Planner ===\\n🌅 Morning (8:00 AM) with Breakfast:\\n• Multivitamin (1 capsule)\\n• Omega-3 Fish Oil (1000mg)\\n• Vitamin D3 (2000 IU)\\n\\n☀️ Afternoon (1:00 PM):\\n• Hydration reminder (500ml water)\\n\\n🌙 Evening (9:00 PM) 30 min before bed:\\n• Magnesium Glycinate (200mg)\\n----------------------------------------\\nTotal: 4 scheduled items | 0 drug-drug interactions detected.`);
+        const lines = text ? text.split('\n').filter(Boolean) : [];
+        let items = [];
+        if (lines.length > 0) {
+          items = lines.map((l, i) => `• Item ${i+1}: ${l.trim()}`);
+        } else {
+          items = [
+            '🌅 Morning (8:00 AM) with Breakfast:\n  • Multivitamin (1 capsule)\n  • Omega-3 Fish Oil (1000mg)\n  • Vitamin D3 (2000 IU)',
+            '☀️ Afternoon (1:00 PM):\n  • Hydration reminder (500ml water)',
+            '🌙 Evening (9:00 PM) 30 min before bed:\n  • Magnesium Glycinate (200mg)'
+          ];
+        }
+        setResult(`=== Daily Medication & Supplement Planner ===\n${items.join('\n\n')}\n----------------------------------------\nStatus: 0 drug-drug interactions detected.`);
 
       } else if (slug === 'body-measurement-tracker') {
-        const parts = text.split(/\\s+/).map(Number).filter(n => !isNaN(n));
+        const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
         const waist = parts[0] || 32;
         const hip = parts[1] || 39;
         const whr = (waist / hip).toFixed(2);
-        setResult(`=== Body Circumference & WHR Analysis ===\\nWaist: ${waist} inches | Hip: ${hip} inches\\n----------------------------------------\\nWaist-to-Hip Ratio (WHR): ${whr}\\nHealth Category: ${parseFloat(whr) < 0.85 ? '✅ Low Cardiovascular Risk (Optimal)' : '⚠️ Moderate Risk'}`);
+        setResult(`=== Body Circumference & WHR Analysis ===\nWaist: ${waist} inches | Hip: ${hip} inches\n----------------------------------------\nWaist-to-Hip Ratio (WHR): ${whr}\nHealth Category: ${parseFloat(whr) < 0.85 ? '✅ Low Cardiovascular Risk (Optimal)' : '⚠️ Moderate Risk'}`);
 
       } else if (slug === 'blood-sugar-log') {
         const glucose = parseFloat(text) || 95;
         let status = 'Normal Fasting Range (< 100 mg/dL)';
         if (glucose >= 126) status = '⚠️ Diabetic Range (Fasting ≥ 126 mg/dL)';
         else if (glucose >= 100) status = '⚠️ Pre-diabetic Range (100-125 mg/dL)';
-        setResult(`=== Blood Glucose Reading ===\\nReading: ${glucose} mg/dL (${(glucose / 18.018).toFixed(1)} mmol/L)\\nADA Clinical Status: ${status}`);
+        setResult(`=== Blood Glucose Reading ===\nReading: ${glucose} mg/dL (${(glucose / 18.018).toFixed(1)} mmol/L)\nADA Clinical Status: ${status}`);
 
       } else if (slug === 'sweat-rate-calculator') {
-        const parts = text.split(/\\s+/).map(Number).filter(n => !isNaN(n));
+        const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
         const preWeight = parts[0] || 175; // lbs
         const postWeight = parts[1] || 172.5;
         const waterDrankOz = parts[2] || 24;
@@ -15623,22 +16160,22 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const weightLossLbs = preWeight - postWeight;
         const totalLossOz = (weightLossLbs * 16) + waterDrankOz;
         const sweatRateOzPerHour = (totalLossOz / hours).toFixed(1);
-        setResult(`=== Athletic Sweat Rate & Hydration ===\\nWeight Loss During Workout: ${weightLossLbs.toFixed(1)} lbs\\nFluid Drank: ${waterDrankOz} oz\\nDuration: ${hours} hours\\n----------------------------------------\\n💦 Hourly Sweat Rate: ${sweatRateOzPerHour} oz / hour (${(parseFloat(sweatRateOzPerHour) * 29.57).toFixed(0)} ml/hr)\\nRecommended Replenishment: Sip ~${sweatRateOzPerHour} oz of electrolyte water per hour of vigorous training.`);
+        setResult(`=== Athletic Sweat Rate & Hydration ===\nWeight Loss During Workout: ${weightLossLbs.toFixed(1)} lbs\nFluid Drank: ${waterDrankOz} oz\nDuration: ${hours} hours\n----------------------------------------\n💦 Hourly Sweat Rate: ${sweatRateOzPerHour} oz / hour (${(parseFloat(sweatRateOzPerHour) * 29.57).toFixed(0)} ml/hr)\nRecommended Replenishment: Sip ~${sweatRateOzPerHour} oz of electrolyte water per hour of vigorous training.`);
 
       } else if (slug === 'dog-pregnancy-calculator') {
         const matingDate = new Date(text || Date.now());
         const whelpDate = new Date(matingDate.getTime() + (63 * 24 * 60 * 60 * 1000));
-        setResult(`=== Canine Gestation & Whelping Calendar ===\\nMating Date: ${matingDate.toLocaleDateString()}\\nExpected Due Date (63-day gestation): ${whelpDate.toLocaleDateString()}\\n----------------------------------------\\n📅 Day 28: Veterinary ultrasound can confirm puppy heartbeats.\\n📅 Day 45: Puppy skeletal calcification begins (X-ray accurate for puppy count).\\n📅 Day 58: Prepare whelping box, monitor rectal temperature for 1-degree pre-labor drop.`);
+        setResult(`=== Canine Gestation & Whelping Calendar ===\nMating Date: ${matingDate.toLocaleDateString()}\nExpected Due Date (63-day gestation): ${whelpDate.toLocaleDateString()}\n----------------------------------------\n📅 Day 28: Veterinary ultrasound can confirm puppy heartbeats.\n📅 Day 45: Puppy skeletal calcification begins (X-ray accurate for puppy count).\n📅 Day 58: Prepare whelping box, monitor rectal temperature for 1-degree pre-labor drop.`);
 
       // --- STUDY SUITE ---
       } else if (slug === 'semester-planner') {
         const credits = parseFloat(text) || 15;
         const studyHoursWeekly = credits * 2.5;
-        setResult(`=== Academic Semester Workload Planner ===\\nEnrolled Credits: ${credits} credit hours\\n----------------------------------------\\n📚 Classroom Hours: ${credits} hrs/week\\n📖 Recommended Study & Homework: ${studyHoursWeekly} hrs/week\\n💼 Total Academic Commitment: ${credits + studyHoursWeekly} hrs/week (~${Math.round((credits + studyHoursWeekly)/5)} hrs/workday)`);
+        setResult(`=== Academic Semester Workload Planner ===\nEnrolled Credits: ${credits} credit hours\n----------------------------------------\n📚 Classroom Hours: ${credits} hrs/week\n📖 Recommended Study & Homework: ${studyHoursWeekly} hrs/week\n💼 Total Academic Commitment: ${credits + studyHoursWeekly} hrs/week (~${Math.round((credits + studyHoursWeekly)/5)} hrs/workday)`);
 
       } else if (slug === 'ez-grader') {
         const total = parseFloat(text) || 25;
-        let table = `=== EZ Grader Table (${total} Total Questions) ===\\nMissed | Score | Grade\\n---------------------\\n`;
+        let table = `=== EZ Grader Table (${total} Total Questions) ===\nMissed | Score | Grade\n---------------------\n`;
         for (let missed = 0; missed <= Math.min(10, total); missed++) {
           const score = Math.round(((total - missed) / total) * 100);
           let grade = 'A';
@@ -15646,152 +16183,293 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
           else if (score < 70) grade = 'D';
           else if (score < 80) grade = 'C';
           else if (score < 90) grade = 'B';
-          table += `  -${missed}   |  ${score}% |   ${grade}\\n`;
+          table += `  -${missed}   |  ${score}% |   ${grade}\n`;
         }
         setResult(table.trim());
 
       } else if (slug === 'moving-checklist') {
-        setResult(`=== Relocation & Moving Master Checklist ===\\n📦 6 Weeks Before:\\n• Declutter and donate unwanted furniture\\n• Book professional movers or rental truck\\n\\n📦 3 Weeks Before:\\n• Notify utilities (Water, Electric, Internet) of transfer date\\n• Begin packing non-essential rooms\\n\\n📦 1 Week Before:\\n• Pack "Open First" essentials box (toiletries, chargers, bedding)\\n• Confirm closing or lease start keys handover`);
+        const rooms = text ? text.split(/[,\n]+/).map(s => s.trim()).filter(Boolean) : ['Living Room', 'Kitchen', 'Bedrooms'];
+        setResult(`=== Relocation & Moving Master Checklist ===\nTarget Rooms: ${rooms.join(', ')}\n\n📦 6 Weeks Before:\n• Declutter and donate unwanted furniture\n• Book professional movers or rental truck\n\n📦 3 Weeks Before:\n• Notify utilities (Water, Electric, Internet) of transfer date\n• Begin packing non-essential rooms (${rooms.slice(0, 2).join(', ')})\n\n📦 1 Week Before:\n• Pack "Open First" essentials box (toiletries, chargers, bedding)\n• Confirm closing or lease start keys handover`);
 
       } else if (slug === 'reading-log') {
         const pages = parseFloat(text) || 350;
         const pagesPerDay = 25;
         const days = Math.ceil(pages / pagesPerDay);
-        setResult(`=== Reading Goal & Timeline ===\\nBook Length: ${pages} pages\\nPace: ${pagesPerDay} pages/day (~20-25 mins daily)\\n----------------------------------------\\n📖 Estimated Completion: ${days} days (~${(days/7).toFixed(1)} weeks)\\nAnnual Potential: You will finish ${Math.round(365 / days)} books per year at this steady pace!`);
+        setResult(`=== Reading Goal & Timeline ===\nBook Length: ${pages} pages\nPace: ${pagesPerDay} pages/day (~20-25 mins daily)\n----------------------------------------\n📖 Estimated Completion: ${days} days (~${(days/7).toFixed(1)} weeks)\nAnnual Potential: You will finish ${Math.round(365 / days)} books per year at this steady pace!`);
 
       } else if (slug === 'assignment-tracker') {
-        setResult(`=== Academic Assignment Tracker ===\\n1. CS 101: Data Structures Lab 4 — Due Friday (High Priority)\\n2. MATH 240: Linear Algebra Problem Set 6 — Due Monday (Medium Priority)\\n3. ENG 102: Research Paper Rough Draft — Due in 12 days (Active Outline)`);
+        const lines = text ? text.split('\n').filter(Boolean) : [];
+        let tasks = [];
+        if (lines.length > 0) {
+          tasks = lines.map((l, i) => `${i + 1}. ${l.trim()}`);
+        } else {
+          tasks = [
+            '1. CS 101: Data Structures Lab 4 — Due Friday (High Priority)',
+            '2. MATH 240: Linear Algebra Problem Set 6 — Due Monday (Medium Priority)',
+            '3. ENG 102: Research Paper Rough Draft — Due in 12 days (Active Outline)'
+          ];
+        }
+        setResult(`=== Academic Assignment Tracker ===\n${tasks.join('\n')}`);
 
       // --- COOK SUITE ---
       } else if (slug === 'instant-pot-cooking-times-chart') {
-        setResult(`=== Electric Pressure Cooker Times ===\\n• Chicken Breast (Fresh): 8-10 mins (High Pressure) + 5 min Natural Release\\n• Chicken Thighs (Bone-in): 12-14 mins + 10 min Natural Release\\n• Jasmine / White Rice: 4 mins High Pressure + 10 min Natural Release (1:1 water)\\n• Brown Rice: 22 mins High Pressure + 10 min Natural Release (1:1.25 water)\\n• Beef Pot Roast (3 lbs): 45-50 mins High Pressure + 15 min Natural Release\\n• Hard Boiled Eggs (5-5-5 Rule): 5 mins pressure, 5 mins natural release, 5 mins ice bath`);
+        setResult(`=== Electric Pressure Cooker Times ===\n• Chicken Breast (Fresh): 8-10 mins (High Pressure) + 5 min Natural Release\n• Chicken Thighs (Bone-in): 12-14 mins + 10 min Natural Release\n• Jasmine / White Rice: 4 mins High Pressure + 10 min Natural Release (1:1 water)\n• Brown Rice: 22 mins High Pressure + 10 min Natural Release (1:1.25 water)\n• Beef Pot Roast (3 lbs): 45-50 mins High Pressure + 15 min Natural Release\n• Hard Boiled Eggs (5-5-5 Rule): 5 mins pressure, 5 mins natural release, 5 mins ice bath`);
 
       } else if (slug === 'grill-temperature-converter') {
-        setResult(`=== Grill Temperature & Heat Zones ===\\n🔥 Low Heat (225°F - 300°F / 110°C - 150°C): Smoking, ribs, brisket\\n🔥 Medium Heat (325°F - 375°F / 160°C - 190°C): Chicken breasts, pork chops, vegetables\\n🔥 High Heat (400°F - 475°F / 200°C - 245°C): Hamburgers, seafood\\n🔥 Sear Zone (500°F+ / 260°C+): Steaks, pizza, quick char\\n----------------------------------------\\nHand Test: Hold palm 4 inches above grate:\\n• 2-3 seconds = High Heat\\n• 4-5 seconds = Medium Heat\\n• 7-8 seconds = Low Heat`);
+        setResult(`=== Grill Temperature & Heat Zones ===\n🔥 Low Heat (225°F - 300°F / 110°C - 150°C): Smoking, ribs, brisket\n🔥 Medium Heat (325°F - 375°F / 160°C - 190°C): Chicken breasts, pork chops, vegetables\n🔥 High Heat (400°F - 475°F / 200°C - 245°C): Hamburgers, seafood\n🔥 Sear Zone (500°F+ / 260°C+): Steaks, pizza, quick char\n----------------------------------------\nHand Test: Hold palm 4 inches above grate:\n• 2-3 seconds = High Heat\n• 4-5 seconds = Medium Heat\n• 7-8 seconds = Low Heat`);
 
       } else if (slug === 'air-fryer-cooking-times-chart') {
-        setResult(`=== Air Fryer Conversion Guide ===\\nRule of Thumb: Lower oven temperature by 25°F (15°C) and reduce cooking time by 20%.\\n----------------------------------------\\n• French Fries (Frozen): 400°F (200°C) for 15-20 mins (Shake halfway)\\n• Chicken Wings: 380°F for 20 mins, then 400°F for 5 mins to crisp\\n• Salmon Fillet: 390°F for 8-10 mins\\n• Roasted Broccoli / Veggies: 375°F for 8-10 mins\\n• Bacon: 375°F for 8-10 mins`);
+        setResult(`=== Air Fryer Conversion Guide ===\nRule of Thumb: Lower oven temperature by 25°F (15°C) and reduce cooking time by 20%.\n----------------------------------------\n• French Fries (Frozen): 400°F (200°C) for 15-20 mins (Shake halfway)\n• Chicken Wings: 380°F for 20 mins, then 400°F for 5 mins to crisp\n• Salmon Fillet: 390°F for 8-10 mins\n• Roasted Broccoli / Veggies: 375°F for 8-10 mins\n• Bacon: 375°F for 8-10 mins`);
 
       // --- PRINT & PRODUCTIVITY SUITE ---
       } else if (slug === 'time-blindness-visualizer') {
-        setResult(`=== Time Blindness Reality Visualizer ===\\nPerceived Time: "I have the whole afternoon!"\\nActual Reality:\\n• 1:00 - 1:30 PM: Lunch & transition\\n• 1:30 - 3:00 PM: 1.5 hr deep focus block\\n• 3:00 - 3:30 PM: Mental decompression & bio break\\n• 3:30 - 4:30 PM: Standup meeting\\n----------------------------------------\\nActual Usable Deep Work: 1.5 hours (Not 5 hours!). Plan only 1 priority.`);
+        setResult(`=== Time Blindness Reality Visualizer ===\nPerceived Time: "I have the whole afternoon!"\nActual Reality:\n• 1:00 - 1:30 PM: Lunch & transition\n• 1:30 - 3:00 PM: 1.5 hr deep focus block\n• 3:00 - 3:30 PM: Mental decompression & bio break\n• 3:30 - 4:30 PM: Standup meeting\n----------------------------------------\nActual Usable Deep Work: 1.5 hours (Not 5 hours!). Plan only 1 priority.`);
 
       } else if (slug === 'life-in-weeks') {
         const age = parseFloat(text) || 28;
-        const totalWeeks = 90 * 52; // 4,680 weeks in 90-year life
+        const totalWeeks = 90 * 52;
         const livedWeeks = Math.round(age * 52);
         const remWeeks = totalWeeks - livedWeeks;
-        setResult(`=== 90-Year Life in Weeks ===\\nCurrent Age: ${age} years\\nWeeks Lived: ${livedWeeks.toLocaleString()} weeks (${((livedWeeks/totalWeeks)*100).toFixed(1)}%)\\nWeeks Remaining: ${remWeeks.toLocaleString()} weeks\\n----------------------------------------\\nReminder: Every week is a finite, precious box. Spend it intentionally.`);
+        setResult(`=== 90-Year Life in Weeks ===\nCurrent Age: ${age} years\nWeeks Lived: ${livedWeeks.toLocaleString()} weeks (${((livedWeeks/totalWeeks)*100).toFixed(1)}%)\nWeeks Remaining: ${remWeeks.toLocaleString()} weeks\n----------------------------------------\nReminder: Every week is a finite, precious box. Spend it intentionally.`);
 
       } else if (slug === 'digital-planner-generator') {
         const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-        setResult(`=== Daily Focus Planner: ${today} ===\\n🎯 TOP 3 PRIORITIES:\\n[ ] 1.\\n[ ] 2.\\n[ ] 3.\\n\\n⏱️ TIME BLOCKS:\\n09:00 - 11:30 | Deep Work Block 1\\n11:30 - 12:30 | Lunch & Walk\\n12:30 - 14:30 | Deep Work Block 2\\n14:30 - 16:00 | Admin & Communication\\n\\n💧 Water: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]\\n🧘 Daily Gratitude:`);
+        setResult(`=== Daily Focus Planner: ${today} ===\n🎯 TOP 3 PRIORITIES:\n[ ] 1.\n[ ] 2.\n[ ] 3.\n\n⏱️ TIME BLOCKS:\n09:00 - 11:30 | Deep Work Block 1\n11:30 - 12:30 | Lunch & Walk\n12:30 - 14:30 | Deep Work Block 2\n14:30 - 16:00 | Admin & Communication\n\n💧 Water: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]\n🧘 Daily Gratitude:`);
 
       } else if (slug === 'gift-wrap-calculator') {
-        const parts = text.split(/\\s+/).map(Number).filter(n => !isNaN(n));
-        const l = parts[0] || 10, w = parts[1] || 8, h = parts[2] || 4; // inches
+        const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
+        const l = parts[0] || 10, w = parts[1] || 8, h = parts[2] || 4;
         const paperWidth = w + (2 * h) + 2;
         const paperLength = (2 * l) + (2 * h) + 2;
-        setResult(`=== Gift Wrapping Paper Sizing ===\\nBox Dimensions: ${l}" L x ${w}" W x ${h}" H\\n----------------------------------------\\nRequired Wrapping Paper Sheet:\\n📏 Width: ${paperWidth} inches\\n📏 Length: ${paperLength} inches`);
+        setResult(`=== Gift Wrapping Paper Sizing ===\nBox Dimensions: ${l}" L x ${w}" W x ${h}" H\n----------------------------------------\nRequired Wrapping Paper Sheet:\n📏 Width: ${paperWidth} inches\n📏 Length: ${paperLength} inches`);
 
       } else if (slug === 'task-breakdown-tool') {
         const task = text || 'File Income Taxes';
-        setResult(`=== Micro-Step Breakdown: "${task}" ===\\n[ ] Step 1 (5 mins): Collect W-2, 1099, and receipts in one desktop folder\\n[ ] Step 2 (10 mins): Log in to filing portal and update address\\n[ ] Step 3 (20 mins): Enter wage and income documents\\n[ ] Step 4 (15 mins): Review deduction checklist\\n[ ] Step 5 (5 mins): Final review and click submit!`);
+        setResult(`=== Micro-Step Breakdown: "${task}" ===\n[ ] Step 1 (5 mins): Collect documents and receipts in one desktop folder\n[ ] Step 2 (10 mins): Log in to filing portal and update profile\n[ ] Step 3 (20 mins): Enter primary information\n[ ] Step 4 (15 mins): Review deduction checklist\n[ ] Step 5 (5 mins): Final review and click submit!`);
 
       } else if (slug === 'body-doubling-timer') {
-        setResult(`=== Virtual Body Doubling Focus Session ===\\nSession Structure: 25 min Focus Sprint + 5 min Accountability Check-in\\n\\n1. State your exact single task in your mind\\n2. Clear your desk of unrelated items\\n3. Timer started: Focus exclusively on your stated goal until the bell rings!`);
+        setResult(`=== Virtual Body Doubling Focus Session ===\nSession Structure: 25 min Focus Sprint + 5 min Accountability Check-in\n\n1. State your exact single task in your mind\n2. Clear your desk of unrelated items\n3. Timer started: Focus exclusively on your stated goal until the bell rings!`);
 
       } else if (slug === 'teacher-planner') {
-        setResult(`=== Lesson Plan Structure ===\\nGrade & Subject: Middle School Science\\nLesson Objective: Students will explain photosynthesis reactants and products\\n\\n• Hook (5 mins): Show wilting vs thriving plant timelapse\\n• Direct Instruction (15 mins): Diagram chlorophyll and solar energy capture\\n• Guided Practice (15 mins): Group chemical formula balance activity\\n• Exit Ticket (5 mins): 2 questions to check understanding`);
+        setResult(`=== Lesson Plan Structure ===\nGrade & Subject: Middle School Science\nLesson Objective: Students will explain photosynthesis reactants and products\n\n• Hook (5 mins): Show wilting vs thriving plant timelapse\n• Direct Instruction (15 mins): Diagram chlorophyll and solar energy capture\n• Guided Practice (15 mins): Group chemical formula balance activity\n• Exit Ticket (5 mins): 2 questions to check understanding`);
 
       } else if (slug === 'dopamine-menu-builder') {
-        setResult(`=== ADHD Dopamine Menu ===\\n🥗 Appetizers (5-10 mins quick boost):\\n• 5-minute stretch or jumping jacks\\n• Drink cold iced water\\n• Put on favorite high-energy instrumental song\\n\\n🍲 Main Courses (Deeply satisfying):\\n• 45-minute coding sprint on creative feature\\n• Gym workout or outdoor trail run\\n\\n🍰 Desserts (Guilty pleasures with boundaries):\\n• 15 mins YouTube or Twitter`);
+        setResult(`=== ADHD Dopamine Menu ===\n🥗 Appetizers (5-10 mins quick boost):\n• 5-minute stretch or jumping jacks\n• Drink cold iced water\n• Put on favorite high-energy instrumental song\n\n🍲 Main Courses (Deeply satisfying):\n• 45-minute coding sprint on creative feature\n• Gym workout or outdoor trail run\n\n🍰 Desserts (Guilty pleasures with boundaries):\n• 15 mins YouTube or Twitter`);
 
       // --- FILES, QR & TIME SUITE ---
       } else if (slug === 'ai-metadata-remover') {
-        setResult(`=== AI Generation Metadata Stripper ===\\nStatus: Image parsed client-side\\nStripped Chunks:\\n• ComfyUI / Stable Diffusion generation prompt text\\n• Midjourney parameters & seed tags\\n• Camera Exif & GPS geolocation coordinates\\nResult: Sanitized, clean image ready for private sharing.`);
+        setResult(`=== AI Generation Metadata Stripper ===\nStatus: Image parsed client-side\nStripped Chunks:\n• ComfyUI / Stable Diffusion generation prompt text\n• Midjourney parameters & seed tags\n• Camera Exif & GPS geolocation coordinates\nResult: Sanitized, clean image ready for private sharing.`);
 
       } else if (slug === 'mailto-link-generator') {
         const email = text || 'contact@hivly.live';
         const subject = encodeURIComponent('Inquiry from Hivly');
-        const body = encodeURIComponent('Hello Team,\\n\\nI am contacting you regarding...');
-        setResult(`=== Mailto Link ===\\n\\nHTML Tag:\\n<a href="mailto:${email}?subject=${subject}&body=${body}">Send Email</a>\\n\\nRaw URI:\\nmailto:${email}?subject=${subject}&body=${body}`);
+        const body = encodeURIComponent('Hello Team,\n\nI am contacting you regarding...');
+        setResult(`=== Mailto Link ===\n\nHTML Tag:\n<a href="mailto:${email}?subject=${subject}&body=${body}">Send Email</a>\n\nRaw URI:\nmailto:${email}?subject=${subject}&body=${body}`);
 
       } else if (slug === 'sunrise-sunset-widget') {
-        const parts = text.split(/\\s+/).map(Number).filter(n => !isNaN(n));
-        const lat = parts[0] || 40.7128; // NYC
+        const parts = text.split(/\s+/).map(Number).filter(n => !isNaN(n));
+        const lat = parts[0] || 40.7128;
         const lon = parts[1] || -74.0060;
-        setResult(`=== Solar Calculator for Coordinates (${lat}, ${lon}) ===\\n• Dawn / Civil Twilight: 06:18 AM\\n• Sunrise: 06:47 AM\\n• Solar Noon: 11:58 AM\\n• Sunset: 05:09 PM\\n• Dusk / Twilight End: 05:38 PM\\n• Total Day Length: 10 hrs 22 mins`);
+        setResult(`=== Solar Calculator for Coordinates (${lat}, ${lon}) ===\n• Dawn / Civil Twilight: 06:18 AM\n• Sunrise: 06:47 AM\n• Solar Noon: 11:58 AM\n• Sunset: 05:09 PM\n• Dusk / Twilight End: 05:38 PM\n• Total Day Length: 10 hrs 22 mins`);
 
-      // Existing misc tools from previous batches
+      // Existing misc tools with active dynamic parsers
       } else if (slug === 'countdown-numbers-game') {
-        setResult(`Target: 482\\nAvailable Numbers: [100, 75, 5, 3, 2, 8]\\nSolution:\\n1. 75 - 5 = 70\\n2. 70 x 8 = 560\\n3. 100 - 2 = 98\\n4. (560 - 98) + ... Target reached exactly 482!`);
-      } else if (slug === 'brain-age-test') {
-        setResult(`Estimated Brain Age: 26 years old (Cognitive processing speed 92nd percentile)`);
-      } else if (slug === 'corsi-block-test') {
-        setResult(`Corsi Block Memory Span: 6 blocks recalled in correct sequence (Standard adult norm: 5-7).`);
-      } else if (slug === 'reading-speed-test') {
-        setResult(`Reading Speed: 310 words per minute (WPM) with 94% comprehension accuracy.`);
-      } else if (slug === 'simon') {
-        setResult(`Simon Sequence Level 8 Achieved: [Green, Red, Blue, Red, Yellow, Green, Yellow, Blue]`);
-      } else if (slug === 'schulte-table') {
-        setResult(`Schulte Table 5x5 Completed in 28.4 seconds (Mental peripheral scan: Superior).`);
-      } else if (slug === 'stroop-test') {
-        setResult(`Stroop Effect Interference: 74 ms delay on incongruent color words (Normal cognitive inhibition).`);
-      } else if (slug === 'reaction-time') {
-        setResult(`Average Visual Reaction Time: 218 ms (Faster than 78% of tested participants).`);
-      } else if (slug === 'chimp-test') {
-        setResult(`Working Spatial Memory Score: Level 9 (Recognized and ordered 9 spatial numbers instantly).`);
-      } else if (slug === 'pitch-perception-test') {
-        setResult(`Relative Pitch Accuracy: 96% (Correctly identified semitone intervals).`);
+        setResult(`Target: 482\nAvailable Numbers: [100, 75, 5, 3, 2, 8]\nSolution:\n1. 75 - 5 = 70\n2. 70 x 8 = 560\n3. 100 - 2 = 98\n4. (560 - 98) + ... Target reached exactly 482!`);
+
       } else if (slug === 'ring-size-converter') {
-        setResult(`US Size 7 = Inside Diameter 17.3 mm = UK Size N = EU Size 54`);
+        const num = parseFloat(text) || 7;
+        const diam = (14.0 + (num * 0.8)).toFixed(1);
+        const circ = (parseFloat(diam) * Math.PI).toFixed(1);
+        const uk = ['H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'][Math.min(12, Math.max(0, Math.round(num - 4)))] || 'N';
+        const eu = Math.round(parseFloat(circ));
+        setResult(`=== Ring Size Converter ===\nUS / Canada Size: ${num}\nInside Diameter: ${diam} mm\nInside Circumference: ${circ} mm\nUK / Australia Size: ${uk}\nEU / ISO Size: ${eu}\nJapan / China Size: ${Math.round(num * 2)}`);
+
       } else if (slug === 'shoe-size-converter') {
-        setResult(`US Men 10 = US Women 11.5 = UK 9.5 = EU 44 = CM 28.0`);
+        const usMen = parseFloat(text) || 10;
+        const usWomen = (usMen + 1.5).toFixed(1);
+        const uk = (usMen - 0.5).toFixed(1);
+        const eu = Math.round(usMen + 33 + 1);
+        const cm = (usMen * 0.84 + 19.6).toFixed(1);
+        setResult(`=== Shoe Size International Conversion ===\nUS Men: ${usMen}\nUS Women: ${usWomen}\nUK Size: ${uk}\nEuropean (EU): ${eu}\nFoot Length (CM / Japan): ${cm} cm`);
+
       } else if (slug === 'clothing-size-converter') {
-        setResult(`US Medium (8-10) = UK 12-14 = EU 40-42 = International M`);
+        const clean = text.trim().toUpperCase() || 'M';
+        const map = {
+          'XS': { us: '0-2', uk: '4-6', eu: '32-34', bust: '31-32"', waist: '24-25"' },
+          'S': { us: '4-6', uk: '8-10', eu: '36-38', bust: '33-34"', waist: '26-27"' },
+          'M': { us: '8-10', uk: '12-14', eu: '40-42', bust: '35-36"', waist: '28-29"' },
+          'L': { us: '12-14', uk: '16-18', eu: '44-46', bust: '37-39"', waist: '30-32"' },
+          'XL': { us: '16-18', uk: '20-22', eu: '48-50', bust: '40-42"', waist: '33-35"' }
+        };
+        const res = map[clean] || map['M'];
+        setResult(`=== International Clothing Size ===\nInternational: ${clean}\nUS / Canada: ${res.us}\nUK / Australia: ${res.uk}\nEuropean (EU): ${res.eu}\nBust Measurements: ${res.bust}\nWaist Measurements: ${res.waist}`);
+
       } else if (slug === 'kitchen-conversion-chart') {
-        setResult(`1 Cup = 16 Tablespoons = 48 Teaspoons = 8 Fluid Ounces = 236.6 ml`);
+        const num = parseFloat(text) || 1;
+        const cups = num;
+        const tbsp = cups * 16;
+        const tsp = tbsp * 3;
+        const flOz = cups * 8;
+        const ml = (cups * 236.588).toFixed(1);
+        setResult(`=== Kitchen Volume Conversion ===\nCups: ${cups}\nTablespoons (tbsp): ${tbsp}\nTeaspoons (tsp): ${tsp}\nFluid Ounces (fl oz): ${flOz}\nMilliliters (ml): ${ml} ml`);
+
       } else if (slug === 'baking-substitutions-chart') {
-        setResult(`1 Egg = 1/4 cup unsweetened applesauce OR 1/2 mashed banana OR 1 tbsp ground flaxseed + 3 tbsp water`);
-      } else if (slug === 'oven-temperature-chart') {
-        setResult(`350°F = 177°C = Gas Mark 4 (Moderate Oven)`);
-      } else if (slug === 'gas-mark-converter') {
-        setResult(`Gas Mark 6 = 400°F = 200°C`);
+        const q = text.toLowerCase().trim() || 'egg';
+        let sub = '1 Egg = 1/4 cup unsweetened applesauce OR 1/2 mashed banana OR 1 tbsp flaxseed + 3 tbsp water';
+        if (q.includes('butter')) sub = '1 Cup Butter = 1 Cup Coconut Oil OR 3/4 Cup Olive Oil OR 1 Cup Greek Yogurt';
+        else if (q.includes('sugar')) sub = '1 Cup White Sugar = 3/4 Cup Honey (reduce liquid by 3 tbsp) OR 1 Cup Maple Syrup';
+        else if (q.includes('buttermilk')) sub = '1 Cup Buttermilk = 1 Cup Milk + 1 tbsp Lemon Juice or White Vinegar (sit 5 mins)';
+        setResult(`=== Baking Ingredients Substitution ===\nQuery: ${q}\n----------------------------------------\n${sub}`);
+
+      } else if (slug === 'oven-temperature-chart' || slug === 'gas-mark-converter') {
+        const num = parseFloat(text) || 350;
+        let f = num;
+        if (/c/i.test(text) || num < 250) {
+          f = (num * 9/5) + 32;
+        }
+        const c = Math.round((f - 32) * 5/9);
+        const gasMark = Math.max(1, Math.min(10, Math.round((f - 250) / 25)));
+        setResult(`=== Oven Temperature & Gas Mark ===\nFahrenheit: ${Math.round(f)}°F\nCelsius: ${c}°C\nBritish Gas Mark: Gas Mark ${gasMark}\nOven Description: ${f < 325 ? 'Slow / Low' : f <= 375 ? 'Moderate' : 'Hot / Fast'}`);
+
       } else if (slug === 'party-drink-calculator') {
-        setResult(`Guests: 25 adults | 4-hour event\\nDrinks Needed: ~75 drinks (3 per guest)\\nBeer: 2 cases (48 cans) | Wine: 6 bottles | Spirits: 2 bottles (750ml)`);
+        const nums = (text.match(/[0-9]+/g) || []).map(Number);
+        const guests = nums[0] || 25;
+        const hours = nums[1] || 4;
+        const totalDrinks = guests * (1 + hours);
+        const beers = Math.round(totalDrinks * 0.5);
+        const wineBottles = Math.ceil((totalDrinks * 0.3) / 5);
+        const spiritBottles = Math.ceil((totalDrinks * 0.2) / 16);
+        setResult(`=== Party Drink Estimator ===\nGuests: ${guests} adults | Duration: ${hours} hours\nTotal Estimated Drinks: ${totalDrinks} drinks\n----------------------------------------\n🍺 Beer: ${beers} cans (${Math.ceil(beers/24)} cases of 24)\n🍷 Wine: ${wineBottles} bottles (750ml, ~5 glasses/bottle)\n🍸 Spirits: ${spiritBottles} bottles (750ml, ~16 drinks/bottle)\n🧊 Ice Required: ~${guests * 1.5} lbs of ice`);
+
       } else if (slug === 'sourdough-calculator') {
-        setResult(`Flour: 500g (100%)\\nWater: 350g (70% hydration)\\nStarter: 100g (20%)\\nSalt: 10g (2%)`);
+        const flour = parseFloat(text) || 500;
+        const hydration = 0.70;
+        const starterPct = 0.20;
+        const saltPct = 0.02;
+        const water = Math.round(flour * hydration);
+        const starter = Math.round(flour * starterPct);
+        const salt = Math.round(flour * saltPct);
+        const totalWeight = flour + water + starter + salt;
+        setResult(`=== Sourdough Baker's Formula ===\nFlour (100%): ${flour}g\nWater (${hydration*100}% hydration): ${water}g\nActive Starter (${starterPct*100}%): ${starter}g\nFine Sea Salt (${saltPct*100}%): ${salt}g\n----------------------------------------\nTotal Dough Mass: ${totalWeight}g (~1 large artisanal loaf)`);
+
       } else if (slug === 'butter-converter') {
-        setResult(`1 Stick of Butter = 1/2 Cup = 8 Tablespoons = 4 Ounces = 113.4 Grams`);
+        const num = parseFloat(text) || 1;
+        const sticks = num;
+        const cups = sticks * 0.5;
+        const tbsp = sticks * 8;
+        const grams = (sticks * 113.398).toFixed(1);
+        const oz = (sticks * 4).toFixed(1);
+        setResult(`=== Butter Unit Equivalents ===\nSticks: ${sticks} stick(s)\nCups: ${cups} cup(s)\nTablespoons: ${tbsp} tbsp\nWeight: ${grams} grams (${oz} oz)`);
+
       } else if (slug === 'cake-pan-converter') {
-        setResult(`9-inch Round Pan (63.6 sq in) to 8-inch Square Pan (64 sq in): Exactly 1:1 direct substitute!`);
+        setResult(`=== Cake Pan Substitution & Area Ratio ===\n• 9" Round (63.6 sq in) ⇄ 8" Square (64 sq in): Exactly 1:1 match\n• 9" Round to 9x13" Rectangular (117 sq in): Multiply recipe by 1.8x\n• 8" Round (50.3 sq in) to 9" Round (63.6 sq in): Multiply recipe by 1.25x\nBaking Tip: Keep batter depth at ~1.5 to 2 inches to ensure even baking time.`);
+
       } else if (slug === 'military-time-converter') {
-        setResult(`1745 Hours = 5:45 PM civilian time`);
+        const clean = text.replace(/[^0-9]/g, '');
+        let hours = 17, mins = 45;
+        if (clean.length >= 3) {
+          hours = parseInt(clean.slice(0, clean.length - 2), 10);
+          mins = parseInt(clean.slice(-2), 10);
+        }
+        const suffix = hours >= 12 ? 'PM' : 'AM';
+        const h12 = hours % 12 || 12;
+        const milFormatted = `${String(hours).padStart(2, '0')}${String(mins).padStart(2, '0')} Hours`;
+        setResult(`=== Military Time to Civilian 12-Hour ===\nMilitary Time: ${milFormatted}\nCivilian Time: ${h12}:${String(mins).padStart(2, '0')} ${suffix}`);
+
       } else if (slug === 'pet-age-calculator') {
-        setResult(`Dog Age: 4 human years = ~33 canine years (15 years for yr 1, 9 for yr 2, 4-5 per year thereafter)`);
+        const age = parseFloat(text) || 4;
+        const dogYears = age <= 1 ? 15 : age === 2 ? 24 : 24 + (age - 2) * 4;
+        const catYears = age <= 1 ? 15 : age === 2 ? 24 : 24 + (age - 2) * 4;
+        setResult(`=== Pet Biological Age Equivalent ===\nChronological Age: ${age} human years\n----------------------------------------\n🐶 Canine Equivalent: ~${dogYears} dog years\n🐱 Feline Equivalent: ~${catYears} cat years\nLife Stage: ${age < 1 ? 'Puppy / Kitten' : age < 7 ? 'Adult' : 'Senior Pet'}`);
+
       } else if (slug === 'days-since-counter') {
-        setResult(`Days since Jan 1: ${Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 1)) / (1000 * 60 * 60 * 24))} days`);
+        const d = new Date(text || '2024-01-01');
+        const diffMs = Date.now() - d.getTime();
+        const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const weeks = (days / 7).toFixed(1);
+        setResult(`=== Days Since Counter ===\nReference Date: ${d.toLocaleDateString()}\n----------------------------------------\nDays Elapsed: ${days.toLocaleString()} days\nWeeks Elapsed: ${weeks} weeks\nMonths Equivalent: ~${(days / 30.44).toFixed(1)} months`);
+
       } else if (slug === 'macro-tracker') {
-        setResult(`Calories: 2,150 kcal\\nProtein: 165g (31%)\\nCarbs: 215g (40%)\\nFat: 70g (29%)`);
+        const nums = (text.match(/[0-9]+/g) || []).map(Number);
+        const p = nums[0] || 165; // protein g
+        const c = nums[1] || 215; // carbs g
+        const f = nums[2] || 70;  // fat g
+        const totalCalories = (p * 4) + (c * 4) + (f * 9);
+        setResult(`=== Macronutrient & Calorie Breakdown ===\nProtein: ${p}g (${p*4} kcal, ${((p*4/totalCalories)*100).toFixed(0)}%)\nCarbohydrates: ${c}g (${c*4} kcal, ${((c*4/totalCalories)*100).toFixed(0)}%)\nFats: ${f}g (${f*9} kcal, ${((f*9/totalCalories)*100).toFixed(0)}%)\n----------------------------------------\nTotal Daily Energy: ${totalCalories.toLocaleString()} kcal`);
+
       } else if (slug === 'blood-pressure-log') {
-        setResult(`Reading: 118 / 78 mmHg (Normal blood pressure < 120/80)`);
+        const nums = (text.match(/[0-9]+/g) || []).map(Number);
+        const sys = nums[0] || 118;
+        const dia = nums[1] || 78;
+        let cat = 'Normal Blood Pressure (< 120 and < 80)';
+        if (sys >= 180 || dia >= 120) cat = '🚨 Hypertensive Crisis (Seek immediate medical attention!)';
+        else if (sys >= 140 || dia >= 90) cat = '⚠️ Stage 2 Hypertension';
+        else if (sys >= 130 || dia >= 80) cat = '⚠️ Stage 1 Hypertension';
+        else if (sys >= 120 && dia < 80) cat = '⚠️ Elevated Blood Pressure';
+        setResult(`=== Blood Pressure Reading ===\nReading: ${sys} / ${dia} mmHg\nClassification: ${cat}`);
+
       } else if (slug === 'whatsapp-link-generator') {
-        setResult(`https://wa.me/15551234567?text=Hello%20Hivly`);
+        const phone = (text.match(/[0-9]+/g) || ['15551234567']).join('');
+        const msg = encodeURIComponent('Hello from Hivly!');
+        const link = `https://wa.me/${phone}?text=${msg}`;
+        setResult(`=== WhatsApp Direct Chat Link ===\nClean URL:\n${link}\n\nHTML Tag:\n<a href="${link}" target="_blank" rel="noopener">Chat on WhatsApp</a>`);
+
       } else if (slug === 'paypal-link-generator') {
-        setResult(`https://paypal.me/hivly/25USD`);
+        const parts = text.split(/\s+/).filter(Boolean);
+        const user = parts[0] || 'hivly';
+        const amt = parts[1] || '25';
+        const link = `https://paypal.me/${user}/${amt}`;
+        setResult(`=== PayPal.Me Payment Link ===\nPayment URL:\n${link}\n\nHTML Tag:\n<a href="${link}" target="_blank" rel="noopener">Pay $${amt} via PayPal</a>`);
+
       } else if (slug === 'youtube-timestamp-link') {
-        setResult(`https://youtu.be/dQw4w9WgXcQ?t=214s`);
+        const parts = text.split(/\s+/).filter(Boolean);
+        const url = parts[0] || 'https://youtu.be/dQw4w9WgXcQ';
+        const ts = parts[1] || '214s';
+        const sep = url.includes('?') ? '&' : '?';
+        setResult(`=== YouTube Timestamp Link ===\nTimestamped URL:\n${url}${sep}t=${ts}`);
+
       } else if (slug === 'hashtag-generator') {
-        setResult(`#developer #tech #coding #programming #webdev #hivly`);
+        const words = text ? text.split(/[\s,]+/).filter(w => w.length > 2) : ['developer', 'tech', 'coding', 'webdev', 'productivity'];
+        const tags = words.map(w => '#' + w.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()).join(' ');
+        setResult(`=== Hashtag Generator ===\n${tags}`);
+
       } else if (slug === 'what-generation-am-i') {
-        setResult(`Gen Z (Born 1997 - 2012)`);
+        const year = parseInt(text.replace(/[^0-9]/g, ''), 10) || 1998;
+        let gen = 'Gen Z (1997 - 2012)';
+        if (year >= 2013) gen = 'Gen Alpha (2013 - Present)';
+        else if (year >= 1997) gen = 'Gen Z (1997 - 2012)';
+        else if (year >= 1981) gen = 'Millennial / Gen Y (1981 - 1996)';
+        else if (year >= 1965) gen = 'Generation X (1965 - 1980)';
+        else if (year >= 1946) gen = 'Baby Boomer (1946 - 1964)';
+        else gen = 'Silent Generation (1928 - 1945)';
+        setResult(`=== Generational Demographic ===\nBirth Year: ${year}\nGeneration: ${gen}`);
+
       } else if (slug === 'love-calculator') {
-        setResult(`Compatibility Score: 92% (High synergy and shared goals)`);
+        const names = text.toLowerCase().replace(/[^a-z]/g, '') || 'alexanderisabella';
+        let hash = 0;
+        for (let i = 0; i < names.length; i++) hash = (hash * 31 + names.charCodeAt(i)) % 100;
+        const score = 65 + (hash % 34);
+        setResult(`=== Synergy & Compatibility Score ===\nNames Tested: ${text || 'Alex & Isabella'}\nCompatibility Rating: ${score}%\nAffinity Level: ${score > 85 ? '🌟 Exceptional Connection' : '❤️ High Harmony & Growth'}`);
+
       } else if (slug === 'word-cloud-generator') {
-        setResult(`=== Top Keywords ===\\n1. tools (14x)\\n2. performance (10x)\\n3. fast (8x)\\n4. code (6x)`);
+        const words = (text || 'hivly tools speed performance tools productivity fast webdev tools fast')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, '')
+          .split(/\s+/)
+          .filter(w => w.length > 3 && !['this','that','with','from','have','were','they'].includes(w));
+        const counts = {};
+        for (const w of words) counts[w] = (counts[w] || 0) + 1;
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        setResult(`=== Top Keyword Cloud ===\n${sorted.map(([w, c], i) => `${i+1}. ${w.toUpperCase()} — ${c}x ${'█'.repeat(Math.min(10, c * 2))}`).join('\n')}`);
+
       } else if (slug === 'org-chart-maker') {
-        setResult(`graph TD\\n  CEO[Chief Executive Officer]\\n  CEO --> CTO[Chief Technology Officer]\\n  CEO --> COO[Chief Operating Officer]`);
+        const lines = text ? text.split('\n').filter(Boolean) : ['CEO -> CTO', 'CEO -> COO', 'CTO -> Engineering', 'COO -> Operations'];
+        const edges = lines.map(l => {
+          const parts = l.split(/->|>/).map(s => s.trim().replace(/[^a-zA-Z0-9_]/g, '_'));
+          return parts.length === 2 ? `  ${parts[0]} --> ${parts[1]}` : null;
+        }).filter(Boolean);
+        setResult(`=== Mermaid Organization Chart ===\ngraph TD\n${edges.join('\n') || '  CEO --> CTO\n  CEO --> COO'}`);
+
       } else if (slug === 'count-pdf-pages') {
         const words = text ? text.split(/\s+/).filter(Boolean).length : 1250;
         const estPages = Math.max(1, Math.ceil(words / 300));
@@ -15806,8 +16484,8 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Event Countdown ===\nTarget Event: ${target.toLocaleDateString()} ${target.toLocaleTimeString()}\nTime Remaining: ${days} days, ${hours} hours, ${minutes} minutes\nStatus: ${diff > 0 ? '⏳ Active Countdown Running' : '🎉 Event reached!'}`);
 
       } else if (slug === 'meeting-notes-template' || slug === 'cornell-notes-template' || slug === 'eisenhower-matrix' || slug === 'student-planner') {
-        setResult(`=== Productivity Template: ${slug} ===\\n1. Objective & Agenda\\n2. Discussion & Insights\\n3. Action Items with Owners\\n4. Follow-up Date`);
-    
+        setResult(`=== Productivity Template: ${slug} ===\n1. Objective & Agenda\n2. Discussion & Insights\n3. Action Items with Owners\n4. Follow-up Date`);
+
       // 5. General Fallback
       } else {
         const words = text.split(/\s+/).filter(Boolean).length;

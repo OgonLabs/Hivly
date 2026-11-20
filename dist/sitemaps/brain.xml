@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://brain.hivly.live/</loc>
+    <loc>https://hivly.live/brain/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/aim-trainer/</loc>
+    <loc>https://hivly.live/brain/aim-trainer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/chimp-test/</loc>
+    <loc>https://hivly.live/brain/chimp-test/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/dual-n-back/</loc>
+    <loc>https://hivly.live/brain/dual-n-back/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/memory-match/</loc>
+    <loc>https://hivly.live/brain/memory-match/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/mental-math-test/</loc>
+    <loc>https://hivly.live/brain/mental-math-test/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/number-memory/</loc>
+    <loc>https://hivly.live/brain/number-memory/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/reaction-time/</loc>
+    <loc>https://hivly.live/brain/reaction-time/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/schulte-table/</loc>
+    <loc>https://hivly.live/brain/schulte-table/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/sequence-memory/</loc>
+    <loc>https://hivly.live/brain/sequence-memory/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/simon/</loc>
+    <loc>https://hivly.live/brain/simon/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/spatial-reasoning-test/</loc>
+    <loc>https://hivly.live/brain/spatial-reasoning-test/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/stroop-test/</loc>
+    <loc>https://hivly.live/brain/stroop-test/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/trail-making-test/</loc>
+    <loc>https://hivly.live/brain/trail-making-test/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/verbal-memory/</loc>
+    <loc>https://hivly.live/brain/verbal-memory/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://brain.hivly.live/visual-memory/</loc>
+    <loc>https://hivly.live/brain/visual-memory/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

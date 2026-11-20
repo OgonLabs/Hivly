@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://time.hivly.live/</loc>
+    <loc>https://hivly.live/time/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/alarm-clock/</loc>
+    <loc>https://hivly.live/time/alarm-clock/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/bomb-timer/</loc>
+    <loc>https://hivly.live/time/bomb-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/chess-clock/</loc>
+    <loc>https://hivly.live/time/chess-clock/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/classroom-timer/</loc>
+    <loc>https://hivly.live/time/classroom-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/countdown-timer/</loc>
+    <loc>https://hivly.live/time/countdown-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/digital-clock/</loc>
+    <loc>https://hivly.live/time/digital-clock/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/egg-timer/</loc>
+    <loc>https://hivly.live/time/egg-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/interval-timer/</loc>
+    <loc>https://hivly.live/time/interval-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/metronome/</loc>
+    <loc>https://hivly.live/time/metronome/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/pomodoro-timer/</loc>
+    <loc>https://hivly.live/time/pomodoro-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/sleep-timer/</loc>
+    <loc>https://hivly.live/time/sleep-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/stopwatch/</loc>
+    <loc>https://hivly.live/time/stopwatch/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/tabata-timer/</loc>
+    <loc>https://hivly.live/time/tabata-timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/timer/</loc>
+    <loc>https://hivly.live/time/timer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://time.hivly.live/world-clock/</loc>
+    <loc>https://hivly.live/time/world-clock/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

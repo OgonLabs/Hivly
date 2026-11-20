@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://video.hivly.live/</loc>
+    <loc>https://hivly.live/video/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/compress-video/</loc>
+    <loc>https://hivly.live/video/compress-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/convert-video/</loc>
+    <loc>https://hivly.live/video/convert-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/crop-video/</loc>
+    <loc>https://hivly.live/video/crop-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/extract-frames/</loc>
+    <loc>https://hivly.live/video/extract-frames/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/flip-video/</loc>
+    <loc>https://hivly.live/video/flip-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/merge-videos/</loc>
+    <loc>https://hivly.live/video/merge-videos/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/mute-video/</loc>
+    <loc>https://hivly.live/video/mute-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/resize-video/</loc>
+    <loc>https://hivly.live/video/resize-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/reverse-video/</loc>
+    <loc>https://hivly.live/video/reverse-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/rotate-video/</loc>
+    <loc>https://hivly.live/video/rotate-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/trim-video/</loc>
+    <loc>https://hivly.live/video/trim-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/video-speed-changer/</loc>
+    <loc>https://hivly.live/video/video-speed-changer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/video-to-gif/</loc>
+    <loc>https://hivly.live/video/video-to-gif/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/video-to-mp3/</loc>
+    <loc>https://hivly.live/video/video-to-mp3/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://video.hivly.live/watermark-video/</loc>
+    <loc>https://hivly.live/video/watermark-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

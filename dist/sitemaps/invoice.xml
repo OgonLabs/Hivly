@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://invoice.hivly.live/</loc>
+    <loc>https://hivly.live/invoice/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://invoice.hivly.live/invoice-generator/</loc>
+    <loc>https://hivly.live/invoice/invoice-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://invoice.hivly.live/purchase-order-generator/</loc>
+    <loc>https://hivly.live/invoice/purchase-order-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://invoice.hivly.live/quote-generator/</loc>
+    <loc>https://hivly.live/invoice/quote-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://invoice.hivly.live/receipt-generator/</loc>
+    <loc>https://hivly.live/invoice/receipt-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

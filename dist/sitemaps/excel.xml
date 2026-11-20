@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://excel.hivly.live/</loc>
+    <loc>https://hivly.live/excel/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/compare-spreadsheets/</loc>
+    <loc>https://hivly.live/excel/compare-spreadsheets/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/csv-to-excel/</loc>
+    <loc>https://hivly.live/excel/csv-to-excel/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/csv-to-sql/</loc>
+    <loc>https://hivly.live/excel/csv-to-sql/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/csv-to-xml/</loc>
+    <loc>https://hivly.live/excel/csv-to-xml/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/excel-formula-translator/</loc>
+    <loc>https://hivly.live/excel/excel-formula-translator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/excel-to-csv/</loc>
+    <loc>https://hivly.live/excel/excel-to-csv/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/excel-to-html/</loc>
+    <loc>https://hivly.live/excel/excel-to-html/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/excel-to-json/</loc>
+    <loc>https://hivly.live/excel/excel-to-json/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/extract-column/</loc>
+    <loc>https://hivly.live/excel/extract-column/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/json-to-excel/</loc>
+    <loc>https://hivly.live/excel/json-to-excel/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/merge-csv/</loc>
+    <loc>https://hivly.live/excel/merge-csv/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/merge-excel/</loc>
+    <loc>https://hivly.live/excel/merge-excel/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/remove-duplicate-rows/</loc>
+    <loc>https://hivly.live/excel/remove-duplicate-rows/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/split-csv/</loc>
+    <loc>https://hivly.live/excel/split-csv/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://excel.hivly.live/transpose-data/</loc>
+    <loc>https://hivly.live/excel/transpose-data/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -34,9 +34,18 @@ const MIME_TYPES = {
 };
 
 function getSafePath(urlPath) {
-  const decoded = decodeURIComponent(urlPath.split('?')[0]);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath.split('?')[0]);
+  } catch (e) {
+    return null; // Malformed percent-encoding
+  }
   const safe = path.normalize(decoded).replace(/^(\.\.[\/\\])+/, '');
-  return path.join(DIST_DIR, safe);
+  const resolved = path.resolve(DIST_DIR, '.' + path.sep + safe);
+  if (!resolved.startsWith(DIST_DIR + path.sep) && resolved !== DIST_DIR) {
+    return false; // Path traversal attempt outside DIST_DIR
+  }
+  return resolved;
 }
 
 // In-memory cache for mapping /<tool-name> -> dist/<category>/<tool-name>/index.html
@@ -141,6 +150,16 @@ const server = http.createServer((req, res) => {
   }
 
   let filePath = getSafePath(req.url);
+  if (filePath === null) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad Request: Malformed URI');
+    return;
+  }
+  if (filePath === false) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('Forbidden');
+    return;
+  }
 
   // Check stat
   fs.stat(filePath, (err, stats) => {
@@ -163,7 +182,7 @@ const server = http.createServer((req, res) => {
       if (cleanPath.startsWith('_astro/') && cleanPath.endsWith('.js')) {
         res.writeHead(200, {
           'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'public, max-age=31536000, immutable'
+          'Cache-Control': 'no-cache, no-store'
         });
         res.end('export default function() { return function() {}; }; export const client = {};');
         return;
@@ -238,7 +257,8 @@ function serveFile(targetPath, req, res) {
     'Content-Type': contentType,
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
-    'Referrer-Policy': 'strict-origin-when-cross-origin'
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()'
   };
 
   // Cache headers

@@ -1,127 +1,127 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://finance.hivly.live/</loc>
+    <loc>https://hivly.live/finance/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/apr-calculator/</loc>
+    <loc>https://hivly.live/finance/apr-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/auto-loan-calculator/</loc>
+    <loc>https://hivly.live/finance/auto-loan-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/calculate-iban/</loc>
+    <loc>https://hivly.live/finance/calculate-iban/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/cd-calculator/</loc>
+    <loc>https://hivly.live/finance/cd-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/check-account-number/</loc>
+    <loc>https://hivly.live/finance/check-account-number/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/compound-interest-calculator/</loc>
+    <loc>https://hivly.live/finance/compound-interest-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/credit-card-payoff-calculator/</loc>
+    <loc>https://hivly.live/finance/credit-card-payoff-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/debt-payoff-calculator/</loc>
+    <loc>https://hivly.live/finance/debt-payoff-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/discount-calculator/</loc>
+    <loc>https://hivly.live/finance/discount-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/down-payment-calculator/</loc>
+    <loc>https://hivly.live/finance/down-payment-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/find-bic/</loc>
+    <loc>https://hivly.live/finance/find-bic/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/income-tax-calculator/</loc>
+    <loc>https://hivly.live/finance/income-tax-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/inflation-calculator/</loc>
+    <loc>https://hivly.live/finance/inflation-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/investment-return-calculator/</loc>
+    <loc>https://hivly.live/finance/investment-return-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/loan-calculator/</loc>
+    <loc>https://hivly.live/finance/loan-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/mortgage-calculator/</loc>
+    <loc>https://hivly.live/finance/mortgage-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/percentage-calculator/</loc>
+    <loc>https://hivly.live/finance/percentage-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/refinance-calculator/</loc>
+    <loc>https://hivly.live/finance/refinance-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/retirement-calculator/</loc>
+    <loc>https://hivly.live/finance/retirement-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/salary-calculator/</loc>
+    <loc>https://hivly.live/finance/salary-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/sales-tax-calculator/</loc>
+    <loc>https://hivly.live/finance/sales-tax-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/savings-goal-calculator/</loc>
+    <loc>https://hivly.live/finance/savings-goal-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/tip-calculator/</loc>
+    <loc>https://hivly.live/finance/tip-calculator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://finance.hivly.live/validate-iban/</loc>
+    <loc>https://hivly.live/finance/validate-iban/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

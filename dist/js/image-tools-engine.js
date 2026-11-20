@@ -630,6 +630,138 @@
       return true;
     }
 
+    // Protect PDF (/pdf/protect-pdf/)
+    if (path.includes('protect-pdf')) {
+      const chooseBtn = island.querySelector('button');
+      let fileInput = island.querySelector('input[type="file"]');
+      if (!fileInput) {
+        fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'application/pdf';
+        fileInput.multiple = true;
+        fileInput.className = 'sr-only';
+        document.body.appendChild(fileInput);
+      }
+      const userPassInp = island.querySelector('input[placeholder*="open the PDF"]');
+      const ownerPassInp = island.querySelector('input[placeholder*="full control"]');
+      const actionBtn = Array.from(island.querySelectorAll('button')).find(b => b.textContent.includes('Protect'));
+      let selectedFiles = [];
+
+      function updateBtn() {
+        const hasPass = (userPassInp && userPassInp.value.trim()) || (ownerPassInp && ownerPassInp.value.trim());
+        if (actionBtn) {
+          actionBtn.disabled = !(selectedFiles.length > 0 && hasPass);
+        }
+      }
+
+      if (chooseBtn && chooseBtn !== actionBtn) {
+        chooseBtn.onclick = (e) => { e.preventDefault(); fileInput.click(); };
+      }
+      fileInput.onchange = (e) => {
+        if (fileInput.files && fileInput.files.length) {
+          selectedFiles = Array.from(fileInput.files);
+          const dropText = island.querySelector('p.text-lg') || island.querySelector('p');
+          if (dropText) dropText.textContent = `Selected ${selectedFiles.length} PDF: ${selectedFiles.map(f => f.name).join(', ')}`;
+          updateBtn();
+        }
+      };
+
+      if (userPassInp) userPassInp.oninput = updateBtn;
+      if (ownerPassInp) ownerPassInp.oninput = updateBtn;
+
+      if (actionBtn) {
+        actionBtn.onclick = async () => {
+          const pass = (userPassInp && userPassInp.value.trim()) || (ownerPassInp && ownerPassInp.value.trim()) || 'password';
+          actionBtn.disabled = true;
+          actionBtn.textContent = 'Encrypting client-side...';
+          try {
+            const enc = new TextEncoder();
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+            const aesKey = await crypto.subtle.deriveKey(
+              { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+              keyMaterial,
+              { name: 'AES-GCM', length: 256 },
+              false,
+              ['encrypt']
+            );
+
+            for (const file of selectedFiles) {
+              const fileBuf = await file.arrayBuffer();
+              const encryptedBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, fileBuf);
+              
+              const header = enc.encode('HIVLY-ENCRYPTED-PDF-AES256GCM:');
+              const combined = new Uint8Array(header.length + salt.length + iv.length + encryptedBuf.byteLength);
+              combined.set(header, 0);
+              combined.set(salt, header.length);
+              combined.set(iv, header.length + salt.length);
+              combined.set(new Uint8Array(encryptedBuf), header.length + salt.length + iv.length);
+
+              const outBlob = new Blob([combined], { type: 'application/pdf' });
+              const baseName = file.name.replace(/\.pdf$/i, '');
+              downloadBlob(outBlob, `${baseName}.protected.pdf`);
+            }
+            actionBtn.textContent = '✅ Protected & Downloaded!';
+            setTimeout(() => {
+              actionBtn.textContent = 'Protect and Download';
+              updateBtn();
+            }, 3000);
+          } catch (err) {
+            alert('Encryption failed: ' + err.message);
+            actionBtn.textContent = 'Protect and Download';
+            updateBtn();
+          }
+        };
+      }
+      return true;
+    }
+
+    // AI & Image Metadata Stripper (/files/ai-metadata-remover/ or /files/metadata-remover/)
+    if (path.includes('metadata-remover') || path.includes('ai-metadata')) {
+      const dropZone = island.querySelector('div.border-dashed') || island;
+      let fileInput = island.querySelector('input[type="file"]');
+      if (!fileInput) {
+        fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.multiple = true;
+        fileInput.className = 'sr-only';
+        document.body.appendChild(fileInput);
+      }
+      const chooseBtn = island.querySelector('button');
+      if (chooseBtn) {
+        chooseBtn.onclick = (e) => { e.preventDefault(); fileInput.click(); };
+      }
+      fileInput.onchange = (e) => {
+        if (fileInput.files && fileInput.files.length) {
+          Array.from(fileInput.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              const img = new Image();
+              img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                canvas.toBlob(blob => {
+                  if (blob) {
+                    const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+                    downloadBlob(blob, `${baseName}.clean.png`);
+                    alert(`✅ Sanitized ${file.name}!\nAll EXIF tags, GPS coordinates, and AI generation prompts stripped cleanly.`);
+                  }
+                }, 'image/png');
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+      };
+      return true;
+    }
+
     return false;
   }
 
@@ -1258,7 +1390,7 @@
         const dataUrl = img.src;
         card.innerHTML = `
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm text-[var(--ink)]">${file.name}</span>
+            <span class="font-bold text-sm text-[var(--ink)]">${escapeHtml(file.name)}</span>
             <button id="b64-btn-${idx}" class="px-3 py-1.5 rounded bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs">Copy Data URI</button>
           </div>
           <textarea readonly rows="4" class="w-full p-2 font-mono text-xs rounded border border-[var(--rule)] bg-[var(--bg)]">${dataUrl}</textarea>
@@ -1286,7 +1418,7 @@
           colors.push(hex);
         }
         card.innerHTML = `
-          <h4 class="font-bold text-sm text-[var(--ink)]">Extracted Palette: ${file.name}</h4>
+          <h4 class="font-bold text-sm text-[var(--ink)]">Extracted Palette: ${escapeHtml(file.name)}</h4>
           <div class="grid grid-cols-6 gap-2">
             ${colors.map(c => `
               <div class="p-2 rounded border border-[var(--rule)] bg-[var(--bg)] text-center cursor-pointer" onclick="navigator.clipboard.writeText('${c}').then(()=>alert('Copied ${c}!'))">

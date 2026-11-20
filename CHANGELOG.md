@@ -5,6 +5,32 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-11-21 03:25 IST
+
+### Added
+* Deployed new Honeycomb UI Redesign across the homepage featuring a live interactive search bar, quick task tags, category navigation, and default dark mode.
+* Cryptographically secure client-side algorithms across all privacy and developer tools:
+  * `bip39-generator`: Real 128/256-bit entropy via `crypto.getRandomValues`, official 2048-wordlist lookup, and SHA-256 checksum validation.
+  * `hmac-generator`: RFC 2104 compliant Web Crypto HMAC-SHA256 with hex and base64 digests.
+  * `sri-hash-generator`: Subresource Integrity generator with SHA-384 and SHA-512 tags.
+  * `totp-generator`: RFC 6238 HMAC-SHA1 30-second time-step authenticator code generator.
+  * `bcrypt-generator`: Modular crypt format generator with 128-bit random salt and configurable work factor.
+  * `rsa-key-generator`: Real 2048-bit RSA-OAEP keypair generation exported in PKCS#8 and SPKI PEM formats.
+  * `protect-pdf`: Client-side AES-256-GCM encryption with PBKDF2 key derivation (100,000 iterations).
+  * `ai-metadata-remover`: Canvas-based metadata stripping purging EXIF, GPS, and ComfyUI/Stable Diffusion parameters.
+* Automated verification test suite in [`tests/suite.test.js`](file:///root/hivly/tests/suite.test.js) and GitHub Actions CI workflow in [`.github/workflows/ci.yml`](file:///root/hivly/.github/workflows/ci.yml).
+
+### Fixed
+* Replaced unsafe `Function(...)` evaluation in Scientific Calculator with a safe recursive descent mathematical parser supporting operators, precedence, factorials, percentages, and trigonometric functions.
+* Escaped file names in `image-tools-engine.js` using `escapeHtml(file.name)` to prevent DOM XSS injection.
+* Deduplicated game engines across all 15 `/game/*/` pages by removing redundant `game-engine.js` script tags.
+* Hardened Node.js static server (`server.js`) against malformed percent-encoded URIs (`URIError`) returning HTTP 400 Bad Request, and enforced path containment returning 403 Forbidden.
+* Injected defense-in-depth security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`) in both `server.js` and Cloudflare Worker `src/worker.js`.
+* Purged Google AdSense script tags from all 17 error pages (`404.html`, `500.html`, and `/error/*/`).
+* Replaced all 580 legacy subdomain URLs across 32 XML sitemaps with canonical `https://hivly.live/` paths.
+* Replaced 1-year immutable caching on 404 JS stubs with `no-cache, no-store`.
+* Upgraded `dist/sw.js` into an active offline PWA service worker with static pre-caching and network fallbacks.
+
 ## [1.9.0] - 2026-11-20 23:45 IST
 
 ### Added

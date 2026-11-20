@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://text.hivly.live/</loc>
+    <loc>https://hivly.live/text/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/binary-translator/</loc>
+    <loc>https://hivly.live/text/binary-translator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/bionic-reading/</loc>
+    <loc>https://hivly.live/text/bionic-reading/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/case-converter/</loc>
+    <loc>https://hivly.live/text/case-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/character-counter/</loc>
+    <loc>https://hivly.live/text/character-counter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/find-and-replace-text/</loc>
+    <loc>https://hivly.live/text/find-and-replace-text/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/lorem-ipsum-generator/</loc>
+    <loc>https://hivly.live/text/lorem-ipsum-generator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/morse-code-translator/</loc>
+    <loc>https://hivly.live/text/morse-code-translator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/remove-duplicate-lines/</loc>
+    <loc>https://hivly.live/text/remove-duplicate-lines/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/remove-line-breaks/</loc>
+    <loc>https://hivly.live/text/remove-line-breaks/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/reverse-text/</loc>
+    <loc>https://hivly.live/text/reverse-text/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/slugify-text/</loc>
+    <loc>https://hivly.live/text/slugify-text/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/sort-lines-alphabetically/</loc>
+    <loc>https://hivly.live/text/sort-lines-alphabetically/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/text-diff-checker/</loc>
+    <loc>https://hivly.live/text/text-diff-checker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/text-repeater/</loc>
+    <loc>https://hivly.live/text/text-repeater/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://text.hivly.live/word-counter/</loc>
+    <loc>https://hivly.live/text/word-counter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://convert.hivly.live/</loc>
+    <loc>https://hivly.live/convert/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/angle-converter/</loc>
+    <loc>https://hivly.live/convert/angle-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/area-converter/</loc>
+    <loc>https://hivly.live/convert/area-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/data-storage-converter/</loc>
+    <loc>https://hivly.live/convert/data-storage-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/energy-converter/</loc>
+    <loc>https://hivly.live/convert/energy-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/fuel-economy-converter/</loc>
+    <loc>https://hivly.live/convert/fuel-economy-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/length-converter/</loc>
+    <loc>https://hivly.live/convert/length-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/number-base-converter/</loc>
+    <loc>https://hivly.live/convert/number-base-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/power-converter/</loc>
+    <loc>https://hivly.live/convert/power-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/pressure-converter/</loc>
+    <loc>https://hivly.live/convert/pressure-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/roman-numeral-converter/</loc>
+    <loc>https://hivly.live/convert/roman-numeral-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/speed-converter/</loc>
+    <loc>https://hivly.live/convert/speed-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/temperature-converter/</loc>
+    <loc>https://hivly.live/convert/temperature-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/time-converter/</loc>
+    <loc>https://hivly.live/convert/time-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/volume-converter/</loc>
+    <loc>https://hivly.live/convert/volume-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://convert.hivly.live/weight-converter/</loc>
+    <loc>https://hivly.live/convert/weight-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

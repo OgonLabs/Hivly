@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://audio.hivly.live/</loc>
+    <loc>https://hivly.live/audio/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/audio-converter/</loc>
+    <loc>https://hivly.live/audio/audio-converter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/audio-editor/</loc>
+    <loc>https://hivly.live/audio/audio-editor/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/audio-fade/</loc>
+    <loc>https://hivly.live/audio/audio-fade/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/audio-speed-changer/</loc>
+    <loc>https://hivly.live/audio/audio-speed-changer/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/bass-booster/</loc>
+    <loc>https://hivly.live/audio/bass-booster/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/change-audio-volume/</loc>
+    <loc>https://hivly.live/audio/change-audio-volume/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/extract-audio-from-video/</loc>
+    <loc>https://hivly.live/audio/extract-audio-from-video/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/merge-audio-files/</loc>
+    <loc>https://hivly.live/audio/merge-audio-files/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/mono-to-stereo/</loc>
+    <loc>https://hivly.live/audio/mono-to-stereo/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/online-voice-recorder/</loc>
+    <loc>https://hivly.live/audio/online-voice-recorder/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/pitch-shifter/</loc>
+    <loc>https://hivly.live/audio/pitch-shifter/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/reverse-audio/</loc>
+    <loc>https://hivly.live/audio/reverse-audio/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/ringtone-maker/</loc>
+    <loc>https://hivly.live/audio/ringtone-maker/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/silence-remover/</loc>
+    <loc>https://hivly.live/audio/silence-remover/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://audio.hivly.live/trim-audio-online/</loc>
+    <loc>https://hivly.live/audio/trim-audio-online/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
