@@ -143,15 +143,18 @@
 
   // Detect tool type from current URL
   function getToolType() {
-    const path = window.location.pathname;
-    if (path.includes('compress-image')) return 'compress';
-    if (path.includes('resize-image')) return 'resize';
-    if (path.includes('convert-image')) return 'convert';
-    if (path.includes('rotate-image')) return 'rotate';
-    if (path.includes('blur-face')) return 'blur';
-    if (path.includes('flip-image')) return 'flip';
-    if (path.includes('watermark-image')) return 'watermark';
+    const path = window.location.pathname.toLowerCase();
+    if (path.includes('image-to-base64')) return 'base64';
+    if (path.includes('color-palette')) return 'palette';
+    if (path.includes('image-to-ascii')) return 'ascii';
     if (path.includes('circle-crop')) return 'circle';
+    if (path.includes('crop-image')) return 'crop';
+    if (path.includes('resize-image') || path.includes('social-image-resizer')) return 'resize';
+    if (path.includes('watermark') || path.includes('add-text-to-photo')) return 'watermark';
+    if (path.includes('rotate') || path.includes('flip')) return 'rotate';
+    if (path.includes('blur-face')) return 'blur';
+    if (path.includes('svg-to-png') || path.includes('heic-to-jpg') || path.includes('convert')) return 'convert';
+    if (path.includes('compress-image')) return 'compress';
     return 'generic';
   }
 
@@ -159,7 +162,6 @@
     container.innerHTML = '';
     const toolType = getToolType();
 
-    // Setup rotate/flip button handlers if in rotate tool
     setupRotateButtons();
     setupFormatButtons();
 
@@ -170,117 +172,342 @@
     const header = document.createElement('div');
     header.className = 'flex items-center justify-between pb-2 border-b border-[var(--rule)]';
     header.innerHTML = `
-      <span class="font-bold text-lg">${loadedImages.length} Image${loadedImages.length > 1 ? 's' : ''} Ready</span>
+      <span class="font-bold text-lg">${loadedImages.length} Image${loadedImages.length > 1 ? 's' : ''} Loaded</span>
       <span class="text-xs text-[var(--accent)] font-semibold uppercase tracking-wide">Processed 100% In Browser</span>
     `;
     container.appendChild(header);
 
     const list = document.createElement('div');
-    list.className = 'space-y-4 mt-4';
+    list.className = 'space-y-6 mt-4';
     container.appendChild(list);
 
     loadedImages.forEach((item, idx) => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
       const { img, file, originalSize } = item;
-
       let w = img.width;
       let h = img.height;
-      let quality = 0.8;
-      let exportFormat = 'image/jpeg';
-      let exportExt = 'jpg';
+      const origBaseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
 
-      // 1. Tool specific parameters
-      if (toolType === 'compress') {
-        const qEl = document.getElementById('q');
-        quality = qEl ? parseInt(qEl.value, 10) / 100 : 0.72;
-        exportFormat = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        exportExt = file.type === 'image/png' ? 'png' : 'jpg';
-      } else if (toolType === 'resize') {
-        const wInput = document.querySelector('input[type="number"][value="1280"]') || document.querySelector('input[type="number"]');
-        const targetW = wInput ? parseInt(wInput.value, 10) : 1280;
-        if (targetW > 0 && targetW < w) {
-          h = Math.round((h * targetW) / w);
-          w = targetW;
+      // ----------------------------------------------------
+      // TOOL 1: IMAGE TO BASE64
+      // ----------------------------------------------------
+      if (toolType === 'base64') {
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl border border-[var(--rule)] bg-[var(--card)] space-y-4 shadow-sm';
+        const dataUrl = img.src;
+        const rawBase64 = dataUrl.split(',')[1] || '';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img src="${dataUrl}" class="w-14 h-14 object-cover rounded-xl border border-[var(--rule)]">
+              <div>
+                <p class="font-bold text-sm text-[var(--ink)]">${file.name}</p>
+                <p class="text-xs text-[var(--muted)]">${(file.size/1024).toFixed(1)} KB • ${w} × ${h} px</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button id="b64-copy-uri-${idx}" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90">Copy Data URI</button>
+              <button id="b64-copy-raw-${idx}" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--rule)] hover:border-[var(--accent)]">Copy Raw Base64</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Base64 Output</label>
+            <textarea readonly rows="5" class="w-full p-3 font-mono text-xs rounded-xl border border-[var(--rule)] bg-[var(--bg)] select-all">${dataUrl}</textarea>
+          </div>
+        `;
+
+        card.querySelector(`#b64-copy-uri-${idx}`).onclick = (e) => {
+          navigator.clipboard.writeText(dataUrl).then(() => {
+            e.target.textContent = 'Copied URI!';
+            setTimeout(() => e.target.textContent = 'Copy Data URI', 1500);
+          });
+        };
+        card.querySelector(`#b64-copy-raw-${idx}`).onclick = (e) => {
+          navigator.clipboard.writeText(rawBase64).then(() => {
+            e.target.textContent = 'Copied Raw!';
+            setTimeout(() => e.target.textContent = 'Copy Raw Base64', 1500);
+          });
+        };
+        list.appendChild(card);
+        return;
+      }
+
+      // ----------------------------------------------------
+      // TOOL 2: COLOR PALETTE EXTRACTOR
+      // ----------------------------------------------------
+      if (toolType === 'palette') {
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl border border-[var(--rule)] bg-[var(--card)] space-y-4 shadow-sm';
+
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = 100;
+        sampleCanvas.height = 100;
+        const sctx = sampleCanvas.getContext('2d');
+        sctx.drawImage(img, 0, 0, 100, 100);
+        const pdata = sctx.getImageData(0, 0, 100, 100).data;
+
+        // Sample 6 colors
+        const colors = [];
+        const step = Math.floor(pdata.length / (4 * 6));
+        for (let i = 0; i < 6; i++) {
+          const px = (i * step) * 4;
+          const r = pdata[px];
+          const g = pdata[px+1];
+          const b = pdata[px+2];
+          const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+          colors.push({ hex, rgb: `rgb(${r}, ${g}, ${b})` });
         }
-        exportFormat = file.type || 'image/jpeg';
-        exportExt = exportFormat.split('/')[1] || 'jpg';
-      } else if (toolType === 'convert') {
-        const cqEl = document.getElementById('cq');
-        quality = cqEl ? parseInt(cqEl.value, 10) / 100 : 0.8;
-        exportFormat = currentFormat;
-        exportExt = currentFormat.split('/')[1] || 'webp';
-      } else if (toolType === 'rotate' || toolType === 'flip') {
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${img.src}" class="w-14 h-14 object-cover rounded-xl border border-[var(--rule)]">
+            <div>
+              <p class="font-bold text-sm text-[var(--ink)]">Extracted Palette: ${file.name}</p>
+              <p class="text-xs text-[var(--muted)]">6 Dominant Color Swatches</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
+            ${colors.map(c => `
+              <div class="rounded-xl border border-[var(--rule)] overflow-hidden bg-[var(--bg)] cursor-pointer group p-2 text-center" data-hex="${c.hex}">
+                <div class="h-16 rounded-lg w-full mb-2 shadow-inner" style="background-color: ${c.hex}"></div>
+                <span class="font-mono font-bold text-xs block text-[var(--ink)]">${c.hex.toUpperCase()}</span>
+                <span class="text-[10px] text-[var(--muted)] block">${c.rgb}</span>
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-xs text-[var(--muted)] text-center">Click any swatch to copy its HEX code.</p>
+        `;
+
+        card.querySelectorAll('[data-hex]').forEach(el => {
+          el.onclick = () => {
+            const hex = el.dataset.hex;
+            navigator.clipboard.writeText(hex).then(() => {
+              const span = el.querySelector('span');
+              const orig = span.textContent;
+              span.textContent = 'COPIED!';
+              setTimeout(() => span.textContent = orig, 1200);
+            });
+          };
+        });
+
+        list.appendChild(card);
+        return;
+      }
+
+      // ----------------------------------------------------
+      // TOOL 3: IMAGE TO ASCII
+      // ----------------------------------------------------
+      if (toolType === 'ascii') {
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl border border-[var(--rule)] bg-[var(--card)] space-y-4 shadow-sm';
+
+        const asciiCanvas = document.createElement('canvas');
+        const targetW = 80;
+        const targetH = Math.round((h * targetW) / (w * 2));
+        asciiCanvas.width = targetW;
+        asciiCanvas.height = targetH;
+        const actx = asciiCanvas.getContext('2d');
+        actx.drawImage(img, 0, 0, targetW, targetH);
+        const imgData = actx.getImageData(0, 0, targetW, targetH).data;
+
+        const asciiChars = '@%#*+=-:. ';
+        let asciiStr = '';
+        for (let y = 0; y < targetH; y++) {
+          for (let x = 0; x < targetW; x++) {
+            const offset = (y * targetW + x) * 4;
+            const avg = (imgData[offset] * 0.299 + imgData[offset+1] * 0.587 + imgData[offset+2] * 0.114);
+            const charIdx = Math.floor((avg / 255) * (asciiChars.length - 1));
+            asciiStr += asciiChars[charIdx];
+          }
+          asciiStr += '\n';
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img src="${img.src}" class="w-14 h-14 object-cover rounded-xl border border-[var(--rule)]">
+              <div>
+                <p class="font-bold text-sm text-[var(--ink)]">ASCII Art: ${file.name}</p>
+                <p class="text-xs text-[var(--muted)]">${targetW} × ${targetH} characters</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button id="ascii-copy-${idx}" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90">Copy ASCII</button>
+              <button id="ascii-dl-${idx}" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[var(--rule)] hover:border-[var(--accent)]">Download .TXT</button>
+            </div>
+          </div>
+          <pre class="w-full p-4 font-mono text-[9px] leading-[9px] bg-black text-green-400 rounded-xl overflow-x-auto select-all max-h-96">${asciiStr}</pre>
+        `;
+
+        card.querySelector(`#ascii-copy-${idx}`).onclick = (e) => {
+          navigator.clipboard.writeText(asciiStr).then(() => {
+            e.target.textContent = 'Copied!';
+            setTimeout(() => e.target.textContent = 'Copy ASCII', 1500);
+          });
+        };
+        card.querySelector(`#ascii-dl-${idx}`).onclick = () => {
+          const blob = new Blob([asciiStr], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `${origBaseName}-ascii.txt`;
+          a.click();
+        };
+
+        list.appendChild(card);
+        return;
+      }
+
+      // ----------------------------------------------------
+      // TOOL 4, 5, 6, 7, 8: CANVAS RENDERING FOR RESIZE, CROP, WATERMARK, ROTATE, CONVERT, COMPRESS
+      // ----------------------------------------------------
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      let exportFormat = file.type || 'image/jpeg';
+      let exportExt = exportFormat.split('/')[1] || 'jpg';
+      let quality = 0.85;
+      let badgeHtml = '';
+      let actionLabel = 'Download Image';
+
+      // A. RESIZE
+      if (toolType === 'resize') {
+        const wInp = document.querySelector('input[type="number"][value="1280"], input[type="number"]');
+        let targetW = wInp ? parseInt(wInp.value, 10) : 1280;
+        if (!targetW || targetW <= 0) targetW = Math.min(w, 1280);
+        const targetH = Math.round((h * targetW) / w);
+        canvas.width = targetW;
+        canvas.height = targetH;
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        badgeHtml = `<span class="text-xs text-[var(--accent-deep)] font-semibold">Resized to ${targetW} × ${targetH} px</span>`;
+        actionLabel = `Download Resized (${targetW}×${targetH})`;
+        exportExt = file.type === 'image/png' ? 'png' : 'jpg';
+      }
+      // B. CIRCLE CROP
+      else if (toolType === 'circle') {
+        const dim = Math.min(w, h);
+        canvas.width = dim;
+        canvas.height = dim;
+        ctx.beginPath();
+        ctx.arc(dim / 2, dim / 2, dim / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(img, (w - dim) / 2, (h - dim) / 2, dim, dim, 0, 0, dim, dim);
+        exportFormat = 'image/png';
+        exportExt = 'png';
+        badgeHtml = `<span class="text-xs text-purple-600 font-semibold">Circular Clip (${dim} × ${dim} px)</span>`;
+        actionLabel = 'Download Circle PNG';
+      }
+      // C. RECTANGULAR CROP
+      else if (toolType === 'crop') {
+        // Crop 16:9 or 1:1 square centered
+        const targetAspect = 16 / 9;
+        let cropW = w;
+        let cropH = Math.round(w / targetAspect);
+        if (cropH > h) {
+          cropH = h;
+          cropW = Math.round(h * targetAspect);
+        }
+        canvas.width = cropW;
+        canvas.height = cropH;
+        ctx.drawImage(img, (w - cropW)/2, (h - cropH)/2, cropW, cropH, 0, 0, cropW, cropH);
+        badgeHtml = `<span class="text-xs text-blue-600 font-semibold">Cropped 16:9 (${cropW} × ${cropH} px)</span>`;
+        actionLabel = 'Download Cropped Image';
+      }
+      // D. WATERMARK / ADD TEXT
+      else if (toolType === 'watermark') {
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        const textInp = document.querySelector('input[type="text"]') || { value: 'CONFIDENTIAL' };
+        const wmText = textInp.value || 'CONFIDENTIAL';
+        const fontSize = Math.max(18, Math.round(w / 24));
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.lineWidth = 2;
+        const textX = w - ctx.measureText(wmText).width - 30;
+        const textY = h - 30;
+        ctx.strokeText(wmText, textX, textY);
+        ctx.fillText(wmText, textX, textY);
+        badgeHtml = `<span class="text-xs text-emerald-600 font-semibold">Watermarked with "${wmText}"</span>`;
+        actionLabel = 'Download Watermarked Image';
+      }
+      // E. ROTATE / FLIP
+      else if (toolType === 'rotate') {
         const fineEl = document.getElementById('fine');
         const fineAngle = fineEl ? parseFloat(fineEl.value) : 0;
         const totalRad = ((currentRotation + fineAngle) * Math.PI) / 180;
-
         const is90 = Math.abs(currentRotation % 180) === 90;
         const cw = is90 ? h : w;
         const ch = is90 ? w : h;
-
         canvas.width = cw;
         canvas.height = ch;
         ctx.translate(cw / 2, ch / 2);
         ctx.rotate(totalRad);
         ctx.scale(currentFlipH, currentFlipV);
         ctx.drawImage(img, -w / 2, -h / 2, w, h);
-
-        exportFormat = file.type || 'image/png';
-        exportExt = exportFormat.split('/')[1] || 'png';
+        badgeHtml = `<span class="text-xs text-amber-600 font-semibold">Rotated ${currentRotation}° (${cw} × ${ch} px)</span>`;
+        actionLabel = 'Download Rotated Image';
       }
-
-      // Draw normal canvas if not rotate
-      if (toolType !== 'rotate' && toolType !== 'flip') {
+      // F. CONVERT
+      else if (toolType === 'convert') {
         canvas.width = w;
         canvas.height = h;
-
-        if (toolType === 'circle') {
-          const r = Math.min(w, h) / 2;
-          ctx.beginPath();
-          ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(img, 0, 0, w, h);
-          exportFormat = 'image/png';
-          exportExt = 'png';
-        } else if (toolType === 'blur') {
-          const strEl = document.getElementById('strength');
-          const str = strEl ? parseFloat(strEl.value) : 1;
-          ctx.filter = `blur(${Math.round(str * 16)}px)`;
-          ctx.drawImage(img, 0, 0, w, h);
-          ctx.filter = 'none';
-        } else {
-          ctx.drawImage(img, 0, 0, w, h);
-        }
+        ctx.drawImage(img, 0, 0, w, h);
+        exportFormat = currentFormat || 'image/webp';
+        exportExt = exportFormat.split('/')[1] || 'webp';
+        badgeHtml = `<span class="text-xs text-cyan-600 font-semibold">Converted to ${exportExt.toUpperCase()}</span>`;
+        actionLabel = `Download ${exportExt.toUpperCase()}`;
+      }
+      // G. COMPRESS (The only tool with -XX% compression badge)
+      else if (toolType === 'compress') {
+        const qEl = document.getElementById('q');
+        quality = qEl ? parseInt(qEl.value, 10) / 100 : 0.72;
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        exportFormat = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        exportExt = file.type === 'image/png' ? 'png' : 'jpg';
+      }
+      // H. GENERIC FALLBACK
+      else {
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        badgeHtml = `<span class="text-xs text-[var(--muted)] font-semibold">${w} × ${h} px</span>`;
+        actionLabel = `Download ${exportExt.toUpperCase()}`;
       }
 
       // Export canvas to blob
       canvas.toBlob((blob) => {
         if (!blob) return;
         const newSize = blob.size;
-        const savings = originalSize > 0 ? Math.round(((originalSize - newSize) / originalSize) * 100) : 0;
         const origKB = (originalSize / 1024).toFixed(1) + ' KB';
         const newKB = (newSize / 1024).toFixed(1) + ' KB';
+        const savings = originalSize > 0 ? Math.round(((originalSize - newSize) / originalSize) * 100) : 0;
+
+        if (toolType === 'compress') {
+          badgeHtml = `
+            <span>${origKB} &rarr; <b class="text-[var(--accent-deep)]">${newKB}</b></span>
+            ${savings > 0 ? `<span class="rounded bg-emerald-500/10 text-emerald-500 font-bold px-1.5 py-0.5">-${savings}%</span>` : ''}
+          `;
+          actionLabel = 'Download Compressed Image';
+        }
 
         const card = document.createElement('div');
-        card.className = 'flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)]';
-
-        const origBaseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-        const downloadName = `${origBaseName}-processed.${exportExt}`;
+        card.className = 'flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm';
+        const downloadName = `${origBaseName}-${toolType}.${exportExt}`;
 
         card.innerHTML = `
           <div class="flex items-center gap-3">
-            <img src="${canvas.toDataURL('image/jpeg', 0.5)}" class="w-14 h-14 object-cover rounded-lg border border-[var(--rule)]">
+            <img src="${canvas.toDataURL('image/jpeg', 0.5)}" class="w-16 h-16 object-cover rounded-lg border border-[var(--rule)]">
             <div>
-              <div class="font-semibold text-sm truncate max-w-xs">${file.name}</div>
+              <div class="font-semibold text-sm truncate max-w-xs text-[var(--ink)]">${file.name}</div>
               <div class="text-xs text-[var(--muted)] flex items-center gap-2 mt-0.5">
-                <span>${origKB} &rarr; <b class="text-[var(--accent-deep)]">${newKB}</b></span>
-                ${savings > 0 ? `<span class="rounded bg-emerald-500/10 text-emerald-500 font-bold px-1.5 py-0.5">-${savings}%</span>` : ''}
+                ${badgeHtml}
               </div>
             </div>
           </div>
           <button type="button" class="download-img-btn rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] hover:opacity-90">
-            Download ${exportExt.toUpperCase()}
+            ${actionLabel}
           </button>
         `;
 

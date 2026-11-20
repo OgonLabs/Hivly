@@ -74,6 +74,7 @@
     setupExcelFilesSuite(ctx);
     setupGamesSuite(ctx);
     setupDynamicToolsEngine(ctx);
+    setupAiSuite(ctx);
     setupUniversalButtonsAndForms(ctx);
   }
 
@@ -4345,7 +4346,7 @@
 
                 const curPos = positions.find(p => p.num === num);
                 if (prevPos && curPos && linesSvg) {
-                  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+              const line = "Hivly dummy test file line: The quick brown fox jumps over the lazy dog.\n";
                   line.setAttribute('x1', prevPos.x);
                   line.setAttribute('y1', prevPos.y);
                   line.setAttribute('x2', curPos.x);
@@ -5607,6 +5608,12 @@
   function setupDevSuite(ctx) {
     const isDev = ctx.category === 'dev' || ctx.path.includes('/dev/') || ctx.host.startsWith('dev.');
     if (!isDev) return;
+
+    // Mermaid Live Editor (/dev/mermaid-editor/)
+    if (ctx.path.includes('mermaid-editor')) {
+      setupMermaidEditor();
+      return;
+    }
 
     // 1. Base64 Encode / Decode
     if (ctx.path.includes('base64')) {
@@ -7620,7 +7627,13 @@
     const island = document.querySelector('astro-island');
     if (!island) return;
 
-    // A. Flowchart Maker
+    // A. Diagram Maker (/draw/diagram-maker/)
+    if (ctx.path.includes('diagram-maker')) {
+      setupMermaidEditor();
+      return;
+    }
+
+    // B. Flowchart Maker
     if (ctx.path.includes('flowchart')) {
       island.innerHTML = `
         <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
@@ -9429,26 +9442,137 @@
       return;
     }
 
-    // Dummy File Generator
+    // Dummy File Generator (/files/dummy-file-generator/)
     if (ctx.path.includes('dummy-file')) {
-      const sizeInp = island.querySelector('input[type="number"], input');
+      const sizeInp = island.querySelector('input[aria-label="File size amount"], input[type="number"]');
       const unitSelect = island.querySelector('select');
-      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Download') || (b.textContent || '').includes('Generate'));
+      const nameInp = island.querySelector('input[aria-label="File name"]');
+      const extInp = island.querySelector('input[aria-label="File extension"]');
+      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate') || (b.textContent || '').includes('Download'));
+      
+      const contentBtns = Array.from(island.querySelectorAll('button')).filter(b => ['Blank', 'Random', 'Text'].includes(b.textContent.trim()));
+      const descPara = Array.from(island.querySelectorAll('p')).find(p => p.textContent.includes('Zero-filled') || p.textContent.includes('Compresses') || p.textContent.includes('Incompressible') || p.textContent.includes('Repeating'));
+
+      let selectedType = 'blank';
+      const descriptions = {
+        blank: 'Zero-filled. Compresses down to almost nothing in a ZIP.',
+        random: 'Incompressible random bytes. Perfect for testing transfer speeds or disk usage without compression.',
+        text: 'Repeating printable UTF-8 text lines. Perfect for testing text processing or log analyzers.'
+      };
+
+      function updateSummary() {
+        const sz = parseFloat(sizeInp?.value || '10');
+        const unit = (unitSelect?.value || 'MB').toUpperCase();
+        const fname = (nameInp?.value || 'test-file').trim();
+        const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
+        
+        // Find summary text container (typically in the bottom action area)
+        const summarySpan = island.querySelector('div.flex.flex-wrap.items-center.gap-3 > span.text-sm');
+        if (summarySpan) {
+          summarySpan.innerHTML = `Creates <span class="font-semibold text-[var(--ink)]">${fname}.${fext}</span> at exactly ${sz.toFixed(2)} ${unit}.`;
+        }
+      }
+
+      contentBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedType = btn.textContent.trim().toLowerCase();
+          contentBtns.forEach(b => {
+            const isCur = b === btn;
+            b.setAttribute('aria-pressed', isCur ? 'true' : 'false');
+            if (isCur) {
+              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+            } else {
+              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+            }
+          });
+
+          // Update description
+          if (descPara && descriptions[selectedType]) {
+            descPara.textContent = descriptions[selectedType];
+          }
+
+          // Auto-adjust default extension if untouched
+          if (extInp) {
+            if (selectedType === 'text' && (extInp.value === 'bin' || !extInp.value)) {
+              extInp.value = 'txt';
+            } else if (selectedType !== 'text' && (extInp.value === 'txt' || !extInp.value)) {
+              extInp.value = 'bin';
+            }
+          }
+
+          updateSummary();
+        });
+      });
+
+      if (sizeInp) sizeInp.addEventListener('input', updateSummary);
+      if (unitSelect) unitSelect.addEventListener('change', updateSummary);
+      if (nameInp) nameInp.addEventListener('input', updateSummary);
+      if (extInp) extInp.addEventListener('input', updateSummary);
+      updateSummary();
 
       if (dlBtn) {
         dlBtn.addEventListener('click', () => {
-          const sz = parseInt(sizeInp?.value || '1', 10);
-          const unit = (unitSelect?.value || 'mb').toLowerCase();
-          const mult = unit.includes('gb') ? 1024 * 1024 * 1024 : unit.includes('kb') ? 1024 : 1024 * 1024;
-          const totalBytes = Math.min(25 * 1024 * 1024, sz * mult);
-          const buffer = new Uint8Array(totalBytes);
-          const blob = new Blob([buffer], { type: 'application/octet-stream' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `dummy_${sz}${unit}.bin`;
-          a.click();
-          URL.revokeObjectURL(url);
+          const sz = Math.max(0.001, parseFloat(sizeInp?.value || '10'));
+          const unit = (unitSelect?.value || 'MB').toUpperCase();
+          const fname = (nameInp?.value || 'test-file').trim();
+          const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
+          
+          let bytes = 0;
+          if (unit === 'KB') bytes = Math.round(sz * 1024);
+          else if (unit === 'GB') bytes = Math.round(sz * 1024 * 1024 * 1024);
+          else bytes = Math.round(sz * 1024 * 1024); // MB default
+
+          // Safety ceiling: 50MB in browser memory
+          const maxAllowed = 50 * 1024 * 1024;
+          if (bytes > maxAllowed) {
+            alert('Notice: Browser memory limits in-browser generation to 50 MB. Generating 50 MB file.');
+            bytes = maxAllowed;
+          }
+
+          const originalBtnHtml = dlBtn.innerHTML;
+          dlBtn.disabled = true;
+          dlBtn.innerHTML = 'Generating bytes...';
+
+          setTimeout(() => {
+            let blob;
+            if (selectedType === 'blank') {
+              const buffer = new Uint8Array(bytes);
+              blob = new Blob([buffer], { type: 'application/octet-stream' });
+            } else if (selectedType === 'random') {
+              const buffer = new Uint8Array(bytes);
+              const chunkSize = 65536;
+              for (let i = 0; i < bytes; i += chunkSize) {
+                const sub = buffer.subarray(i, Math.min(bytes, i + chunkSize));
+                crypto.getRandomValues(sub);
+              }
+              blob = new Blob([buffer], { type: 'application/octet-stream' });
+            } else {
+              // Text mode
+              const line = "Hivly dummy test file line: The quick brown fox jumps over the lazy dog.\n";
+              const lineBytes = new TextEncoder().encode(line);
+              const buffer = new Uint8Array(bytes);
+              let offset = 0;
+              while (offset < bytes) {
+                const toCopy = Math.min(lineBytes.length, bytes - offset);
+                buffer.set(lineBytes.subarray(0, toCopy), offset);
+                offset += toCopy;
+              }
+              blob = new Blob([buffer], { type: 'text/plain;charset=utf-8' });
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${fname}.${fext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            dlBtn.disabled = false;
+            dlBtn.innerHTML = '✓ Downloaded!';
+            setTimeout(() => { dlBtn.innerHTML = originalBtnHtml; }, 2000);
+          }, 50);
         });
       }
       return;
@@ -11962,6 +12086,529 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         });
       }
     });
+  }
+
+
+  // ==========================================
+  // MERMAID LIVE DIAGRAM EDITOR
+  // ==========================================
+  function setupMermaidEditor() {
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (!island) return;
+
+    island.innerHTML = `
+      <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Template:</span>
+            <select id="mermaid-template-select" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none">
+              <option value="flowchart">Flowchart (Graph TD)</option>
+              <option value="sequence">Sequence Diagram</option>
+              <option value="state">State Diagram</option>
+              <option value="classDiagram">Class Diagram</option>
+              <option value="erDiagram">Entity Relationship (ER)</option>
+              <option value="gitGraph">Git Graph</option>
+              <option value="gantt">Gantt Roadmap</option>
+            </select>
+            <span id="mermaid-status" class="inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700">
+              ● Ready
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="mermaid-copy-code" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+              Copy Code
+            </button>
+            <button id="mermaid-dl-svg" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+              Download SVG
+            </button>
+            <button id="mermaid-dl-png" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-ink)] hover:opacity-90">
+              Download PNG
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)] min-h-[560px]">
+          <div class="flex flex-col bg-[var(--bg)]">
+            <div class="flex items-center justify-between border-b border-[var(--rule)] px-4 py-2 bg-[var(--card)] text-xs text-[var(--muted)] font-mono">
+              <span>MERMAID SYNTAX</span>
+              <button id="mermaid-clear" class="hover:text-red-500 text-xs">Clear</button>
+            </div>
+            <textarea id="mermaid-code-input" class="flex-1 w-full min-h-[460px] p-4 font-mono text-sm leading-relaxed bg-transparent outline-none resize-none text-[var(--ink)]" spellcheck="false" placeholder="Write Mermaid diagram syntax here..."></textarea>
+          </div>
+
+          <div class="flex flex-col bg-[var(--card)]">
+            <div class="flex items-center justify-between border-b border-[var(--rule)] px-4 py-2 bg-[var(--bg)] text-xs text-[var(--muted)] font-mono">
+              <span>LIVE DIAGRAM PREVIEW</span>
+              <div class="flex items-center gap-2">
+                <button id="mermaid-zoom-out" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:bg-black/5 text-xs font-bold">-</button>
+                <button id="mermaid-zoom-reset" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:bg-black/5 text-xs">Reset</button>
+                <button id="mermaid-zoom-in" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:bg-black/5 text-xs font-bold">+</button>
+              </div>
+            </div>
+            <div class="flex-1 overflow-auto p-6 flex items-center justify-center relative bg-white/50 min-h-[460px]" id="mermaid-preview-container">
+              <div id="mermaid-render-output" class="transition-transform duration-150 origin-center select-none w-full flex items-center justify-center"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const templates = {
+      flowchart: 'graph TD\n    A[Start Request] --> B{Valid Token?}\n    B -->|Yes| C[Process Data]\n    B -->|No| D[Return 401 Unauthorized]\n    C --> E[Commit Transaction]\n    E --> F[Return 200 OK]',
+      sequence: 'sequenceDiagram\n    autonumber\n    actor User\n    participant Client as Browser Client\n    participant API as Edge API\n    participant DB as SQLite DB\n\n    User->>Client: Submit Form\n    Client->>API: POST /api/v1/action\n    API->>DB: Query User Record\n    DB-->>API: User Data (2ms)\n    API-->>Client: 200 Success JSON\n    Client-->>User: Display Toast Notification',
+      state: 'stateDiagram-v2\n    [*] --> Idle\n    Idle --> Running: Start Job\n    Running --> Paused: Pause\n    Paused --> Running: Resume\n    Running --> Completed: Success\n    Running --> Failed: Exception\n    Failed --> Running: Retry\n    Completed --> [*]',
+      classDiagram: 'classDiagram\n    class User {\n        +String id\n        +String email\n        +Boolean isActive\n        +login() Boolean\n        +updateProfile() Void\n    }\n    class Order {\n        +String orderNumber\n        +Float totalAmount\n        +calculateTax() Float\n    }\n    User "1" --> "*" Order : places',
+      erDiagram: 'erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER }|..|{ ADDRESS : uses\n    PRODUCT ||--o{ LINE-ITEM : referenced',
+      gitGraph: 'gitGraph\n    commit id: "Initial commit"\n    branch feature-diagrams\n    checkout feature-diagrams\n    commit id: "Add mermaid editor"\n    commit id: "Support SVG export"\n    checkout main\n    merge feature-diagrams id: "Merge PR #14"\n    commit id: "Release v1.2"',
+      gantt: 'gantt\n    title Software Launch Roadmap\n    dateFormat YYYY-MM-DD\n    section Research\n    Requirements Discovery :done, des1, 2026-11-01, 2026-11-07\n    Architecture Review    :done, des2, 2026-11-08, 2026-11-14\n    section Engineering\n    Core Engine Hydration   :active, eng1, 2026-11-15, 2026-11-25\n    Playwright Verification :eng2, 2026-11-26, 2026-11-30\n    Production Deploy       :milestone, 2026-11-30, 0d'
+    };
+
+    const codeInput = document.getElementById('mermaid-code-input');
+    const templateSelect = document.getElementById('mermaid-template-select');
+    const renderOutput = document.getElementById('mermaid-render-output');
+    const statusBadge = document.getElementById('mermaid-status');
+    const copyCodeBtn = document.getElementById('mermaid-copy-code');
+    const dlSvgBtn = document.getElementById('mermaid-dl-svg');
+    const dlPngBtn = document.getElementById('mermaid-dl-png');
+    const clearBtn = document.getElementById('mermaid-clear');
+
+    let currentZoom = 1;
+    codeInput.value = templates.flowchart;
+
+    function ensureMermaid(callback) {
+      if (window.mermaid) {
+        callback();
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = '/js/mermaid.min.js';
+      s.onload = () => {
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: 'default',
+          securityLevel: 'loose'
+        });
+        callback();
+      };
+      s.onerror = () => {
+        statusBadge.className = 'inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-700';
+        statusBadge.textContent = '● Native Mode';
+      };
+      document.head.appendChild(s);
+    }
+
+    let renderTimer = null;
+    async function renderMermaid() {
+      const code = codeInput.value.trim();
+      if (!code) {
+        renderOutput.innerHTML = '<span class="text-xs text-[var(--muted)]">Diagram preview is empty. Enter Mermaid code to render.</span>';
+        statusBadge.className = 'inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold bg-gray-100 text-gray-700';
+        statusBadge.textContent = '● Empty';
+        return;
+      }
+
+      ensureMermaid(async () => {
+        if (!window.mermaid) return;
+        try {
+          const uniqueId = 'mermaid-' + Math.random().toString(36).substring(2, 9);
+          const { svg } = await window.mermaid.render(uniqueId, code);
+          renderOutput.innerHTML = svg;
+          statusBadge.className = 'inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700';
+          statusBadge.textContent = '● Valid Syntax';
+        } catch (err) {
+          statusBadge.className = 'inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold bg-rose-100 text-rose-700';
+          statusBadge.textContent = '⚠ Syntax Error';
+          renderOutput.innerHTML = `<div class="p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-mono max-w-md">${err.message || 'Syntax Error in Mermaid markup'}</div>`;
+        }
+      });
+    }
+
+    codeInput.addEventListener('input', () => {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(renderMermaid, 300);
+    });
+
+    templateSelect.addEventListener('change', () => {
+      const key = templateSelect.value;
+      if (templates[key]) {
+        codeInput.value = templates[key];
+        renderMermaid();
+      }
+    });
+
+    document.getElementById('mermaid-zoom-in').onclick = () => {
+      currentZoom = Math.min(3, currentZoom + 0.15);
+      renderOutput.style.transform = `scale(${currentZoom})`;
+    };
+    document.getElementById('mermaid-zoom-out').onclick = () => {
+      currentZoom = Math.max(0.4, currentZoom - 0.15);
+      renderOutput.style.transform = `scale(${currentZoom})`;
+    };
+    document.getElementById('mermaid-zoom-reset').onclick = () => {
+      currentZoom = 1;
+      renderOutput.style.transform = 'scale(1)';
+    };
+
+    copyCodeBtn.onclick = () => {
+      navigator.clipboard.writeText(codeInput.value).then(() => {
+        const orig = copyCodeBtn.textContent;
+        copyCodeBtn.textContent = 'Copied!';
+        setTimeout(() => copyCodeBtn.textContent = orig, 1500);
+      });
+    };
+
+    dlSvgBtn.onclick = () => {
+      const svgEl = renderOutput.querySelector('svg');
+      if (!svgEl) return;
+      const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mermaid-diagram.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    dlPngBtn.onclick = () => {
+      const svgEl = renderOutput.querySelector('svg');
+      if (!svgEl) return;
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        canvas.width = (img.width || 800) * 2;
+        canvas.height = (img.height || 600) * 2;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = 'mermaid-diagram.png';
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    };
+
+    clearBtn.onclick = () => {
+      codeInput.value = '';
+      renderMermaid();
+    };
+
+    renderMermaid();
+  }
+
+
+  // ==========================================
+  // AI SUITE ENGINE (Comprehensive Tools)
+  // ==========================================
+  function setupAiSuite(ctx) {
+    const isAi = ctx.category === 'ai' || ctx.path.includes('/ai/') || ctx.host.startsWith('ai.');
+    if (!isAi) return;
+
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (!island) return;
+
+    // Model Pricing Data (per 1 Million Tokens)
+    const MODELS = {
+      'gpt-4o': { name: 'GPT-4o', provider: 'OpenAI', inPrice: 2.50, outPrice: 10.00, context: '128K' },
+      'gpt-4o-mini': { name: 'GPT-4o mini', provider: 'OpenAI', inPrice: 0.15, outPrice: 0.60, context: '128K' },
+      'claude-3-5-sonnet': { name: 'Claude 3.5 Sonnet', provider: 'Anthropic', inPrice: 3.00, outPrice: 15.00, context: '200K' },
+      'claude-3-5-haiku': { name: 'Claude 3.5 Haiku', provider: 'Anthropic', inPrice: 0.80, outPrice: 4.00, context: '200K' },
+      'gemini-1-5-pro': { name: 'Gemini 1.5 Pro', provider: 'Google', inPrice: 1.25, outPrice: 5.00, context: '2M' },
+      'gemini-1-5-flash': { name: 'Gemini 1.5 Flash', provider: 'Google', inPrice: 0.075, outPrice: 0.30, context: '1M' },
+      'deepseek-v3': { name: 'DeepSeek V3', provider: 'DeepSeek', inPrice: 0.14, outPrice: 0.28, context: '64K' },
+      'deepseek-r1': { name: 'DeepSeek R1', provider: 'DeepSeek', inPrice: 0.55, outPrice: 2.19, context: '64K' },
+      'llama-3-3-70b': { name: 'Llama 3.3 70B', provider: 'Meta / Groq', inPrice: 0.40, outPrice: 0.40, context: '128K' }
+    };
+
+    // A. Cost Calculators (llm-cost, chatbot-cost, coding-cost, per-user, reasoning, etc.)
+    if (ctx.path.includes('cost') || ctx.path.includes('spending') || ctx.path.includes('roi') || ctx.path.includes('calculator')) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
+            <span class="text-sm font-bold text-[var(--ink)]">AI / LLM Cost Calculator</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Live Real-Time Pricing</span>
+          </div>
+
+          <div class="p-4 sm:p-6 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Primary LLM Model</label>
+                <select id="ai-model-sel" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none">
+                  ${Object.entries(MODELS).map(([k, m]) => `<option value="${k}">${m.name} (${m.provider}) — $${m.inPrice}/M in, $${m.outPrice}/M out</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Monthly Request Volume</label>
+                <input id="ai-volume-inp" type="number" min="1" value="10000" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
+                  <span>Input Tokens per Request</span>
+                  <span id="ai-in-tok-val" class="text-[var(--accent-deep)]">800</span>
+                </div>
+                <input id="ai-in-tok-inp" type="range" min="50" max="25000" step="50" value="800" class="w-full accent-[var(--accent)] cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
+                  <span>Output Tokens per Request</span>
+                  <span id="ai-out-tok-val" class="text-[var(--accent-deep)]">400</span>
+                </div>
+                <input id="ai-out-tok-inp" type="range" min="20" max="8000" step="20" value="400" class="w-full accent-[var(--accent)] cursor-pointer" />
+              </div>
+            </div>
+
+            <!-- Key Metric Display Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div class="p-3.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Per Request</span>
+                <span id="ai-res-single" class="text-xl sm:text-2xl font-bold font-mono text-[var(--ink)] mt-1 block">$0.0060</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Monthly Total</span>
+                <span id="ai-res-monthly" class="text-xl sm:text-2xl font-bold font-mono text-emerald-600 mt-1 block">$60.00</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Annual Run-Rate</span>
+                <span id="ai-res-annual" class="text-xl sm:text-2xl font-bold font-mono text-[var(--ink)] mt-1 block">$720.00</span>
+              </div>
+              <div class="p-3.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Total Monthly Tokens</span>
+                <span id="ai-res-tokens" class="text-xl sm:text-2xl font-bold font-mono text-[var(--accent-deep)] mt-1 block">12.0 M</span>
+              </div>
+            </div>
+
+            <!-- Comparison Matrix -->
+            <div class="pt-4 border-t border-[var(--rule)]">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-3">Model Cost Comparison (Same Workload)</span>
+              <div class="overflow-x-auto rounded-xl border border-[var(--rule)]">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-[var(--bg)] border-b border-[var(--rule)] text-[var(--muted)]">
+                    <tr>
+                      <th class="p-2.5">Model</th>
+                      <th class="p-2.5">Provider</th>
+                      <th class="p-2.5">Per Request</th>
+                      <th class="p-2.5">Monthly Cost</th>
+                      <th class="p-2.5">Difference vs Selected</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ai-comparison-tbody" class="divide-y divide-[var(--rule)] bg-[var(--card)]"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modelSel = document.getElementById('ai-model-sel');
+      const volInp = document.getElementById('ai-volume-inp');
+      const inTokInp = document.getElementById('ai-in-tok-inp');
+      const outTokInp = document.getElementById('ai-out-tok-inp');
+      const inTokVal = document.getElementById('ai-in-tok-val');
+      const outTokVal = document.getElementById('ai-out-tok-val');
+
+      function calculateCosts() {
+        const selKey = modelSel.value;
+        const curModel = MODELS[selKey] || MODELS['gpt-4o'];
+        const vol = Math.max(1, parseFloat(volInp.value) || 10000);
+        const inTok = parseFloat(inTokInp.value) || 800;
+        const outTok = parseFloat(outTokInp.value) || 400;
+
+        inTokVal.textContent = inTok.toLocaleString();
+        outTokVal.textContent = outTok.toLocaleString();
+
+        const costPerReq = (inTok * (curModel.inPrice / 1e6)) + (outTok * (curModel.outPrice / 1e6));
+        const costMonthly = costPerReq * vol;
+        const costAnnual = costMonthly * 12;
+        const totalTokensM = ((inTok + outTok) * vol) / 1e6;
+
+        document.getElementById('ai-res-single').textContent = '$' + costPerReq.toFixed(costPerReq < 0.01 ? 5 : 4);
+        document.getElementById('ai-res-monthly').textContent = '$' + costMonthly.toFixed(2);
+        document.getElementById('ai-res-annual').textContent = '$' + costAnnual.toFixed(2);
+        document.getElementById('ai-res-tokens').textContent = totalTokensM.toFixed(1) + ' M';
+
+        // Render comparison table
+        const tbody = document.getElementById('ai-comparison-tbody');
+        tbody.innerHTML = Object.entries(MODELS).map(([k, m]) => {
+          const mPerReq = (inTok * (m.inPrice / 1e6)) + (outTok * (m.outPrice / 1e6));
+          const mMonthly = mPerReq * vol;
+          const isSelected = k === selKey;
+          const diff = mMonthly - costMonthly;
+          let diffHtml = '<span class="text-gray-500">— Current</span>';
+          if (diff < -0.01) {
+            diffHtml = `<span class="text-emerald-600 font-semibold">Save $${Math.abs(diff).toFixed(2)} (-${Math.round((Math.abs(diff)/costMonthly)*100)}%)</span>`;
+          } else if (diff > 0.01) {
+            diffHtml = `<span class="text-rose-600 font-semibold">+$${diff.toFixed(2)} (+${Math.round((diff/costMonthly)*100)}%)</span>`;
+          }
+
+          return `
+            <tr class="${isSelected ? 'bg-[var(--accent)]/10 font-bold' : ''}">
+              <td class="p-2.5 font-semibold text-[var(--ink)]">${m.name} ${isSelected ? '(Selected)' : ''}</td>
+              <td class="p-2.5 text-[var(--muted)]">${m.provider}</td>
+              <td class="p-2.5 font-mono">$${mPerReq.toFixed(mPerReq < 0.01 ? 5 : 4)}</td>
+              <td class="p-2.5 font-mono font-bold">$${mMonthly.toFixed(2)}</td>
+              <td class="p-2.5">${diffHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      modelSel.onchange = calculateCosts;
+      volInp.oninput = calculateCosts;
+      inTokInp.oninput = calculateCosts;
+      outTokInp.oninput = calculateCosts;
+      calculateCosts();
+      return;
+    }
+
+    // B. AI Token Counter / Prompt Token Estimator
+    if (ctx.path.includes('token') || ctx.path.includes('prompt')) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
+            <span class="text-sm font-bold text-[var(--ink)]">Live AI Token Counter & Cost Estimator</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">BPE / cl100k / o200k Estimation</span>
+          </div>
+
+          <div class="p-4 sm:p-6 space-y-4">
+            <textarea id="ai-prompt-input" rows="8" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 text-sm font-mono text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none resize-y" placeholder="Paste or type prompt text here to calculate tokens and cost..."></textarea>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Est. Tokens</span>
+                <span id="tok-count" class="text-2xl font-bold font-mono text-[var(--accent-deep)] mt-1 block">0</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Word Count</span>
+                <span id="tok-words" class="text-2xl font-bold font-mono text-[var(--ink)] mt-1 block">0</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Characters</span>
+                <span id="tok-chars" class="text-2xl font-bold font-mono text-[var(--ink)] mt-1 block">0</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">GPT-4o Cost</span>
+                <span id="tok-cost-gpt4" class="text-2xl font-bold font-mono text-emerald-600 mt-1 block">$0.00</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--rule)]">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-2">Cost to run this prompt on top models</span>
+              <div id="tok-model-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const promptInp = document.getElementById('ai-prompt-input');
+      function updatePromptStats() {
+        const text = promptInp.value;
+        const chars = text.length;
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        const tokens = Math.ceil(chars / 3.8);
+
+        document.getElementById('tok-count').textContent = tokens.toLocaleString();
+        document.getElementById('tok-words').textContent = words.toLocaleString();
+        document.getElementById('tok-chars').textContent = chars.toLocaleString();
+
+        const costGpt4 = (tokens * (2.50 / 1e6));
+        document.getElementById('tok-cost-gpt4').textContent = '$' + costGpt4.toFixed(costGpt4 < 0.001 ? 5 : 4);
+
+        const cardContainer = document.getElementById('tok-model-cards');
+        cardContainer.innerHTML = Object.entries(MODELS).slice(0, 4).map(([k, m]) => {
+          const cost = tokens * (m.inPrice / 1e6);
+          return `
+            <div class="p-2.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
+              <span class="font-bold text-[var(--ink)] block truncate">${m.name}</span>
+              <span class="text-emerald-600 font-mono font-semibold">$${cost.toFixed(5)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      promptInp.oninput = updatePromptStats;
+      updatePromptStats();
+      return;
+    }
+
+    // C. AI Writing & Heuristic Analysis
+    if (ctx.path.includes('writing') || ctx.path.includes('readability') || ctx.path.includes('vs-human')) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
+            <span class="text-sm font-bold text-[var(--ink)]">AI Writing Heuristics & Style Detector</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-purple-100 text-purple-800">Lexical Burstiness & Patterns</span>
+          </div>
+
+          <div class="p-4 sm:p-6 space-y-4">
+            <textarea id="ai-write-input" rows="8" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 text-sm leading-relaxed text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none resize-y" placeholder="Paste article or essay here to check for common AI phrasing and sentence patterns..."></textarea>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">AI Likelihood</span>
+                <span id="ai-lik-score" class="text-2xl font-bold font-mono text-[var(--accent-deep)] mt-1 block">0%</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">AI Clichés Found</span>
+                <span id="ai-cliche-count" class="text-2xl font-bold font-mono text-rose-600 mt-1 block">0</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Sentence Variance</span>
+                <span id="ai-sent-var" class="text-2xl font-bold font-mono text-[var(--ink)] mt-1 block">Normal</span>
+              </div>
+              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                <span class="text-xs uppercase font-bold text-[var(--muted)] block">Grade Level</span>
+                <span id="ai-grade-level" class="text-2xl font-bold font-mono text-[var(--ink)] mt-1 block">College</span>
+              </div>
+            </div>
+
+            <div id="ai-cliche-list" class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs text-[var(--ink)] space-y-1">
+              <span class="font-bold text-[var(--muted)] block uppercase">Detected AI Transition Words & Clichés:</span>
+              <p id="ai-cliche-details" class="text-[var(--muted)] italic">No repetitive AI markers detected yet.</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const writeInp = document.getElementById('ai-write-input');
+      const cliches = ['delve', 'crucial', 'furthermore', 'testament', 'not only', 'but also', 'in conclusion', 'beacon', 'unleash', 'leverage', 'tapestry', 'realm', 'foster', 'moreover', 'vital'];
+
+      function analyzeWriting() {
+        const text = writeInp.value.toLowerCase();
+        let matches = [];
+        cliches.forEach(c => {
+          const count = (text.match(new RegExp('\\b' + c + '\\b', 'g')) || []).length;
+          if (count > 0) matches.push(`${c} (${count}x)`);
+        });
+
+        const sentences = writeInp.value.split(/[.!?]+/).filter(Boolean);
+        const lengths = sentences.map(s => s.trim().split(/\s+/).length);
+        const avg = lengths.length ? lengths.reduce((a,b)=>a+b,0)/lengths.length : 0;
+        const variance = lengths.length ? Math.sqrt(lengths.map(l => Math.pow(l-avg,2)).reduce((a,b)=>a+b,0)/lengths.length) : 0;
+
+        let aiScore = Math.min(95, matches.length * 15 + (variance < 4 && lengths.length > 3 ? 25 : 5));
+        if (text.length < 50) aiScore = 0;
+
+        document.getElementById('ai-lik-score').textContent = aiScore + '%';
+        document.getElementById('ai-cliche-count').textContent = matches.length.toString();
+        document.getElementById('ai-sent-var').textContent = variance < 4 ? 'Low (AI tell)' : 'High (Human)';
+        document.getElementById('ai-grade-level').textContent = avg > 20 ? 'Advanced' : 'Standard';
+
+        const detEl = document.getElementById('ai-cliche-details');
+        detEl.innerHTML = matches.length ? matches.map(m => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded bg-rose-100 text-rose-800 font-semibold">${m}</span>`).join(' ') : 'No AI clichés detected.';
+      }
+
+      writeInp.oninput = analyzeWriting;
+      analyzeWriting();
+    }
   }
 
   // Self-execute on DOM load
