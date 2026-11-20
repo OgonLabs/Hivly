@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [1.2.0] - 2026-11-20 06:15 IST
 
 ### Added
+* Full in-browser processing suite for all 15 `/video/*` tools: `trim-video` (start/end sliders + MediaRecorder clip export), `video-to-mp3` (Web Audio API lossless PCM extraction), `mute-video` (audio-strip recording), `rotate-video` / `flip-video` (canvas stream export), `video-speed-changer` (0.25x-2x export), `watermark-video` (canvas overlay export), and `extract-frames` (multi-frame capture gallery).
 * Full-featured Mermaid Live Diagram Editor on [`/dev/mermaid-editor/`](https://hivly.live/dev/mermaid-editor/) and [`/draw/diagram-maker/`](https://hivly.live/draw/diagram-maker/) with local offline `mermaid.min.js`, 7 pre-built diagram templates, syntax status badge, interactive SVG zoom, and SVG/PNG exports.
 * Dedicated AI Suite Engine powering all `/ai/*` tools with live multi-model cost calculators (GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Flash, DeepSeek-V3/R1, Llama 3.3 70B), cross-model comparison tables, real-time BPE token estimators, and AI writing heuristic/cliché analysis.
 * Dedicated functionality across image subtools: `image-to-base64` (copy URI/raw), `color-palette` (6-color swatch extractor with HEX copy), `image-to-ascii` (character map + TXT export), `crop-image` (16:9 crop), `circle-crop` (transparent circular PNG), and `watermark-image` (text canvas drawing).
