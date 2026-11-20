@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-11-20 22:15 IST
+
+### Added
+* Built Hivly Theme Lab live showcase gallery ([`/theme-preview/`](https://hivly.live/theme-preview/)) with interactive component cards, buttons, inputs, statistics widgets, and theme swatches.
+* Integrated global interactive theme switcher in [`/root/hivly/dist/js/hivly-core-engine.js`](file:///root/hivly/dist/js/hivly-core-engine.js) with real-time switching and `localStorage` persistence across all 818 tools.
+* Added 5 distinct production-grade UI/UX themes:
+  * **Obsidian & Electric Indigo**: Modern Linear/Raycast developer dark theme (`#6366f1` / `#07090e`).
+  * **Nordic Frost**: Minimalist high-contrast light theme (`#0f766e` / `#ffffff`).
+  * **Honeycomb Navy**: Hivly signature brand identity (`#f59e0b` / `#090e1a`).
+  * **Cyber Lime**: Neo-Brutalist high-energy light theme (`#10b981` / `#18181b` borders).
+  * **Sunset Coral**: Luxury dark quartz & warm rose aesthetic (`#f43f5e` / `#100e17`).
+
 ## [1.6.1] - 2026-11-20 22:05 IST
 
 ### Added
