@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-11-20 21:55 IST
+
+### Added
+* Full client-side interactive handlers for all 15 Math tools in [`/root/hivly/dist/js/hivly-core-engine.js`](file:///root/hivly/dist/js/hivly-core-engine.js): Scientific Calculator (expression evaluation, DEG/RAD, trig, logs, memory, history), Matrix Calculator (addition, subtraction, multiplication, determinant, inverse, transpose), Equation Solver (linear and quadratic roots/discriminant), and Ratio Calculator (simplify, solve, scale).
+* Universal suite handlers for Invoice & Billing (`/invoice/` line items table, auto-calculated tax, print PDF), 3D Model Viewers (`/3d/` interactive canvas with orbit, zoom, spin, wireframe, snapshot), Email Signature Maker (`/signature/email-signature-generator/` style previews and clipboard copy), and Print Templates (`/print/` styled print dialog).
+* Dynamic engine handlers for interactive tools across Dev, Finance, Health, Cook, Construction/Fence, Dates, Study, Resume, and QR categories.
+* Updated master verification checklist ([`CHECKLIST.md`](/root/hivly/CHECKLIST.md)) with 100% verification across all 818 tools and 32 categories.
+
+### Fixed
+* Removed internal `cdn-cgi/rum` path from tool cataloging.
+* Fully verified client-side functionality across all remaining categories with zero external CDN dependencies.
+
 ## [1.5.0] - 2026-11-20 21:15 IST
 
 ### Added

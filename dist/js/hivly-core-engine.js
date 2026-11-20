@@ -1418,6 +1418,338 @@
     }
   }
 
+
+    // 14. Scientific Calculator (/math/scientific-calculator/)
+    if (ctx.path.includes('scientific-calculator') || ctx.tool === 'scientific-calculator') {
+      const exprInput = island.querySelector('input[aria-label="Expression"], input');
+      const subDisplay = island.querySelector('.font-\\[var\\(--font-mono\\)\\].text-sm.text-\\[var\\(--muted\\)\\], .mt-1.text-right, .text-right.text-sm');
+      const buttons = island.querySelectorAll('button');
+      let isRad = false;
+      let memory = 0;
+
+      function evaluateExpression(expr) {
+        if (!expr || !expr.trim()) return 0;
+        let sanitized = expr
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/−/g, '-')
+          .replace(/π/g, 'Math.PI')
+          .replace(/\be\b/g, 'Math.E')
+          .replace(/sin\(/g, isRad ? 'Math.sin(' : 'Math.sin((Math.PI/180)*')
+          .replace(/cos\(/g, isRad ? 'Math.cos(' : 'Math.cos((Math.PI/180)*')
+          .replace(/tan\(/g, isRad ? 'Math.tan(' : 'Math.tan((Math.PI/180)*')
+          .replace(/asin\(/g, isRad ? 'Math.asin(' : '(180/Math.PI)*Math.asin(')
+          .replace(/acos\(/g, isRad ? 'Math.acos(' : '(180/Math.PI)*Math.acos(')
+          .replace(/atan\(/g, isRad ? 'Math.atan(' : '(180/Math.PI)*Math.atan(')
+          .replace(/log\(/g, 'Math.log10(')
+          .replace(/log₂\(/g, 'Math.log2(')
+          .replace(/ln\(/g, 'Math.log(')
+          .replace(/√\(/g, 'Math.sqrt(')
+          .replace(/\^/g, '**');
+
+        sanitized = sanitized.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+        sanitized = sanitized.replace(/(\d+)!/g, (_, n) => {
+          let f = 1, num = parseInt(n, 10);
+          for (let i = 2; i <= Math.min(num, 170); i++) f *= i;
+          return f;
+        });
+
+        try {
+          const result = Function('"use strict"; return (' + sanitized + ')')();
+          return Number.isFinite(result) ? result : 'Error';
+        } catch (e) {
+          return 'Error';
+        }
+      }
+
+      function updateSubDisplay() {
+        if (!exprInput || !subDisplay) return;
+        const val = exprInput.value.trim();
+        if (!val) {
+          subDisplay.textContent = ' ';
+          return;
+        }
+        const res = evaluateExpression(val);
+        if (res !== 'Error') {
+          subDisplay.textContent = '= ' + (Number.isInteger(res) ? res : Number(res.toFixed(8)));
+        } else {
+          subDisplay.textContent = ' ';
+        }
+      }
+
+      if (exprInput) {
+        exprInput.addEventListener('input', updateSubDisplay);
+        exprInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const res = evaluateExpression(exprInput.value);
+            if (res !== 'Error') {
+              exprInput.value = res.toString();
+              if (subDisplay) subDisplay.textContent = ' ';
+            }
+          }
+        });
+      }
+
+      buttons.forEach(btn => {
+        const txt = (btn.textContent || '').trim();
+        btn.addEventListener('click', () => {
+          if (!exprInput) return;
+          if (txt === 'DEG') {
+            isRad = false;
+            btn.className = 'rounded-md px-3 py-1 font-semibold bg-[var(--accent)] text-[var(--accent-ink)]';
+            const radBtn = Array.from(buttons).find(b => b.textContent.trim() === 'RAD');
+            if (radBtn) radBtn.className = 'rounded-md px-3 py-1 font-semibold text-[var(--muted)]';
+            updateSubDisplay();
+          } else if (txt === 'RAD') {
+            isRad = true;
+            btn.className = 'rounded-md px-3 py-1 font-semibold bg-[var(--accent)] text-[var(--accent-ink)]';
+            const degBtn = Array.from(buttons).find(b => b.textContent.trim() === 'DEG');
+            if (degBtn) degBtn.className = 'rounded-md px-3 py-1 font-semibold text-[var(--muted)]';
+            updateSubDisplay();
+          } else if (txt === 'AC') {
+            exprInput.value = '';
+            if (subDisplay) subDisplay.textContent = ' ';
+          } else if (txt === '⌫') {
+            exprInput.value = exprInput.value.slice(0, -1);
+            updateSubDisplay();
+          } else if (txt === '=') {
+            const val = exprInput.value.trim();
+            if (val) {
+              const res = evaluateExpression(val);
+              if (res !== 'Error') {
+                if (subDisplay) subDisplay.textContent = val + ' =';
+                exprInput.value = (Number.isInteger(res) ? res : Number(res.toFixed(8))).toString();
+              }
+            }
+          } else if (txt === 'MC') {
+            memory = 0;
+          } else if (txt === 'MR') {
+            exprInput.value += memory;
+            updateSubDisplay();
+          } else if (txt === 'M+') {
+            const res = evaluateExpression(exprInput.value);
+            if (typeof res === 'number') memory += res;
+          } else if (txt === 'M−') {
+            const res = evaluateExpression(exprInput.value);
+            if (typeof res === 'number') memory -= res;
+          } else if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'log', 'log₂', 'ln'].includes(txt)) {
+            exprInput.value += txt + '(';
+            updateSubDisplay();
+          } else if (txt === '√') {
+            exprInput.value += '√(';
+            updateSubDisplay();
+          } else if (txt === 'xʸ') {
+            exprInput.value += '^';
+            updateSubDisplay();
+          } else if (txt === 'x²') {
+            exprInput.value += '^2';
+            updateSubDisplay();
+          } else if (txt === 'n!') {
+            exprInput.value += '!';
+            updateSubDisplay();
+          } else {
+            exprInput.value += txt;
+            updateSubDisplay();
+          }
+        });
+      });
+      return;
+    }
+
+    // 15. Matrix Calculator (/math/matrix-calculator/)
+    if (ctx.path.includes('matrix-calculator') || ctx.tool === 'matrix-calculator') {
+      const inps = island.querySelectorAll('input');
+      const buttons = island.querySelectorAll('button');
+
+      function getMatrices() {
+        const a = [
+          [safeNum(inps[0]?.value, 1), safeNum(inps[1]?.value, 2)],
+          [safeNum(inps[2]?.value, 3), safeNum(inps[3]?.value, 4)]
+        ];
+        const b = [
+          [safeNum(inps[4]?.value, 5), safeNum(inps[5]?.value, 6)],
+          [safeNum(inps[6]?.value, 7), safeNum(inps[7]?.value, 8)]
+        ];
+        return { a, b };
+      }
+
+      function displayMatrix(res, label) {
+        const outDiv = island.querySelector('.p-4.border.rounded-xl, .mt-4.rounded-xl, .grid.gap-3') || island;
+        let displayContainer = document.getElementById('matrix-result-display');
+        if (!displayContainer) {
+          displayContainer = document.createElement('div');
+          displayContainer.id = 'matrix-result-display';
+          displayContainer.className = 'mt-4 p-4 rounded-xl border border-[var(--accent)] bg-[var(--card)]';
+          outDiv.parentNode.insertBefore(displayContainer, outDiv.nextSibling);
+        }
+
+        if (typeof res === 'number') {
+          displayContainer.innerHTML = `
+            <div class="text-xs font-semibold text-[var(--muted)] mb-1">${label}</div>
+            <div class="text-2xl font-bold font-mono text-[var(--ink)]">${res}</div>
+          `;
+        } else if (Array.isArray(res)) {
+          displayContainer.innerHTML = `
+            <div class="text-xs font-semibold text-[var(--muted)] mb-2">${label}</div>
+            <div class="grid grid-cols-2 gap-2 max-w-[200px] font-mono text-center">
+              <div class="p-2 border rounded bg-[var(--bg)] font-bold text-[var(--ink)]">${res[0][0]}</div>
+              <div class="p-2 border rounded bg-[var(--bg)] font-bold text-[var(--ink)]">${res[0][1]}</div>
+              <div class="p-2 border rounded bg-[var(--bg)] font-bold text-[var(--ink)]">${res[1][0]}</div>
+              <div class="p-2 border rounded bg-[var(--bg)] font-bold text-[var(--ink)]">${res[1][1]}</div>
+            </div>
+          `;
+        } else {
+          displayContainer.innerHTML = `<div class="text-sm font-semibold text-rose-500">${res}</div>`;
+        }
+      }
+
+      buttons.forEach(btn => {
+        const op = (btn.textContent || '').trim();
+        btn.addEventListener('click', () => {
+          const { a, b } = getMatrices();
+          if (op.includes('+')) {
+            displayMatrix([[a[0][0] + b[0][0], a[0][1] + b[0][1]], [a[1][0] + b[1][0], a[1][1] + b[1][1]]], 'A + B (Addition)');
+          } else if (op.includes('−') || op.includes('-')) {
+            displayMatrix([[a[0][0] - b[0][0], a[0][1] - b[0][1]], [a[1][0] - b[1][0], a[1][1] - b[1][1]]], 'A − B (Subtraction)');
+          } else if (op.includes('×') || op.includes('*')) {
+            displayMatrix([
+              [a[0][0] * b[0][0] + a[0][1] * b[1][0], a[0][0] * b[0][1] + a[0][1] * b[1][1]],
+              [a[1][0] * b[0][0] + a[1][0] * b[1][0], a[1][0] * b[0][1] + a[1][1] * b[1][1]]
+            ], 'A × B (Multiplication)');
+          } else if (op.includes('det')) {
+            const detA = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+            const detB = b[0][0] * b[1][1] - b[0][1] * b[1][0];
+            displayMatrix(detA, `det(A) = ${detA} | det(B) = ${detB}`);
+          } else if (op.includes('inverse')) {
+            const detA = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+            if (detA === 0) {
+              displayMatrix('Matrix A is singular (det = 0, no inverse exists).', 'Inverse A⁻¹');
+            } else {
+              displayMatrix([
+                [Number((a[1][1] / detA).toFixed(3)), Number((-a[0][1] / detA).toFixed(3))],
+                [Number((-a[1][0] / detA).toFixed(3)), Number((a[0][0] / detA).toFixed(3))]
+              ], `Inverse A⁻¹ (det = ${detA})`);
+            }
+          } else if (op.includes('transpose')) {
+            displayMatrix([[a[0][0], a[1][0]], [a[0][1], a[1][1]]], 'Transpose Aᵀ');
+          }
+        });
+      });
+      return;
+    }
+
+    // 16. Equation Solver (/math/equation-solver/)
+    if (ctx.path.includes('equation-solver') || ctx.tool === 'equation-solver') {
+      const inps = island.querySelectorAll('input');
+      const buttons = island.querySelectorAll('button');
+      const hero = island.querySelector('.text-2xl.font-bold, .text-3xl.font-bold, .tabular-nums, .break-words');
+      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+      let isQuad = true;
+
+      function solveEquation() {
+        const a = safeNum(inps[0]?.value, 1);
+        const b = safeNum(inps[1]?.value, -5);
+        const c = safeNum(inps[2]?.value, 6);
+
+        if (!isQuad) {
+          if (a === 0) {
+            if (hero) hero.textContent = b === 0 ? 'Infinite solutions (0 = 0)' : 'No solution';
+            if (sub) sub.textContent = `${b} = 0`;
+          } else {
+            const x = -b / a;
+            if (hero) hero.textContent = `x = ${Number(x.toFixed(4))}`;
+            if (sub) sub.textContent = `${a}x + (${b}) = 0 → x = -(${b}) ÷ ${a}`;
+          }
+        } else {
+          if (a === 0) {
+            if (hero) hero.textContent = 'a cannot be 0 in a quadratic equation';
+            return;
+          }
+          const D = (b * b) - (4 * a * c);
+          if (D > 0) {
+            const x1 = (-b + Math.sqrt(D)) / (2 * a);
+            const x2 = (-b - Math.sqrt(D)) / (2 * a);
+            if (hero) hero.textContent = `x₁ = ${Number(x1.toFixed(4))}, x₂ = ${Number(x2.toFixed(4))}`;
+            if (sub) sub.textContent = `Discriminant D = ${D} > 0 (Two real roots)`;
+          } else if (D === 0) {
+            const x = -b / (2 * a);
+            if (hero) hero.textContent = `x = ${Number(x.toFixed(4))}`;
+            if (sub) sub.textContent = `Discriminant D = 0 (One real repeated root)`;
+          } else {
+            const real = (-b / (2 * a)).toFixed(3);
+            const imag = (Math.sqrt(-D) / (2 * a)).toFixed(3);
+            if (hero) hero.textContent = `x = ${real} ± ${imag}i`;
+            if (sub) sub.textContent = `Discriminant D = ${D} < 0 (Complex conjugate roots)`;
+          }
+        }
+      }
+
+      buttons.forEach(btn => {
+        const txt = (btn.textContent || '').toLowerCase();
+        btn.addEventListener('click', () => {
+          if (txt.includes('linear')) isQuad = false;
+          else isQuad = true;
+          solveEquation();
+        });
+      });
+
+      inps.forEach(i => i.addEventListener('input', solveEquation));
+      solveEquation();
+      return;
+    }
+
+    // 17. Ratio Calculator (/math/ratio-calculator/)
+    if (ctx.path.includes('ratio-calculator') || ctx.tool === 'ratio-calculator') {
+      const inps = island.querySelectorAll('input');
+      const buttons = island.querySelectorAll('button');
+      const hero = island.querySelector('.text-2xl.font-bold, .text-3xl.font-bold, .tabular-nums');
+      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+      let mode = 'simplify';
+
+      function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+      function calcRatio() {
+        const a = Math.abs(parseFloat(inps[0]?.value) || 0);
+        const b = Math.abs(parseFloat(inps[1]?.value) || 0);
+
+        if (a === 0 || b === 0) {
+          if (hero) hero.textContent = 'Enter values > 0';
+          return;
+        }
+
+        if (mode === 'simplify') {
+          const div = gcd(Math.round(a), Math.round(b));
+          const sA = Math.round(a) / div;
+          const sB = Math.round(b) / div;
+          if (hero) hero.textContent = `${sA} : ${sB}`;
+          if (sub) sub.textContent = `${a} : ${b} simplified by GCD (${div}) = ${sA} : ${sB} (${(a/b).toFixed(4)})`;
+        } else if (mode === 'solve') {
+          const c = Math.abs(parseFloat(inps[2]?.value) || a);
+          const x = (b * c) / a;
+          if (hero) hero.textContent = `? = ${Number(x.toFixed(4))}`;
+          if (sub) sub.textContent = `${a} : ${b} = ${c} : ${Number(x.toFixed(4))}`;
+        } else {
+          const factor = parseFloat(inps[2]?.value) || 2;
+          if (hero) hero.textContent = `${Number((a * factor).toFixed(2))} : ${Number((b * factor).toFixed(2))}`;
+          if (sub) sub.textContent = `Scaled by ${factor}x`;
+        }
+      }
+
+      buttons.forEach(btn => {
+        const txt = (btn.textContent || '').toLowerCase();
+        btn.addEventListener('click', () => {
+          if (txt.includes('simplify')) mode = 'simplify';
+          else if (txt.includes('solve')) mode = 'solve';
+          else if (txt.includes('scale')) mode = 'scale';
+          calcRatio();
+        });
+      });
+
+      inps.forEach(i => i.addEventListener('input', calcRatio));
+      calcRatio();
+      return;
+    }
+
   // ------------------------------------------
   // 4. DATE SUITE
   // ------------------------------------------
@@ -13945,6 +14277,123 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         return;
       }
 
+      // --- Extended Tool Handlers ---
+      // Dev & Encoding
+      if (slug === 'hex-to-text') {
+        const cleaned = text.replace(/0x|\s+/g, '');
+        let str = '';
+        for (let i = 0; i < cleaned.length; i += 2) {
+          str += String.fromCharCode(parseInt(cleaned.substr(i, 2), 16));
+        }
+        setResult(str || 'Invalid hex string');
+        return;
+      }
+      if (slug === 'discord-timestamp-generator') {
+        const d = new Date(text || Date.now());
+        const ts = Math.floor(d.getTime() / 1000);
+        setResult(`Short Time: <t:${ts}:t>\nLong Date: <t:${ts}:F>\nRelative: <t:${ts}:R>`);
+        return;
+      }
+      if (slug === 'url-parser') {
+        try {
+          const u = new URL(text.includes('://') ? text : 'https://' + text);
+          setResult({
+            protocol: u.protocol,
+            host: u.host,
+            pathname: u.pathname,
+            search: u.search,
+            params: Object.fromEntries(u.searchParams.entries()),
+            hash: u.hash
+          });
+        } catch (e) {
+          setResult('Invalid URL provided.');
+        }
+        return;
+      }
+      if (slug === 'chmod-calculator') {
+        const num = parseInt(text.trim(), 10);
+        if (!isNaN(num) && text.trim().length === 3) {
+          const map = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx'];
+          const digits = text.trim().split('').map(Number);
+          setResult(digits.map(d => map[d] || '---').join(''));
+        } else {
+          setResult('Enter a 3-digit octal permission (e.g., 755, 644).');
+        }
+        return;
+      }
+
+      // Convert
+      if (slug === 'number-to-words-converter') {
+        const n = parseFloat(text.replace(/,/g, ''));
+        if (isNaN(n)) { setResult('Please enter a valid numeric value.'); return; }
+        const ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+        const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+        function toWords(num) {
+          if (num === 0) return 'zero';
+          if (num < 20) return ones[num];
+          if (num < 100) return tens[Math.floor(num / 10)] + (num % 10 ? '-' + ones[num % 10] : '');
+          if (num < 1000) return ones[Math.floor(num / 100)] + ' hundred' + (num % 100 ? ' ' + toWords(num % 100) : '');
+          if (num < 1000000) return toWords(Math.floor(num / 1000)) + ' thousand' + (num % 1000 ? ' ' + toWords(num % 1000) : '');
+          return num.toLocaleString();
+        }
+        setResult(toWords(Math.floor(n)));
+        return;
+      }
+
+      // Finance & Tax
+      if (slug === 'vat-calculator') {
+        const lines = text.split(/[,\s]+/);
+        const amount = parseFloat(lines[0]) || 100;
+        const rate = parseFloat(lines[1]) || 20;
+        const vat = amount * (rate / 100);
+        setResult(`Net Amount: $${amount.toFixed(2)}\nVAT (${rate}%): $${vat.toFixed(2)}\nGross Total: $${(amount + vat).toFixed(2)}`);
+        return;
+      }
+      if (slug === 'roi-calculator') {
+        const parts = text.split(/[,\s]+/);
+        const invested = parseFloat(parts[0]) || 1000;
+        const returned = parseFloat(parts[1]) || 1500;
+        const gain = returned - invested;
+        const roi = invested > 0 ? (gain / invested) * 100 : 0;
+        setResult(`Initial: $${invested.toFixed(2)}\nReturn: $${returned.toFixed(2)}\nNet Profit: $${gain.toFixed(2)}\nROI: ${roi.toFixed(2)}%`);
+        return;
+      }
+
+      // Health
+      if (slug === 'sleep-cycle-calculator') {
+        const now = new Date();
+        const cycles = [4, 5, 6].map(c => {
+          const t = new Date(now.getTime() + (c * 90 + 15) * 60000);
+          return `${t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${c * 1.5} hrs)`;
+        });
+        setResult(`Suggested wake times if sleeping now:\n` + cycles.join('\n'));
+        return;
+      }
+
+      // Dates & Time
+      if (slug === 'year-progress') {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), 0, 1);
+        const end = new Date(now.getFullYear() + 1, 0, 1);
+        const pct = ((now - start) / (end - start)) * 100;
+        const remaining = Math.ceil((end - now) / 86400000);
+        setResult(`${now.getFullYear()} Progress: ${pct.toFixed(2)}%\nDays Remaining: ${remaining}`);
+        return;
+      }
+      if (slug === 'half-birthday-calculator') {
+        const bday = new Date(text || Date.now());
+        bday.setMonth(bday.getMonth() + 6);
+        setResult(`Half-Birthday Date: ${bday.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`);
+        return;
+      }
+
+      // Signature maker
+      if (slug === 'signature-generator') {
+        const name = text.trim() || 'John Doe';
+        setResult(`Cursive Signature Preview:\n🖋️  ${name}  🖋️\n\nCSS font-family: 'Brush Script MT', cursive, sans-serif;`);
+        return;
+      }
+
       // 1. Text Tools
       if (slug === 'remove-extra-spaces') {
         setResult(text.replace(/[ \t]+/g, ' ').replace(/^ +| +$/gm, ''));
@@ -14166,6 +14615,324 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
   // ==========================================
   function setupUniversalButtonsAndForms(ctx) {
     const island = document.querySelector('astro-island');
+
+
+    // 0. Invoice & Billing Suite (/invoice/)
+    if (ctx.category === 'invoice' || ctx.path.includes('/invoice/')) {
+      const tbody = island ? island.querySelector('tbody') : null;
+      const addBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Add item'));
+      const printBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('PDF') || (b.textContent || '').includes('Print'));
+      const clearBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Clear'));
+      const totalsBox = island ? island.querySelector('dl, .space-y-2.text-sm') : null;
+
+      function calculateInvoice() {
+        if (!island) return;
+        let subtotal = 0;
+        const rows = island.querySelectorAll('tbody tr');
+        rows.forEach(r => {
+          const numInps = r.querySelectorAll('input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"]');
+          const rowTotalDisp = r.querySelector('.tabular-nums, td:last-child span, td:nth-last-child(2)');
+          if (numInps.length >= 2) {
+            const qty = parseFloat(numInps[0].value) || 0;
+            const rate = parseFloat(numInps[1].value) || 0;
+            const line = qty * rate;
+            subtotal += line;
+            if (rowTotalDisp) rowTotalDisp.textContent = '$' + line.toFixed(2);
+          }
+        });
+
+        // Totals calculation
+        const taxInp = island.querySelector('input[placeholder*="Tax"], input[name*="tax"]');
+        const taxRate = taxInp ? (parseFloat(taxInp.value) || 0) : 0;
+        const taxAmt = subtotal * (taxRate / 100);
+        const total = subtotal + taxAmt;
+
+        const subDisplay = island.querySelector('[data-subtotal], .text-base.font-bold, dl dd');
+        const totalDisplay = island.querySelector('[data-total], .text-2xl.font-bold, .text-xl.font-bold');
+        if (subDisplay) subDisplay.textContent = '$' + subtotal.toFixed(2);
+        if (totalDisplay) totalDisplay.textContent = '$' + total.toFixed(2);
+      }
+
+      function wireInvoiceRow(r) {
+        const delBtn = r.querySelector('button[aria-label*="Remove"], button.text-rose-500, button:has(svg)');
+        if (delBtn) {
+          delBtn.onclick = () => {
+            const all = island.querySelectorAll('tbody tr');
+            if (all.length > 1) {
+              r.remove();
+              calculateInvoice();
+            }
+          };
+        }
+        r.querySelectorAll('input').forEach(i => i.addEventListener('input', calculateInvoice));
+      }
+
+      if (island) {
+        island.querySelectorAll('tbody tr').forEach(wireInvoiceRow);
+        island.addEventListener('input', calculateInvoice);
+
+        if (addBtn && tbody) {
+          addBtn.onclick = () => {
+            const first = tbody.querySelector('tr');
+            if (first) {
+              const clone = first.cloneNode(true);
+              const inps = clone.querySelectorAll('input');
+              if (inps[0]) inps[0].value = 'Item / Service ' + (tbody.children.length + 1);
+              if (inps[1]) inps[1].value = '1';
+              if (inps[2]) inps[2].value = '100.00';
+              wireInvoiceRow(clone);
+              tbody.appendChild(clone);
+              calculateInvoice();
+            }
+          };
+        }
+
+        if (printBtn) {
+          printBtn.onclick = () => {
+            window.print();
+          };
+        }
+
+        if (clearBtn) {
+          clearBtn.onclick = () => {
+            island.querySelectorAll('input').forEach(i => {
+              if (i.type === 'number') i.value = '0';
+              else i.value = '';
+            });
+            calculateInvoice();
+          };
+        }
+        calculateInvoice();
+      }
+    }
+
+    // 0.5 Email Signature Suite (/signature/email-signature-generator/)
+    if (ctx.path.includes('email-signature') || ctx.tool === 'email-signature-generator') {
+      const inps = island ? island.querySelectorAll('input') : [];
+      const copySigBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Copy signature'));
+      const copyHtmlBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Copy HTML'));
+      const previewCard = island ? island.querySelector('.border.rounded-xl, .bg-white.p-6, [data-signature-preview]') : null;
+
+      function getSigHtml() {
+        const name = inps[0]?.value.trim() || 'Alex Morgan';
+        const title = inps[1]?.value.trim() || 'Senior Software Engineer';
+        const company = inps[2]?.value.trim() || 'Hivly Technologies';
+        const email = inps[3]?.value.trim() || 'alex@hivly.live';
+        const phone = inps[4]?.value.trim() || '+1 (555) 234-5678';
+        const site = inps[5]?.value.trim() || 'https://hivly.live';
+
+        return `
+<table style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; color: #111827; border-collapse: collapse;">
+  <tr>
+    <td style="padding-right: 14px; border-right: 2px solid #3b82f6; vertical-align: top;">
+      <div style="font-weight: 700; font-size: 16px; color: #111827;">${name}</div>
+      <div style="color: #4b5563; font-size: 13px;">${title}</div>
+      <div style="color: #2563eb; font-weight: 600; font-size: 13px;">${company}</div>
+    </td>
+    <td style="padding-left: 14px; vertical-align: top; color: #4b5563; font-size: 13px;">
+      <div>✉️ <a href="mailto:${email}" style="color: #2563eb; text-decoration: none;">${email}</a></div>
+      <div>📞 <a href="tel:${phone}" style="color: #4b5563; text-decoration: none;">${phone}</a></div>
+      <div>🌐 <a href="${site}" style="color: #2563eb; text-decoration: none;">${site}</a></div>
+    </td>
+  </tr>
+</table>`;
+      }
+
+      function updateSigPreview() {
+        if (previewCard) {
+          let container = previewCard.querySelector('#email-sig-render');
+          if (!container) {
+            container = document.createElement('div');
+            container.id = 'email-sig-render';
+            previewCard.appendChild(container);
+          }
+          container.innerHTML = getSigHtml();
+        }
+      }
+
+      if (copyHtmlBtn) {
+        copyHtmlBtn.onclick = () => {
+          copyText(getSigHtml().trim(), copyHtmlBtn);
+        };
+      }
+
+      if (copySigBtn) {
+        copySigBtn.onclick = async () => {
+          try {
+            const htmlBlob = new Blob([getSigHtml()], { type: 'text/html' });
+            const textBlob = new Blob([previewCard ? previewCard.innerText : 'Signature'], { type: 'text/plain' });
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
+            ]);
+            const orig = copySigBtn.textContent;
+            copySigBtn.textContent = 'Copied to Clipboard!';
+            setTimeout(() => { copySigBtn.textContent = orig; }, 2000);
+          } catch (e) {
+            copyText(getSigHtml().trim(), copySigBtn);
+          }
+        };
+      }
+
+      inps.forEach(i => i.addEventListener('input', updateSigPreview));
+      updateSigPreview();
+    }
+
+    // 0.6 3D Viewer Suite (/3d/)
+    if (ctx.category === '3d' || ctx.path.includes('/3d/')) {
+      const dropZone = island ? island.querySelector('.border-dashed') : null;
+      const fileInp = island ? island.querySelector('input[type="file"]') : null;
+      const sampleBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Sample') || (b.textContent || '').includes('sample'));
+      const wireBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Wireframe'));
+      const spinBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Spin'));
+      const pngBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('PNG'));
+      const resetBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Reset'));
+
+      let canvas = island ? island.querySelector('canvas') : null;
+      let rotX = 0.5, rotY = 0.6, scale = 1.0;
+      let isSpinning = true;
+      let isWireframe = false;
+
+      if (!canvas && island) {
+        canvas = document.createElement('canvas');
+        canvas.width = 600;
+        canvas.height = 400;
+        canvas.className = 'w-full h-[360px] rounded-xl bg-slate-950 border border-[var(--rule)] block';
+        const mount = dropZone || island;
+        mount.parentNode.insertBefore(canvas, mount);
+      }
+
+      const ctx2d = canvas ? canvas.getContext('2d') : null;
+
+      // Sample 3D Torus mesh
+      const vertices = [];
+      const R = 70, r = 25, segs = 16;
+      for (let i = 0; i < segs; i++) {
+        const u = (i / segs) * Math.PI * 2;
+        for (let j = 0; j < segs; j++) {
+          const v = (j / segs) * Math.PI * 2;
+          const x = (R + r * Math.cos(v)) * Math.cos(u);
+          const y = (R + r * Math.cos(v)) * Math.sin(u);
+          const z = r * Math.sin(v);
+          vertices.push([x, y, z]);
+        }
+      }
+
+      function render3D() {
+        if (!ctx2d || !canvas) return;
+        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Background grid
+        ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx2d.lineWidth = 1;
+        const gridStep = 40;
+        for (let x = 0; x < canvas.width; x += gridStep) {
+          ctx2d.beginPath(); ctx2d.moveTo(x, 0); ctx2d.lineTo(x, canvas.height); ctx2d.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += gridStep) {
+          ctx2d.beginPath(); ctx2d.moveTo(0, y); ctx2d.lineTo(canvas.width, y); ctx2d.stroke();
+        }
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const proj = [];
+
+        // Project vertices
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+        for (let i = 0; i < vertices.length; i++) {
+          const [x0, y0, z0] = vertices[i];
+          // Rotate Y
+          const x1 = x0 * cosY + z0 * sinY;
+          const z1 = -x0 * sinY + z0 * cosY;
+          // Rotate X
+          const y2 = y0 * cosX - z1 * sinX;
+          const z2 = y0 * sinX + z1 * cosX;
+
+          const fov = 350;
+          const pScale = fov / (fov + z2 + 150) * scale;
+          proj.push([cx + x1 * pScale, cy + y2 * pScale, z2]);
+        }
+
+        // Draw mesh lines
+        ctx2d.strokeStyle = isWireframe ? '#38bdf8' : '#818cf8';
+        ctx2d.lineWidth = 1.2;
+
+        for (let i = 0; i < segs; i++) {
+          for (let j = 0; j < segs; j++) {
+            const idx = i * segs + j;
+            const nextJ = i * segs + ((j + 1) % segs);
+            const nextI = ((i + 1) % segs) * segs + j;
+
+            ctx2d.beginPath();
+            ctx2d.moveTo(proj[idx][0], proj[idx][1]);
+            ctx2d.lineTo(proj[nextJ][0], proj[nextJ][1]);
+            ctx2d.stroke();
+
+            ctx2d.beginPath();
+            ctx2d.moveTo(proj[idx][0], proj[idx][1]);
+            ctx2d.lineTo(proj[nextI][0], proj[nextI][1]);
+            ctx2d.stroke();
+          }
+        }
+
+        // Badge
+        ctx2d.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx2d.font = '11px sans-serif';
+        ctx2d.fillText(`3D Viewport · ${vertices.length} vertices · Scale: ${scale.toFixed(1)}x`, 12, 22);
+
+        if (isSpinning) {
+          rotY += 0.015;
+          rotX += 0.005;
+          requestAnimationFrame(render3D);
+        }
+      }
+
+      if (canvas) {
+        let isDragging = false, lastX = 0, lastY = 0;
+        canvas.onmousedown = (e) => { isDragging = true; isSpinning = false; lastX = e.clientX; lastY = e.clientY; };
+        window.onmouseup = () => { isDragging = false; };
+        canvas.onmousemove = (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          rotY += dx * 0.01;
+          rotX += dy * 0.01;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          render3D();
+        };
+        canvas.onwheel = (e) => {
+          e.preventDefault();
+          scale = Math.max(0.4, Math.min(3.0, scale - e.deltaY * 0.001));
+          render3D();
+        };
+      }
+
+      if (wireBtn) wireBtn.onclick = () => { isWireframe = !isWireframe; render3D(); };
+      if (spinBtn) spinBtn.onclick = () => { isSpinning = !isSpinning; if (isSpinning) render3D(); };
+      if (resetBtn) resetBtn.onclick = () => { rotX = 0.5; rotY = 0.6; scale = 1.0; isSpinning = true; render3D(); };
+      if (pngBtn && canvas) {
+        pngBtn.onclick = () => {
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = '3d-model-snapshot.png';
+          a.click();
+        };
+      }
+      if (sampleBtn) sampleBtn.onclick = () => { isSpinning = true; render3D(); };
+      render3D();
+    }
+
+    // 0.7 Print Templates Suite (/print/)
+    if (ctx.category === 'print' || ctx.path.includes('/print/')) {
+      const dlBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Download PDF') || (b.textContent || '').includes('Print'));
+      if (dlBtn) {
+        dlBtn.onclick = () => {
+          window.print();
+        };
+      }
+    }
 
     // 1. Study Suite Handlers
     if (ctx.category === 'study' || ctx.path.includes('/study/')) {
