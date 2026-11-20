@@ -71,7 +71,8 @@
     setupQrSuite(ctx);
     setupDrawSuite(ctx);
     setupPlaySuite(ctx);
-    setupExcelFilesSuite(ctx);
+    setupExcelSuite(ctx);
+    setupFilesSuite(ctx);
     setupPdfSuite(ctx);
     setupGamesSuite(ctx);
     setupDynamicToolsEngine(ctx);
@@ -8147,6 +8148,442 @@
       return;
     }
 
+    // C. Org Chart Maker (/draw/org-chart-maker/)
+    if (ctx.path.includes("org-chart")) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] p-3 bg-[var(--bg)]">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              <button id="org-add-report" type="button" class="rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1.5 hover:opacity-90">+ Add Report</button>
+              <button id="org-add-peer" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 hover:border-[var(--accent)]">+ Add Peer</button>
+              <button id="org-del-btn" type="button" class="rounded-lg border border-red-200 text-red-600 px-2.5 py-1.5 hover:bg-red-50">Delete</button>
+              <button id="org-reset-btn" type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1.5 hover:bg-black/5">Reset</button>
+            </div>
+            <button id="org-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:opacity-90">
+              Download Org Chart (PNG)
+            </button>
+          </div>
+          <div class="relative bg-white cursor-grab">
+            <canvas id="org-canvas" class="w-full h-[580px] block"></canvas>
+          </div>
+          <div class="p-2 border-t border-[var(--rule)] text-xs text-[var(--muted)] text-center">
+            Click member to select. Double-click to edit name or title. Drag cards to arrange.
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById("org-canvas");
+      if (!canvas) return;
+      const ctx2d = canvas.getContext("2d");
+
+      let members = [
+        { id: 1, parent: null, name: "Alex Vance", role: "Chief Executive Officer", dept: "Executive", x: 380, y: 70, w: 170, h: 58 },
+        { id: 2, parent: 1, name: "Morgan Lee", role: "VP of Engineering", dept: "Engineering", x: 190, y: 190, w: 160, h: 54 },
+        { id: 3, parent: 1, name: "Sam Taylor", role: "VP of Product", dept: "Product", x: 380, y: 190, w: 160, h: 54 },
+        { id: 4, parent: 1, name: "Jordan Green", role: "VP of Marketing", dept: "Marketing", x: 570, y: 190, w: 160, h: 54 },
+        { id: 5, parent: 2, name: "Robin Chen", role: "Lead Architect", dept: "Engineering", x: 100, y: 310, w: 150, h: 50 },
+        { id: 6, parent: 2, name: "Devin Scott", role: "Staff Engineer", dept: "Engineering", x: 270, y: 310, w: 150, h: 50 },
+        { id: 7, parent: 3, name: "Casey Diaz", role: "Senior Designer", dept: "Design", x: 380, y: 310, w: 150, h: 50 }
+      ];
+
+      let selectedMember = members[0];
+      let isDragging = false;
+      let dragOffset = { x: 0, y: 0 };
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx2d.scale(dpr, dpr);
+        render();
+      }
+
+      function render() {
+        const rect = canvas.getBoundingClientRect();
+        ctx2d.clearRect(0, 0, rect.width, rect.height);
+
+        // Dot grid
+        ctx2d.fillStyle = "#f1f5f9";
+        for (let x = 15; x < rect.width; x += 25) {
+          for (let y = 15; y < rect.height; y += 25) {
+            ctx2d.fillRect(x, y, 1.5, 1.5);
+          }
+        }
+
+        // Connecting lines (elbow connector)
+        members.forEach(m => {
+          if (m.parent) {
+            const p = members.find(item => item.id === m.parent);
+            if (p) {
+              const startX = p.x;
+              const startY = p.y + p.h / 2;
+              const endX = m.x;
+              const endY = m.y - m.h / 2;
+              const midY = (startY + endY) / 2;
+
+              ctx2d.beginPath();
+              ctx2d.moveTo(startX, startY);
+              ctx2d.lineTo(startX, midY);
+              ctx2d.lineTo(endX, midY);
+              ctx2d.lineTo(endX, endY);
+              ctx2d.strokeStyle = "#94a3b8";
+              ctx2d.lineWidth = 1.5;
+              ctx2d.stroke();
+            }
+          }
+        });
+
+        // Member Cards
+        members.forEach(m => {
+          const isSel = selectedMember === m;
+          ctx2d.save();
+          ctx2d.translate(m.x, m.y);
+
+          ctx2d.fillStyle = "#ffffff";
+          ctx2d.beginPath();
+          ctx2d.roundRect(-m.w/2, -m.h/2, m.w, m.h, 8);
+          ctx2d.fill();
+
+          ctx2d.lineWidth = isSel ? 2.5 : 1;
+          ctx2d.strokeStyle = isSel ? "#0284c7" : "#cbd5e1";
+          ctx2d.stroke();
+
+          const deptColors = {
+            "Executive": "#0284c7",
+            "Engineering": "#10b981",
+            "Product": "#f59e0b",
+            "Marketing": "#8b5cf6",
+            "Design": "#ec4899"
+          };
+          ctx2d.fillStyle = deptColors[m.dept] || "#64748b";
+          ctx2d.beginPath();
+          ctx2d.roundRect(-m.w/2, -m.h/2, m.w, 4, [8, 8, 0, 0]);
+          ctx2d.fill();
+
+          ctx2d.fillStyle = "#0f172a";
+          ctx2d.font = "700 12px system-ui";
+          ctx2d.textAlign = "center";
+          ctx2d.textBaseline = "top";
+          ctx2d.fillText(m.name, 0, -m.h/2 + 10);
+
+          ctx2d.fillStyle = "#64748b";
+          ctx2d.font = "500 10.5px system-ui";
+          ctx2d.fillText(m.role, 0, -m.h/2 + 28);
+
+          ctx2d.restore();
+        });
+      }
+
+      function findMember(x, y) {
+        for (let i = members.length - 1; i >= 0; i--) {
+          const m = members[i];
+          if (x >= m.x - m.w/2 && x <= m.x + m.w/2 && y >= m.y - m.h/2 && y <= m.y + m.h/2) {
+            return m;
+          }
+        }
+        return null;
+      }
+
+      canvas.addEventListener("mousedown", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const m = findMember(x, y);
+        if (m) {
+          selectedMember = m;
+          isDragging = true;
+          dragOffset.x = x - m.x;
+          dragOffset.y = y - m.y;
+        } else {
+          selectedMember = null;
+        }
+        render();
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        if (!isDragging || !selectedMember) return;
+        const rect = canvas.getBoundingClientRect();
+        selectedMember.x = e.clientX - rect.left - dragOffset.x;
+        selectedMember.y = e.clientY - rect.top - dragOffset.y;
+        render();
+      });
+
+      window.addEventListener("mouseup", () => { isDragging = false; });
+
+      canvas.addEventListener("dblclick", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const m = findMember(e.clientX - rect.left, e.clientY - rect.top);
+        if (m) {
+          const newName = prompt("Member Name:", m.name);
+          if (newName !== null && newName.trim()) m.name = newName.trim();
+          const newRole = prompt("Job Role / Title:", m.role);
+          if (newRole !== null && newRole.trim()) m.role = newRole.trim();
+          render();
+        }
+      });
+
+      document.getElementById("org-add-report").addEventListener("click", () => {
+        const parent = selectedMember || members[0];
+        const newM = {
+          id: Date.now(),
+          parent: parent.id,
+          name: "New Team Member",
+          role: "Team Role",
+          dept: parent.dept,
+          x: parent.x,
+          y: parent.y + 110,
+          w: 150,
+          h: 50
+        };
+        members.push(newM);
+        selectedMember = newM;
+        render();
+      });
+
+      document.getElementById("org-add-peer").addEventListener("click", () => {
+        if (!selectedMember || !selectedMember.parent) return;
+        const newM = {
+          id: Date.now(),
+          parent: selectedMember.parent,
+          name: "Peer Member",
+          role: selectedMember.role,
+          dept: selectedMember.dept,
+          x: selectedMember.x + 170,
+          y: selectedMember.y,
+          w: selectedMember.w,
+          h: selectedMember.h
+        };
+        members.push(newM);
+        selectedMember = newM;
+        render();
+      });
+
+      document.getElementById("org-del-btn").addEventListener("click", () => {
+        if (selectedMember && selectedMember.parent) {
+          members = members.filter(m => m.id !== selectedMember.id && m.parent !== selectedMember.id);
+          selectedMember = members[0];
+          render();
+        }
+      });
+
+      document.getElementById("org-reset-btn").addEventListener("click", () => {
+        if (confirm("Reset org chart to default hierarchy?")) {
+          location.reload();
+        }
+      });
+
+      document.getElementById("org-dl-btn").addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = "organization-chart.png";
+        a.click();
+      });
+
+      resize();
+      window.addEventListener("resize", resize);
+      return;
+    }
+
+    // D. Wireframe Tool (/draw/wireframe-tool/)
+    if (ctx.path.includes("wireframe")) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] p-3 bg-[var(--bg)]">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              <span class="text-[var(--muted)] mr-1">Add Block:</span>
+              <button id="wf-add-nav" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">+ Navbar</button>
+              <button id="wf-add-hero" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">+ Hero Section</button>
+              <button id="wf-add-grid" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">+ 3-Card Grid</button>
+              <button id="wf-add-form" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">+ Input Form</button>
+              <button id="wf-add-footer" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 hover:border-[var(--accent)]">+ Footer</button>
+              <button id="wf-clear-btn" type="button" class="rounded-lg border border-red-200 text-red-600 px-2.5 py-1.5 hover:bg-red-50">Clear</button>
+            </div>
+            <button id="wf-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-semibold text-[var(--accent-ink)] hover:opacity-90">
+              Download Wireframe (PNG)
+            </button>
+          </div>
+          <div class="p-6 bg-[#f1f5f9] min-h-[580px] overflow-auto flex justify-center">
+            <div id="wf-stage" class="w-full max-w-4xl bg-white rounded-xl border border-gray-300 p-6 shadow-sm space-y-4">
+            </div>
+          </div>
+        </div>
+      `;
+
+      const stage = document.getElementById("wf-stage");
+      const blocks = [];
+
+      function renderWireframe() {
+        stage.innerHTML = "";
+        if (!blocks.length) {
+          stage.innerHTML = `
+            <div class="text-center py-20 text-gray-400">
+              <p class="text-base font-semibold">Wireframe canvas is currently empty.</p>
+              <p class="text-xs mt-1">Click the "+ Add Block" buttons above to assemble page layouts.</p>
+            </div>
+          `;
+          return;
+        }
+
+        blocks.forEach((b, idx) => {
+          const wrap = document.createElement("div");
+          wrap.className = "relative group border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50/50 hover:border-blue-400 transition-colors";
+          wrap.innerHTML = `
+            <div class="absolute top-2 right-2 hidden group-hover:flex items-center gap-1 z-10">
+              <button data-up="${idx}" class="p-1 rounded bg-white border border-gray-200 text-xs font-bold hover:bg-gray-100">↑</button>
+              <button data-down="${idx}" class="p-1 rounded bg-white border border-gray-200 text-xs font-bold hover:bg-gray-100">↓</button>
+              <button data-del="${idx}" class="p-1 rounded bg-white border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50">✕</button>
+            </div>
+            ${b.html}
+          `;
+          stage.appendChild(wrap);
+        });
+
+        stage.querySelectorAll("button[data-del]").forEach(btn => {
+          btn.onclick = () => { blocks.splice(parseInt(btn.dataset.del, 10), 1); renderWireframe(); };
+        });
+        stage.querySelectorAll("button[data-up]").forEach(btn => {
+          btn.onclick = () => {
+            const i = parseInt(btn.dataset.up, 10);
+            if (i > 0) { const temp = blocks[i]; blocks[i] = blocks[i-1]; blocks[i-1] = temp; renderWireframe(); }
+          };
+        });
+        stage.querySelectorAll("button[data-down]").forEach(btn => {
+          btn.onclick = () => {
+            const i = parseInt(btn.dataset.down, 10);
+            if (i < blocks.length - 1) { const temp = blocks[i]; blocks[i] = blocks[i+1]; blocks[i+1] = temp; renderWireframe(); }
+          };
+        });
+      }
+
+      document.getElementById("wf-add-nav").onclick = () => {
+        blocks.push({
+          type: "nav",
+          html: `
+            <div class="flex items-center justify-between pb-2 border-b border-gray-200">
+              <div class="h-6 w-24 bg-gray-400 rounded"></div>
+              <div class="flex items-center gap-3">
+                <div class="h-4 w-12 bg-gray-300 rounded"></div>
+                <div class="h-4 w-12 bg-gray-300 rounded"></div>
+                <div class="h-4 w-12 bg-gray-300 rounded"></div>
+                <div class="h-7 w-20 bg-blue-600 rounded"></div>
+              </div>
+            </div>
+          `
+        });
+        renderWireframe();
+      };
+
+      document.getElementById("wf-add-hero").onclick = () => {
+        blocks.push({
+          type: "hero",
+          html: `
+            <div class="py-12 px-6 text-center space-y-4 bg-gray-100 rounded-lg">
+              <div class="h-8 w-2/3 mx-auto bg-gray-800 rounded"></div>
+              <div class="h-4 w-1/2 mx-auto bg-gray-400 rounded"></div>
+              <div class="flex justify-center gap-3 pt-3">
+                <div class="h-9 w-28 bg-blue-600 rounded-md"></div>
+                <div class="h-9 w-28 bg-gray-300 rounded-md"></div>
+              </div>
+            </div>
+          `
+        });
+        renderWireframe();
+      };
+
+      document.getElementById("wf-add-grid").onclick = () => {
+        blocks.push({
+          type: "grid",
+          html: `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 py-4">
+              <div class="p-4 border border-gray-200 rounded-lg bg-white space-y-3">
+                <div class="h-8 w-8 bg-blue-200 rounded"></div>
+                <div class="h-5 w-3/4 bg-gray-700 rounded"></div>
+                <div class="h-3 w-full bg-gray-300 rounded"></div>
+                <div class="h-3 w-5/6 bg-gray-300 rounded"></div>
+              </div>
+              <div class="p-4 border border-gray-200 rounded-lg bg-white space-y-3">
+                <div class="h-8 w-8 bg-emerald-200 rounded"></div>
+                <div class="h-5 w-3/4 bg-gray-700 rounded"></div>
+                <div class="h-3 w-full bg-gray-300 rounded"></div>
+                <div class="h-3 w-5/6 bg-gray-300 rounded"></div>
+              </div>
+              <div class="p-4 border border-gray-200 rounded-lg bg-white space-y-3">
+                <div class="h-8 w-8 bg-amber-200 rounded"></div>
+                <div class="h-5 w-3/4 bg-gray-700 rounded"></div>
+                <div class="h-3 w-full bg-gray-300 rounded"></div>
+                <div class="h-3 w-5/6 bg-gray-300 rounded"></div>
+              </div>
+            </div>
+          `
+        });
+        renderWireframe();
+      };
+
+      document.getElementById("wf-add-form").onclick = () => {
+        blocks.push({
+          type: "form",
+          html: `
+            <div class="p-6 border border-gray-200 rounded-lg bg-white max-w-md mx-auto space-y-3">
+              <div class="h-5 w-1/3 bg-gray-700 rounded"></div>
+              <div class="h-8 w-full border border-gray-300 rounded bg-gray-50"></div>
+              <div class="h-8 w-full border border-gray-300 rounded bg-gray-50"></div>
+              <div class="h-9 w-full bg-blue-600 rounded"></div>
+            </div>
+          `
+        });
+        renderWireframe();
+      };
+
+      document.getElementById("wf-add-footer").onclick = () => {
+        blocks.push({
+          type: "footer",
+          html: `
+            <div class="py-6 border-t border-gray-200 flex items-center justify-between text-xs text-gray-400">
+              <div class="h-4 w-24 bg-gray-300 rounded"></div>
+              <div class="flex gap-4">
+                <div class="h-3 w-12 bg-gray-300 rounded"></div>
+                <div class="h-3 w-12 bg-gray-300 rounded"></div>
+                <div class="h-3 w-12 bg-gray-300 rounded"></div>
+              </div>
+            </div>
+          `
+        });
+        renderWireframe();
+      };
+
+      document.getElementById("wf-clear-btn").onclick = () => {
+        blocks.length = 0;
+        renderWireframe();
+      };
+
+      document.getElementById("wf-dl-btn").onclick = () => {
+        const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${stage.offsetWidth}" height="${stage.offsetHeight}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${stage.outerHTML}</div></foreignObject></svg>`;
+        const canvas = document.createElement("canvas");
+        canvas.width = stage.offsetWidth * 2;
+        canvas.height = stage.offsetHeight * 2;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(2, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0);
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = "wireframe.png";
+          a.click();
+        };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgContent);
+      };
+
+      document.getElementById("wf-add-nav").click();
+      document.getElementById("wf-add-hero").click();
+      document.getElementById("wf-add-grid").click();
+      document.getElementById("wf-add-footer").click();
+      return;
+    }
+
     // C. Whiteboard & Drawing Board (General Creative Canvas)
     island.innerHTML = `
       <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
@@ -9381,187 +9818,14 @@
 
   }
 
-  function setupExcelFilesSuite(ctx) {
+  function setupExcelSuite(ctx) {
     const isExcel = ctx.category === 'excel' || ctx.path.includes('/excel/') || ctx.host.startsWith('excel.');
-    const isFiles = ctx.category === 'files' || ctx.path.includes('/files/') || ctx.host.startsWith('files.');
-    if (!isExcel && !isFiles) return;
+    if (!isExcel) return;
 
     const island = document.querySelector('astro-island') || document;
     const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');
 
-    // 1. Dummy File Generator (/files/dummy-file-generator/)
-    if (ctx.path.includes('dummy-file')) {
-      const sizeInp = island.querySelector('input[aria-label="File size amount"], input[type="number"]');
-      const unitSelect = island.querySelector('select');
-      const nameInp = island.querySelector('input[aria-label="File name"]');
-      const extInp = island.querySelector('input[aria-label="File extension"]');
-      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate') || (b.textContent || '').includes('Download'));
-      
-      const contentBtns = Array.from(island.querySelectorAll('button')).filter(b => ['Blank', 'Random', 'Text'].includes(b.textContent.trim()));
-      const descPara = Array.from(island.querySelectorAll('p')).find(p => p.textContent.includes('Zero-filled') || p.textContent.includes('Compresses') || p.textContent.includes('Incompressible') || p.textContent.includes('Repeating'));
-
-      let selectedType = 'blank';
-      const descriptions = {
-        blank: 'Zero-filled. Compresses down to almost nothing in a ZIP.',
-        random: 'Incompressible random bytes. Perfect for testing transfer speeds or disk usage without compression.',
-        text: 'Repeating printable UTF-8 text lines. Perfect for testing text processing or log analyzers.'
-      };
-
-      function updateSummary() {
-        const sz = parseFloat(sizeInp?.value || '10');
-        const unit = (unitSelect?.value || 'MB').toUpperCase();
-        const fname = (nameInp?.value || 'test-file').trim();
-        const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
-        
-        const summarySpan = island.querySelector('div.flex.flex-wrap.items-center.gap-3 > span.text-sm');
-        if (summarySpan) {
-          summarySpan.innerHTML = `Creates <span class="font-semibold text-[var(--ink)]">${fname}.${fext}</span> at exactly ${sz.toFixed(2)} ${unit}.`;
-        }
-      }
-
-      contentBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectedType = btn.textContent.trim().toLowerCase();
-          contentBtns.forEach(b => {
-            const isCur = b === btn;
-            b.setAttribute('aria-pressed', isCur ? 'true' : 'false');
-            if (isCur) {
-              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
-            } else {
-              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
-            }
-          });
-
-          if (descPara && descriptions[selectedType]) {
-            descPara.textContent = descriptions[selectedType];
-          }
-
-          if (extInp) {
-            if (selectedType === 'text' && (extInp.value === 'bin' || !extInp.value)) {
-              extInp.value = 'txt';
-            } else if (selectedType !== 'text' && (extInp.value === 'txt' || !extInp.value)) {
-              extInp.value = 'bin';
-            }
-          }
-
-          updateSummary();
-        });
-      });
-
-      if (sizeInp) sizeInp.addEventListener('input', updateSummary);
-      if (unitSelect) unitSelect.addEventListener('change', updateSummary);
-      if (nameInp) nameInp.addEventListener('input', updateSummary);
-      if (extInp) extInp.addEventListener('input', updateSummary);
-      updateSummary();
-
-      if (dlBtn) {
-        dlBtn.addEventListener('click', () => {
-          const sz = Math.max(0.001, parseFloat(sizeInp?.value || '10'));
-          const unit = (unitSelect?.value || 'MB').toUpperCase();
-          const fname = (nameInp?.value || 'test-file').trim();
-          const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
-          
-          let bytes = 0;
-          if (unit === 'KB') bytes = Math.round(sz * 1024);
-          else if (unit === 'GB') bytes = Math.round(sz * 1024 * 1024 * 1024);
-          else bytes = Math.round(sz * 1024 * 1024);
-
-          const maxAllowed = 50 * 1024 * 1024;
-          if (bytes > maxAllowed) {
-            alert('Notice: Browser memory limits in-browser generation to 50 MB. Generating 50 MB file.');
-            bytes = maxAllowed;
-          }
-
-          const originalBtnHtml = dlBtn.innerHTML;
-          dlBtn.disabled = true;
-          dlBtn.innerHTML = 'Generating bytes...';
-
-          setTimeout(() => {
-            let blob;
-            if (selectedType === 'blank') {
-              const buffer = new Uint8Array(bytes);
-              blob = new Blob([buffer], { type: 'application/octet-stream' });
-            } else if (selectedType === 'random') {
-              const buffer = new Uint8Array(bytes);
-              const chunkSize = 65536;
-              for (let i = 0; i < bytes; i += chunkSize) {
-                const sub = buffer.subarray(i, Math.min(bytes, i + chunkSize));
-                crypto.getRandomValues(sub);
-              }
-              blob = new Blob([buffer], { type: 'application/octet-stream' });
-            } else {
-              const line = "Hivly dummy test file line: The quick brown fox jumps over the lazy dog.\n";
-              const lineBytes = new TextEncoder().encode(line);
-              const buffer = new Uint8Array(bytes);
-              let offset = 0;
-              while (offset < bytes) {
-                const toCopy = Math.min(lineBytes.length, bytes - offset);
-                buffer.set(lineBytes.subarray(0, toCopy), offset);
-                offset += toCopy;
-              }
-              blob = new Blob([buffer], { type: 'text/plain;charset=utf-8' });
-            }
-
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${fname}.${fext}`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-            dlBtn.disabled = false;
-            dlBtn.innerHTML = '✓ Downloaded!';
-            setTimeout(() => { dlBtn.innerHTML = originalBtnHtml; }, 2000);
-          }, 50);
-        });
-      }
-      return;
-    }
-
-    // 2. File Hash / Checksum
-    if (ctx.path.includes('checksum') || ctx.path.includes('file-hash')) {
-      const chooseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Choose file') || (b.textContent || '').includes('Upload'));
-      const fileInp = document.createElement('input');
-      fileInp.type = 'file';
-      fileInp.style.display = 'none';
-      document.body.appendChild(fileInp);
-
-      if (chooseBtn) chooseBtn.addEventListener('click', () => fileInp.click());
-
-      async function hashFile(file) {
-        const buf = await file.arrayBuffer();
-        const sha256Buf = await crypto.subtle.digest('SHA-256', buf);
-        const sha256Hex = Array.from(new Uint8Array(sha256Buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-        const sha1Buf = await crypto.subtle.digest('SHA-1', buf);
-        const sha1Hex = Array.from(new Uint8Array(sha1Buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-
-        if (dropZone) {
-          dropZone.innerHTML = `
-            <div class="w-full text-left space-y-3 font-mono text-xs">
-              <p class="font-bold text-sm text-[var(--ink)]">${file.name} (${file.size.toLocaleString()} bytes)</p>
-              <div>
-                <span class="text-[var(--muted)] block">SHA-256:</span>
-                <div class="p-2.5 rounded bg-[var(--bg)] border border-[var(--rule)] select-all break-all">${sha256Hex}</div>
-              </div>
-              <div>
-                <span class="text-[var(--muted)] block">SHA-1:</span>
-                <div class="p-2.5 rounded bg-[var(--bg)] border border-[var(--rule)] select-all break-all">${sha1Hex}</div>
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      fileInp.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (file) hashFile(file);
-      });
-      return;
-    }
-
-    // 3. Formula Translator (/excel/excel-formula-translator/)
+    // 1. Formula Translator (/excel/excel-formula-translator/)
     if (ctx.path.includes('formula-translator')) {
       const formulas = {
         'SUM': { es: 'SUMA', fr: 'SOMME', de: 'SUMME', desc: 'Adds all numbers in a range of cells.' },
@@ -9648,7 +9912,7 @@
       return;
     }
 
-    // 4. Excel & CSV Processing Suite (All other /excel/* tools)
+    // 2. Excel & CSV Processing Suite
     function loadXlsxLib() {
       if (window.XLSX && window.XLSX.read) return Promise.resolve(window.XLSX);
       return new Promise((resolve, reject) => {
@@ -9986,24 +10250,1036 @@
 
       const copyBtn = document.getElementById('excel-copy-btn');
       copyBtn.addEventListener('click', () => copyText(outputText, copyBtn));
+    }
+  }
 
-      const primaryBtn = island.querySelector('button[disabled]');
-      if (primaryBtn) {
-        primaryBtn.disabled = false;
-        primaryBtn.onclick = (e) => {
+  // ------------------------------------------
+  // 19. FILES PROCESSING SUITE (100% Client-Side via Local JSZip & Native APIs)
+  // ------------------------------------------
+  function setupFilesSuite(ctx) {
+    const isFiles = ctx.category === 'files' || ctx.path.includes('/files/') || ctx.host.startsWith('files.');
+    if (!isFiles) return;
+
+    const island = document.querySelector('astro-island') || document;
+    const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');
+    let fileInp = island.querySelector('input[type="file"]');
+
+    function loadJsZip() {
+      if (window.JSZip) return Promise.resolve(window.JSZip);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/js/jszip.min.js';
+        s.onload = () => resolve(window.JSZip);
+        s.onerror = () => reject(new Error('Failed to load local JSZip library'));
+        document.head.appendChild(s);
+      });
+    }
+
+    function getResultsContainer() {
+      let c = document.getElementById('files-results-container');
+      if (!c) {
+        c = document.createElement('div');
+        c.id = 'files-results-container';
+        c.className = 'mt-8 overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm';
+        const mountPoint = dropZone ? (dropZone.closest('.overflow-hidden.rounded-2xl') || dropZone) : island;
+        mountPoint.parentNode.insertBefore(c, mountPoint.nextSibling);
+      }
+      return c;
+    }
+
+    // 1. Unzip / ZIP Extractor (/files/zip-extractor/)
+    if (ctx.path.includes('zip-extractor') || ctx.path.includes('unzip')) {
+      if (!fileInp) {
+        fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.style.display = 'none';
+        document.body.appendChild(fileInp);
+      }
+      fileInp.accept = '.zip,application/zip,application/x-zip-compressed';
+
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.addEventListener('click', (e) => {
           e.preventDefault();
-          if (path.includes('xlsx') || path.includes('excel')) {
-            const outWb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(outWb, ws, 'Sheet1');
-            const baseName = filename.replace(/\.[^/.]+$/, '');
-            XLSX.writeFile(outWb, `${baseName}-converted.xlsx`);
-          } else {
-            const blob = new Blob([outputText], { type: downloadMime });
-            const baseName = filename.replace(/\.[^/.]+$/, '');
-            downloadBlob(blob, `${baseName}-converted.${downloadExt}`);
+          fileInp.click();
+        });
+        ['dragenter', 'dragover'].forEach(name => {
+          dropZone.addEventListener(name, (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--accent, #f59e0b)';
+            dropZone.style.background = 'rgba(245, 158, 11, 0.05)';
+          });
+        });
+        ['dragleave', 'drop'].forEach(name => {
+          dropZone.addEventListener(name, (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '';
+            dropZone.style.background = '';
+          });
+        });
+        dropZone.addEventListener('drop', (e) => {
+          const dt = e.dataTransfer;
+          if (dt && dt.files && dt.files.length) {
+            handleZipFile(dt.files[0]);
+          }
+        });
+      }
+
+      if (fileInp && !fileInp.dataset.bound) {
+        fileInp.dataset.bound = 'true';
+        fileInp.addEventListener('change', () => {
+          if (fileInp.files && fileInp.files.length) {
+            handleZipFile(fileInp.files[0]);
+          }
+        });
+      }
+
+      async function handleZipFile(file) {
+        if (!file) return;
+        const c = getResultsContainer();
+        c.innerHTML = `
+          <div class="flex items-center justify-center py-10">
+            <div class="h-8 w-8 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent"></div>
+            <span class="ml-3 font-semibold text-sm text-[var(--ink)]">Unpacking ${escapeHtml(file.name)} in browser memory...</span>
+          </div>
+        `;
+
+        try {
+          const JSZip = await loadJsZip();
+          const zip = await JSZip.loadAsync(file);
+
+          const entries = [];
+          zip.forEach((relPath, entry) => {
+            entries.push({
+              path: relPath,
+              isDir: entry.dir,
+              date: entry.date,
+              fileRef: entry
+            });
+          });
+
+          entries.sort((a, b) => {
+            if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+            return a.path.localeCompare(b.path);
+          });
+
+          const fileEntries = entries.filter(e => !e.isDir);
+
+          c.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-base text-[var(--ink)]">📦 ${escapeHtml(file.name)}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                      ${fileEntries.length} file${fileEntries.length === 1 ? '' : 's'} (${(file.size / 1024).toFixed(1)} KB)
+                    </span>
+                  </div>
+                  <p class="text-xs text-[var(--muted)] mt-1">Extracted locally with zero server uploads</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="unzip-dl-all" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Download All Files
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-[var(--card)] border-b border-[var(--rule)] text-[var(--muted)] font-semibold uppercase tracking-wider">
+                      <th class="px-3 py-2.5">Name</th>
+                      <th class="px-3 py-2.5">Type</th>
+                      <th class="px-3 py-2.5">Date Modified</th>
+                      <th class="px-3 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--rule)]" id="unzip-table-body">
+                    ${entries.map((entry, idx) => {
+                      const ext = entry.isDir ? 'DIR' : (entry.path.split('.').pop() || 'FILE').toUpperCase();
+                      const icon = entry.isDir ? '📁' : '📄';
+                      const dateStr = entry.date ? entry.date.toLocaleDateString() : '—';
+                      return `
+                        <tr class="hover:bg-black/5 transition-colors">
+                          <td class="px-3 py-2 font-mono text-[var(--ink)] flex items-center gap-2">
+                            <span>${icon}</span>
+                            <span class="${entry.isDir ? 'font-bold' : ''}">${escapeHtml(entry.path)}</span>
+                          </td>
+                          <td class="px-3 py-2">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${entry.isDir ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'}">${ext}</span>
+                          </td>
+                          <td class="px-3 py-2 text-[var(--muted)]">${dateStr}</td>
+                          <td class="px-3 py-2 text-right">
+                            ${entry.isDir ? '' : `
+                              <button data-idx="${idx}" class="unzip-single-dl px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] font-semibold text-xs text-[var(--ink)]">
+                                Download
+                              </button>
+                            `}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+
+          c.querySelectorAll('.unzip-single-dl').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const idx = parseInt(btn.dataset.idx, 10);
+              const entry = entries[idx];
+              if (!entry || entry.isDir) return;
+              btn.textContent = 'Extracting...';
+              btn.disabled = true;
+              try {
+                const blob = await entry.fileRef.async('blob');
+                const cleanName = entry.path.split('/').pop() || 'extracted-file';
+                downloadBlob(blob, cleanName);
+                btn.textContent = '✓ Saved';
+                setTimeout(() => { btn.textContent = 'Download'; btn.disabled = false; }, 2000);
+              } catch(err) {
+                alert('Error extracting file: ' + err.message);
+                btn.textContent = 'Download';
+                btn.disabled = false;
+              }
+            });
+          });
+
+          document.getElementById('unzip-dl-all').addEventListener('click', async () => {
+            const btn = document.getElementById('unzip-dl-all');
+            btn.textContent = 'Downloading files...';
+            btn.disabled = true;
+            for (const entry of fileEntries) {
+              const blob = await entry.fileRef.async('blob');
+              const cleanName = entry.path.split('/').pop() || 'extracted-file';
+              downloadBlob(blob, cleanName);
+              await new Promise(r => setTimeout(r, 200));
+            }
+            btn.textContent = '✓ All Downloaded!';
+            setTimeout(() => { btn.textContent = 'Download All Files'; btn.disabled = false; }, 2500);
+          });
+
+        } catch(err) {
+          c.innerHTML = `
+            <div class="p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs">
+              <p class="font-bold">Failed to unzip archive:</p>
+              <p class="mt-1">${escapeHtml(err.message)}</p>
+              <p class="mt-1 text-[var(--muted)]">Please ensure the file is a valid, uncorrupted ZIP archive.</p>
+            </div>
+          `;
+        }
+      }
+      return;
+    }
+
+    // 2. ZIP Creator (/files/zip-creator/)
+    if (ctx.path.includes('zip-creator')) {
+      if (!fileInp) {
+        fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.style.display = 'none';
+        document.body.appendChild(fileInp);
+      }
+      fileInp.multiple = true;
+      fileInp.removeAttribute('accept');
+
+      let folderInp = island.querySelector('input[webkitdirectory]');
+      if (!folderInp) {
+        folderInp = document.createElement('input');
+        folderInp.type = 'file';
+        folderInp.webkitdirectory = true;
+        folderInp.directory = true;
+        folderInp.style.display = 'none';
+        document.body.appendChild(folderInp);
+      }
+
+      const folderBtn = Array.from(island.querySelectorAll('button')).find(b => b.textContent.includes('folder'));
+      if (folderBtn && !folderBtn.dataset.bound) {
+        folderBtn.dataset.bound = 'true';
+        folderBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          folderInp.click();
+        });
+      }
+
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.addEventListener('click', (e) => {
+          e.preventDefault();
+          fileInp.click();
+        });
+        ['dragenter', 'dragover'].forEach(name => {
+          dropZone.addEventListener(name, (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--accent, #f59e0b)';
+            dropZone.style.background = 'rgba(245, 158, 11, 0.05)';
+          });
+        });
+        ['dragleave', 'drop'].forEach(name => {
+          dropZone.addEventListener(name, (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '';
+            dropZone.style.background = '';
+          });
+        });
+        dropZone.addEventListener('drop', (e) => {
+          const dt = e.dataTransfer;
+          if (dt && dt.files && dt.files.length) {
+            addStagedFiles(Array.from(dt.files));
+          }
+        });
+      }
+
+      if (fileInp && !fileInp.dataset.bound) {
+        fileInp.dataset.bound = 'true';
+        fileInp.addEventListener('change', () => {
+          if (fileInp.files && fileInp.files.length) {
+            addStagedFiles(Array.from(fileInp.files));
+          }
+        });
+      }
+
+      if (folderInp && !folderInp.dataset.bound) {
+        folderInp.dataset.bound = 'true';
+        folderInp.addEventListener('change', () => {
+          if (folderInp.files && folderInp.files.length) {
+            addStagedFiles(Array.from(folderInp.files));
+          }
+        });
+      }
+
+      let stagedFiles = [];
+
+      function addStagedFiles(newFiles) {
+        stagedFiles = stagedFiles.concat(newFiles);
+        renderStagedFiles();
+      }
+
+      function renderStagedFiles() {
+        if (!stagedFiles.length) return;
+        const c = getResultsContainer();
+        const totalBytes = stagedFiles.reduce((acc, f) => acc + f.size, 0);
+
+        c.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+              <div>
+                <h3 class="font-bold text-base text-[var(--ink)]">${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'} added</h3>
+                <p class="text-xs text-[var(--muted)] mt-0.5">Total uncompressed size: ${(totalBytes / 1024).toFixed(1)} KB</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="zip-clear-all" type="button" class="rounded-lg border border-red-200 text-red-600 px-3 py-2 text-xs font-semibold hover:bg-red-50">
+                  Clear All
+                </button>
+                <button id="zip-create-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                  Create & Download ZIP
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-[var(--ink)] mb-1">ZIP Archive Name</label>
+                <input id="zip-out-name" type="text" value="archive.zip" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--ink)] mb-1">Compression Method</label>
+                <select id="zip-compression" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  <option value="DEFLATE" selected>Deflate (Standard Compression)</option>
+                  <option value="STORE">Store Only (Fastest, No Compression)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="max-h-60 overflow-y-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] divide-y divide-[var(--rule)]">
+              ${stagedFiles.map((f, i) => `
+                <div class="flex items-center justify-between p-2.5 text-xs">
+                  <span class="font-mono text-[var(--ink)] truncate max-w-sm">📄 ${escapeHtml(f.webkitRelativePath || f.name)}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-[var(--muted)] font-mono">${(f.size / 1024).toFixed(1)} KB</span>
+                    <button data-remove="${i}" class="text-red-500 hover:text-red-700 font-bold px-1">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        c.querySelectorAll('button[data-remove]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.remove, 10);
+            stagedFiles.splice(idx, 1);
+            renderStagedFiles();
+          };
+        });
+
+        document.getElementById('zip-clear-all').onclick = () => {
+          stagedFiles = [];
+          c.remove();
+        };
+
+        document.getElementById('zip-create-btn').onclick = async () => {
+          const btn = document.getElementById('zip-create-btn');
+          btn.disabled = true;
+          btn.textContent = 'Compressing into ZIP...';
+          try {
+            const JSZip = await loadJsZip();
+            const zip = new JSZip();
+            const comp = document.getElementById('zip-compression').value;
+            let name = (document.getElementById('zip-out-name').value || 'archive.zip').trim();
+            if (!name.endsWith('.zip')) name += '.zip';
+
+            for (const f of stagedFiles) {
+              zip.file(f.webkitRelativePath || f.name, f);
+            }
+
+            const blob = await zip.generateAsync({ type: 'blob', compression: comp });
+            downloadBlob(blob, name);
+            btn.textContent = '✓ Downloaded!';
+            setTimeout(() => { btn.textContent = 'Create & Download ZIP'; btn.disabled = false; }, 2000);
+          } catch(err) {
+            alert('Error creating ZIP: ' + err.message);
+            btn.disabled = false;
+            btn.textContent = 'Create & Download ZIP';
           }
         };
       }
+      return;
+    }
+
+    // 3. Dummy File Generator (/files/dummy-file-generator/)
+    if (ctx.path.includes('dummy-file')) {
+      const sizeInp = island.querySelector('input[aria-label="File size amount"], input[type="number"]');
+      const unitSelect = island.querySelector('select');
+      const nameInp = island.querySelector('input[aria-label="File name"]');
+      const extInp = island.querySelector('input[aria-label="File extension"]');
+      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Generate') || (b.textContent || '').includes('Download'));
+      
+      const contentBtns = Array.from(island.querySelectorAll('button')).filter(b => ['Blank', 'Random', 'Text'].includes(b.textContent.trim()));
+      const descPara = Array.from(island.querySelectorAll('p')).find(p => p.textContent.includes('Zero-filled') || p.textContent.includes('Compresses') || p.textContent.includes('Incompressible') || p.textContent.includes('Repeating'));
+
+      let selectedType = 'blank';
+      const descriptions = {
+        blank: 'Zero-filled. Compresses down to almost nothing in a ZIP.',
+        random: 'Incompressible random bytes. Perfect for testing transfer speeds or disk usage without compression.',
+        text: 'Repeating printable UTF-8 text lines. Perfect for testing text processing or log analyzers.'
+      };
+
+      function updateSummary() {
+        const sz = parseFloat(sizeInp?.value || '10');
+        const unit = (unitSelect?.value || 'MB').toUpperCase();
+        const fname = (nameInp?.value || 'test-file').trim();
+        const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
+        
+        const summarySpan = island.querySelector('div.flex.flex-wrap.items-center.gap-3 > span.text-sm');
+        if (summarySpan) {
+          summarySpan.innerHTML = `Creates <span class="font-semibold text-[var(--ink)]">${fname}.${fext}</span> at exactly ${sz.toFixed(2)} ${unit}.`;
+        }
+      }
+
+      contentBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedType = btn.textContent.trim().toLowerCase();
+          contentBtns.forEach(b => {
+            const isCur = b === btn;
+            b.setAttribute('aria-pressed', isCur ? 'true' : 'false');
+            if (isCur) {
+              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+            } else {
+              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+            }
+          });
+
+          if (descPara && descriptions[selectedType]) {
+            descPara.textContent = descriptions[selectedType];
+          }
+
+          if (extInp) {
+            if (selectedType === 'text' && (extInp.value === 'bin' || !extInp.value)) {
+              extInp.value = 'txt';
+            } else if (selectedType !== 'text' && (extInp.value === 'txt' || !extInp.value)) {
+              extInp.value = 'bin';
+            }
+          }
+
+          updateSummary();
+        });
+      });
+
+      if (sizeInp) sizeInp.addEventListener('input', updateSummary);
+      if (unitSelect) unitSelect.addEventListener('change', updateSummary);
+      if (nameInp) nameInp.addEventListener('input', updateSummary);
+      if (extInp) extInp.addEventListener('input', updateSummary);
+      updateSummary();
+
+      if (dlBtn) {
+        dlBtn.addEventListener('click', () => {
+          const sz = Math.max(0.001, parseFloat(sizeInp?.value || '10'));
+          const unit = (unitSelect?.value || 'MB').toUpperCase();
+          const fname = (nameInp?.value || 'test-file').trim();
+          const fext = (extInp?.value || (selectedType === 'text' ? 'txt' : 'bin')).trim().replace(/^\./, '');
+          
+          let bytes = 0;
+          if (unit === 'KB') bytes = Math.round(sz * 1024);
+          else if (unit === 'GB') bytes = Math.round(sz * 1024 * 1024 * 1024);
+          else bytes = Math.round(sz * 1024 * 1024);
+
+          const maxAllowed = 50 * 1024 * 1024;
+          if (bytes > maxAllowed) {
+            alert('Notice: Browser memory limits in-browser generation to 50 MB. Generating 50 MB file.');
+            bytes = maxAllowed;
+          }
+
+          const originalBtnHtml = dlBtn.innerHTML;
+          dlBtn.disabled = true;
+          dlBtn.innerHTML = 'Generating bytes...';
+
+          setTimeout(() => {
+            let blob;
+            if (selectedType === 'blank') {
+              const buffer = new Uint8Array(bytes);
+              blob = new Blob([buffer], { type: 'application/octet-stream' });
+            } else if (selectedType === 'random') {
+              const buffer = new Uint8Array(bytes);
+              const chunkSize = 65536;
+              for (let i = 0; i < bytes; i += chunkSize) {
+                const sub = buffer.subarray(i, Math.min(bytes, i + chunkSize));
+                crypto.getRandomValues(sub);
+              }
+              blob = new Blob([buffer], { type: 'application/octet-stream' });
+            } else {
+              const line = "Hivly dummy test file line: The quick brown fox jumps over the lazy dog.\n";
+              const lineBytes = new TextEncoder().encode(line);
+              const buffer = new Uint8Array(bytes);
+              let offset = 0;
+              while (offset < bytes) {
+                const toCopy = Math.min(lineBytes.length, bytes - offset);
+                buffer.set(lineBytes.subarray(0, toCopy), offset);
+                offset += toCopy;
+              }
+              blob = new Blob([buffer], { type: 'text/plain;charset=utf-8' });
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${fname}.${fext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            dlBtn.disabled = false;
+            dlBtn.innerHTML = '✓ Downloaded!';
+            setTimeout(() => { dlBtn.innerHTML = originalBtnHtml; }, 2000);
+          }, 50);
+        });
+      }
+      return;
+    }
+
+    // 4. File Checksum / Hash (/files/file-hash-checksum/)
+    if (ctx.path.includes('checksum') || ctx.path.includes('file-hash')) {
+      const chooseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Choose file') || (b.textContent || '').includes('Upload'));
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+
+      if (chooseBtn && !chooseBtn.dataset.bound) {
+        chooseBtn.dataset.bound = 'true';
+        chooseBtn.onclick = () => cInp.click();
+      }
+
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) hashFile(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+
+      async function hashFile(file) {
+        const buf = await file.arrayBuffer();
+        const sha256Buf = await crypto.subtle.digest('SHA-256', buf);
+        const sha256Hex = Array.from(new Uint8Array(sha256Buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const sha1Buf = await crypto.subtle.digest('SHA-1', buf);
+        const sha1Hex = Array.from(new Uint8Array(sha1Buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        if (dropZone) {
+          dropZone.innerHTML = `
+            <div class="w-full text-left space-y-3 font-mono text-xs">
+              <p class="font-bold text-sm text-[var(--ink)]">📄 ${escapeHtml(file.name)} (${file.size.toLocaleString()} bytes)</p>
+              <div>
+                <span class="text-[var(--muted)] block">SHA-256:</span>
+                <div class="p-2.5 rounded bg-[var(--bg)] border border-[var(--rule)] select-all break-all">${sha256Hex}</div>
+              </div>
+              <div>
+                <span class="text-[var(--muted)] block">SHA-1:</span>
+                <div class="p-2.5 rounded bg-[var(--bg)] border border-[var(--rule)] select-all break-all">${sha1Hex}</div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      cInp.onchange = () => { if (cInp.files?.[0]) hashFile(cInp.files[0]); };
+      return;
+    }
+
+    // 5. File Type Detector (/files/file-type-detector/)
+    if (ctx.path.includes('file-type')) {
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) detectFileType(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+      cInp.onchange = () => { if (cInp.files?.[0]) detectFileType(cInp.files[0]); };
+
+      async function detectFileType(file) {
+        const c = getResultsContainer();
+        const buf = await file.slice(0, 64).arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const hex = Array.from(bytes.slice(0, 16)).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+
+        let detected = { name: 'Unknown Binary Data', mime: 'application/octet-stream', ext: 'bin' };
+        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+          detected = { name: 'PNG Image', mime: 'image/png', ext: 'png' };
+        } else if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+          detected = { name: 'JPEG Image', mime: 'image/jpeg', ext: 'jpg' };
+        } else if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) {
+          detected = { name: 'GIF Animation', mime: 'image/gif', ext: 'gif' };
+        } else if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+          detected = { name: 'PDF Document', mime: 'application/pdf', ext: 'pdf' };
+        } else if (bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
+          detected = { name: 'ZIP Compressed Archive / Office Open XML', mime: 'application/zip', ext: 'zip' };
+        } else if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+          const type = String.fromCharCode(...bytes.slice(8, 12));
+          if (type === 'WEBP') detected = { name: 'WebP Image', mime: 'image/webp', ext: 'webp' };
+          else if (type === 'WAVE') detected = { name: 'WAV Audio', mime: 'audio/wav', ext: 'wav' };
+          else if (type === 'AVI ') detected = { name: 'AVI Video', mime: 'video/x-msvideo', ext: 'avi' };
+        } else if (bytes[0] === 0x1F && bytes[1] === 0x8B) {
+          detected = { name: 'GZIP Compressed Archive', mime: 'application/gzip', ext: 'gz' };
+        } else if (bytes[0] === 0x37 && bytes[1] === 0x7A && bytes[2] === 0xBC && bytes[3] === 0xAF) {
+          detected = { name: '7-Zip Compressed Archive', mime: 'application/x-7z-compressed', ext: '7z' };
+        } else if (bytes[0] === 0x52 && bytes[1] === 0x61 && bytes[2] === 0x72 && bytes[3] === 0x21) {
+          detected = { name: 'RAR Archive', mime: 'application/vnd.rar', ext: 'rar' };
+        } else if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+          detected = { name: 'MP4 / QuickTime Video', mime: 'video/mp4', ext: 'mp4' };
+        } else if (bytes[0] === 0x1A && bytes[1] === 0x45 && bytes[2] === 0xDF && bytes[3] === 0xA3) {
+          detected = { name: 'Matroska MKV / WebM Video', mime: 'video/webm', ext: 'webm' };
+        }
+
+        c.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+              <div>
+                <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)}</h3>
+                <p class="text-xs text-[var(--muted)]">${(file.size / 1024).toFixed(1)} KB (${file.size.toLocaleString()} bytes)</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 font-mono">
+                .${detected.ext}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)]">
+                <span class="text-xs text-[var(--muted)] font-bold uppercase tracking-wider block">Detected Format</span>
+                <p class="text-lg font-bold text-[var(--ink)] mt-1">${detected.name}</p>
+                <span class="text-xs font-mono text-[var(--accent-deep)] mt-1 block">${detected.mime}</span>
+              </div>
+              <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)]">
+                <span class="text-xs text-[var(--muted)] font-bold uppercase tracking-wider block">Header Magic Bytes</span>
+                <p class="text-xs font-mono font-bold text-[var(--ink)] mt-1 break-all bg-[var(--card)] p-2 rounded border border-[var(--rule)]">${hex}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return;
+    }
+
+    // 6. File Splitter (/files/file-splitter/)
+    if (ctx.path.includes('file-splitter')) {
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) setupSplitterUI(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+      cInp.onchange = () => { if (cInp.files?.[0]) setupSplitterUI(cInp.files[0]); };
+
+      function setupSplitterUI(file) {
+        const c = getResultsContainer();
+        c.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+              <div>
+                <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)}</h3>
+                <p class="text-xs text-[var(--muted)]">Size: ${(file.size / 1024 / 1024).toFixed(2)} MB (${file.size.toLocaleString()} bytes)</p>
+              </div>
+              <button id="do-split-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                Split File
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-[var(--ink)] mb-1">Split Method</label>
+                <select id="split-mode" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  <option value="parts">Split by Number of Parts</option>
+                  <option value="size">Split by Chunk Size</option>
+                </select>
+              </div>
+              <div id="split-val-container">
+                <label class="block text-xs font-bold text-[var(--ink)] mb-1">Number of Equal Parts</label>
+                <input id="split-val" type="number" min="2" max="50" value="4" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+              </div>
+            </div>
+            <div id="split-results-list" class="space-y-2"></div>
+          </div>
+        `;
+
+        const modeSel = document.getElementById('split-mode');
+        const valContainer = document.getElementById('split-val-container');
+        modeSel.onchange = () => {
+          if (modeSel.value === 'parts') {
+            valContainer.innerHTML = `
+              <label class="block text-xs font-bold text-[var(--ink)] mb-1">Number of Equal Parts</label>
+              <input id="split-val" type="number" min="2" max="50" value="4" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+            `;
+          } else {
+            valContainer.innerHTML = `
+              <label class="block text-xs font-bold text-[var(--ink)] mb-1">Chunk Size (MB)</label>
+              <input id="split-val" type="number" min="0.1" step="0.5" value="1" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+            `;
+          }
+        };
+
+        document.getElementById('do-split-btn').onclick = () => {
+          const mode = modeSel.value;
+          const val = parseFloat(document.getElementById('split-val').value) || 2;
+          let chunkSize = 0;
+          let numParts = 0;
+
+          if (mode === 'parts') {
+            numParts = Math.max(2, Math.round(val));
+            chunkSize = Math.ceil(file.size / numParts);
+          } else {
+            chunkSize = Math.max(1024, Math.round(val * 1024 * 1024));
+            numParts = Math.ceil(file.size / chunkSize);
+          }
+
+          const parts = [];
+          for (let i = 0; i < numParts; i++) {
+            const start = i * chunkSize;
+            const end = Math.min(file.size, start + chunkSize);
+            const blob = file.slice(start, end);
+            parts.push({ index: i + 1, blob, size: blob.size, name: `${file.name}.part${i + 1}` });
+          }
+
+          const list = document.getElementById('split-results-list');
+          list.innerHTML = `
+            <div class="p-3 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold text-[var(--ink)] flex items-center justify-between">
+              <span>Split into ${parts.length} chunks</span>
+              <button id="dl-all-chunks" class="px-3 py-1 rounded bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs">Download All</button>
+            </div>
+            ${parts.map((p, idx) => `
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs">
+                <span class="font-mono text-[var(--ink)]">📄 ${escapeHtml(p.name)}</span>
+                <div class="flex items-center gap-3">
+                  <span class="text-[var(--muted)] font-mono">${(p.size / 1024).toFixed(1)} KB</span>
+                  <button data-part="${idx}" class="dl-part-btn px-2 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] font-semibold text-[var(--ink)]">Download</button>
+                </div>
+              </div>
+            `).join('')}
+          `;
+
+          list.querySelectorAll('.dl-part-btn').forEach(b => {
+            b.onclick = () => {
+              const idx = parseInt(b.dataset.part, 10);
+              downloadBlob(parts[idx].blob, parts[idx].name);
+            };
+          });
+
+          document.getElementById('dl-all-chunks').onclick = async () => {
+            for (const p of parts) {
+              downloadBlob(p.blob, p.name);
+              await new Promise(r => setTimeout(r, 200));
+            }
+          };
+        };
+      }
+      return;
+    }
+
+    // 7. Base64 File Encoder (/files/base64-file-encoder/)
+    if (ctx.path.includes('base64-file-encoder')) {
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) encodeFileToBase64(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+      cInp.onchange = () => { if (cInp.files?.[0]) encodeFileToBase64(cInp.files[0]); };
+
+      function encodeFileToBase64(file) {
+        const c = getResultsContainer();
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUri = reader.result;
+          const rawBase64 = dataUri.split(',')[1] || dataUri;
+          c.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)}</h3>
+                  <p class="text-xs text-[var(--muted)]">${(file.size / 1024).toFixed(1)} KB (Base64: ${(rawBase64.length / 1024).toFixed(1)} KB)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="copy-data-uri" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs">Copy Data URI</button>
+                  <button id="copy-raw-b64" class="px-3 py-1.5 rounded-lg border border-[var(--rule)] text-[var(--ink)] font-semibold text-xs hover:border-[var(--accent)]">Copy Raw Base64</button>
+                  <button id="dl-b64-txt" class="px-3 py-1.5 rounded-lg border border-[var(--rule)] text-[var(--ink)] font-semibold text-xs hover:border-[var(--accent)]">Download .txt</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">Base64 Output</label>
+                <textarea class="w-full h-44 p-3 font-mono text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] resize-y outline-none select-all">${dataUri}</textarea>
+              </div>
+            </div>
+          `;
+          document.getElementById('copy-data-uri').onclick = () => copyText(dataUri, document.getElementById('copy-data-uri'));
+          document.getElementById('copy-raw-b64').onclick = () => copyText(rawBase64, document.getElementById('copy-raw-b64'));
+          document.getElementById('dl-b64-txt').onclick = () => downloadFile(dataUri, `${file.name}.base64.txt`);
+        };
+        reader.readAsDataURL(file);
+      }
+      return;
+    }
+
+    // 8. Line Ending Converter (/files/line-ending-converter/)
+    if (ctx.path.includes('line-ending')) {
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) handleLineEndings(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+      cInp.onchange = () => { if (cInp.files?.[0]) handleLineEndings(cInp.files[0]); };
+
+      async function handleLineEndings(file) {
+        const text = await file.text();
+        const c = getResultsContainer();
+        const crlfCount = (text.match(/\r\n/g) || []).length;
+        const lfCount = (text.replace(/\r\n/g, '').match(/\n/g) || []).length;
+        const crCount = (text.replace(/\r\n/g, '').match(/\r/g) || []).length;
+
+        c.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+              <div>
+                <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)}</h3>
+                <p class="text-xs text-[var(--muted)]">Detected: ${crlfCount} CRLF (Windows), ${lfCount} LF (Unix), ${crCount} CR (Mac)</p>
+              </div>
+              <button id="dl-line-ending" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                Convert & Download
+              </button>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[var(--ink)] mb-1">Target Format</label>
+              <select id="target-ending" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold">
+                <option value="lf" selected>Unix / Linux / macOS (LF — \n)</option>
+                <option value="crlf">Windows (CRLF — \r\n)</option>
+                <option value="cr">Classic Mac (CR — \r)</option>
+              </select>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('dl-line-ending').onclick = () => {
+          const target = document.getElementById('target-ending').value;
+          let converted = text.replace(/\r\n|\r|\n/g, target === 'crlf' ? '\r\n' : target === 'cr' ? '\r' : '\n');
+          downloadFile(converted, file.name);
+        };
+      }
+      return;
+    }
+
+    // 9. Metadata & AI Metadata Remover (/files/metadata-remover/ or /files/ai-metadata-remover/)
+    if (ctx.path.includes('metadata-remover')) {
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+      cInp.accept = 'image/*';
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) stripMetadata(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+      cInp.onchange = () => { if (cInp.files?.[0]) stripMetadata(cInp.files[0]); };
+
+      function stripMetadata(file) {
+        const c = getResultsContainer();
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx2d = canvas.getContext('2d');
+          ctx2d.drawImage(img, 0, 0);
+
+          canvas.toBlob((blob) => {
+            c.innerHTML = `
+              <div class="space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                  <div>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)}</h3>
+                    <p class="text-xs text-[var(--muted)]">Original: ${(file.size / 1024).toFixed(1)} KB · Cleaned: ${(blob.size / 1024).toFixed(1)} KB</p>
+                  </div>
+                  <button id="dl-clean-img" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                    Download Cleaned File
+                  </button>
+                </div>
+                <div class="p-3 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs">
+                  ✓ All EXIF, IPTC, XMP, GPS location, and AI prompt metadata have been completely stripped.
+                </div>
+              </div>
+            `;
+            document.getElementById('dl-clean-img').onclick = () => {
+              downloadBlob(blob, `clean-${file.name}`);
+            };
+          }, file.type || 'image/jpeg', 0.92);
+        };
+        img.src = URL.createObjectURL(file);
+      }
+      return;
+    }
+
+    // 10. Favicon Generator (/files/favicon-generator/)
+    if (ctx.path.includes('favicon-generator')) {
+      const cInp = fileInp || document.createElement('input');
+      cInp.type = 'file';
+      cInp.accept = 'image/*';
+      if (dropZone && !dropZone.dataset.bound) {
+        dropZone.dataset.bound = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = () => cInp.click();
+        dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) generateFavicons(e.dataTransfer.files[0]); };
+        dropZone.ondragover = (e) => e.preventDefault();
+      }
+      cInp.onchange = () => { if (cInp.files?.[0]) generateFavicons(cInp.files[0]); };
+
+      async function generateFavicons(file) {
+        const c = getResultsContainer();
+        const img = new Image();
+        img.onload = async () => {
+          const sizes = [16, 32, 48, 180, 192, 512];
+          const blobs = {};
+
+          for (const s of sizes) {
+            const canvas = document.createElement('canvas');
+            canvas.width = s;
+            canvas.height = s;
+            const ctx2d = canvas.getContext('2d');
+            ctx2d.drawImage(img, 0, 0, s, s);
+            const b = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            blobs[s] = b;
+          }
+
+          c.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)}</h3>
+                  <p class="text-xs text-[var(--muted)]">Generated 6 favicon sizes + ready-to-use HTML tags</p>
+                </div>
+                <button id="dl-favicon-zip" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Download All (ZIP)
+                </button>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 text-center">
+                ${sizes.map(s => `
+                  <div class="p-3 rounded-lg border border-[var(--rule)] bg-[var(--bg)] flex flex-col items-center gap-2">
+                    <img src="${URL.createObjectURL(blobs[s])}" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-mono text-[var(--muted)]">${s}x${s}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">HTML Code</label>
+                <textarea class="w-full h-28 p-3 font-mono text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] resize-none" readonly>&lt;link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"&gt;\n&lt;link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"&gt;\n&lt;link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"&gt;</textarea>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('dl-favicon-zip').onclick = async () => {
+            const btn = document.getElementById('dl-favicon-zip');
+            btn.disabled = true;
+            btn.textContent = 'Packing ZIP...';
+            const JSZip = await loadJsZip();
+            const zip = new JSZip();
+            zip.file('favicon-16x16.png', blobs[16]);
+            zip.file('favicon-32x32.png', blobs[32]);
+            zip.file('favicon-48x48.png', blobs[48]);
+            zip.file('apple-touch-icon.png', blobs[180]);
+            zip.file('android-chrome-192x192.png', blobs[192]);
+            zip.file('android-chrome-512x512.png', blobs[512]);
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(zipBlob, 'favicons.zip');
+            btn.textContent = '✓ Downloaded!';
+            setTimeout(() => { btn.textContent = 'Download All (ZIP)'; btn.disabled = false; }, 2000);
+          };
+        };
+        img.src = URL.createObjectURL(file);
+      }
+      return;
+    }
+
+    // 11. Filename Sanitizer (/files/filename-sanitizer/)
+    if (ctx.path.includes('filename-sanitizer')) {
+      const input = island.querySelector('input[type="text"], textarea') || document.querySelector('input[type="text"]');
+      const selects = island.querySelectorAll('select');
+
+      function sanitize(str, style) {
+        let name = str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        name = name.replace(/[^\w\s\.-]/g, '');
+        if (style === 'kebab') return name.trim().toLowerCase().replace(/[\s_]+/g, '-');
+        if (style === 'snake') return name.trim().toLowerCase().replace(/[\s-]+/g, '_');
+        if (style === 'camel') return name.replace(/[-_\s]+(.)?/g, (_, c) => c ? c.toUpperCase() : '').replace(/^[A-Z]/, c => c.toLowerCase());
+        return name.replace(/\s+/g, '-').toLowerCase();
+      }
+
+      function update() {
+        if (!input) return;
+        const val = input.value || 'My Project Presentation (Final) - 2026!.pdf';
+        const style = selects[0]?.value || 'kebab';
+        const res = sanitize(val, style);
+        const outBox = island.querySelector('input[readonly], textarea[readonly], p.font-mono');
+        if (outBox) {
+          if ('value' in outBox) outBox.value = res;
+          else outBox.textContent = res;
+        }
+      }
+
+      if (input) input.addEventListener('input', update);
+      selects.forEach(s => s.addEventListener('change', update));
+      update();
+      return;
     }
   }
 
@@ -13039,6 +14315,24 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
           </div>
         </div>
 
+        <!-- Visual Creation Toolbar for Nodes and Connectors -->
+        <div class="flex flex-wrap items-center gap-1.5 border-b border-[var(--rule)] bg-[var(--card)] px-3 py-2 text-xs">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mr-1">Insert Element:</span>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="[Step Node]">▭ [Node]</button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="{Decision?}">◇ {Decision}</button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="((Start/End))">⬭ ((Circle))</button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="[(Database)]">🛢 [(DB)]</button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="[[Subroutine]]">▤ [[Sub]]</button>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mx-1">Connectors:</span>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="-->">➔ --></button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="-->|Yes|">➔|Yes|</button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="-.->">⇢ -.-></button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="==>">➜ ==></button>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mx-1">Layout:</span>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="TD">Top-Down</button>
+          <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="LR">Left-Right</button>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)] min-h-[560px]">
           <div class="flex flex-col bg-[var(--bg)]">
             <div class="flex items-center justify-between border-b border-[var(--rule)] px-4 py-2 bg-[var(--card)] text-xs text-[var(--muted)] font-mono">
@@ -13138,6 +14432,25 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
     codeInput.addEventListener('input', () => {
       clearTimeout(renderTimer);
       renderTimer = setTimeout(renderMermaid, 300);
+    });
+
+    island.querySelectorAll(".mm-tool-btn").forEach(btn => {
+      btn.onclick = () => {
+        const snippet = btn.dataset.insert;
+        if (!snippet) return;
+        const start = codeInput.selectionStart || 0;
+        const end = codeInput.selectionEnd || 0;
+        const val = codeInput.value;
+        if (snippet === "TD" || snippet === "LR") {
+          codeInput.value = val.replace(/graph (TD|LR|TB|BT|RL)/, `graph ${snippet}`);
+        } else {
+          const insertText = (start > 0 && val[start - 1] !== " " && val[start - 1] !== "\n" ? " " : "") + snippet + " ";
+          codeInput.value = val.substring(0, start) + insertText + val.substring(end);
+          codeInput.selectionStart = codeInput.selectionEnd = start + insertText.length;
+        }
+        codeInput.focus();
+        renderMermaid();
+      };
     });
 
     templateSelect.addEventListener('change', () => {

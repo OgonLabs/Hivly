@@ -5,6 +5,22 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-11-20 16:45 IST
+
+### Added
+* Full in-browser ZIP Extractor ([`/files/zip-extractor/`](https://hivly.live/files/zip-extractor/)) and ZIP Creator ([`/files/zip-creator/`](https://hivly.live/files/zip-creator/)) powered by locally hosted JSZip ([`jszip.min.js`](https://hivly.live/js/jszip.min.js)), enabling drag-and-drop archive browsing, single-file downloads, "Download All Files", and folder-to-ZIP compression with zero server uploads.
+* Complete suite of file processing tools: File Hash & Checksum (SHA-256/SHA-1 via Web Crypto API), File Type Detector & Hex Viewer (header magic byte analysis), File Splitter & Joiner (by part count or MB chunk size), Base64 File Encoder, and Dummy File Generator.
+* Visual element creation toolbar for Mermaid Editor ([`/dev/mermaid-editor/`](https://hivly.live/dev/mermaid-editor/) and [`/draw/diagram-maker/`](https://hivly.live/draw/diagram-maker/)) with 1-click insertion for Nodes (`[ ]`), Decisions (`{ }`), Circles (`(( ))`), Databases (`[( )]`), Subroutines (`[[ ]]`), and formatted connectors (`-->`, `-->|Yes|`, `-.->`, `==>`).
+* Dedicated Org Chart Maker ([`/draw/org-chart-maker/`](https://hivly.live/draw/org-chart-maker/)) with hierarchical company tree cards, department badges, add report/peer buttons, and PNG download.
+* Dedicated Wireframe Tool ([`/draw/wireframe-tool/`](https://hivly.live/draw/wireframe-tool/)) with low-fi block components (Navbar, Hero Section, 3-Card Grid, Form, Footer) and full canvas export.
+* Comprehensive Image Tools Engine supporting all 34 `/image/*` tools: App Icon Generator (12 iOS/Android icon sizes + ZIP), Passport Photo Maker (US/Schengen/India presets + 4x6 print sheet), Aspect Ratio Calculator (live proportional box), Placeholder Generator, YouTube Thumbnail Downloader, YouTube Thumbnail Maker, Fake Tweet Generator, and Image-to-PDF.
+* Complete Video Suite support for all 15 `/video/*` tools with live in-browser playback, stream capture, bitrate compression, speed adjustment, and audio extraction.
+
+### Fixed
+* Separated Excel and Files suites in `hivly-core-engine.js` to stop spreadsheet processor input hijacking on ZIP and binary file tools.
+* Fixed 4x duplicate card rendering on image upload dropzones by enforcing `dataset.bound` listeners and deduplicating array buffers.
+* Eliminated fallback compressor behavior across specialized image, video, and drawing tools.
+
 ## [1.3.0] - 2026-11-20 06:55 IST
 
 ### Added
