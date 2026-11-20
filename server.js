@@ -74,6 +74,11 @@ function getToolIndex(toolName) {
 const server = http.createServer((req, res) => {
   // Only handle GET and HEAD
   if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const custom405 = path.join(DIST_DIR, 'error', '405', 'index.html');
+    if (fs.existsSync(custom405)) {
+      res.writeHead(405, { 'Content-Type': 'text/html; charset=utf-8' });
+      return fs.createReadStream(custom405).pipe(res);
+    }
     res.writeHead(405, { 'Content-Type': 'text/plain' });
     res.end('Method Not Allowed');
     return;
@@ -96,6 +101,18 @@ const server = http.createServer((req, res) => {
   }
 
   const cleanUrl = req.url.split('?')[0];
+
+  // Support real HTTP status code simulation on /error/:code/ when requested with ?status=real
+  const errorMatch = cleanUrl.match(/^\/error\/(\d{3})\/?$/);
+  if (errorMatch) {
+    const codeNum = errorMatch[1];
+    const errorFilePath = path.join(DIST_DIR, 'error', codeNum, 'index.html');
+    const urlObj = new URL(req.url, 'http://localhost');
+    if (urlObj.searchParams.get('status') === 'real' && fs.existsSync(errorFilePath)) {
+      res.writeHead(parseInt(codeNum, 10), { 'Content-Type': 'text/html; charset=utf-8' });
+      return fs.createReadStream(errorFilePath).pipe(res);
+    }
+  }
 
   // Route /robots.txt
   if (cleanUrl === '/robots.txt') {
@@ -199,6 +216,11 @@ const server = http.createServer((req, res) => {
       if (fs.existsSync(indexFile)) {
         return serveFile(indexFile, req, res);
       }
+      const custom404 = path.join(DIST_DIR, '404.html');
+      if (fs.existsSync(custom404)) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        return fs.createReadStream(custom404).pipe(res);
+      }
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Directory Index Not Found');
       return;
@@ -241,6 +263,11 @@ function serveFile(targetPath, req, res) {
 
     fs.createReadStream(targetPath).pipe(res);
   } catch (err) {
+    const custom500 = path.join(DIST_DIR, '500.html');
+    if (fs.existsSync(custom500)) {
+      res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+      return fs.createReadStream(custom500).pipe(res);
+    }
     res.writeHead(500, { 'Content-Type': 'text/plain' });
     res.end('Internal Server Error');
   }

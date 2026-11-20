@@ -5,6 +5,21 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.7.2] - 2026-11-20 22:45 IST
+
+### Added
+* Built full 4xx & 5xx error handling suite and interactive preview lab at `/error/` with instant tab switching across 13 HTTP status codes:
+  * 4xx Client Errors: 400 (Bad Request), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found), 405 (Method Not Allowed), 408 (Request Timeout), 410 (Gone), 413 (Payload Too Large), and 429 (Too Many Requests).
+  * 5xx Server Errors: 500 (Internal Server Error), 502 (Bad Gateway), 503 (Service Unavailable), and 504 (Gateway Timeout).
+* Integrated live interactive tool search bar with autocomplete suggestions directly into error pages so users can locate tools immediately without returning to the homepage.
+* Pre-rendered standalone static error pages: `/404.html`, `/500.html`, `/404/index.html`, `/500/index.html`, and individual `/error/<code-num>/index.html` pages.
+* Added real HTTP status code simulation via `?status=real` parameter.
+* Added Issue #11 to [`ISSUES.md`](/root/hivly/ISSUES.md) documenting Cloudflare edge redirect trapping and error fallbacks.
+
+### Fixed
+* Enhanced [`/root/hivly/server.js`](/root/hivly/server.js) to return styled HTML error responses for 405 Method Not Allowed, 404 Missing Routes, and 500 exceptions instead of plain text.
+* Enhanced [`/root/hivly/src/worker.js`](/root/hivly/src/worker.js) to catch asset 307 clean-URL redirects and deliver rich 404 and 500 error pages.
+
 ## [1.7.1] - 2026-11-20 22:30 IST
 
 ### Removed

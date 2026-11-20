@@ -817,7 +817,8 @@ const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "col
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
+    try {
+      const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
 
@@ -908,13 +909,29 @@ export default {
       return resp;
     }
 
-    // 5. Default asset fetch (Single Domain: hivly.live)
+    // 5. Direct error code simulation if requested with ?status=real
+    const errorMatch = pathname.match(/^\/error\/(\d{3})\/?$/);
+    if (errorMatch && url.searchParams.get('status') === 'real') {
+      const statusCode = parseInt(errorMatch[1], 10);
+      const errorPage = await env.ASSETS.fetch(new Request(new URL(`/error/${statusCode}/index.html`, request.url), request));
+      if (errorPage.status === 200) {
+        return new Response(errorPage.body, {
+          status: statusCode,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache'
+          }
+        });
+      }
+    }
+
+    // 6. Default asset fetch (Single Domain: hivly.live)
     let response = await env.ASSETS.fetch(request);
     if (response.status !== 404) {
       return response;
     }
 
-    // 6. Root tool slug 301 redirect to canonical /<category>/<tool>/
+    // 7. Root tool slug 301 redirect to canonical /<category>/<tool>/
     const trimmed = pathname.replace(/^\/+|\/+$/g, '');
     if (trimmed && !trimmed.includes('/')) {
       const category = TOOL_MAP[trimmed];
@@ -923,6 +940,41 @@ export default {
       }
     }
 
+    // 8. Custom 404 fallback for missing pages
+    let custom404 = await env.ASSETS.fetch(new Request(new URL('/404', request.url)));
+    if (custom404.status === 301 || custom404.status === 302 || custom404.status === 307 || custom404.status === 308) {
+      const loc = custom404.headers.get('Location') || '/404/';
+      custom404 = await env.ASSETS.fetch(new Request(new URL(loc, request.url)));
+    }
+    if (custom404.status === 200) {
+      return new Response(custom404.body, {
+        status: 404,
+        statusText: 'Not Found',
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
+    }
+
     return response;
+  } catch (err) {
+    let custom500 = await env.ASSETS.fetch(new Request(new URL('/500', request.url))).catch(() => null);
+    if (custom500 && (custom500.status === 301 || custom500.status === 302 || custom500.status === 307 || custom500.status === 308)) {
+      const loc = custom500.headers.get('Location') || '/500/';
+      custom500 = await env.ASSETS.fetch(new Request(new URL(loc, request.url))).catch(() => null);
+    }
+    if (custom500 && custom500.status === 200) {
+      return new Response(custom500.body, {
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
+    }
+    return new Response('500 Internal Server Error', { status: 500 });
   }
+}
 };

@@ -143,3 +143,19 @@ This document records architectural, runtime, and integration defects discovered
   * Implemented linear and quadratic root solvers with step-by-step discriminant.
   * Implemented ratio simplifier, proportion solver ($A:B = C:?$), and scale multiplier.
 * **Prevention Rule**: Always verify that every interactive button in a calculator interface has an attached event listener.
+
+---
+
+## 11. Missing Custom 404/500 Error Pages and Edge Redirect Trapping
+* **Category**: HTTP Routing & Edge Reliability
+* **Affected Files**: [`/root/hivly/dist/404.html`](file:///root/hivly/dist/404.html), [`/root/hivly/dist/500.html`](file:///root/hivly/dist/500.html), [`/root/hivly/src/worker.js`](file:///root/hivly/src/worker.js), [`/root/hivly/server.js`](file:///root/hivly/server.js)
+* **Symptom**: Unmapped tool URLs returned generic plain text `404 Not Found` or empty edge responses instead of a branded, helpful error interface.
+* **Root Cause**:
+  1. No standalone `404.html` or `500.html` existed in `dist/`.
+  2. Cloudflare Workers `env.ASSETS` binding enforces clean URLs (`html_handling: "drop-trailing-slash"`), causing `env.ASSETS.fetch('/404.html')` to return a `307 Temporary Redirect` to `/404`. If an edge worker checks `custom404.status === 200`, the redirect response causes the worker to fall back to an empty body.
+  3. Non-GET/HEAD verbs and server crashes returned raw text without CSS or navigation links.
+* **The Fix**:
+  1. Created standalone, responsive error pages with embedded tool search, popular category cards, diagnostic pills, and action links.
+  2. Deployed both flat files (`/dist/404.html`, `/dist/500.html`) and folder indexes (`/dist/404/index.html`, `/dist/500/index.html`) plus an interactive testing suite at `/dist/error/`.
+  3. Added redirect-following handling in `src/worker.js` and status simulation (`?status=real`) in both Node.js and Cloudflare Workers.
+* **Prevention Rule**: Always create both `/404.html` and `/404/index.html` for edge platforms with asset bindings, and verify with `curl -sS https://<domain>/missing-path` that the HTML body is rendered.
