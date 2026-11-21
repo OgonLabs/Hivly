@@ -672,7 +672,25 @@
       };
 
       if (userPassInp) userPassInp.oninput = updateBtn;
-      if (ownerPassInp) ownerPassInp.oninput = updateBtn;
+      let protectStatusEl = document.getElementById('protect-pdf-status');
+      if (!protectStatusEl) {
+        protectStatusEl = document.createElement('p');
+        protectStatusEl.id = 'protect-pdf-status';
+        protectStatusEl.className = 'mt-3 text-xs font-semibold text-[var(--muted)]';
+        island.appendChild(protectStatusEl);
+      }
+
+      const syncProtectStatus = () => {
+        updateBtn();
+        const pVal = (userPassInp && userPassInp.value.trim()) || (ownerPassInp && ownerPassInp.value.trim()) || '';
+        const strength = pVal.length >= 12 ? 'Strong (12+ chars)' : (pVal.length >= 6 ? 'Moderate' : (pVal.length > 0 ? 'Short' : 'None entered'));
+        protectStatusEl.textContent = selectedFiles.length
+          ? `Ready to encrypt ${selectedFiles.length} PDF(s) · AES-256-GCM · Password: ${strength}`
+          : (pVal ? `Password strength: ${strength} · AES-256-GCM ready — select a PDF above to encrypt.` : '');
+      };
+
+      if (userPassInp) userPassInp.addEventListener('input', syncProtectStatus);
+      if (ownerPassInp) ownerPassInp.addEventListener('input', syncProtectStatus);
 
       if (actionBtn) {
         actionBtn.onclick = async () => {
@@ -807,7 +825,13 @@
           syncState();
         }
       };
-      if (passInp) passInp.oninput = syncState;
+      if (passInp) passInp.oninput = () => {
+        syncState();
+        if (!selectedFile) {
+          const pv = (passInp.value || '').trim();
+          statusEl.textContent = pv ? `Decryption password entered (${pv.length} chars) — select your protected PDF above to unlock.` : '';
+        }
+      };
 
       if (actionBtn) {
         actionBtn.onclick = async () => {
@@ -859,6 +883,320 @@
       return true;
     }
 
+    // Mobile Wallpaper Generator (/image/mobile-wallpaper-generator/)
+    if (path.includes('mobile-wallpaper-generator')) {
+      const canvas = island.querySelector('canvas');
+      if (canvas) {
+        const deviceSel = island.querySelector('select');
+        const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => /^(solid|gradient)$/i.test((b.textContent || '').trim()));
+        const colorInps = island.querySelectorAll('input[type="color"]');
+        const angleInp = island.querySelector('input[type="range"]');
+        const angleBadge = angleInp?.parentElement?.querySelector('.font-mono');
+        const textInp = island.querySelector('textarea, input[type="text"]');
+        const dlBtn = Array.from(island.querySelectorAll('button')).find(b => /download/i.test(b.textContent || ''));
+
+        const deviceDims = {
+          'iPhone 15 Pro Max': [1290, 2796],
+          'iPhone 15 / 14': [1179, 2556],
+          'iPhone SE': [750, 1334],
+          'Pixel 8': [1080, 2400],
+          'Galaxy S24': [1080, 2340],
+          'Android FHD+': [1080, 1920],
+          'iPad Pro 12.9': [2048, 2732]
+        };
+        let bgMode = 'gradient';
+
+        const syncModeBtns = () => {
+          modeBtns.forEach(b => {
+            const active = (b.textContent || '').trim().toLowerCase() === bgMode;
+            b.className = active
+              ? 'flex-1 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+              : 'flex-1 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors border-[var(--rule)] text-[var(--ink)] hover:bg-[var(--bg)]';
+          });
+        };
+
+        const renderWallpaper = () => {
+          const [w, h] = deviceDims[deviceSel?.value] || [1290, 2796];
+          canvas.width = w;
+          canvas.height = h;
+          canvas.style.aspectRatio = `${w} / ${h}`;
+          const ctx = canvas.getContext('2d');
+          const c1 = colorInps[0]?.value || '#1b2640';
+          const c2 = colorInps[1]?.value || '#e3974b';
+          const deg = parseFloat(angleInp?.value) || 145;
+          if (angleBadge) angleBadge.textContent = `${Math.round(deg)}°`;
+
+          if (bgMode === 'solid') {
+            ctx.fillStyle = c1;
+            ctx.fillRect(0, 0, w, h);
+          } else {
+            const rad = ((deg - 90) * Math.PI) / 180;
+            const cx = w / 2, cy = h / 2;
+            const len = Math.hypot(w, h) / 2;
+            const g = ctx.createLinearGradient(
+              cx - Math.cos(rad) * len, cy - Math.sin(rad) * len,
+              cx + Math.cos(rad) * len, cy + Math.sin(rad) * len
+            );
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          const txt = (textInp?.value || '').trim();
+          if (txt) {
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = Math.round(w * 0.025);
+            const fs = Math.round(w * (txt.length <= 4 ? 0.18 : (txt.length <= 16 ? 0.085 : 0.055)));
+            ctx.font = `700 ${fs}px system-ui, -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const lines = txt.split('\n');
+            const lh = fs * 1.25;
+            const startY = h / 2 - ((lines.length - 1) * lh) / 2;
+            lines.forEach((ln, idx) => ctx.fillText(ln, w / 2, startY + idx * lh, w * 0.86));
+            ctx.restore();
+          }
+        };
+
+        modeBtns.forEach(b => {
+          b.onclick = () => {
+            bgMode = (b.textContent || '').trim().toLowerCase();
+            syncModeBtns();
+            renderWallpaper();
+          };
+        });
+        island.addEventListener('input', renderWallpaper);
+        island.addEventListener('change', renderWallpaper);
+        if (dlBtn) {
+          dlBtn.onclick = () => {
+            canvas.toBlob(blob => {
+              if (blob) downloadBlob(blob, `wallpaper-${canvas.width}x${canvas.height}.png`);
+            }, 'image/png');
+          };
+        }
+        syncModeBtns();
+        renderWallpaper();
+        return true;
+      }
+    }
+
+    // Fake Instagram Post Generator (/image/fake-instagram-post-generator/)
+    if (path.includes('fake-instagram-post-generator')) {
+      const cols = island.querySelector('.grid.gap-6');
+      const formCol = cols?.children?.[0];
+      const previewCol = cols?.children?.[1];
+      const card = previewCol?.querySelector('.max-w-\\[470px\\]') || previewCol?.querySelector('div > div');
+      if (formCol && card) {
+        const textInps = formCol.querySelectorAll('input:not([type="file"]):not([type="number"]):not([type="checkbox"])');
+        const fileInps = formCol.querySelectorAll('input[type="file"]');
+        const numInps = formCol.querySelectorAll('input[type="number"]');
+        const checks = formCol.querySelectorAll('input[type="checkbox"]');
+        const captionTa = formCol.querySelector('textarea');
+        const dlBtn = formCol.querySelector('button');
+        let avatarUrl = '', postUrl = '';
+
+        const renderIg = () => {
+          const username = textInps[0]?.value || 'janedoe';
+          const location = textInps[1]?.value || '';
+          const commentUser = textInps[2]?.value || 'alex.p';
+          const topComment = textInps[3]?.value || '';
+          const timestamp = textInps[4]?.value || '2 HOURS AGO';
+          const caption = captionTa?.value || '';
+          const likes = Number(numInps[0]?.value || 0).toLocaleString('en-US');
+          const commentsCnt = Number(numInps[1]?.value || 0).toLocaleString('en-US');
+          const verified = !!checks[0]?.checked;
+          const dark = !!checks[1]?.checked;
+
+          if (dark) card.removeAttribute('data-paper-sheet');
+          else card.setAttribute('data-paper-sheet', 'true');
+
+          const bg = dark ? '#000000' : '#ffffff';
+          const fg = dark ? '#f5f5f5' : '#000000';
+          const muted = dark ? '#a8a8a8' : '#737373';
+          const border = dark ? '#262626' : '#dbdbdb';
+          card.style.cssText = `background:${bg};border-color:${border};color:${fg};`;
+
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 px-3.5 py-2.5">
+              ${avatarUrl
+                ? `<img src="${avatarUrl}" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover"/>`
+                : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold" style="background:#334155;color:#ffffff">${escapeHtml((username[0] || 'J').toUpperCase())}</span>`}
+              <div class="min-w-0 flex-1 leading-tight">
+                <div class="flex items-center gap-1">
+                  <span class="text-sm font-semibold" style="color:${fg}">${escapeHtml(username)}</span>
+                  ${verified ? `<svg aria-label="Verified" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24"><circle cx="12" cy="12" fill="#3897f0" r="10"/><path d="M9 12.5l2 2 4-4.5" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>` : ''}
+                </div>
+                ${location ? `<span class="block truncate text-xs" style="color:${muted}">${escapeHtml(location)}</span>` : ''}
+              </div>
+              <span class="text-lg leading-none" style="color:${fg}">⋯</span>
+            </div>
+            <div class="aspect-square w-full overflow-hidden">
+              ${postUrl
+                ? `<img src="${postUrl}" alt="" class="h-full w-full object-cover"/>`
+                : `<div class="h-full w-full" style="background:linear-gradient(135deg,#f9ce34,#ee2a7b 50%,#6228d7)"></div>`}
+            </div>
+            <div class="flex items-center gap-4 px-3.5 pb-1 pt-3" style="color:${fg}">
+              <svg aria-hidden="true" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.49 4.04 3 5.5l7 7Z"/></svg>
+              <svg aria-hidden="true" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <svg aria-hidden="true" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+              <span class="flex-1"></span>
+              <svg aria-hidden="true" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1" style="color:${fg}">
+              <p class="text-sm font-semibold">${likes} likes</p>
+              ${caption ? `<p class="mt-1 text-sm leading-snug"><span class="font-semibold">${escapeHtml(username)}</span> ${escapeHtml(caption)}</p>` : ''}
+              ${topComment ? `<p class="mt-1 text-sm leading-snug"><span class="font-semibold">${escapeHtml(commentUser)}</span> ${escapeHtml(topComment)}</p>` : ''}
+              <p class="mt-1 text-sm" style="color:${muted}">View all ${commentsCnt} comments</p>
+              <p class="mt-1 text-[11px] uppercase tracking-wide" style="color:${muted}">${escapeHtml(timestamp)}</p>
+            </div>`;
+        };
+
+        if (fileInps[0]) fileInps[0].onchange = () => {
+          const f = fileInps[0].files?.[0];
+          if (f) { const r = new FileReader(); r.onload = () => { avatarUrl = String(r.result || ''); renderIg(); }; r.readAsDataURL(f); }
+        };
+        if (fileInps[1]) fileInps[1].onchange = () => {
+          const f = fileInps[1].files?.[0];
+          if (f) { const r = new FileReader(); r.onload = () => { postUrl = String(r.result || ''); renderIg(); }; r.readAsDataURL(f); }
+        };
+        formCol.addEventListener('input', renderIg);
+        formCol.addEventListener('change', renderIg);
+        if (dlBtn) {
+          dlBtn.onclick = () => {
+            const c = document.createElement('canvas');
+            c.width = 940; c.height = 1220;
+            const cx = c.getContext('2d');
+            const dark = !!checks[1]?.checked;
+            cx.fillStyle = dark ? '#000000' : '#ffffff';
+            cx.fillRect(0, 0, c.width, c.height);
+            const g = cx.createLinearGradient(0, 110, 940, 1050);
+            g.addColorStop(0, '#f9ce34'); g.addColorStop(0.5, '#ee2a7b'); g.addColorStop(1, '#6228d7');
+            cx.fillStyle = g;
+            cx.fillRect(0, 110, 940, 940);
+            cx.fillStyle = dark ? '#f5f5f5' : '#000000';
+            cx.font = '700 28px system-ui, sans-serif';
+            cx.fillText(textInps[0]?.value || 'janedoe', 110, 62);
+            cx.font = '600 26px system-ui, sans-serif';
+            cx.fillText(`${Number(numInps[0]?.value || 0).toLocaleString('en-US')} likes`, 32, 1100);
+            cx.font = '400 24px system-ui, sans-serif';
+            cx.fillText(`${textInps[0]?.value || 'janedoe'}  ${(captionTa?.value || '').slice(0, 65)}`, 32, 1144);
+            c.toBlob(b => { if (b) downloadBlob(b, 'instagram-post-mockup.png'); }, 'image/png');
+          };
+        }
+        renderIg();
+        return true;
+      }
+    }
+
+    // Fake Facebook Post Generator (/image/fake-facebook-post-generator/)
+    if (path.includes('fake-facebook-post-generator')) {
+      const cols = island.querySelector('.grid.gap-6');
+      const formCol = cols?.children?.[0];
+      const previewCol = cols?.children?.[1];
+      const card = previewCol?.querySelector('.max-w-\\[500px\\]') || previewCol?.querySelector('div > div');
+      if (formCol && card) {
+        const textInps = formCol.querySelectorAll('input:not([type="file"]):not([type="number"]):not([type="checkbox"])');
+        const fileInps = formCol.querySelectorAll('input[type="file"]');
+        const numInps = formCol.querySelectorAll('input[type="number"]');
+        const checks = formCol.querySelectorAll('input[type="checkbox"]');
+        const audienceSel = formCol.querySelector('select');
+        const postTa = formCol.querySelector('textarea');
+        const dlBtn = formCol.querySelector('button');
+        let avatarUrl = '', postUrl = '';
+
+        const fmtShort = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n));
+
+        const renderFb = () => {
+          const name = textInps[0]?.value || 'Jane Doe';
+          const timeStr = textInps[1]?.value || '2h';
+          const body = postTa?.value || '';
+          const aud = audienceSel?.value || 'Public';
+          const likeOn = !!checks[0]?.checked, loveOn = !!checks[1]?.checked, hahaOn = !!checks[2]?.checked;
+          const verified = !!checks[3]?.checked;
+          const dark = !!checks[4]?.checked;
+          const reacts = fmtShort(Number(numInps[0]?.value || 0));
+          const comments = fmtShort(Number(numInps[1]?.value || 0));
+          const shares = fmtShort(Number(numInps[2]?.value || 0));
+
+          if (dark) card.removeAttribute('data-paper-sheet');
+          else card.setAttribute('data-paper-sheet', 'true');
+
+          const bg = dark ? '#242526' : '#ffffff';
+          const fg = dark ? '#e4e6eb' : '#050505';
+          const muted = dark ? '#b0b3b8' : '#65676b';
+          const border = dark ? '#3a3b3c' : '#ced0d4';
+          card.style.cssText = `background:${bg};border-color:${border};color:${fg};`;
+
+          const emojis = [likeOn ? '👍' : '', loveOn ? '❤️' : '', hahaOn ? '😆' : ''].filter(Boolean);
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 px-4 pt-3.5">
+              ${avatarUrl
+                ? `<img src="${avatarUrl}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover"/>`
+                : `<span class="grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg font-bold" style="background:#334155;color:#ffffff">${escapeHtml((name[0] || 'J').toUpperCase())}</span>`}
+              <div class="min-w-0 leading-tight">
+                <div class="flex items-center gap-1">
+                  <span class="text-[15px] font-bold" style="color:${fg}">${escapeHtml(name)}</span>
+                  ${verified ? `<svg aria-label="Verified" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24"><circle cx="12" cy="12" fill="#1877f2" r="10"/><path d="M9 12.5l2 2 4-4.5" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>` : ''}
+                </div>
+                <div class="flex items-center gap-1 text-[13px]" style="color:${muted}">
+                  <span>${escapeHtml(timeStr)}</span><span>·</span><span>${aud === 'Friends' ? '👥' : '🌐'}</span>
+                </div>
+              </div>
+            </div>
+            <p class="whitespace-pre-wrap px-4 pt-2.5 text-[15px] leading-snug" style="color:${fg}">${escapeHtml(body)}</p>
+            ${postUrl ? `<div class="mt-2.5 w-full overflow-hidden"><img src="${postUrl}" alt="" class="w-full max-h-[360px] object-cover"/></div>` : ''}
+            <div class="flex items-center justify-between px-4 py-2.5 text-[14px]" style="color:${muted}">
+              <span class="flex items-center gap-1.5">
+                <span class="flex -space-x-1">${emojis.map(e => `<span class="grid h-[18px] w-[18px] place-items-center rounded-full text-[11px]" style="background:${bg}">${e}</span>`).join('')}</span>
+                <span>${reacts}</span>
+              </span>
+              <span>${comments} comments · ${shares} shares</span>
+            </div>
+            <div class="mx-4 flex border-t py-1" style="border-color:${border};color:${muted}">
+              <span class="flex flex-1 items-center justify-center gap-2 py-1.5 text-[14px] font-semibold">👍 Like</span>
+              <span class="flex flex-1 items-center justify-center gap-2 py-1.5 text-[14px] font-semibold">💬 Comment</span>
+              <span class="flex flex-1 items-center justify-center gap-2 py-1.5 text-[14px] font-semibold">↗ Share</span>
+            </div>`;
+        };
+
+        if (fileInps[0]) fileInps[0].onchange = () => {
+          const f = fileInps[0].files?.[0];
+          if (f) { const r = new FileReader(); r.onload = () => { avatarUrl = String(r.result || ''); renderFb(); }; r.readAsDataURL(f); }
+        };
+        if (fileInps[1]) fileInps[1].onchange = () => {
+          const f = fileInps[1].files?.[0];
+          if (f) { const r = new FileReader(); r.onload = () => { postUrl = String(r.result || ''); renderFb(); }; r.readAsDataURL(f); }
+        };
+        formCol.addEventListener('input', renderFb);
+        formCol.addEventListener('change', renderFb);
+        if (dlBtn) {
+          dlBtn.onclick = () => {
+            const c = document.createElement('canvas');
+            c.width = 1000; c.height = 560;
+            const cx = c.getContext('2d');
+            const dark = !!checks[4]?.checked;
+            cx.fillStyle = dark ? '#242526' : '#ffffff';
+            cx.fillRect(0, 0, c.width, c.height);
+            cx.fillStyle = dark ? '#e4e6eb' : '#050505';
+            cx.font = '700 30px system-ui, sans-serif';
+            cx.fillText(textInps[0]?.value || 'Jane Doe', 120, 72);
+            cx.fillStyle = dark ? '#b0b3b8' : '#65676b';
+            cx.font = '400 22px system-ui, sans-serif';
+            cx.fillText(`${textInps[1]?.value || '2h'} · ${audienceSel?.value || 'Public'}`, 120, 104);
+            cx.fillStyle = dark ? '#e4e6eb' : '#050505';
+            cx.font = '400 28px system-ui, sans-serif';
+            (postTa?.value || '').split('\n').slice(0, 5).forEach((ln, idx) => cx.fillText(ln.slice(0, 62), 40, 180 + idx * 40));
+            c.toBlob(b => { if (b) downloadBlob(b, 'facebook-post-mockup.png'); }, 'image/png');
+          };
+        }
+        renderFb();
+        return true;
+      }
+    }
+
     return false;
   }
 
@@ -887,6 +1225,31 @@
         if (window._reprocessActiveImages) window._reprocessActiveImages();
       });
     });
+
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (island && !island.dataset.liveSpecBound) {
+      island.dataset.liveSpecBound = 'true';
+      const updateImgSpec = () => {
+        if (window._reprocessActiveImages) window._reprocessActiveImages();
+        const ctrls = Array.from(island.querySelectorAll('input:not([type="file"]):not([type="hidden"]):not([type="checkbox"]), select, textarea'))
+          .filter(c => c.id !== 'cmdk-input' && String(c.value || '').trim() !== '');
+        if (!ctrls.length) return;
+        let specBar = document.getElementById('img-target-spec');
+        if (!specBar) {
+          specBar = document.createElement('p');
+          specBar.id = 'img-target-spec';
+          specBar.className = 'mt-2 text-xs font-mono text-[var(--muted)]';
+          island.appendChild(specBar);
+        }
+        const summary = ctrls.slice(0, 4).map(c => {
+          const lbl = (c.closest('label')?.querySelector('span')?.textContent || c.getAttribute('aria-label') || c.placeholder || 'Value').trim().slice(0, 18);
+          return `${lbl}: ${String(c.value).trim().slice(0, 24)}`;
+        }).join(' · ');
+        specBar.textContent = `Active settings — ${summary} (drop or select an image above to apply)`;
+      };
+      island.addEventListener('input', updateImgSpec);
+      island.addEventListener('change', updateImgSpec);
+    }
   }
 
   function setupDropZones() {

@@ -14,24 +14,74 @@ html:not(.dark) {
   --rule: #dfd7c5 !important;
   --ink: #1b1608 !important;
   --ink-muted: #524a3a !important;
-  --ink-soft: #6b6252 !important;
+  --ink-soft: #5c5343 !important;
   --muted: #524a3a !important;
   --accent: #b45309 !important;
   --accent-deep: #92400e !important;
-  --accent-ink: #ffffff !important;
-  --on-accent: #ffffff !important;
+  --accent-ink: #120f08 !important;
+  --on-accent: #120f08 !important;
   --on-tint: #1b1608 !important;
-  --tile-amber: #d98006 !important;
+
+  /* Dark Hero / Navy Banner Surfaces (stay dark with crisp light ink in both themes) */
+  --ink-surface: #18140c !important;
+  --ink-surface-2: #241e12 !important;
+  --on-dark: #f9f5eb !important;
+  --on-dark-muted: #cfc6b4 !important;
+  --accent-on-dark: #fbbb1f !important;
+  --rule-dark: #362d1c !important;
+  --on-navy: #f8fafc !important;
+  --on-navy-muted: #cbd5e1 !important;
+  --accent-on-navy: #fbbf24 !important;
+  --rule-navy: #334155 !important;
+
+  /* Status, Semantic Accents & Shadows */
+  --ok: #15803d !important;
+  --err: #dc2626 !important;
+  --clay: #c2410c !important;
+  --clay-deep: #9a3412 !important;
+  --cyan: #0e7490 !important;
+  --cyan-deep: #155e75 !important;
+  --teal: #0f766e !important;
+  --glow: rgba(251, 187, 31, 0.28) !important;
+  --shadow: rgba(27, 22, 8, 0.12) !important;
+
+  /* Code Editor & Visualizer Tokens (Always Dark Slate Stage so --on-navy / --editor-fg stay 14:1 crisp) */
+  --editor-bg: #141824 !important;
+  --editor-bg-2: #1e2436 !important;
+  --editor-fg: #f8fafc !important;
+  --editor-gutter: #94a3b8 !important;
+  --editor-rule: #2d364d !important;
+  --editor-active: #262f45 !important;
+  --tok-prop: #fcd34d !important;
+  --tok-str: #6ee7b7 !important;
+  --tok-num: #93c5fd !important;
+  --tok-bool: #c4b5fd !important;
+  --tok-comment: #94a3b8 !important;
+  --tok-punct: #cbd5e1 !important;
+
+  /* Tiles & Tints */
+  --tile-amber: #fbbb1f !important;
   --tile-teal: #0f766e !important;
   --tile-sky: #0369a1 !important;
   --tile-rose: #be123c !important;
   --tile-violet: #6d28d9 !important;
+  --tile-navy: #142238 !important;
   --tint-amber: #fef3c7 !important;
+  --tint-gold: #fef3c7 !important;
   --tint-teal: #ccfbf1 !important;
-  --tint-coral: #ffe4e6 !important;
-  --tint-sage: #dcfce7 !important;
-  --tint-plum: #f3e8ff !important;
+  --tint-cyan: #cffafe !important;
+  --tint-azure: #e0f2fe !important;
   --tint-sky: #e0f2fe !important;
+  --tint-indigo: #e0e7ff !important;
+  --tint-violet: #ede9fe !important;
+  --tint-plum: #f3e8ff !important;
+  --tint-magenta: #fae8ff !important;
+  --tint-rose: #ffe4e6 !important;
+  --tint-coral: #ffedd5 !important;
+  --tint-sage: #dcfce7 !important;
+  --tint-lime: #ecfccb !important;
+  --tint-slate: #f1f5f9 !important;
+  --tint-slate-deep: #e2e8f0 !important;
 }
 
 html.dark {
@@ -44,24 +94,74 @@ html.dark {
   --rule: #362d1c;
   --ink: #f5efe0;
   --ink-muted: #b5ac9a;
-  --ink-soft: #8d8472;
+  --ink-soft: #9e9583;
   --muted: #b5ac9a;
   --accent: #fbbb1f;
-  --accent-deep: #d98006;
+  --accent-deep: #f59e0b;
   --accent-ink: #120f08;
   --on-accent: #120f08;
-  --on-tint: #120f08;
+  --on-tint: #fbbb1f;
+
+  /* Dark Hero / Navy Surfaces */
+  --ink-surface: #18140c;
+  --ink-surface-2: #221c11;
+  --on-dark: #f5efe0;
+  --on-dark-muted: #b5ac9a;
+  --accent-on-dark: #fbbb1f;
+  --rule-dark: #362d1c;
+  --on-navy: #f5efe0;
+  --on-navy-muted: #b5ac9a;
+  --accent-on-navy: #fbbb1f;
+  --rule-navy: #362d1c;
+
+  /* Status, Semantic Accents & Shadows */
+  --ok: #34d399;
+  --err: #f87171;
+  --clay: #fb923c;
+  --clay-deep: #ea580c;
+  --cyan: #22d3ee;
+  --cyan-deep: #06b6d4;
+  --teal: #2dd4bf;
+  --glow: rgba(251, 187, 31, 0.22);
+  --shadow: rgba(0, 0, 0, 0.45);
+
+  /* Code Editor & Visualizer Tokens (Dark) */
+  --editor-bg: #14110a;
+  --editor-bg-2: #221c11;
+  --editor-fg: #f5efe0;
+  --editor-gutter: #8d8472;
+  --editor-rule: #3d3320;
+  --editor-active: #2c2416;
+  --tok-prop: #fcd34d;
+  --tok-str: #6ee7b7;
+  --tok-num: #93c5fd;
+  --tok-bool: #c4b5fd;
+  --tok-comment: #9e9583;
+  --tok-punct: #cfc6b4;
+
+  /* Tiles & Tints */
   --tile-amber: #fbbb1f;
   --tile-teal: #fbbb1f;
   --tile-sky: #38bdf8;
   --tile-rose: #fb7185;
   --tile-violet: #a78bfa;
+  --tile-navy: #142238;
   --tint-amber: #2a2215;
-  --tint-teal: #1a2422;
-  --tint-coral: #2a1f18;
-  --tint-sage: #1e261f;
-  --tint-plum: #281d26;
+  --tint-gold: #2a2215;
+  --tint-teal: #182725;
+  --tint-cyan: #16272c;
+  --tint-azure: #15242e;
   --tint-sky: #15242e;
+  --tint-indigo: #1c2033;
+  --tint-violet: #231d33;
+  --tint-plum: #281d26;
+  --tint-magenta: #2b1b2c;
+  --tint-rose: #2c1b20;
+  --tint-coral: #2a1f18;
+  --tint-sage: #1c261e;
+  --tint-lime: #212818;
+  --tint-slate: #1e2024;
+  --tint-slate-deep: #272a30;
 }
 
 /* Base body */
@@ -82,27 +182,33 @@ html.dark div[class*="header"] {
   border-bottom-color: #362d1c !important;
 }
 
-/* Cards, Sections & Workspaces (excluding explicit white paper sheets) */
+/* Printable SVGs & Canvases explicitly marked .bg-white stay crisp white paper */
+svg.bg-white,
+canvas.bg-white {
+  background-color: #ffffff !important;
+}
+
+/* Cards, Sections & Workspaces (excluding explicit white paper sheets, SVGs & canvases) */
 html.dark .bg-\[var\(--card\)\],
 html.dark .bg-\[var\(--paper\)\],
 html.dark .bg-\[var\(--paper-2\)\],
 html.dark [class*="bg-[var(--card)]"],
 html.dark [class*="bg-[var(--paper)]"],
-html.dark .bg-white:not([data-paper-sheet="true"]):not([class*="bg-white/"]) {
+html.dark .bg-white:not(svg):not(canvas):not([data-paper-sheet="true"]):not([class*="bg-white/"]) {
   background-color: #18140c !important;
   color: #f5efe0 !important;
 }
 
-html.dark .bg-stone-50,
-html.dark .bg-stone-100,
-html.dark .bg-gray-50,
-html.dark .bg-gray-100,
-html.dark .bg-slate-50,
-html.dark .bg-slate-100,
-html.dark .bg-zinc-50,
-html.dark .bg-zinc-100,
-html.dark .bg-neutral-50,
-html.dark .bg-neutral-100,
+html.dark .bg-stone-50:not([data-paper-sheet="true"] *),
+html.dark .bg-stone-100:not([data-paper-sheet="true"] *),
+html.dark .bg-gray-50:not([data-paper-sheet="true"] *),
+html.dark .bg-gray-100:not([data-paper-sheet="true"] *),
+html.dark .bg-slate-50:not([data-paper-sheet="true"] *),
+html.dark .bg-slate-100:not([data-paper-sheet="true"] *),
+html.dark .bg-zinc-50:not([data-paper-sheet="true"] *),
+html.dark .bg-zinc-100:not([data-paper-sheet="true"] *),
+html.dark .bg-neutral-50:not([data-paper-sheet="true"] *),
+html.dark .bg-neutral-100:not([data-paper-sheet="true"] *),
 html.dark .bg-amber-50\/40,
 html.dark .bg-amber-50\/60 {
   background-color: #1c1810 !important;
@@ -111,14 +217,14 @@ html.dark .bg-amber-50\/60 {
 /* Borders & Dividers */
 html.dark .border-\[var\(--rule\)\],
 html.dark [class*="border-[var(--rule)]"],
-html.dark .border-stone-200,
-html.dark .border-stone-300,
-html.dark .border-gray-200,
-html.dark .border-gray-300,
-html.dark .border-slate-200,
-html.dark .border-slate-300,
-html.dark .border-zinc-200,
-html.dark .border-zinc-300,
+html.dark .border-stone-200:not([data-paper-sheet="true"] *),
+html.dark .border-stone-300:not([data-paper-sheet="true"] *),
+html.dark .border-gray-200:not([data-paper-sheet="true"] *),
+html.dark .border-gray-300:not([data-paper-sheet="true"] *),
+html.dark .border-slate-200:not([data-paper-sheet="true"] *),
+html.dark .border-slate-300:not([data-paper-sheet="true"] *),
+html.dark .border-zinc-200:not([data-paper-sheet="true"] *),
+html.dark .border-zinc-300:not([data-paper-sheet="true"] *),
 html.dark .divide-stone-200 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
   border-color: #362d1c !important;
@@ -151,6 +257,30 @@ html.dark h5:not([data-paper-sheet="true"] *) {
   color: #f5efe0 !important;
 }
 
+/* High-contrast Dark Mode Amber / Red / Rose / Emerald Utility Text (fixes error badges & status pills) */
+html.dark .text-amber-700:not([data-paper-sheet="true"] *),
+html.dark .text-amber-800:not([data-paper-sheet="true"] *),
+html.dark .text-orange-700:not([data-paper-sheet="true"] *) {
+  color: #fcd34d !important;
+}
+html.dark .text-red-700:not([data-paper-sheet="true"] *),
+html.dark .text-red-800:not([data-paper-sheet="true"] *),
+html.dark .text-rose-700:not([data-paper-sheet="true"] *) {
+  color: #fca5a5 !important;
+}
+html.dark .text-emerald-700:not([data-paper-sheet="true"] *),
+html.dark .text-green-700:not([data-paper-sheet="true"] *) {
+  color: #6ee7b7 !important;
+}
+html.dark .text-sky-700:not([data-paper-sheet="true"] *),
+html.dark .text-blue-700:not([data-paper-sheet="true"] *) {
+  color: #93c5fd !important;
+}
+html.dark .text-violet-700:not([data-paper-sheet="true"] *),
+html.dark .text-purple-700:not([data-paper-sheet="true"] *) {
+  color: #c4b5fd !important;
+}
+
 html.dark .text-\[var\(--ink-muted\)\]:not([data-paper-sheet="true"] *),
 html.dark .text-\[var\(--muted\)\]:not([data-paper-sheet="true"] *),
 html.dark .text-stone-600:not([data-paper-sheet="true"] *),
@@ -164,7 +294,7 @@ html.dark .text-zinc-500:not([data-paper-sheet="true"] *) {
   color: #b5ac9a !important;
 }
 
-/* Crisp White Paper Document Sheet (Resume, Cover Letter, Resignation Letter, References, Email Signature) */
+/* Crisp White Paper Document Sheet (Resume, Cover Letter, Resignation Letter, References, Invoice, Email Signature) */
 [data-paper-sheet="true"] {
   background-color: #ffffff !important;
   color: #111827 !important;
@@ -175,14 +305,15 @@ html.dark .text-zinc-500:not([data-paper-sheet="true"] *) {
 [data-paper-sheet="true"] h2,
 [data-paper-sheet="true"] h3,
 [data-paper-sheet="true"] h4,
-[data-paper-sheet="true"] strong {
+[data-paper-sheet="true"] strong,
+[data-paper-sheet="true"] th {
   color: #0f172a !important;
 }
-[data-paper-sheet="true"] p,
-[data-paper-sheet="true"] li,
-[data-paper-sheet="true"] div,
-[data-paper-sheet="true"] span,
-[data-paper-sheet="true"] td {
+[data-paper-sheet="true"] p:not([style*="color"]),
+[data-paper-sheet="true"] li:not([style*="color"]),
+[data-paper-sheet="true"] div:not([style*="color"]),
+[data-paper-sheet="true"] span:not([style*="color"]),
+[data-paper-sheet="true"] td:not([style*="color"]) {
   color: #1f2937;
 }
 [data-paper-sheet="true"] .paper-muted {
@@ -190,6 +321,38 @@ html.dark .text-zinc-500:not([data-paper-sheet="true"] *) {
 }
 [data-paper-sheet="true"] .paper-accent {
   color: #b45309 !important;
+}
+
+/* Light-Mode Dark Editor Stages */
+html:not(.dark) [class*="bg-[var(--editor-bg"] {
+  --bg: #141824 !important;
+  --ink: #f8fafc !important;
+  --muted: #cbd5e1 !important;
+  --ink-muted: #cbd5e1 !important;
+  --ink-soft: #94a3b8 !important;
+  --card: #1e2436 !important;
+  --paper: #141824 !important;
+  --paper-2: #1e2436 !important;
+  --rule: #2d364d !important;
+  --accent-deep: #fbbf24 !important;
+  --tint-amber: #3b2d0c !important;
+  --on-tint: #fde68a !important;
+  color: #f8fafc;
+}
+
+/* Light-Mode Form Inputs inside Hero Banners (e.g. /qr/ hub) & Dark-Mode Default Button Ink */
+html:not(.dark) input:not([type="color"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) select,
+html:not(.dark) textarea:not([style*="transparent"]):not([class*="text-transparent"]) {
+  color: #1b1608 !important;
+  background-color: #ffffff;
+}
+html.dark button:not([class*="bg-[var(--accent"]):not([data-paper-sheet="true"] *):not([style*="color"]):not([class*="text-[#111]"]):not([class*="text-black"]) {
+  color: #f5efe0;
+}
+html.dark [style*="color:#000000"] button,
+html.dark [style*="color: rgb(0, 0, 0)"] button {
+  color: #000000 !important;
 }
 
 /* All Form Inputs, Date/Time/Tel Pickers, Textareas & Selects */
@@ -255,32 +418,48 @@ html.dark button.bg-stone-900 {
   color: #f5efe0 !important;
 }
 
-/* Primary Action Buttons */
+/* Primary Action Buttons (High-contrast #120f08 ink on #fbbb1f honey gold in both modes) */
 html.dark .bg-\[var\(--accent\)\],
+html.dark .bg-\[var\(--accent-deep\)\],
+html.dark .peer:checked ~ [class*="peer-checked:bg-[var(--accent-deep)]"],
 html.dark .bg-\[var\(--tile-amber\)\],
 html.dark .bg-\[var\(--tile-teal\)\],
-html.dark button.bg-\[var\(--accent\)\] {
+html.dark button.bg-\[var\(--accent\)\],
+html:not(.dark) .bg-\[var\(--accent\)\],
+html:not(.dark) .bg-\[var\(--accent-deep\)\],
+html:not(.dark) .peer:checked ~ [class*="peer-checked:bg-[var(--accent-deep)]"],
+html:not(.dark) .bg-\[var\(--tile-amber\)\] {
   background-color: #fbbb1f !important;
   color: #120f08 !important;
   font-weight: 700 !important;
+}
+html:not(.dark) .bg-\[var\(--accent\)\] *,
+html:not(.dark) .bg-\[var\(--accent-deep\)\] *,
+html.dark .bg-\[var\(--accent\)\] *,
+html.dark .bg-\[var\(--accent-deep\)\] * {
+  color: #120f08;
+}
+
+/* Error Badge Pill & Editor SVG Default Text Fill */
+html.dark #error-badge-pill,
+html.dark #error-badge-pill #error-badge-text {
+  color: #fcd34d !important;
+}
+[class*="editor-bg"] svg text:not([fill]) {
+  fill: var(--editor-fg);
 }
 html:not(.dark) .bg-\[var\(--tile-teal\)\] {
   background-color: #0f766e !important;
   color: #ffffff !important;
   font-weight: 700 !important;
 }
-html:not(.dark) .bg-\[var\(--accent\)\],
-html:not(.dark) .bg-\[var\(--tile-amber\)\] {
-  background-color: #fbbb1f !important;
-  color: #120f08 !important;
-  font-weight: 700 !important;
-}
 
 html.dark .bg-\[var\(--accent\)\]:hover,
 html.dark .bg-\[var\(--tile-amber\)\]:hover,
 html.dark .bg-\[var\(--tile-teal\)\]:hover,
-html.dark button.bg-\[var\(--accent\)\]:hover {
-  background-color: #d98006 !important;
+html.dark button.bg-\[var\(--accent\)\]:hover,
+html:not(.dark) .bg-\[var\(--accent\)\]:hover {
+  background-color: #e5a50a !important;
   color: #120f08 !important;
 }
 
@@ -294,11 +473,20 @@ html.dark [class*="bg-white/90"] {
 
 /* Category & Tool Hex Badges */
 html.dark .bg-\[var\(--tint-amber\)\],
+html.dark .bg-\[var\(--tint-gold\)\],
 html.dark .bg-\[var\(--tint-teal\)\],
+html.dark .bg-\[var\(--tint-cyan\)\],
 html.dark .bg-\[var\(--tint-coral\)\],
 html.dark .bg-\[var\(--tint-sage\)\],
+html.dark .bg-\[var\(--tint-lime\)\],
 html.dark .bg-\[var\(--tint-sky\)\],
-html.dark .bg-\[var\(--tint-plum\)\] {
+html.dark .bg-\[var\(--tint-azure\)\],
+html.dark .bg-\[var\(--tint-indigo\)\],
+html.dark .bg-\[var\(--tint-violet\)\],
+html.dark .bg-\[var\(--tint-plum\)\],
+html.dark .bg-\[var\(--tint-magenta\)\],
+html.dark .bg-\[var\(--tint-rose\)\],
+html.dark .bg-\[var\(--tint-slate\)\] {
   background-color: #272115 !important;
   color: #fbbb1f !important;
 }
@@ -316,7 +504,7 @@ html.dark [class*="border-dashed"]:hover {
 }
 
 /* Breadcrumbs & Navigation Links */
-html.dark nav a,
+html.dark nav a:not([class*="text-[var(--accent"]),
 html.dark .breadcrumb a {
   color: #b5ac9a !important;
 }
@@ -326,8 +514,8 @@ html.dark .breadcrumb a:hover {
 }
 
 /* Code Previews, Editor & Results */
-html.dark pre,
-html.dark code,
+html.dark pre:not([data-paper-sheet="true"] *),
+html.dark code:not([data-paper-sheet="true"] *),
 html.dark #tool-output-result,
 html.dark #tool-output-box {
   background-color: #18140c !important;
@@ -365,6 +553,6 @@ html.dark #cmdk {
 }
 html:not(.dark) .hivly-theme-toggle {
   background: #fbf7ec;
-  border-color: #e5e0d3;
+  border-color: #dfd7c5;
   color: #1b1608;
 }
