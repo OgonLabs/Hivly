@@ -556,3 +556,37 @@ html:not(.dark) .hivly-theme-toggle {
   border-color: #dfd7c5;
   color: #1b1608;
 }
+
+/* Global Print Isolation & Document Fidelity */
+@media print {
+  @page {
+    margin: 10mm;
+    size: auto;
+  }
+  body, html {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  header, footer, nav, aside, #hivly-nav, .hivly-theme-toggle,
+  .no-print, button, input:not([type="checkbox"]), select, textarea,
+  [data-hivly-shell="header"], [data-hivly-shell="footer"],
+  .ad, ins.adsbygoogle {
+    display: none !important;
+  }
+  [data-paper-sheet="true"] {
+    display: block !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  [data-paper-sheet="true"] svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+}
+
