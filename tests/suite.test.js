@@ -189,4 +189,15 @@ assert.equal(traversalRes.headers['x-content-type-options'], 'nosniff', 'Error r
 
 console.log('   ✓ Server HTTP 200, 204, 301, 400, 403/404, POST /api/contact, and security headers verified.');
 
+// 6. Verify universal file extension enforcement & canvas export on post generators
+console.log('6. Verifying universal file extension enforcement & canvas export on post generators...');
+const latestImgEngine = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
+assert.ok(coreEngine.includes('function ensureExtension('), 'ensureExtension must be defined in hivly-core-engine.js');
+assert.ok(latestImgEngine.includes('function ensureExtension('), 'ensureExtension must be defined in image-tools-engine.js');
+assert.ok(!coreEngine.includes("downloadFile('hivly-export.txt', val.trim()"), 'Inverted downloadFile arguments in universal fallback must be eliminated');
+assert.ok(latestImgEngine.includes('instagram-post-'), 'fake-instagram-post-generator must export dedicated instagram post PNG');
+assert.ok(latestImgEngine.includes('facebook-post-'), 'fake-facebook-post-generator must export dedicated facebook post PNG');
+assert.ok(latestImgEngine.includes('curY += 42;'), 'Dynamic multiline text wrapping must be implemented in post generators');
+console.log('   ✓ File extension enforcement & post generator canvas exports verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

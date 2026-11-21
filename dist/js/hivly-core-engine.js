@@ -273,7 +273,30 @@
     }
   }
 
+  function ensureExtension(filename, defaultExt = 'txt', mimeType = '') {
+    if (!filename || typeof filename !== 'string') filename = 'hivly-export';
+    filename = filename.replace(/[/\\?%*:|"<>]/g, '_').trim().replace(/\.+$/, '');
+    if (/\.[a-z0-9]{2,5}$/i.test(filename)) return filename;
+    let ext = defaultExt;
+    const mt = (mimeType || '').toLowerCase();
+    if (mt.includes('png')) ext = 'png';
+    else if (mt.includes('jpeg') || mt.includes('jpg')) ext = 'jpg';
+    else if (mt.includes('pdf')) ext = 'pdf';
+    else if (mt.includes('svg')) ext = 'svg';
+    else if (mt.includes('json')) ext = 'json';
+    else if (mt.includes('csv')) ext = 'csv';
+    else if (mt.includes('zip')) ext = 'zip';
+    else if (mt.includes('wav')) ext = 'wav';
+    else if (mt.includes('webm')) ext = 'webm';
+    else if (mt.includes('html')) ext = 'html';
+    else if (mt.includes('sql')) ext = 'sql';
+    else if (mt.includes('xml')) ext = 'xml';
+    return `${filename}.${ext}`;
+  }
+
   function downloadBlob(blob, filename) {
+    if (!blob) return;
+    filename = ensureExtension(filename, 'bin', blob.type || '');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -290,15 +313,11 @@
   }
 
   function downloadFile(content, filename, type) {
-    const blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    if (content === undefined || content === null) return;
+    type = type || 'text/plain;charset=utf-8';
+    filename = ensureExtension(filename, 'txt', type);
+    const blob = new Blob([content], { type });
+    downloadBlob(blob, filename);
   }
 
   // Safe setter that NEVER overwrites heading elements and completely prevents NaN / Infinity leaks
@@ -19019,6 +19038,7 @@
     }
 
     // 3. Universal Copy, Clear, Download, and Action Fallbacks
+    const path = (window.location.pathname || '').toLowerCase();
     document.querySelectorAll('button').forEach(btn => {
       const text = (btn.textContent || '').trim().toLowerCase();
       const label = (btn.getAttribute('aria-label') || '').toLowerCase();
@@ -19051,15 +19071,24 @@
         });
       }
 
-      // Download buttons
-      if ((text.includes('download') || label.includes('download')) && !btn.hasAttribute('data-has-download-listener')) {
+      // Download buttons (fallback for generic text output tools only)
+      const isMediaOrGraphic = text.includes('png') || text.includes('jpg') || text.includes('image') || text.includes('pdf') || text.includes('svg') || text.includes('zip') || text.includes('wav') || text.includes('mp3') || text.includes('xlsx') || text.includes('csv') || text.includes('sql') || text.includes('xml');
+      const isMediaCategory = ['image', 'pdf', 'audio', 'video', 'resonance', 'brand', 'print', 'resume', 'invoice', 'draw', 'tools'].some(c => path.includes('/' + c + '/'));
+      if (
+        (text.includes('download') || label.includes('download')) &&
+        !btn.hasAttribute('data-has-download-listener') &&
+        !btn.onclick &&
+        !isMediaOrGraphic &&
+        !isMediaCategory
+      ) {
         btn.setAttribute('data-has-download-listener', 'true');
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          if (btn.onclick || e.defaultPrevented) return;
           const container = btn.closest('.overflow-hidden, astro-island, section, main');
-          const target = container?.querySelector('textarea, pre, code, .font-mono, #tool-output-box');
+          const target = container?.querySelector('pre code, #tool-output-box, output, .result');
           if (target) {
             const val = target.value || target.textContent;
-            if (val) downloadFile('hivly-export.txt', val.trim(), 'text/plain');
+            if (val && val.trim()) downloadFile(val.trim(), 'hivly-export.txt', 'text/plain;charset=utf-8');
           }
         });
       }
