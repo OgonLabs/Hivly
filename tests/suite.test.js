@@ -271,4 +271,78 @@ assert.ok(coreEngine.includes('combBtn.onclick = () => { isPerm = false; calcCom
 assert.ok(coreEngine.includes('Scientific notation for ${val}'), 'scientific-notation-converter must update title dynamically');
 console.log('   ✓ Math Suite reactivity and 18 interactive finance overhauls verified.');
 
+// 10. Verify Styled PDF Template Export Fidelity & 23 Live Visual Preview Suites (Issue #11)
+console.log('10. Verifying Styled PDF Template Export Fidelity & 23 Live Visual Preview Suites (Issue #11)...');
+const latestCoreEngine = fs.readFileSync(path.join(DIST_DIR, 'js/hivly-core-engine.js'), 'utf8');
+
+assert.ok(latestCoreEngine.includes('async function exportStyledResumePdf('), 'exportStyledResumePdf must be defined');
+assert.ok(latestCoreEngine.includes("tplStyle === 'sidebar'"), 'exportStyledResumePdf must support sidebar template');
+assert.ok(latestCoreEngine.includes("tplStyle === 'modern'"), 'exportStyledResumePdf must support modern template');
+assert.ok(latestCoreEngine.includes('function printStyledDocument('), 'printStyledDocument must be defined');
+assert.ok(latestCoreEngine.includes('function setupVisualPreviewSuites('), 'setupVisualPreviewSuites must be defined');
+
+const visualToolSlugs = [
+  'css-box-shadow-generator',
+  'css-gradient-generator',
+  'css-border-radius-generator',
+  'css-button-generator',
+  'css-clip-path-generator',
+  'glassmorphism-css-generator',
+  'neumorphism-generator',
+  'css-toggle-switch-generator',
+  'css-loader-generator',
+  'css-triangle-generator',
+  'signature-generator',
+  'word-cloud',
+  'whatsapp-link',
+  'paypal-link',
+  'mailto-link',
+  'youtube-timestamp',
+  'eisenhower-matrix',
+  'meeting-notes',
+  'student-planner',
+  'life-in-weeks',
+  'markdown-to-html',
+  'html-table',
+  'org-chart'
+];
+
+for (const slug of visualToolSlugs) {
+  assert.ok(latestCoreEngine.includes(slug), `Visual suite handler for ${slug} must be present in hivly-core-engine.js`);
+}
+
+const htmlCheckPaths = [
+  'dev/css-box-shadow-generator/index.html',
+  'dev/css-gradient-generator/index.html',
+  'dev/css-border-radius-generator/index.html',
+  'dev/css-button-generator/index.html',
+  'dev/css-clip-path-generator/index.html',
+  'dev/glassmorphism-css-generator/index.html',
+  'dev/neumorphism-generator/index.html',
+  'dev/css-toggle-switch-generator/index.html',
+  'dev/css-loader-generator/index.html',
+  'dev/css-triangle-generator/index.html',
+  'signature/signature-generator/index.html',
+  'font/word-cloud-generator/index.html',
+  'qr/whatsapp-link-generator/index.html',
+  'qr/paypal-link-generator/index.html',
+  'qr/mailto-link-generator/index.html',
+  'qr/youtube-timestamp-link/index.html',
+  'print/eisenhower-matrix/index.html',
+  'print/meeting-notes-template/index.html',
+  'print/student-planner/index.html',
+  'print/life-in-weeks/index.html',
+  'dev/markdown-to-html/index.html',
+  'dev/html-table-generator/index.html',
+  'draw/org-chart-maker/index.html'
+];
+
+for (const rel of htmlCheckPaths) {
+  const full = path.join(DIST_DIR, rel);
+  assert.ok(fs.existsSync(full), `${rel} must exist`);
+  const html = fs.readFileSync(full, 'utf8');
+  assert.ok(!html.includes('Enter or paste your text, numbers, or parameters in the input field above'), `Legacy generic instructions must be eliminated from ${rel}`);
+}
+console.log('   ✓ Styled PDF template exports and 23 visual preview suites verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

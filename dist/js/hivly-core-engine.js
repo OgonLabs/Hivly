@@ -110,6 +110,10 @@
     setupGlobalUtilities();
     setupLiveStatusHelpers();
     const ctx = getToolContext();
+    if (setupVisualPreviewSuites(ctx)) {
+      setupUniversalButtonsAndForms(ctx);
+      return;
+    }
     setupClientOnlyAndSuitesPhase4(ctx);
     setupPhase4BSuites(ctx);
     setupPhase4CDevSuite(ctx);
@@ -2633,6 +2637,1893 @@
   // 5B. FINANCE SUITE DEDICATED OVERHAULS (16 Tools)
   // Replaces generic fallback textareas with rich interactive calculators
   // ------------------------------------------
+  
+  // ==========================================
+  // VISUAL PREVIEW & GENERATOR SUITES (23 Tools)
+  // Replaces generic textareas with domain-tailored interactive controls & live visual previews
+  // ==========================================
+  function setupVisualPreviewSuites(ctx) {
+    const area = document.getElementById('tool-interactive-area');
+    if (!area) return false;
+
+    const island = area.closest('astro-island');
+    const slug = (island && island.getAttribute('data-tool')) || ctx.tool || '';
+    const path = ctx.path || window.location.pathname;
+
+    const copyBtnFeedback = (btn, text) => {
+      copyText(text, btn);
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Copied!';
+      btn.classList.add('bg-emerald-600', 'text-white');
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.classList.remove('bg-emerald-600', 'text-white');
+      }, 1500);
+    };
+
+    // 1. CSS Box Shadow Generator
+    if (slug === 'css-box-shadow-generator' || path.includes('css-box-shadow')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Shadow Controls</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>X Offset</span><span id="bs-x-val" class="font-mono text-emerald-600 dark:text-emerald-400">10px</span></div>
+                <input id="bs-x" type="range" min="-50" max="50" value="10" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Y Offset</span><span id="bs-y-val" class="font-mono text-emerald-600 dark:text-emerald-400">10px</span></div>
+                <input id="bs-y" type="range" min="-50" max="50" value="10" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Blur Radius</span><span id="bs-b-val" class="font-mono text-emerald-600 dark:text-emerald-400">25px</span></div>
+                <input id="bs-b" type="range" min="0" max="100" value="25" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Spread</span><span id="bs-s-val" class="font-mono text-emerald-600 dark:text-emerald-400">0px</span></div>
+                <input id="bs-s" type="range" min="-50" max="50" value="0" class="w-full accent-[var(--accent)]"/>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 pt-2 border-t border-[var(--rule)]">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Shadow Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="bs-c" type="color" value="#0f172a" class="h-8 w-12 rounded cursor-pointer border border-[var(--rule)] bg-transparent"/>
+                  <input id="bs-op" type="range" min="0" max="100" value="25" class="w-24 accent-[var(--accent)]"/>
+                  <span id="bs-op-val" class="text-xs font-mono">25%</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Shadow Type</label>
+                <label class="inline-flex items-center gap-2 cursor-pointer mt-1">
+                  <input id="bs-inset" type="checkbox" class="rounded accent-[var(--accent)]"/>
+                  <span class="text-xs font-semibold">Inset Shadow</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[260px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex items-center justify-center relative overflow-hidden">
+              <div id="bs-preview-box" class="w-40 h-40 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-xs text-slate-500 uppercase tracking-wider transition-all duration-75">
+                Preview Card
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="bs-copy-btn" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-all cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="bs-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const x = area.querySelector('#bs-x'), y = area.querySelector('#bs-y'), b = area.querySelector('#bs-b'), s = area.querySelector('#bs-s');
+      const c = area.querySelector('#bs-c'), op = area.querySelector('#bs-op'), inset = area.querySelector('#bs-inset');
+      const box = area.querySelector('#bs-preview-box'), codeEl = area.querySelector('#bs-code');
+
+      function updateBoxShadow() {
+        area.querySelector('#bs-x-val').textContent = x.value + 'px';
+        area.querySelector('#bs-y-val').textContent = y.value + 'px';
+        area.querySelector('#bs-b-val').textContent = b.value + 'px';
+        area.querySelector('#bs-s-val').textContent = s.value + 'px';
+        area.querySelector('#bs-op-val').textContent = op.value + '%';
+
+        const r = parseInt(c.value.slice(1, 3), 16), g = parseInt(c.value.slice(3, 5), 16), bl = parseInt(c.value.slice(5, 7), 16);
+        const a = (op.value / 100).toFixed(2);
+        const rgba = `rgba(${r}, ${g}, ${bl}, ${a})`;
+        const cssVal = `${inset.checked ? 'inset ' : ''}${x.value}px ${y.value}px ${b.value}px ${s.value}px ${rgba}`;
+
+        box.style.boxShadow = cssVal;
+        codeEl.textContent = `box-shadow: ${cssVal};\\n-webkit-box-shadow: ${cssVal};`;
+      }
+
+      [x, y, b, s, c, op, inset].forEach(el => el.addEventListener('input', updateBoxShadow));
+      area.querySelector('#bs-copy-btn').onclick = () => copyBtnFeedback(area.querySelector('#bs-copy-btn'), codeEl.textContent);
+      updateBoxShadow();
+      return true;
+    }
+
+    // 2. CSS Gradient Generator
+    if (slug === 'css-gradient-generator' || path.includes('css-gradient')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Gradient Builder</h3>
+            <div class="flex items-center gap-3">
+              <button id="grad-linear-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] cursor-pointer">Linear</button>
+              <button id="grad-radial-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)] cursor-pointer">Radial</button>
+            </div>
+            <div id="grad-angle-row">
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Angle</span><span id="grad-angle-val" class="font-mono text-emerald-600 dark:text-emerald-400">135°</span></div>
+              <input id="grad-angle" type="range" min="0" max="360" value="135" class="w-full accent-[var(--accent)]"/>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Color 1</label>
+                <input id="grad-c1" type="color" value="#6366f1" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Color 2</label>
+                <input id="grad-c2" type="color" value="#ec4899" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Color 3</label>
+                <input id="grad-c3" type="color" value="#f59e0b" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-[var(--rule)]">
+              <p class="text-xs font-semibold text-[var(--muted)] mb-2">Curated Presets</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="grad-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-c1="#f12711" data-c2="#f5af19" data-c3="#ff416c">Sunset</button>
+                <button type="button" class="grad-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-c1="#2b5876" data-c2="#4e4376" data-c3="#00f2fe">Ocean</button>
+                <button type="button" class="grad-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-c1="#11998e" data-c2="#38ef7d" data-c3="#0575e6">Emerald</button>
+                <button type="button" class="grad-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-c1="#8a2387" data-c2="#e94057" data-c3="#f27121">Neon Fire</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div id="grad-preview" class="flex-1 min-h-[260px] rounded-2xl border border-[var(--rule)] shadow-sm flex items-center justify-center text-white font-black text-lg uppercase tracking-widest drop-shadow">
+              Live Gradient
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="grad-copy-btn" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-all cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="grad-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      let isLinear = true;
+      const angle = area.querySelector('#grad-angle'), c1 = area.querySelector('#grad-c1'), c2 = area.querySelector('#grad-c2'), c3 = area.querySelector('#grad-c3');
+      const box = area.querySelector('#grad-preview'), codeEl = area.querySelector('#grad-code');
+      const btnLin = area.querySelector('#grad-linear-btn'), btnRad = area.querySelector('#grad-radial-btn');
+
+      function updateGradient() {
+        area.querySelector('#grad-angle-val').textContent = angle.value + '°';
+        const cssVal = isLinear
+          ? `linear-gradient(${angle.value}deg, ${c1.value} 0%, ${c2.value} 50%, ${c3.value} 100%)`
+          : `radial-gradient(circle at center, ${c1.value} 0%, ${c2.value} 60%, ${c3.value} 100%)`;
+
+        box.style.background = cssVal;
+        codeEl.textContent = `background: ${cssVal};`;
+      }
+
+      btnLin.onclick = () => { isLinear = true; btnLin.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]'; btnRad.className = 'px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)]'; area.querySelector('#grad-angle-row').style.display = 'block'; updateGradient(); };
+      btnRad.onclick = () => { isLinear = false; btnRad.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]'; btnLin.className = 'px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)]'; area.querySelector('#grad-angle-row').style.display = 'none'; updateGradient(); };
+
+      [angle, c1, c2, c3].forEach(el => el.addEventListener('input', updateGradient));
+      area.querySelectorAll('.grad-pre').forEach(b => {
+        b.onclick = () => {
+          c1.value = b.dataset.c1;
+          c2.value = b.dataset.c2;
+          c3.value = b.dataset.c3;
+          updateGradient();
+        };
+      });
+      area.querySelector('#grad-copy-btn').onclick = () => copyBtnFeedback(area.querySelector('#grad-copy-btn'), codeEl.textContent);
+      updateGradient();
+      return true;
+    }
+
+    // 3. CSS Border Radius Generator
+    if (slug === 'css-border-radius-generator' || path.includes('css-border-radius')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Corner Radii</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Top Left</span><span id="br-tl-val" class="font-mono text-emerald-600 dark:text-emerald-400">20px</span></div>
+                <input id="br-tl" type="range" min="0" max="100" value="20" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Top Right</span><span id="br-tr-val" class="font-mono text-emerald-600 dark:text-emerald-400">20px</span></div>
+                <input id="br-tr" type="range" min="0" max="100" value="20" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Bottom Right</span><span id="br-br-val" class="font-mono text-emerald-600 dark:text-emerald-400">20px</span></div>
+                <input id="br-br" type="range" min="0" max="100" value="20" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Bottom Left</span><span id="br-bl-val" class="font-mono text-emerald-600 dark:text-emerald-400">20px</span></div>
+                <input id="br-bl" type="range" min="0" max="100" value="20" class="w-full accent-[var(--accent)]"/>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-[var(--rule)] flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="br-sync" type="checkbox" class="rounded accent-[var(--accent)]"/>
+                <span class="text-xs font-semibold">Sync all corners</span>
+              </label>
+              <div class="flex gap-2">
+                <button type="button" class="br-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-val="50%">Circle</button>
+                <button type="button" class="br-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-val="12px">Subtle</button>
+                <button type="button" class="br-pre px-2.5 py-1 rounded text-xs font-semibold border border-[var(--rule)]" data-val="9999px">Pill</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[260px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex items-center justify-center">
+              <div id="br-preview-box" class="w-48 h-48 bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-lg transition-all duration-75">
+                Shape Preview
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="br-copy-btn" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-all cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="br-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const tl = area.querySelector('#br-tl'), tr = area.querySelector('#br-tr'), br = area.querySelector('#br-br'), bl = area.querySelector('#br-bl');
+      const sync = area.querySelector('#br-sync'), box = area.querySelector('#br-preview-box'), codeEl = area.querySelector('#br-code');
+
+      function updateBorderRadius(e) {
+        if (sync.checked && e && e.target) {
+          const v = e.target.value;
+          tl.value = tr.value = br.value = bl.value = v;
+        }
+        area.querySelector('#br-tl-val').textContent = tl.value + 'px';
+        area.querySelector('#br-tr-val').textContent = tr.value + 'px';
+        area.querySelector('#br-br-val').textContent = br.value + 'px';
+        area.querySelector('#br-bl-val').textContent = bl.value + 'px';
+
+        const cssVal = `${tl.value}px ${tr.value}px ${br.value}px ${bl.value}px`;
+        box.style.borderRadius = cssVal;
+        codeEl.textContent = `border-radius: ${cssVal};\\n-webkit-border-radius: ${cssVal};`;
+      }
+
+      [tl, tr, br, bl].forEach(el => el.addEventListener('input', updateBorderRadius));
+      area.querySelectorAll('.br-pre').forEach(b => {
+        b.onclick = () => {
+          const v = parseInt(b.dataset.val, 10) || 50;
+          tl.value = tr.value = br.value = bl.value = v;
+          updateBorderRadius();
+        };
+      });
+      area.querySelector('#br-copy-btn').onclick = () => copyBtnFeedback(area.querySelector('#br-copy-btn'), codeEl.textContent);
+      updateBorderRadius();
+      return true;
+    }
+
+    // 4. Signature Maker (/signature/signature-generator/)
+    if (slug === 'signature-generator' || path.includes('signature-generator')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <div class="flex items-center gap-2">
+              <button id="sig-mode-type" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] cursor-pointer">Type Signature</button>
+              <button id="sig-mode-draw" type="button" class="px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] cursor-pointer">Draw Signature</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="sig-dl-png" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all cursor-pointer">Download PNG</button>
+              <button id="sig-dl-svg" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">SVG</button>
+              <button id="sig-clear-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] text-[var(--muted)] hover:text-rose-500 cursor-pointer">Clear</button>
+            </div>
+          </div>
+
+          <div id="sig-type-controls" class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Your Full Name</label>
+              <input id="sig-name-inp" type="text" value="Jordan Avery" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold"/>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Calligraphy Style</label>
+              <select id="sig-font-sel" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm">
+                <option value="'Dancing Script', cursive">Dancing Script</option>
+                <option value="'Great Vibes', cursive">Great Vibes</option>
+                <option value="'Sacramento', cursive">Sacramento</option>
+                <option value="'Pacifico', cursive">Pacifico</option>
+                <option value="'Cedarville Cursive', cursive">Cedarville Cursive</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Ink Color</label>
+              <div class="flex items-center gap-2 mt-1">
+                <button type="button" class="sig-color-btn w-6 h-6 rounded-full border-2 border-white ring-2 ring-emerald-500 bg-[#0f172a]" data-color="#0f172a"></button>
+                <button type="button" class="sig-color-btn w-6 h-6 rounded-full border border-[var(--rule)] bg-[#1e3a8a]" data-color="#1e3a8a"></button>
+                <button type="button" class="sig-color-btn w-6 h-6 rounded-full border border-[var(--rule)] bg-[#1d4ed8]" data-color="#1d4ed8"></button>
+                <button type="button" class="sig-color-btn w-6 h-6 rounded-full border border-[var(--rule)] bg-[#881337]" data-color="#881337"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative rounded-2xl border border-[var(--rule)] bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px] bg-white dark:bg-slate-900 min-h-[280px] flex items-center justify-center p-6 overflow-hidden">
+            <canvas id="sig-canvas" width="900" height="340" class="w-full max-w-[900px] h-auto block cursor-crosshair touch-none"></canvas>
+            <div id="sig-empty-hint" class="absolute pointer-events-none text-xs font-semibold text-[var(--muted)] opacity-60">Draw or type your signature above</div>
+          </div>
+        </div>
+      `;
+
+      let mode = 'type';
+      let activeColor = '#0f172a';
+      const canvas = area.querySelector('#sig-canvas');
+      const ctx2d = canvas.getContext('2d');
+      const nameInp = area.querySelector('#sig-name-inp');
+      const fontSel = area.querySelector('#sig-font-sel');
+      const hint = area.querySelector('#sig-empty-hint');
+      let isDrawing = false;
+      let lastX = 0, lastY = 0;
+
+      function renderTypedSignature() {
+        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+        const name = (nameInp.value || '').trim();
+        if (!name) { hint.style.display = 'block'; return; }
+        hint.style.display = 'none';
+
+        ctx2d.fillStyle = activeColor;
+        ctx2d.font = `64px ${fontSel.value}`;
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+        ctx2d.fillText(name, canvas.width / 2, canvas.height / 2);
+      }
+
+      area.querySelector('#sig-mode-type').onclick = () => {
+        mode = 'type';
+        area.querySelector('#sig-mode-type').className = 'px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]';
+        area.querySelector('#sig-mode-draw').className = 'px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)]';
+        area.querySelector('#sig-type-controls').style.display = 'grid';
+        renderTypedSignature();
+      };
+
+      area.querySelector('#sig-mode-draw').onclick = () => {
+        mode = 'draw';
+        area.querySelector('#sig-mode-draw').className = 'px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]';
+        area.querySelector('#sig-mode-type').className = 'px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)]';
+        area.querySelector('#sig-type-controls').style.display = 'none';
+        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+        hint.style.display = 'block';
+      };
+
+      area.querySelectorAll('.sig-color-btn').forEach(b => {
+        b.onclick = () => {
+          activeColor = b.dataset.color;
+          area.querySelectorAll('.sig-color-btn').forEach(el => el.classList.remove('ring-2', 'ring-emerald-500'));
+          b.classList.add('ring-2', 'ring-emerald-500');
+          if (mode === 'type') renderTypedSignature();
+        };
+      });
+
+      // Canvas pointer drawing
+      const getPos = e => {
+        const r = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / r.width;
+        const scaleY = canvas.height / r.height;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (clientX - r.left) * scaleX, y: (clientY - r.top) * scaleY };
+      };
+
+      const startDraw = e => {
+        if (mode !== 'draw') return;
+        isDrawing = true;
+        hint.style.display = 'none';
+        const p = getPos(e);
+        lastX = p.x; lastY = p.y;
+      };
+
+      const drawMove = e => {
+        if (!isDrawing || mode !== 'draw') return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx2d.beginPath();
+        ctx2d.moveTo(lastX, lastY);
+        ctx2d.lineTo(p.x, p.y);
+        ctx2d.strokeStyle = activeColor;
+        ctx2d.lineWidth = 4;
+        ctx2d.lineCap = 'round';
+        ctx2d.lineJoin = 'round';
+        ctx2d.stroke();
+        lastX = p.x; lastY = p.y;
+      };
+
+      const stopDraw = () => { isDrawing = false; };
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', drawMove);
+      window.addEventListener('mouseup', stopDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', drawMove, { passive: false });
+      window.addEventListener('touchend', stopDraw);
+
+      nameInp.addEventListener('input', renderTypedSignature);
+      fontSel.addEventListener('change', renderTypedSignature);
+
+      area.querySelector('#sig-clear-btn').onclick = () => {
+        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+        hint.style.display = 'block';
+      };
+
+      area.querySelector('#sig-dl-png').onclick = () => {
+        const a = document.createElement('a');
+        a.download = 'signature.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+
+      area.querySelector('#sig-dl-svg').onclick = () => {
+        const name = (nameInp.value || 'Signature').trim();
+        const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340"><text x="450" y="170" fill="${activeColor}" font-size="64" font-family="${fontSel.value}" text-anchor="middle" dominant-baseline="middle">${escapeHtml(name)}</text></svg>`;
+        downloadBlob(new Blob([svgContent], { type: 'image/svg+xml' }), 'signature.svg');
+      };
+
+      renderTypedSignature();
+      return true;
+    }
+
+    // 5. Word Cloud Generator (/font/word-cloud-generator/ & /tools/word-cloud-generator/)
+    if (slug.includes('word-cloud')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6">
+            <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Source Text & Options</h3>
+              <textarea id="wc-text" class="w-full h-40 p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-mono resize-y" placeholder="Paste your text, essay, or article here..."></textarea>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Palette</label>
+                  <select id="wc-palette" class="w-full px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs">
+                    <option value="vibrant">Vibrant Multi</option>
+                    <option value="ocean">Ocean Blues</option>
+                    <option value="sunset">Sunset Warm</option>
+                    <option value="emerald">Emerald Nature</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Max Words</label>
+                  <input id="wc-max" type="range" min="15" max="80" value="40" class="w-full accent-[var(--accent)]"/>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 pt-2">
+                <button id="wc-gen-btn" type="button" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-all cursor-pointer">Generate Cloud</button>
+                <button id="wc-dl-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] transition-all cursor-pointer">Download PNG</button>
+              </div>
+            </div>
+            <div class="flex flex-col space-y-3">
+              <div class="rounded-2xl border border-[var(--rule)] bg-slate-50 dark:bg-slate-900/60 p-4 flex items-center justify-center min-h-[340px]">
+                <canvas id="wc-canvas" width="800" height="500" class="w-full h-auto block rounded-xl bg-white dark:bg-slate-950 shadow-inner"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sampleText = "Artificial intelligence machine learning data algorithms neural networks deep learning automation vision robotics transformers language models compute cloud engineering software optimization scale intelligence systems security performance innovation";
+      const ta = area.querySelector('#wc-text');
+      ta.value = sampleText;
+
+      const cv = area.querySelector('#wc-canvas');
+      const ctx2d = cv.getContext('2d');
+      const palSel = area.querySelector('#wc-palette');
+      const maxSl = area.querySelector('#wc-max');
+
+      const palettes = {
+        vibrant: ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6'],
+        ocean: ['#0284c7', '#0369a1', '#075985', '#38bdf8', '#0ea5e9'],
+        sunset: ['#f43f5e', '#e11d48', '#ea580c', '#f59e0b', '#d97706'],
+        emerald: ['#059669', '#10b981', '#047857', '#34d399', '#065f46']
+      };
+
+      function renderWordCloud() {
+        ctx2d.clearRect(0, 0, cv.width, cv.height);
+        const text = (ta.value || sampleText).toLowerCase();
+        const stopWords = new Set(['the', 'and', 'a', 'an', 'in', 'on', 'of', 'to', 'for', 'is', 'it', 'that', 'this', 'with', 'as', 'are', 'was', 'be', 'at', 'by', 'from', 'or']);
+        const tokens = text.match(/[a-z0-9]{3,}/g) || [];
+        const freqs = {};
+        tokens.forEach(t => { if (!stopWords.has(t)) freqs[t] = (freqs[t] || 0) + 1; });
+
+        const sorted = Object.entries(freqs).sort((a, b) => b[1] - a[1]).slice(0, parseInt(maxSl.value, 10));
+        if (!sorted.length) return;
+
+        const maxFreq = sorted[0][1];
+        const colors = palettes[palSel.value] || palettes.vibrant;
+
+        sorted.forEach(([word, cnt], idx) => {
+          const fontSize = Math.max(14, Math.min(56, 16 + (cnt / maxFreq) * 36));
+          ctx2d.font = `bold ${fontSize}px ui-sans-serif, system-ui, sans-serif`;
+          ctx2d.fillStyle = colors[idx % colors.length];
+          ctx2d.textAlign = 'center';
+          ctx2d.textBaseline = 'middle';
+
+          // Position spiral
+          const angle = idx * 0.8;
+          const radius = 12 + idx * 7.5;
+          const x = cv.width / 2 + Math.cos(angle) * radius;
+          const y = cv.height / 2 + Math.sin(angle) * (radius * 0.65);
+
+          ctx2d.fillText(word, x, y);
+        });
+      }
+
+      area.querySelector('#wc-gen-btn').onclick = renderWordCloud;
+      palSel.onchange = renderWordCloud;
+      maxSl.oninput = renderWordCloud;
+      area.querySelector('#wc-dl-btn').onclick = () => {
+        const a = document.createElement('a');
+        a.download = 'word-cloud.png';
+        a.href = cv.toDataURL('image/png');
+        a.click();
+      };
+
+      renderWordCloud();
+      return true;
+    }
+
+    // 6. WhatsApp Link Generator
+    if (slug === 'whatsapp-link-generator' || path.includes('whatsapp-link')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">WhatsApp Link Builder</h3>
+            <div class="grid grid-cols-[100px_1fr] gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Country</label>
+                <input id="wa-code" type="text" value="+1" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Phone Number</label>
+                <input id="wa-num" type="tel" value="5550192834" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-mono"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Prefilled Message</label>
+              <textarea id="wa-msg" class="w-full h-24 p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm resize-y" placeholder="Hi! I am interested in your services...">Hello! I saw your portfolio and would love to chat.</textarea>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <a id="wa-test-link" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all flex items-center gap-1.5 cursor-pointer">
+                Chat on WhatsApp
+              </a>
+              <button id="wa-copy-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] transition-all cursor-pointer">Copy URL</button>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="rounded-2xl border border-[var(--rule)] bg-[#075e54] text-white p-5 flex flex-col justify-between min-h-[220px] shadow-sm">
+              <div class="flex items-center gap-3 border-b border-white/20 pb-3">
+                <div class="w-9 h-9 rounded-full bg-emerald-400 flex items-center justify-center font-bold text-slate-900 text-sm">W</div>
+                <div>
+                  <p class="font-bold text-sm" id="wa-card-num">+1 (555) 019-2834</p>
+                  <p class="text-xs text-emerald-200">Online</p>
+                </div>
+              </div>
+              <div class="flex justify-end my-4">
+                <div class="bg-[#dcf8c6] text-slate-900 px-4 py-2.5 rounded-2xl rounded-tr-none text-xs font-medium max-w-[85%] shadow-sm" id="wa-bubble-msg">
+                  Hello! I saw your portfolio and would love to chat.
+                </div>
+              </div>
+              <div class="text-right text-[10px] text-white/60">Delivered · Just now</div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 flex items-center gap-4">
+              <canvas id="wa-qr" class="w-20 h-20 bg-white p-1 rounded-lg border border-[var(--rule)] shrink-0"></canvas>
+              <div class="text-xs space-y-1 overflow-hidden">
+                <span class="font-bold uppercase tracking-wider text-[var(--muted)]">Instant QR Code</span>
+                <p class="text-[var(--muted)] truncate" id="wa-url-preview">https://wa.me/...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const codeInp = area.querySelector('#wa-code'), numInp = area.querySelector('#wa-num'), msgInp = area.querySelector('#wa-msg');
+      const testLink = area.querySelector('#wa-test-link'), copyBtn = area.querySelector('#wa-copy-btn');
+      const cardNum = area.querySelector('#wa-card-num'), bubbleMsg = area.querySelector('#wa-bubble-msg'), urlPreview = area.querySelector('#wa-url-preview');
+      const qrCanvas = area.querySelector('#wa-qr');
+
+      function updateWaLink() {
+        const cleanNum = (codeInp.value + numInp.value).replace(/[^0-9]/g, '');
+        const text = encodeURIComponent(msgInp.value.trim());
+        const fullUrl = `https://wa.me/${cleanNum}${text ? '?text=' + text : ''}`;
+
+        testLink.href = fullUrl;
+        cardNum.textContent = codeInp.value + ' ' + numInp.value;
+        bubbleMsg.textContent = msgInp.value || '(Empty message)';
+        urlPreview.textContent = fullUrl;
+
+        if (window.QRious) {
+          new window.QRious({ element: qrCanvas, value: fullUrl, size: 160 });
+        }
+      }
+
+      [codeInp, numInp, msgInp].forEach(el => el.addEventListener('input', updateWaLink));
+      copyBtn.onclick = () => copyBtnFeedback(copyBtn, testLink.href);
+      updateWaLink();
+      return true;
+    }
+
+    // 7. Eisenhower Matrix (/print/eisenhower-matrix/)
+    if (slug === 'eisenhower-matrix' || path.includes('eisenhower-matrix')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <div class="flex items-center gap-2">
+              <input id="em-task-inp" type="text" placeholder="Add a new task..." class="px-3.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-medium w-64"/>
+              <select id="em-quad-sel" class="px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold">
+                <option value="q1">Q1: Do First (Urgent & Important)</option>
+                <option value="q2">Q2: Schedule (Not Urgent, Important)</option>
+                <option value="q3">Q3: Delegate (Urgent, Not Important)</option>
+                <option value="q4">Q4: Eliminate (Not Urgent / Not Important)</option>
+              </select>
+              <button id="em-add-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">+ Add</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="em-print-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">Print Sheet</button>
+            </div>
+          </div>
+
+          <div id="em-sheet" class="grid sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl border-2 border-rose-500/40 bg-rose-500/5 p-4 space-y-3">
+              <div class="flex justify-between items-center">
+                <h4 class="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">1. DO FIRST · Urgent & Important</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-600" id="em-q1-count">0</span>
+              </div>
+              <ul id="em-q1-list" class="space-y-2 text-xs min-h-[120px]"></ul>
+            </div>
+
+            <div class="rounded-2xl border-2 border-indigo-500/40 bg-indigo-500/5 p-4 space-y-3">
+              <div class="flex justify-between items-center">
+                <h4 class="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">2. SCHEDULE · Not Urgent & Important</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-600" id="em-q2-count">0</span>
+              </div>
+              <ul id="em-q2-list" class="space-y-2 text-xs min-h-[120px]"></ul>
+            </div>
+
+            <div class="rounded-2xl border-2 border-amber-500/40 bg-amber-500/5 p-4 space-y-3">
+              <div class="flex justify-between items-center">
+                <h4 class="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">3. DELEGATE · Urgent & Not Important</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600" id="em-q3-count">0</span>
+              </div>
+              <ul id="em-q3-list" class="space-y-2 text-xs min-h-[120px]"></ul>
+            </div>
+
+            <div class="rounded-2xl border-2 border-slate-500/40 bg-slate-500/5 p-4 space-y-3">
+              <div class="flex justify-between items-center">
+                <h4 class="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">4. ELIMINATE · Don't Do</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-600" id="em-q4-count">0</span>
+              </div>
+              <ul id="em-q4-list" class="space-y-2 text-xs min-h-[120px]"></ul>
+            </div>
+          </div>
+        </div>
+      `;
+
+      let emTasks = [
+        { id: 1, text: 'Resolve critical security bug in production', q: 'q1', done: false },
+        { id: 2, text: 'Design Q1 roadmap & architecture spec', q: 'q2', done: false },
+        { id: 3, text: 'Filter & triage non-urgent inbox emails', q: 'q3', done: false },
+        { id: 4, text: 'Browse infinite social feeds', q: 'q4', done: true }
+      ];
+
+      function renderEisenhower() {
+        ['q1', 'q2', 'q3', 'q4'].forEach(qid => {
+          const ul = area.querySelector(`#em-${qid}-list`);
+          const countEl = area.querySelector(`#em-${qid}-count`);
+          const items = emTasks.filter(t => t.q === qid);
+          countEl.textContent = items.length;
+          ul.innerHTML = items.map(it => `
+            <li class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--card)] border border-[var(--rule)] shadow-sm">
+              <label class="flex items-center gap-2 cursor-pointer truncate">
+                <input type="checkbox" class="em-chk accent-[var(--accent)] rounded" data-id="${it.id}" ${it.done ? 'checked' : ''}/>
+                <span class="${it.done ? 'line-through text-[var(--muted)]' : 'text-[var(--ink)] font-medium'} truncate">${escapeHtml(it.text)}</span>
+              </label>
+              <button type="button" class="em-del text-xs text-[var(--muted)] hover:text-rose-500 font-bold px-1" data-id="${it.id}">x</button>
+            </li>
+          `).join('');
+        });
+
+        area.querySelectorAll('.em-chk').forEach(c => {
+          c.onchange = () => {
+            const t = emTasks.find(it => it.id === parseInt(c.dataset.id, 10));
+            if (t) { t.done = c.checked; renderEisenhower(); }
+          };
+        });
+
+        area.querySelectorAll('.em-del').forEach(b => {
+          b.onclick = () => {
+            emTasks = emTasks.filter(it => it.id !== parseInt(b.dataset.id, 10));
+            renderEisenhower();
+          };
+        });
+      }
+
+      area.querySelector('#em-add-btn').onclick = () => {
+        const inp = area.querySelector('#em-task-inp');
+        const qSel = area.querySelector('#em-quad-sel');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        emTasks.push({ id: Date.now(), text: txt, q: qSel.value, done: false });
+        inp.value = '';
+        renderEisenhower();
+      };
+
+      area.querySelector('#em-print-btn').onclick = () => {
+        printStyledDocument(area.querySelector('#em-sheet'), 'Eisenhower Matrix - Hivly');
+      };
+
+      renderEisenhower();
+      return true;
+    }
+
+    // 8. Markdown to HTML (/dev/markdown-to-html/)
+    if (slug === 'markdown-to-html' || path.includes('markdown-to-html')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-3 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 flex flex-col">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Markdown Editor</span>
+              <span class="text-xs text-[var(--muted)]">Live Rendering</span>
+            </div>
+            <textarea id="md-inp" class="w-full flex-1 min-h-[360px] p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-mono text-xs text-[var(--ink)] resize-y outline-none focus:border-[var(--accent)]" placeholder="Write markdown here..."></textarea>
+          </div>
+          <div class="space-y-3 flex flex-col">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">HTML Live Preview</span>
+              <div class="flex items-center gap-2">
+                <button id="md-copy-html" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy HTML</button>
+              </div>
+            </div>
+            <div id="md-preview-pane" class="w-full flex-1 min-h-[360px] p-6 rounded-2xl border border-[var(--rule)] bg-white dark:bg-slate-900 text-[var(--ink)] overflow-y-auto prose dark:prose-invert text-sm"></div>
+          </div>
+        </div>
+      `;
+
+      const sampleMd = `# Project Documentation\\n\\nWelcome to **Hivly Platform**. All tools execute 100% *client-side* in your browser.\\n\\n## Key Features\\n* **Privacy First**: Zero server tracking\\n* **Fast**: Instant vector PDF exports\\n* **Open Source**: MIT licensed\\n\\n> Simplicity is the prerequisite for reliability.`;
+      const inp = area.querySelector('#md-inp');
+      const prev = area.querySelector('#md-preview-pane');
+      const copyBtn = area.querySelector('#md-copy-html');
+      inp.value = sampleMd;
+
+      function renderMarkdown() {
+        const txt = inp.value;
+        let html = escapeHtml(txt);
+        // Headers
+        html = html.replace(/^### (.*$)/gim, '<h3 class="text-base font-bold my-2">$1</h3>');
+        html = html.replace(/^## (.*$)/gim, '<h2 class="text-lg font-bold my-3 border-b border-[var(--rule)] pb-1">$1</h2>');
+        html = html.replace(/^# (.*$)/gim, '<h1 class="text-xl font-extrabold my-4 text-[var(--accent)]">$1</h1>');
+        // Bold & Italic
+        html = html.replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>');
+        html = html.replace(/\\*(.*?)\\*/g, '<em>$1</em>');
+        // Blockquotes
+        html = html.replace(/^\\> (.*$)/gim, '<blockquote class="border-l-4 border-[var(--accent)] pl-3 italic my-2 text-[var(--muted)]">$1</blockquote>');
+        // Lists
+        html = html.replace(/^\\* (.*$)/gim, '<li class="ml-4 list-disc">$1</li>');
+        html = html.replace(/\\n/g, '<br/>');
+
+        prev.innerHTML = html;
+      }
+
+      inp.addEventListener('input', renderMarkdown);
+      copyBtn.onclick = () => copyBtnFeedback(copyBtn, prev.innerHTML);
+      renderMarkdown();
+      return true;
+    }
+
+
+    // 9. CSS Button Generator
+    if (slug === 'css-button-generator' || path.includes('css-button')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Button Controls</h3>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Button Text</label>
+              <input id="btn-text-inp" type="text" value="Get Started" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-bold"/>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Background Color</label>
+                <input id="btn-bg-col" type="color" value="#2563eb" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Text Color</label>
+                <input id="btn-txt-col" type="color" value="#ffffff" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Padding X</span><span id="btn-px-val" class="font-mono text-emerald-600 dark:text-emerald-400">24px</span></div>
+                <input id="btn-px" type="range" min="8" max="48" value="24" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Padding Y</span><span id="btn-py-val" class="font-mono text-emerald-600 dark:text-emerald-400">12px</span></div>
+                <input id="btn-py" type="range" min="4" max="24" value="12" class="w-full accent-[var(--accent)]"/>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Border Radius</span><span id="btn-rad-val" class="font-mono text-emerald-600 dark:text-emerald-400">12px</span></div>
+              <input id="btn-rad" type="range" min="0" max="32" value="12" class="w-full accent-[var(--accent)]"/>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex items-center justify-center">
+              <button id="btn-preview-btn" type="button" class="transition-all duration-150 cursor-pointer shadow-md hover:scale-105 active:scale-95">Get Started</button>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS & HTML</span>
+                <button id="btn-copy-css" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="btn-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const tInp = area.querySelector('#btn-text-inp'), bgCol = area.querySelector('#btn-bg-col'), txtCol = area.querySelector('#btn-txt-col');
+      const px = area.querySelector('#btn-px'), py = area.querySelector('#btn-py'), rad = area.querySelector('#btn-rad');
+      const pBtn = area.querySelector('#btn-preview-btn'), codeEl = area.querySelector('#btn-code');
+
+      function updateButton() {
+        area.querySelector('#btn-px-val').textContent = px.value + 'px';
+        area.querySelector('#btn-py-val').textContent = py.value + 'px';
+        area.querySelector('#btn-rad-val').textContent = rad.value + 'px';
+
+        pBtn.textContent = tInp.value || 'Button';
+        pBtn.style.backgroundColor = bgCol.value;
+        pBtn.style.color = txtCol.value;
+        pBtn.style.padding = `${py.value}px ${px.value}px`;
+        pBtn.style.borderRadius = `${rad.value}px`;
+        pBtn.style.fontWeight = '700';
+        pBtn.style.fontSize = '14px';
+
+        codeEl.textContent = `.custom-btn {\n  background-color: ${bgCol.value};\n  color: ${txtCol.value};\n  padding: ${py.value}px ${px.value}px;\n  border-radius: ${rad.value}px;\n  font-weight: 700;\n  border: none;\n  cursor: pointer;\n  transition: all 0.15s ease;\n}`;
+      }
+
+      [tInp, bgCol, txtCol, px, py, rad].forEach(el => el.addEventListener('input', updateButton));
+      area.querySelector('#btn-copy-css').onclick = () => copyBtnFeedback(area.querySelector('#btn-copy-css'), codeEl.textContent);
+      updateButton();
+      return true;
+    }
+
+    // 10. CSS Clip Path Generator
+    if (slug === 'css-clip-path-generator' || path.includes('css-clip-path')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Shape Selector</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="cp-btn px-3 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]" data-val="polygon(50% 0%, 0% 100%, 100% 100%)">Triangle</button>
+              <button type="button" class="cp-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-val="polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)">Hexagon</button>
+              <button type="button" class="cp-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-val="polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)">Star</button>
+              <button type="button" class="cp-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-val="circle(50% at 50% 50%)">Circle</button>
+              <button type="button" class="cp-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-val="polygon(0% 0%, 100% 0%, 100% 75%, 75% 75%, 75% 100%, 50% 75%, 0% 75%)">Message Bubble</button>
+              <button type="button" class="cp-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-val="polygon(75% 0%, 100% 50%, 75% 100%, 0% 100%, 25% 50%, 0% 0%)">Chevron</button>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex items-center justify-center">
+              <div id="cp-preview-box" class="w-48 h-48 bg-gradient-to-tr from-rose-500 via-purple-500 to-indigo-500 transition-all duration-200"></div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="cp-copy-css" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="cp-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const box = area.querySelector('#cp-preview-box'), codeEl = area.querySelector('#cp-code');
+      let currentVal = 'polygon(50% 0%, 0% 100%, 100% 100%)';
+
+      function updateClip() {
+        box.style.clipPath = currentVal;
+        box.style.webkitClipPath = currentVal;
+        codeEl.textContent = `clip-path: ${currentVal};\n-webkit-clip-path: ${currentVal};`;
+      }
+
+      area.querySelectorAll('.cp-btn').forEach(b => {
+        b.onclick = () => {
+          area.querySelectorAll('.cp-btn').forEach(el => { el.className = 'cp-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]'; });
+          b.className = 'cp-btn px-3 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]';
+          currentVal = b.dataset.val;
+          updateClip();
+        };
+      });
+
+      area.querySelector('#cp-copy-css').onclick = () => copyBtnFeedback(area.querySelector('#cp-copy-css'), codeEl.textContent);
+      updateClip();
+      return true;
+    }
+
+    // 11. Glassmorphism Generator
+    if (slug === 'glassmorphism-css-generator' || path.includes('glassmorphism')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Glass Controls</h3>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Blur</span><span id="glass-blur-val" class="font-mono text-emerald-600">16px</span></div>
+              <input id="glass-blur" type="range" min="0" max="40" value="16" class="w-full accent-[var(--accent)]"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Transparency</span><span id="glass-op-val" class="font-mono text-emerald-600">25%</span></div>
+              <input id="glass-op" type="range" min="5" max="95" value="25" class="w-full accent-[var(--accent)]"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Border Opacity</span><span id="glass-bop-val" class="font-mono text-emerald-600">20%</span></div>
+              <input id="glass-bop" type="range" min="0" max="80" value="20" class="w-full accent-[var(--accent)]"/>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-600 p-8 flex items-center justify-center relative overflow-hidden">
+              <div class="w-24 h-24 rounded-full bg-cyan-300 absolute -top-4 -left-4 blur-sm"></div>
+              <div class="w-24 h-24 rounded-full bg-pink-400 absolute -bottom-4 -right-4 blur-sm"></div>
+              <div id="glass-preview-box" class="w-56 h-36 rounded-2xl p-4 flex flex-col justify-between text-white shadow-2xl relative z-10 transition-all">
+                <span class="text-xs font-bold uppercase tracking-wider opacity-80">Glass Card</span>
+                <p class="text-sm font-semibold">Frosted Glass UI</p>
+                <span class="text-[10px] opacity-70">100% Client-Side CSS</span>
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="glass-copy-css" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="glass-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const bl = area.querySelector('#glass-blur'), op = area.querySelector('#glass-op'), bop = area.querySelector('#glass-bop');
+      const box = area.querySelector('#glass-preview-box'), codeEl = area.querySelector('#glass-code');
+
+      function updateGlass() {
+        area.querySelector('#glass-blur-val').textContent = bl.value + 'px';
+        area.querySelector('#glass-op-val').textContent = op.value + '%';
+        area.querySelector('#glass-bop-val').textContent = bop.value + '%';
+
+        const bgVal = `rgba(255, 255, 255, ${(op.value / 100).toFixed(2)})`;
+        const borderVal = `1px solid rgba(255, 255, 255, ${(bop.value / 100).toFixed(2)})`;
+        const blurVal = `blur(${bl.value}px)`;
+
+        box.style.background = bgVal;
+        box.style.backdropFilter = blurVal;
+        box.style.webkitBackdropFilter = blurVal;
+        box.style.border = borderVal;
+
+        codeEl.textContent = `background: ${bgVal};\nbackdrop-filter: ${blurVal};\n-webkit-backdrop-filter: ${blurVal};\nborder: ${borderVal};\nborder-radius: 16px;`;
+      }
+
+      [bl, op, bop].forEach(el => el.addEventListener('input', updateGlass));
+      area.querySelector('#glass-copy-css').onclick = () => copyBtnFeedback(area.querySelector('#glass-copy-css'), codeEl.textContent);
+      updateGlass();
+      return true;
+    }
+
+    // 12. Neumorphism Generator
+    if (slug === 'neumorphism-generator' || path.includes('neumorphism')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Neumorphic Properties</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Distance</span><span id="neu-dist-val" class="font-mono text-emerald-600">12px</span></div>
+                <input id="neu-dist" type="range" min="4" max="30" value="12" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1"><span>Blur</span><span id="neu-blur-val" class="font-mono text-emerald-600">24px</span></div>
+                <input id="neu-blur" type="range" min="8" max="50" value="24" class="w-full accent-[var(--accent)]"/>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Radius</span><span id="neu-rad-val" class="font-mono text-emerald-600">24px</span></div>
+              <input id="neu-rad" type="range" min="0" max="60" value="24" class="w-full accent-[var(--accent)]"/>
+            </div>
+            <div class="pt-2 border-t border-[var(--rule)]">
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Light Source</label>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" class="neu-dir-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]" data-x="1" data-y="1">TL</button>
+                <button type="button" class="neu-dir-btn px-2 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)]" data-x="-1" data-y="1">TR</button>
+                <button type="button" class="neu-dir-btn px-2 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)]" data-x="1" data-y="-1">BL</button>
+                <button type="button" class="neu-dir-btn px-2 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)]" data-x="-1" data-y="-1">BR</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-[#e0e5ec] p-8 flex items-center justify-center">
+              <div id="neu-preview-box" class="w-40 h-40 bg-[#e0e5ec] flex items-center justify-center font-bold text-xs text-slate-500 uppercase tracking-wider transition-all duration-75">
+                Soft UI
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="neu-copy-css" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="neu-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      let dirX = 1, dirY = 1;
+      const dist = area.querySelector('#neu-dist'), bl = area.querySelector('#neu-blur'), rad = area.querySelector('#neu-rad');
+      const box = area.querySelector('#neu-preview-box'), codeEl = area.querySelector('#neu-code');
+
+      function updateNeu() {
+        area.querySelector('#neu-dist-val').textContent = dist.value + 'px';
+        area.querySelector('#neu-blur-val').textContent = bl.value + 'px';
+        area.querySelector('#neu-rad-val').textContent = rad.value + 'px';
+
+        const d = parseInt(dist.value, 10);
+        const b = parseInt(bl.value, 10);
+        const s1 = `${dirX * d}px ${dirY * d}px ${b}px #a3b1c6`;
+        const s2 = `${-dirX * d}px ${-dirY * d}px ${b}px #ffffff`;
+        const cssVal = `${s1}, ${s2}`;
+
+        box.style.borderRadius = rad.value + 'px';
+        box.style.boxShadow = cssVal;
+        codeEl.textContent = `border-radius: ${rad.value}px;\nbackground: #e0e5ec;\nbox-shadow: ${cssVal};`;
+      }
+
+      [dist, bl, rad].forEach(el => el.addEventListener('input', updateNeu));
+      area.querySelectorAll('.neu-dir-btn').forEach(btn => {
+        btn.onclick = () => {
+          area.querySelectorAll('.neu-dir-btn').forEach(el => el.className = 'neu-dir-btn px-2 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)]');
+          btn.className = 'neu-dir-btn px-2 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]';
+          dirX = parseInt(btn.dataset.x, 10);
+          dirY = parseInt(btn.dataset.y, 10);
+          updateNeu();
+        };
+      });
+
+      area.querySelector('#neu-copy-css').onclick = () => copyBtnFeedback(area.querySelector('#neu-copy-css'), codeEl.textContent);
+      updateNeu();
+      return true;
+    }
+
+    // 13. CSS Toggle Switch Generator
+    if (slug === 'css-toggle-switch-generator' || path.includes('toggle-switch')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Switch Styling</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Active Color</label>
+                <input id="sw-active-col" type="color" value="#10b981" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Inactive Color</label>
+                <input id="sw-inactive-col" type="color" value="#94a3b8" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1"><span>Size Scale</span><span id="sw-size-val" class="font-mono text-emerald-600">1x</span></div>
+              <input id="sw-size" type="range" min="80" max="160" value="100" class="w-full accent-[var(--accent)]"/>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex flex-col items-center justify-center gap-3">
+              <label class="relative inline-flex items-center cursor-pointer select-none">
+                <input id="sw-chk" type="checkbox" checked class="sr-only peer"/>
+                <div id="sw-track" class="w-14 h-8 bg-[#10b981] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all"></div>
+              </label>
+              <span id="sw-state-txt" class="text-xs font-bold text-emerald-600 uppercase tracking-wider">State: ON</span>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">HTML & CSS</span>
+                <button id="sw-copy-btn" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy Code</button>
+              </div>
+              <pre id="sw-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const chk = area.querySelector('#sw-chk'), track = area.querySelector('#sw-track'), actCol = area.querySelector('#sw-active-col'), inactCol = area.querySelector('#sw-inactive-col');
+      const stateTxt = area.querySelector('#sw-state-txt'), codeEl = area.querySelector('#sw-code'), sizeSl = area.querySelector('#sw-size');
+
+      function updateSwitch() {
+        const on = chk.checked;
+        track.style.backgroundColor = on ? actCol.value : inactCol.value;
+        stateTxt.textContent = on ? 'State: ON' : 'State: OFF';
+        stateTxt.className = on ? 'text-xs font-bold text-emerald-600 uppercase tracking-wider' : 'text-xs font-bold text-slate-500 uppercase tracking-wider';
+
+        const scale = sizeSl.value / 100;
+        track.style.transform = `scale(${scale})`;
+        area.querySelector('#sw-size-val').textContent = scale.toFixed(2) + 'x';
+
+        codeEl.textContent = `/* HTML */\n<label class="toggle-switch">\n  <input type="checkbox" checked />\n  <span class="slider"></span>\n</label>\n\n/* CSS */\n.toggle-switch input:checked + .slider {\n  background-color: ${actCol.value};\n}\n.slider {\n  background-color: ${inactCol.value};\n}`;
+      }
+
+      [chk, actCol, inactCol, sizeSl].forEach(el => el.addEventListener('input', updateSwitch));
+      area.querySelector('#sw-copy-btn').onclick = () => copyBtnFeedback(area.querySelector('#sw-copy-btn'), codeEl.textContent);
+      updateSwitch();
+      return true;
+    }
+
+    // 14. CSS Loader Generator
+    if (slug === 'css-loader-generator' || path.includes('css-loader')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Spinner Styles</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="ldr-type-btn px-3 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]" data-type="ring">Spinning Ring</button>
+              <button type="button" class="ldr-type-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-type="pulse">Pulse Ring</button>
+              <button type="button" class="ldr-type-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-type="dots">Pulsing Dots</button>
+              <button type="button" class="ldr-type-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-type="dual">Dual Ring</button>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Color</label>
+              <input id="ldr-col" type="color" value="#3b82f6" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex items-center justify-center">
+              <div id="ldr-preview-mount"></div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS & HTML</span>
+                <button id="ldr-copy-css" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy Code</button>
+              </div>
+              <pre id="ldr-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      let currentType = 'ring';
+      const colInp = area.querySelector('#ldr-col'), mount = area.querySelector('#ldr-preview-mount'), codeEl = area.querySelector('#ldr-code');
+
+      function updateLoader() {
+        const c = colInp.value;
+        if (currentType === 'ring') {
+          mount.innerHTML = `<div class="w-12 h-12 rounded-full border-4 border-slate-200 dark:border-slate-800 animate-spin" style="border-top-color: ${c};"></div>`;
+          codeEl.textContent = `.spinner {\n  width: 48px;\n  height: 48px;\n  border: 4px solid #e2e8f0;\n  border-top-color: ${c};\n  border-radius: 50%;\n  animation: spin 1s linear infinite;\n}\n@keyframes spin {\n  to { transform: rotate(360deg); }\n}`;
+        } else if (currentType === 'pulse') {
+          mount.innerHTML = `<div class="w-12 h-12 rounded-full animate-ping opacity-75" style="background-color: ${c};"></div>`;
+          codeEl.textContent = `.pulse {\n  width: 48px;\n  height: 48px;\n  border-radius: 50%;\n  background-color: ${c};\n  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;\n}`;
+        } else if (currentType === 'dots') {
+          mount.innerHTML = `<div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded-full animate-bounce" style="background-color: ${c}; animation-delay: 0s;"></div><div class="w-3.5 h-3.5 rounded-full animate-bounce" style="background-color: ${c}; animation-delay: 0.15s;"></div><div class="w-3.5 h-3.5 rounded-full animate-bounce" style="background-color: ${c}; animation-delay: 0.3s;"></div></div>`;
+          codeEl.textContent = `.dots > div {\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background-color: ${c};\n  animation: bounce 1s infinite alternate;\n}`;
+        } else {
+          mount.innerHTML = `<div class="w-12 h-12 rounded-full border-4 border-transparent animate-spin" style="border-top-color: ${c}; border-bottom-color: ${c};"></div>`;
+          codeEl.textContent = `.dual-ring {\n  width: 48px;\n  height: 48px;\n  border: 4px solid transparent;\n  border-top-color: ${c};\n  border-bottom-color: ${c};\n  border-radius: 50%;\n  animation: spin 1.2s linear infinite;\n}`;
+        }
+      }
+
+      area.querySelectorAll('.ldr-type-btn').forEach(btn => {
+        btn.onclick = () => {
+          area.querySelectorAll('.ldr-type-btn').forEach(el => el.className = 'ldr-type-btn px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]');
+          btn.className = 'ldr-type-btn px-3 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]';
+          currentType = btn.dataset.type;
+          updateLoader();
+        };
+      });
+
+      colInp.addEventListener('input', updateLoader);
+      area.querySelector('#ldr-copy-css').onclick = () => copyBtnFeedback(area.querySelector('#ldr-copy-css'), codeEl.textContent);
+      updateLoader();
+      return true;
+    }
+
+    // 15. CSS Triangle Generator
+    if (slug === 'css-triangle-generator' || path.includes('triangle-generator')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Triangle Direction</h3>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" class="tri-dir px-3 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]" data-dir="top">Top</button>
+              <button type="button" class="tri-dir px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-dir="bottom">Bottom</button>
+              <button type="button" class="tri-dir px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-dir="left">Left</button>
+              <button type="button" class="tri-dir px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]" data-dir="right">Right</button>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Size (px)</label>
+                <input id="tri-size" type="range" min="10" max="80" value="30" class="w-full accent-[var(--accent)]"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Color</label>
+                <input id="tri-col" type="color" value="#f59e0b" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer"/>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="flex-1 min-h-[220px] rounded-2xl border border-[var(--rule)] bg-slate-100 dark:bg-slate-900/60 p-8 flex items-center justify-center">
+              <div id="tri-preview" class="w-0 h-0 transition-all"></div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[var(--muted)] uppercase">CSS Code</span>
+                <button id="tri-copy-css" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy CSS</button>
+              </div>
+              <pre id="tri-code" class="p-2 text-xs font-mono overflow-x-auto text-[var(--ink)] select-all bg-black/5 dark:bg-white/5 rounded-lg"></pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      let dir = 'top';
+      const size = area.querySelector('#tri-size'), col = area.querySelector('#tri-col');
+      const box = area.querySelector('#tri-preview'), codeEl = area.querySelector('#tri-code');
+
+      function updateTriangle() {
+        const s = parseInt(size.value, 10);
+        const c = col.value;
+        box.style.border = 'none';
+
+        let css = `width: 0;\nheight: 0;\n`;
+        if (dir === 'top') {
+          box.style.borderLeft = `${s}px solid transparent`;
+          box.style.borderRight = `${s}px solid transparent`;
+          box.style.borderBottom = `${s * 1.5}px solid ${c}`;
+          css += `border-left: ${s}px solid transparent;\nborder-right: ${s}px solid transparent;\nborder-bottom: ${s * 1.5}px solid ${c};`;
+        } else if (dir === 'bottom') {
+          box.style.borderLeft = `${s}px solid transparent`;
+          box.style.borderRight = `${s}px solid transparent`;
+          box.style.borderTop = `${s * 1.5}px solid ${c}`;
+          css += `border-left: ${s}px solid transparent;\nborder-right: ${s}px solid transparent;\nborder-top: ${s * 1.5}px solid ${c};`;
+        } else if (dir === 'left') {
+          box.style.borderTop = `${s}px solid transparent`;
+          box.style.borderBottom = `${s}px solid transparent`;
+          box.style.borderRight = `${s * 1.5}px solid ${c}`;
+          css += `border-top: ${s}px solid transparent;\nborder-bottom: ${s}px solid transparent;\nborder-right: ${s * 1.5}px solid ${c};`;
+        } else {
+          box.style.borderTop = `${s}px solid transparent`;
+          box.style.borderBottom = `${s}px solid transparent`;
+          box.style.borderLeft = `${s * 1.5}px solid ${c}`;
+          css += `border-top: ${s}px solid transparent;\nborder-bottom: ${s}px solid transparent;\nborder-left: ${s * 1.5}px solid ${c};`;
+        }
+        codeEl.textContent = css;
+      }
+
+      area.querySelectorAll('.tri-dir').forEach(b => {
+        b.onclick = () => {
+          area.querySelectorAll('.tri-dir').forEach(el => el.className = 'tri-dir px-3 py-2 rounded-xl text-xs font-bold border border-[var(--rule)]');
+          b.className = 'tri-dir px-3 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)]';
+          dir = b.dataset.dir;
+          updateTriangle();
+        };
+      });
+
+      [size, col].forEach(el => el.addEventListener('input', updateTriangle));
+      area.querySelector('#tri-copy-css').onclick = () => copyBtnFeedback(area.querySelector('#tri-copy-css'), codeEl.textContent);
+      updateTriangle();
+      return true;
+    }
+
+    // 16. PayPal Link Generator
+    if (slug === 'paypal-link-generator' || path.includes('paypal-link')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">PayPal Link Builder</h3>
+            <div class="grid grid-cols-[1fr_100px] gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">PayPal Username / Me Handle</label>
+                <input id="pp-user" type="text" value="jordanavery" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Currency</label>
+                <select id="pp-cur" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold">
+                  <option value="USD">USD ($)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="CAD">CAD ($)</option>
+                  <option value="AUD">AUD ($)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Amount (Optional)</label>
+              <input id="pp-amt" type="number" value="50" min="1" step="any" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-mono"/>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <a id="pp-test-link" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0070ba] text-white hover:bg-[#003087] transition-all flex items-center gap-1.5 cursor-pointer">
+                Pay via PayPal
+              </a>
+              <button id="pp-copy-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] transition-all cursor-pointer">Copy URL</button>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="rounded-2xl border border-[var(--rule)] bg-[#003087] text-white p-5 flex flex-col justify-between min-h-[180px] shadow-sm">
+              <div class="flex items-center justify-between border-b border-white/20 pb-3">
+                <span class="font-bold text-sm tracking-wide">PayPal Checkout</span>
+                <span class="text-xs bg-white/20 px-2 py-0.5 rounded font-mono" id="pp-cur-badge">USD</span>
+              </div>
+              <div class="my-4">
+                <p class="text-xs text-white/70">Paying to</p>
+                <p class="font-extrabold text-lg" id="pp-card-name">paypal.me/jordanavery</p>
+                <p class="text-2xl font-black text-[#00c5ff] mt-1" id="pp-card-amt">$50.00</p>
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 flex items-center gap-4">
+              <canvas id="pp-qr" class="w-20 h-20 bg-white p-1 rounded-lg border border-[var(--rule)] shrink-0"></canvas>
+              <div class="text-xs space-y-1 overflow-hidden">
+                <span class="font-bold uppercase tracking-wider text-[var(--muted)]">Payment QR Code</span>
+                <p class="text-[var(--muted)] truncate" id="pp-url-preview">https://paypal.me/...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const uInp = area.querySelector('#pp-user'), curSel = area.querySelector('#pp-cur'), amtInp = area.querySelector('#pp-amt');
+      const testLink = area.querySelector('#pp-test-link'), copyBtn = area.querySelector('#pp-copy-btn');
+      const cardName = area.querySelector('#pp-card-name'), cardAmt = area.querySelector('#pp-card-amt'), urlPreview = area.querySelector('#pp-url-preview');
+      const curBadge = area.querySelector('#pp-cur-badge'), qrCanvas = area.querySelector('#pp-qr');
+
+      function updatePayPalLink() {
+        const user = (uInp.value || '').trim().replace(/^@/, '');
+        const amt = parseFloat(amtInp.value) || 0;
+        const cur = curSel.value;
+        const fullUrl = `https://paypal.me/${user}${amt > 0 ? '/' + amt + cur : ''}`;
+
+        testLink.href = fullUrl;
+        cardName.textContent = `paypal.me/${user}`;
+        cardAmt.textContent = amt > 0 ? `${cur} ${amt.toFixed(2)}` : 'Any Amount';
+        curBadge.textContent = cur;
+        urlPreview.textContent = fullUrl;
+
+        if (window.QRious) {
+          new window.QRious({ element: qrCanvas, value: fullUrl, size: 160 });
+        }
+      }
+
+      [uInp, curSel, amtInp].forEach(el => el.addEventListener('input', updatePayPalLink));
+      copyBtn.onclick = () => copyBtnFeedback(copyBtn, testLink.href);
+      updatePayPalLink();
+      return true;
+    }
+
+    // 17. Mailto Link Generator
+    if (slug === 'mailto-link-generator' || path.includes('mailto-link')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Email Composer</h3>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Recipient Email (To)</label>
+              <input id="ml-to" type="email" value="contact@acme.com" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold"/>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Subject</label>
+              <input id="ml-sub" type="text" value="Partnership Inquiry" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm"/>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Body Message</label>
+              <textarea id="ml-body" class="w-full h-24 p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm resize-y">Hi team,\n\nI would like to explore a partnership opportunity with your team.</textarea>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <a id="ml-test-link" href="#" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer">
+                Launch Mail Client
+              </a>
+              <button id="ml-copy-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] transition-all cursor-pointer">Copy Mailto</button>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="rounded-2xl border border-[var(--rule)] bg-white dark:bg-slate-900 p-5 flex flex-col justify-between min-h-[220px] shadow-sm">
+              <div class="border-b border-[var(--rule)] pb-2 space-y-1 text-xs">
+                <div class="flex gap-2"><span class="font-bold text-[var(--muted)] w-12">To:</span><span id="ml-card-to" class="text-[var(--ink)] font-mono">contact@acme.com</span></div>
+                <div class="flex gap-2"><span class="font-bold text-[var(--muted)] w-12">Subject:</span><span id="ml-card-sub" class="text-[var(--ink)] font-semibold">Partnership Inquiry</span></div>
+              </div>
+              <div id="ml-card-body" class="my-4 text-xs text-[var(--ink)] whitespace-pre-wrap"></div>
+              <div class="text-[10px] text-[var(--muted)] text-right">Standard RFC 6068 Mailto</div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 flex items-center gap-4">
+              <canvas id="ml-qr" class="w-20 h-20 bg-white p-1 rounded-lg border border-[var(--rule)] shrink-0"></canvas>
+              <div class="text-xs space-y-1 overflow-hidden">
+                <span class="font-bold uppercase tracking-wider text-[var(--muted)]">Mailto QR Code</span>
+                <p class="text-[var(--muted)] truncate" id="ml-url-preview">mailto:...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const toInp = area.querySelector('#ml-to'), subInp = area.querySelector('#ml-sub'), bodyInp = area.querySelector('#ml-body');
+      const testLink = area.querySelector('#ml-test-link'), copyBtn = area.querySelector('#ml-copy-btn');
+      const cardTo = area.querySelector('#ml-card-to'), cardSub = area.querySelector('#ml-card-sub'), cardBody = area.querySelector('#ml-card-body');
+      const urlPreview = area.querySelector('#ml-url-preview'), qrCanvas = area.querySelector('#ml-qr');
+
+      function updateMailto() {
+        const to = (toInp.value || '').trim();
+        const sub = encodeURIComponent(subInp.value.trim());
+        const body = encodeURIComponent(bodyInp.value.trim());
+        const fullUrl = `mailto:${to}?subject=${sub}&body=${body}`;
+
+        testLink.href = fullUrl;
+        cardTo.textContent = to || '(No recipient)';
+        cardSub.textContent = subInp.value || '(No subject)';
+        cardBody.textContent = bodyInp.value || '';
+        urlPreview.textContent = fullUrl;
+
+        if (window.QRious) {
+          new window.QRious({ element: qrCanvas, value: fullUrl, size: 160 });
+        }
+      }
+
+      [toInp, subInp, bodyInp].forEach(el => el.addEventListener('input', updateMailto));
+      copyBtn.onclick = () => copyBtnFeedback(copyBtn, testLink.href);
+      updateMailto();
+      return true;
+    }
+
+    // 18. YouTube Timestamp Link
+    if (slug === 'youtube-timestamp-link' || path.includes('youtube-timestamp')) {
+      area.innerHTML = `
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div class="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">Timestamp Controls</h3>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">YouTube Video URL or ID</label>
+              <input id="yt-url" type="text" value="https://www.youtube.com/watch?v=dQw4w9WgXcQ" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-mono"/>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Hours</label>
+                <input id="yt-h" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-mono"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Minutes</label>
+                <input id="yt-m" type="number" min="0" max="59" value="1" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-mono"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1 text-[var(--muted)]">Seconds</label>
+                <input id="yt-s" type="number" min="0" max="59" value="24" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-mono"/>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+              <a id="yt-test-link" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#ff0000] text-white hover:bg-[#cc0000] transition-all cursor-pointer">Open Video</a>
+              <button id="yt-copy-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] transition-all cursor-pointer">Copy URL</button>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-4">
+            <div class="rounded-2xl border border-[var(--rule)] bg-slate-900 text-white p-5 flex flex-col justify-between min-h-[180px] shadow-sm">
+              <div class="flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-wider">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span> YouTube Timestamp Link
+              </div>
+              <div class="my-4">
+                <p class="text-xs text-slate-400">Target Time</p>
+                <p class="text-2xl font-black text-white font-mono" id="yt-fmt-time">0h 1m 24s</p>
+                <p class="text-xs text-emerald-400 font-mono mt-1" id="yt-sec-total">= 84 seconds</p>
+              </div>
+              <p class="text-xs text-slate-400 truncate" id="yt-full-url"></p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const urlInp = area.querySelector('#yt-url'), hInp = area.querySelector('#yt-h'), mInp = area.querySelector('#yt-m'), sInp = area.querySelector('#yt-s');
+      const testLink = area.querySelector('#yt-test-link'), copyBtn = area.querySelector('#yt-copy-btn');
+      const fmtTime = area.querySelector('#yt-fmt-time'), secTotal = area.querySelector('#yt-sec-total'), fullUrlEl = area.querySelector('#yt-full-url');
+
+      function updateYtLink() {
+        const h = parseInt(hInp.value, 10) || 0;
+        const m = parseInt(mInp.value, 10) || 0;
+        const s = parseInt(sInp.value, 10) || 0;
+        const totalSec = h * 3600 + m * 60 + s;
+
+        let base = urlInp.value.trim() || 'https://youtu.be/dQw4w9WgXcQ';
+        base = base.replace(/[?&]t=[^&]*/, '');
+        const sep = base.includes('?') ? '&' : '?';
+        const finalUrl = `${base}${sep}t=${totalSec}s`;
+
+        testLink.href = finalUrl;
+        fmtTime.textContent = `${h}h ${m}m ${s}s`;
+        secTotal.textContent = `= ${totalSec} seconds`;
+        fullUrlEl.textContent = finalUrl;
+      }
+
+      [urlInp, hInp, mInp, sInp].forEach(el => el.addEventListener('input', updateYtLink));
+      copyBtn.onclick = () => copyBtnFeedback(copyBtn, testLink.href);
+      updateYtLink();
+      return true;
+    }
+
+    // 19. Meeting Notes Template
+    if (slug === 'meeting-notes-template' || path.includes('meeting-notes')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Executive Meeting Notes</span>
+            <div class="flex items-center gap-2">
+              <button id="mn-print-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">Print Sheet</button>
+            </div>
+          </div>
+
+          <div id="mn-sheet" class="rounded-2xl border border-[var(--rule)] bg-white p-6 sm:p-8 space-y-5 text-slate-900 shadow-md">
+            <div class="border-b-2 border-slate-900 pb-3">
+              <input id="mn-title" type="text" value="Q4 Product Strategy & Architecture Sync" class="w-full text-xl font-extrabold text-slate-900 border-none outline-none bg-transparent"/>
+              <div class="grid sm:grid-cols-3 gap-2 mt-2 text-xs text-slate-600">
+                <input id="mn-date" type="text" value="Date: Today" class="bg-transparent border-none outline-none"/>
+                <input id="mn-time" type="text" value="Time: 10:00 AM - 11:00 AM" class="bg-transparent border-none outline-none"/>
+                <input id="mn-lead" type="text" value="Lead: Jordan Avery" class="bg-transparent border-none outline-none"/>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-teal-800">1. Attendees</h4>
+              <input id="mn-att" type="text" value="Jordan Avery, Alex Rivera, Sarah Chen, David Miller" class="w-full text-xs text-slate-700 p-2 rounded border border-slate-200 outline-none"/>
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-teal-800">2. Agenda & Discussion</h4>
+              <textarea id="mn-agenda" class="w-full h-24 text-xs text-slate-700 p-2 rounded border border-slate-200 outline-none resize-y">1. Review client-side performance milestones\n2. Finalize PDF template vector export standard\n3. Coordinate subagent roadmap</textarea>
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-teal-800">3. Action Items</h4>
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-left border-b border-slate-300">
+                    <th class="p-2 font-bold">Action Item</th>
+                    <th class="p-2 font-bold w-32">Owner</th>
+                    <th class="p-2 font-bold w-24">Due Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-slate-200">
+                    <td class="p-2"><input type="text" value="Deploy edge worker updates" class="w-full bg-transparent outline-none"/></td>
+                    <td class="p-2"><input type="text" value="Alex R." class="w-full bg-transparent outline-none"/></td>
+                    <td class="p-2"><input type="text" value="Friday" class="w-full bg-transparent outline-none"/></td>
+                  </tr>
+                  <tr class="border-b border-slate-200">
+                    <td class="p-2"><input type="text" value="Verify 23 live preview suites" class="w-full bg-transparent outline-none"/></td>
+                    <td class="p-2"><input type="text" value="Jordan A." class="w-full bg-transparent outline-none"/></td>
+                    <td class="p-2"><input type="text" value="Today" class="w-full bg-transparent outline-none"/></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      area.querySelector('#mn-print-btn').onclick = () => {
+        printStyledDocument(area.querySelector('#mn-sheet'), 'Meeting Notes - Hivly');
+      };
+      return true;
+    }
+
+    // 20. Student Planner (/print/student-planner/)
+    if (slug === 'student-planner' || path.includes('student-planner')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Weekly Student Planner</span>
+            <button id="sp-print-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">Print Planner</button>
+          </div>
+
+          <div id="sp-sheet" class="rounded-2xl border border-[var(--rule)] bg-white p-6 sm:p-8 space-y-5 text-slate-900 shadow-md">
+            <div class="flex justify-between items-center border-b-2 border-indigo-600 pb-3">
+              <div>
+                <h3 class="text-xl font-black text-indigo-900">WEEKLY STUDY PLANNER</h3>
+                <p class="text-xs text-slate-500">Academic Goals & Schedule</p>
+              </div>
+              <input type="text" value="Week of: Oct 26" class="text-right text-xs font-bold text-slate-700 bg-transparent outline-none"/>
+            </div>
+
+            <div class="grid sm:grid-cols-5 gap-3">
+              ${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(day => `
+                <div class="rounded-xl border border-slate-200 p-3 space-y-2 bg-slate-50">
+                  <h4 class="font-bold text-xs text-indigo-800 text-center">${day}</h4>
+                  <textarea class="w-full h-32 p-1.5 text-[11px] bg-white border border-slate-200 rounded outline-none resize-none" placeholder="Classes & Study..."></textarea>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4 pt-2">
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                <h4 class="text-xs font-bold text-indigo-800 uppercase">Top 3 Priorities</h4>
+                <input type="text" value="1. Finish machine learning homework" class="w-full text-xs p-1.5 bg-white border rounded outline-none"/>
+                <input type="text" value="2. Review calculus exam solutions" class="w-full text-xs p-1.5 bg-white border rounded outline-none"/>
+                <input type="text" value="3. Prepare group presentation deck" class="w-full text-xs p-1.5 bg-white border rounded outline-none"/>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                <h4 class="text-xs font-bold text-indigo-800 uppercase">Assignment Deadlines</h4>
+                <input type="text" value="• Math Problem Set (Due Wed 11:59 PM)" class="w-full text-xs p-1.5 bg-white border rounded outline-none"/>
+                <input type="text" value="• Lab Report Draft (Due Fri 5:00 PM)" class="w-full text-xs p-1.5 bg-white border rounded outline-none"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      area.querySelector('#sp-print-btn').onclick = () => {
+        printStyledDocument(area.querySelector('#sp-sheet'), 'Student Planner - Hivly');
+      };
+      return true;
+    }
+
+    // 21. Life in Weeks (/print/life-in-weeks/)
+    if (slug === 'life-in-weeks' || path.includes('life-in-weeks')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <div class="flex items-center gap-3">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-[var(--muted)]">Birthday</label>
+                <input id="liw-bday" type="date" value="2000-01-01" class="px-3 py-1.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold"/>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-[var(--muted)]">Expectancy</label>
+                <select id="liw-years" class="px-3 py-1.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold">
+                  <option value="80">80 Years</option>
+                  <option value="90" selected>90 Years</option>
+                  <option value="100">100 Years</option>
+                </select>
+              </div>
+            </div>
+            <button id="liw-print-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">Print Grid</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+              <p class="text-xs text-[var(--muted)] uppercase font-bold">Weeks Lived</p>
+              <p id="liw-lived" class="text-2xl font-black text-rose-500 font-mono">1,350</p>
+            </div>
+            <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+              <p class="text-xs text-[var(--muted)] uppercase font-bold">Weeks Remaining</p>
+              <p id="liw-rem" class="text-2xl font-black text-emerald-500 font-mono">3,330</p>
+            </div>
+            <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
+              <p class="text-xs text-[var(--muted)] uppercase font-bold">% Elapsed</p>
+              <p id="liw-pct" class="text-2xl font-black text-indigo-500 font-mono">28.8%</p>
+            </div>
+          </div>
+
+          <div id="liw-sheet" class="rounded-2xl border border-[var(--rule)] bg-white p-4 sm:p-6 overflow-x-auto shadow-inner">
+            <canvas id="liw-canvas" width="840" height="1200" class="w-full max-w-[840px] h-auto block mx-auto"></canvas>
+          </div>
+        </div>
+      `;
+
+      const bdayInp = area.querySelector('#liw-bday'), yrsSel = area.querySelector('#liw-years');
+      const livedEl = area.querySelector('#liw-lived'), remEl = area.querySelector('#liw-rem'), pctEl = area.querySelector('#liw-pct');
+      const cv = area.querySelector('#liw-canvas'), ctx2d = cv.getContext('2d');
+
+      function renderLifeInWeeks() {
+        const bday = new Date(bdayInp.value || '2000-01-01');
+        const now = new Date();
+        const totalYears = parseInt(yrsSel.value, 10);
+        const totalWeeks = totalYears * 52;
+        const livedWeeks = Math.max(0, Math.floor((now - bday) / (7 * 24 * 60 * 60 * 1000)));
+        const remWeeks = Math.max(0, totalWeeks - livedWeeks);
+        const pct = ((livedWeeks / totalWeeks) * 100).toFixed(1);
+
+        livedEl.textContent = livedWeeks.toLocaleString();
+        remEl.textContent = remWeeks.toLocaleString();
+        pctEl.textContent = pct + '%';
+
+        ctx2d.clearRect(0, 0, cv.width, cv.height);
+        ctx2d.fillStyle = '#ffffff';
+        ctx2d.fillRect(0, 0, cv.width, cv.height);
+
+        // Title
+        ctx2d.fillStyle = '#0f172a';
+        ctx2d.font = 'bold 20px ui-sans-serif, system-ui, sans-serif';
+        ctx2d.fillText('LIFE IN WEEKS', 40, 40);
+        ctx2d.font = '12px ui-sans-serif, system-ui, sans-serif';
+        ctx2d.fillStyle = '#64748b';
+        ctx2d.fillText(`${totalYears} Years · 52 Weeks per row · ${livedWeeks} weeks lived (${pct}%)`, 40, 60);
+
+        const startX = 40, startY = 85;
+        const cols = 52;
+        const boxSize = 11;
+        const gap = 3.5;
+
+        for (let y = 0; y < totalYears; y++) {
+          // Decade marker
+          if (y % 10 === 0) {
+            ctx2d.fillStyle = '#0f172a';
+            ctx2d.font = 'bold 9px ui-sans-serif, system-ui, sans-serif';
+            ctx2d.fillText(`${y}`, startX - 24, startY + y * (boxSize + gap) + 9);
+          }
+
+          for (let w = 0; w < cols; w++) {
+            const weekIdx = y * cols + w;
+            const px = startX + w * (boxSize + gap);
+            const py = startY + y * (boxSize + gap);
+
+            if (weekIdx < livedWeeks) {
+              ctx2d.fillStyle = '#0f172a';
+              ctx2d.fillRect(px, py, boxSize, boxSize);
+            } else if (weekIdx === livedWeeks) {
+              ctx2d.fillStyle = '#ef4444';
+              ctx2d.fillRect(px, py, boxSize, boxSize);
+            } else {
+              ctx2d.strokeStyle = '#cbd5e1';
+              ctx2d.lineWidth = 1;
+              ctx2d.strokeRect(px, py, boxSize, boxSize);
+            }
+          }
+        }
+      }
+
+      bdayInp.addEventListener('input', renderLifeInWeeks);
+      yrsSel.addEventListener('change', renderLifeInWeeks);
+      area.querySelector('#liw-print-btn').onclick = () => {
+        printStyledDocument(area.querySelector('#liw-sheet'), 'Life in Weeks - Hivly');
+      };
+      renderLifeInWeeks();
+      return true;
+    }
+
+    // 22. HTML Table Generator
+    if (slug === 'html-table-generator' || path.includes('html-table')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <div class="flex items-center gap-2">
+              <button id="tbl-add-row" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">+ Row</button>
+              <button id="tbl-add-col" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">+ Column</button>
+              <button id="tbl-del-row" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-rose-500 cursor-pointer">- Row</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="tbl-copy-html" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Copy HTML</button>
+              <button id="tbl-copy-md" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] cursor-pointer">Copy Markdown</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4">
+            <table id="tbl-grid" class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[var(--bg)] border-b border-[var(--rule)]">
+                  <th class="p-2.5 text-left font-bold"><input type="text" value="Item Name" class="w-full bg-transparent font-bold outline-none"/></th>
+                  <th class="p-2.5 text-left font-bold"><input type="text" value="Category" class="w-full bg-transparent font-bold outline-none"/></th>
+                  <th class="p-2.5 text-left font-bold"><input type="text" value="Price ($)" class="w-full bg-transparent font-bold outline-none"/></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--rule)]">
+                <tr>
+                  <td class="p-2"><input type="text" value="Pro Subscription" class="w-full bg-transparent outline-none"/></td>
+                  <td class="p-2"><input type="text" value="Software" class="w-full bg-transparent outline-none"/></td>
+                  <td class="p-2"><input type="text" value="19.00" class="w-full bg-transparent outline-none"/></td>
+                </tr>
+                <tr>
+                  <td class="p-2"><input type="text" value="Enterprise API" class="w-full bg-transparent outline-none"/></td>
+                  <td class="p-2"><input type="text" value="Cloud" class="w-full bg-transparent outline-none"/></td>
+                  <td class="p-2"><input type="text" value="99.00" class="w-full bg-transparent outline-none"/></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const grid = area.querySelector('#tbl-grid');
+      const addRow = area.querySelector('#tbl-add-row'), addCol = area.querySelector('#tbl-add-col'), delRow = area.querySelector('#tbl-del-row');
+
+      addRow.onclick = () => {
+        const tr = document.createElement('tr');
+        const colCount = grid.querySelectorAll('thead th').length;
+        for (let i = 0; i < colCount; i++) {
+          const td = document.createElement('td');
+          td.className = 'p-2';
+          td.innerHTML = '<input type="text" value="Cell data" class="w-full bg-transparent outline-none"/>';
+          tr.appendChild(td);
+        }
+        grid.querySelector('tbody').appendChild(tr);
+      };
+
+      delRow.onclick = () => {
+        const rows = grid.querySelectorAll('tbody tr');
+        if (rows.length > 1) rows[rows.length - 1].remove();
+      };
+
+      addCol.onclick = () => {
+        const th = document.createElement('th');
+        th.className = 'p-2.5 text-left font-bold';
+        th.innerHTML = '<input type="text" value="New Header" class="w-full bg-transparent font-bold outline-none"/>';
+        grid.querySelector('thead tr').appendChild(th);
+
+        grid.querySelectorAll('tbody tr').forEach(tr => {
+          const td = document.createElement('td');
+          td.className = 'p-2';
+          td.innerHTML = '<input type="text" value="Cell" class="w-full bg-transparent outline-none"/>';
+          tr.appendChild(td);
+        });
+      };
+
+      area.querySelector('#tbl-copy-html').onclick = () => {
+        const headers = Array.from(grid.querySelectorAll('thead th input')).map(i => i.value);
+        const rows = Array.from(grid.querySelectorAll('tbody tr')).map(tr => Array.from(tr.querySelectorAll('td input')).map(i => i.value));
+        const html = `<table>\n  <thead>\n    <tr>\n      ${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('\n      ')}\n    </tr>\n  </thead>\n  <tbody>\n${rows.map(r => `    <tr>\n      ${r.map(c => `<td>${escapeHtml(c)}</td>`).join('\n      ')}\n    </tr>`).join('\n')}\n  </tbody>\n</table>`;
+        copyBtnFeedback(area.querySelector('#tbl-copy-html'), html);
+      };
+
+      area.querySelector('#tbl-copy-md').onclick = () => {
+        const headers = Array.from(grid.querySelectorAll('thead th input')).map(i => i.value);
+        const rows = Array.from(grid.querySelectorAll('tbody tr')).map(tr => Array.from(tr.querySelectorAll('td input')).map(i => i.value));
+        const md = `| ${headers.join(' | ')} |\n| ${headers.map(() => '---').join(' | ')} |\n${rows.map(r => `| ${r.join(' | ')} |`).join('\n')}`;
+        copyBtnFeedback(area.querySelector('#tbl-copy-md'), md);
+      };
+
+      return true;
+    }
+
+    // 23. Org Chart Maker (/draw/org-chart-maker/)
+    if (slug === 'org-chart-maker' || path.includes('org-chart')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Organization Hierarchy</span>
+            <div class="flex items-center gap-2">
+              <button id="oc-dl-svg" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Download SVG</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[var(--rule)] bg-slate-50 dark:bg-slate-900/60 p-6 flex flex-col items-center justify-center min-h-[360px] overflow-x-auto">
+            <div id="oc-tree" class="flex flex-col items-center space-y-8 min-w-[500px]">
+              <!-- Level 1 -->
+              <div class="p-3.5 rounded-xl border-2 border-indigo-500 bg-white dark:bg-slate-800 shadow-md text-center w-48">
+                <input type="text" value="Alex Morgan" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 text-center w-full bg-transparent outline-none"/>
+                <input type="text" value="Chief Executive Officer" class="text-[11px] text-slate-500 text-center w-full bg-transparent outline-none"/>
+              </div>
+
+              <!-- Connecting Line -->
+              <div class="w-0.5 h-6 bg-slate-300 dark:bg-slate-700 -my-4"></div>
+
+              <!-- Level 2 -->
+              <div class="grid grid-cols-3 gap-6 relative">
+                <div class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm text-center w-40">
+                  <input type="text" value="Jordan Avery" class="text-xs font-bold text-slate-900 dark:text-white text-center w-full bg-transparent outline-none"/>
+                  <input type="text" value="VP of Product" class="text-[10px] text-teal-600 font-semibold text-center w-full bg-transparent outline-none"/>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm text-center w-40">
+                  <input type="text" value="David Chen" class="text-xs font-bold text-slate-900 dark:text-white text-center w-full bg-transparent outline-none"/>
+                  <input type="text" value="VP of Engineering" class="text-[10px] text-teal-600 font-semibold text-center w-full bg-transparent outline-none"/>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm text-center w-40">
+                  <input type="text" value="Elena Rostova" class="text-xs font-bold text-slate-900 dark:text-white text-center w-full bg-transparent outline-none"/>
+                  <input type="text" value="VP of Marketing" class="text-[10px] text-teal-600 font-semibold text-center w-full bg-transparent outline-none"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      area.querySelector('#oc-dl-svg').onclick = () => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300"><rect width="600" height="300" fill="#f8fafc"/><rect x="220" y="30" width="160" height="60" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="2"/><text x="300" y="55" font-family="sans-serif" font-weight="bold" font-size="12" fill="#4338ca" text-anchor="middle">Alex Morgan</text><text x="300" y="75" font-family="sans-serif" font-size="10" fill="#64748b" text-anchor="middle">CEO</text><line x1="300" y1="90" x2="300" y2="130" stroke="#cbd5e1" stroke-width="2"/><line x1="120" y1="130" x2="480" y2="130" stroke="#cbd5e1" stroke-width="2"/><rect x="50" y="150" width="140" height="55" rx="8" fill="#ffffff" stroke="#cbd5e1"/><text x="120" y="175" font-family="sans-serif" font-weight="bold" font-size="11" fill="#0f172a" text-anchor="middle">Jordan Avery</text><text x="120" y="192" font-family="sans-serif" font-size="9" fill="#0f766e" text-anchor="middle">VP Product</text><rect x="230" y="150" width="140" height="55" rx="8" fill="#ffffff" stroke="#cbd5e1"/><text x="300" y="175" font-family="sans-serif" font-weight="bold" font-size="11" fill="#0f172a" text-anchor="middle">David Chen</text><text x="300" y="192" font-family="sans-serif" font-size="9" fill="#0f766e" text-anchor="middle">VP Engineering</text><rect x="410" y="150" width="140" height="55" rx="8" fill="#ffffff" stroke="#cbd5e1"/><text x="480" y="175" font-family="sans-serif" font-weight="bold" font-size="11" fill="#0f172a" text-anchor="middle">Elena Rostova</text><text x="480" y="192" font-family="sans-serif" font-size="9" fill="#0f766e" text-anchor="middle">VP Marketing</text></svg>`;
+        downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'org-chart.svg');
+      };
+
+      return true;
+    }
+
+    return false;
+  }
+
   function setupFinanceGenericOverhauls(ctx) {
     const area = document.getElementById('tool-interactive-area');
     if (!area) return false;
@@ -17345,8 +19236,8 @@
 
     const island = area.closest('astro-island');
     const slug = (island && island.getAttribute('data-tool')) || ctx.tool;
-    const overhauledFinance = /bill-splitter|break-even|roi-calculator|rule-of-72|vat-calculator|gst-calculator|margin-calculator|markup-calculator|commission-calculator|ev-charging|freelance-rate|pay-raise|depreciation-calculator|401k|100-envelope|overtime-pay|unit-price|subscription-cost|net-worth/i;
-    if (overhauledFinance.test(slug) || overhauledFinance.test(ctx.path)) return;
+    const overhauledTools = /bill-splitter|break-even|roi-calculator|rule-of-72|vat-calculator|gst-calculator|margin-calculator|markup-calculator|commission-calculator|ev-charging|freelance-rate|pay-raise|depreciation-calculator|401k|100-envelope|overtime-pay|unit-price|subscription-cost|net-worth|css-box-shadow|css-gradient|css-border-radius|css-button|css-clip-path|glassmorphism|neumorphism|toggle-switch|css-loader|triangle-generator|signature-generator|word-cloud|whatsapp-link|paypal-link|mailto-link|youtube-timestamp|eisenhower-matrix|meeting-notes|student-planner|life-in-weeks|markdown-to-html|html-table|org-chart/i;
+    if (overhauledTools.test(slug) || overhauledTools.test(ctx.path)) return;
     const cat = (island && island.getAttribute('data-category')) || ctx.category;
 
     const inp = document.getElementById('tool-input-text');
@@ -21798,30 +23689,58 @@
         island.addEventListener('change', renderInvoicePreview);
 
         async function exportInvoicePdf(openInTab) {
-          if (!window.PDFLib) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/pdf-lib.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+          await ensurePdfLib();
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const st = getInvoiceState();
           const doc = await PDFDocument.create();
-          const page = doc.addPage([612, 792]);
+          const page = doc.addPage([595.28, 841.89]);
           const fReg = await doc.embedFont(StandardFonts.Helvetica);
           const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
-          const safe = s => String(s || '').replace(/[^\x20-\x7E]/g, '');
-          page.drawText(safe(docTitle.toUpperCase()), { x: 420, y: 740, size: 20, font: fBold, color: rgb(0.12, 0.35, 0.45) });
-          page.drawText(safe(st.docNum), { x: 420, y: 720, size: 10, font: fReg });
-          page.drawText(safe(st.fromName), { x: 50, y: 740, size: 14, font: fBold });
-          page.drawText(safe(`Bill To: ${st.toName}   |   Date: ${st.issueDate}`), { x: 50, y: 690, size: 10, font: fReg });
-          let y = 650;
-          st.rows.forEach(r => {
-            page.drawText(safe(`${r.desc}  (${r.qty} x ${r.rate.toFixed(2)})`), { x: 50, y, size: 10, font: fReg });
-            page.drawText(safe(`${st.cur} ${r.amt.toFixed(2)}`), { x: 470, y, size: 10, font: fBold });
-            y -= 18;
+          const safe = s => String(s || '').replace(/[^ -~]/g, '');
+
+          const accentRgb = rgb(0.16, 0.49, 0.55); // #2a7d8c
+          const darkSlate = rgb(0.06, 0.09, 0.16);
+
+          // Top Header Banner
+          page.drawRectangle({ x: 0, y: 775, width: 595.28, height: 66.89, color: accentRgb });
+          page.drawText(safe(docTitle.toUpperCase()), { x: 45, y: 805, size: 20, font: fBold, color: rgb(1, 1, 1) });
+          page.drawText(safe(`Doc #: ${st.docNum || 'INV-001'}`), { x: 450, y: 805, size: 10, font: fBold, color: rgb(1, 1, 1) });
+
+          // Sender & Client Details
+          page.drawText(safe(st.fromName || 'Your Business Name'), { x: 45, y: 745, size: 12, font: fBold, color: darkSlate });
+          page.drawText(safe(`Bill To: ${st.toName || 'Client Name'}`), { x: 45, y: 715, size: 9.5, font: fBold, color: darkSlate });
+          page.drawText(safe(`Date: ${st.issueDate || 'Today'}   |   Due: ${st.dueDate || 'Upon receipt'}`), { x: 45, y: 698, size: 8.5, font: fReg, color: rgb(0.3, 0.35, 0.45) });
+
+          // Table Header
+          page.drawRectangle({ x: 45, y: 660, width: 505, height: 24, color: accentRgb });
+          page.drawText('DESCRIPTION', { x: 55, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
+          page.drawText('QTY', { x: 330, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
+          page.drawText('RATE', { x: 400, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
+          page.drawText('AMOUNT', { x: 480, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
+
+          let y = 638;
+          st.rows.forEach((r, idx) => {
+            if (idx % 2 === 1) {
+              page.drawRectangle({ x: 45, y: y - 5, width: 505, height: 20, color: rgb(0.97, 0.98, 0.99) });
+            }
+            page.drawLine({ start: { x: 45, y: y - 5 }, end: { x: 550, y: y - 5 }, thickness: 0.5, color: rgb(0.88, 0.91, 0.94) });
+            page.drawText(safe(r.desc || 'Service'), { x: 55, y, size: 8.5, font: fReg, color: darkSlate });
+            page.drawText(safe(String(r.qty || 1)), { x: 330, y, size: 8.5, font: fReg, color: darkSlate });
+            page.drawText(safe(`${st.cur} ${Number(r.rate || 0).toFixed(2)}`), { x: 400, y, size: 8.5, font: fReg, color: darkSlate });
+            page.drawText(safe(`${st.cur} ${Number(r.amt || 0).toFixed(2)}`), { x: 480, y, size: 8.5, font: fBold, color: darkSlate });
+            y -= 22;
           });
-          y -= 12;
-          page.drawText(safe(`Total: ${st.cur} ${st.total.toFixed(2)}`), { x: 430, y, size: 13, font: fBold });
+
+          // Total Box
+          y -= 15;
+          page.drawRectangle({ x: 350, y: y - 10, width: 200, height: 35, color: accentRgb });
+          page.drawText('TOTAL DUE:', { x: 362, y: y + 8, size: 9, font: fBold, color: rgb(1, 1, 1) });
+          page.drawText(safe(`${st.cur} ${st.total.toFixed(2)}`), { x: 440, y: y + 5, size: 13, font: fBold, color: rgb(1, 1, 1) });
+
           const pdfBytes = await doc.save();
           const blob = new Blob([pdfBytes], { type: 'application/pdf' });
           if (openInTab) window.open(URL.createObjectURL(blob), '_blank');
-          else downloadBlob(blob, `${st.docNum.toLowerCase() || 'invoice'}.pdf`);
+          else downloadBlob(blob, `${(st.docNum || 'invoice').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
         }
         if (dlPdfBtn) dlPdfBtn.onclick = () => exportInvoicePdf(false);
         if (openPdfBtn) openPdfBtn.onclick = () => exportInvoicePdf(true);
@@ -21839,6 +23758,387 @@
       const slug = ctx.tool || path;
 
       // Pure client-side selectable-text A4 PDF generator (zero external dependencies, zero watermarks)
+      
+      // Helper to dynamically load local PDFLib
+      async function ensurePdfLib() {
+        if (window.PDFLib) return window.PDFLib;
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = '/js/pdf-lib.min.js';
+          s.onload = () => resolve(window.PDFLib);
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+
+      // Vector print helper using isolated hidden iframe
+      function printStyledDocument(sheetEl, title = 'Document') {
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html><head><title>${escapeHtml(title)}</title>
+        <style>
+          @page { size: A4; margin: 0; }
+          body { margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; }
+          * { box-sizing: border-box; }
+        </style></head><body>${sheetEl.innerHTML}</body></html>`);
+        doc.close();
+        setTimeout(() => {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+          setTimeout(() => iframe.remove(), 1200);
+        }, 300);
+      }
+
+      // Styled High-Fidelity Resume PDF Generator matching chosen template
+      async function exportStyledResumePdf(d, tplStyle, filename) {
+        await ensurePdfLib();
+        const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+        const doc = await PDFDocument.create();
+        const page = doc.addPage([595.28, 841.89]); // A4
+        const fReg = await doc.embedFont(StandardFonts.Helvetica);
+        const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+        const safe = s => String(s || '')
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/\u2022/g, '*')
+          .replace(/\u00b7/g, '|')
+          .replace(/[^\x20-\x7E]/g, ' ');
+
+        const contactParts = [d.email, d.phone, d.location, d.website, d.linkedin].filter(Boolean);
+
+        if (tplStyle === 'sidebar') {
+          // ------------------------------------
+          // SIDEBAR TEMPLATE (Two-column layout)
+          // ------------------------------------
+          const sidebarWidth = 195;
+          page.drawRectangle({
+            x: 0,
+            y: 0,
+            width: sidebarWidth,
+            height: 841.89,
+            color: rgb(0.972, 0.980, 0.988) // #f8fafc
+          });
+          page.drawLine({
+            start: { x: sidebarWidth, y: 0 },
+            end: { x: sidebarWidth, y: 841.89 },
+            thickness: 1,
+            color: rgb(0.886, 0.910, 0.941) // #e2e8f0
+          });
+
+          // Left Sidebar Content (x: 20, max width 160)
+          let leftY = 800;
+          page.drawText(safe(d.name || 'Your Name'), { x: 20, y: leftY, size: 15, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+          leftY -= 17;
+          page.drawText(safe(d.headline || 'Professional Title'), { x: 20, y: leftY, size: 9, font: fBold, color: rgb(0.06, 0.46, 0.43) });
+          leftY -= 26;
+
+          // Contact
+          if (contactParts.length) {
+            page.drawText('CONTACT', { x: 20, y: leftY, size: 8.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+            leftY -= 14;
+            for (const c of contactParts) {
+              page.drawText(safe(c), { x: 20, y: leftY, size: 7.5, font: fReg, color: rgb(0.2, 0.25, 0.33) });
+              leftY -= 13;
+            }
+            leftY -= 14;
+          }
+
+          // Skills
+          if (d.skills && d.skills.length) {
+            page.drawText('SKILLS', { x: 20, y: leftY, size: 8.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+            leftY -= 16;
+            let pillX = 20;
+            for (const s of d.skills) {
+              const textW = fBold.widthOfTextAtSize(safe(s), 7);
+              const pillW = textW + 10;
+              if (pillX + pillW > sidebarWidth - 15) {
+                pillX = 20;
+                leftY -= 17;
+              }
+              page.drawRectangle({
+                x: pillX,
+                y: leftY - 2,
+                width: pillW,
+                height: 13,
+                color: rgb(0.886, 0.910, 0.941)
+              });
+              page.drawText(safe(s), { x: pillX + 5, y: leftY + 1.5, size: 7, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+              pillX += pillW + 5;
+            }
+            leftY -= 22;
+          }
+
+          // Education (in sidebar)
+          if (d.edus && d.edus.length) {
+            page.drawText('EDUCATION', { x: 20, y: leftY, size: 8.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+            leftY -= 15;
+            for (const ed of d.edus) {
+              page.drawText(safe(ed.degree || 'Degree'), { x: 20, y: leftY, size: 8, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+              leftY -= 11;
+              if (ed.school) { page.drawText(safe(ed.school), { x: 20, y: leftY, size: 7.5, font: fReg, color: rgb(0.2, 0.25, 0.33) }); leftY -= 11; }
+              const dates = [ed.start, ed.end].filter(Boolean).join(' - ');
+              if (dates) { page.drawText(safe(dates), { x: 20, y: leftY, size: 7, font: fReg, color: rgb(0.4, 0.45, 0.55) }); leftY -= 11; }
+              leftY -= 4;
+            }
+          }
+
+          // Right Column Content (x: 215, width: 355)
+          let rightY = 800;
+          const rightX = 215;
+          const rightW = 355;
+
+          if (d.summary) {
+            page.drawText('SUMMARY', { x: rightX, y: rightY, size: 9, font: fBold, color: rgb(0.06, 0.46, 0.43) });
+            page.drawLine({ start: { x: rightX, y: rightY - 3 }, end: { x: rightX + rightW, y: rightY - 3 }, thickness: 0.5, color: rgb(0.886, 0.910, 0.941) });
+            rightY -= 15;
+            const words = safe(d.summary).split(/\s+/);
+            let line = '';
+            for (const w of words) {
+              if (fReg.widthOfTextAtSize((line + ' ' + w).trim(), 8.5) > rightW && line) {
+                page.drawText(line, { x: rightX, y: rightY, size: 8.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                rightY -= 12;
+                line = w;
+              } else { line = (line + ' ' + w).trim(); }
+            }
+            if (line) { page.drawText(line, { x: rightX, y: rightY, size: 8.5, font: fReg, color: rgb(0.12, 0.16, 0.22) }); rightY -= 12; }
+            rightY -= 12;
+          }
+
+          if (d.exps && d.exps.length) {
+            page.drawText('EXPERIENCE', { x: rightX, y: rightY, size: 9, font: fBold, color: rgb(0.06, 0.46, 0.43) });
+            page.drawLine({ start: { x: rightX, y: rightY - 3 }, end: { x: rightX + rightW, y: rightY - 3 }, thickness: 0.5, color: rgb(0.886, 0.910, 0.941) });
+            rightY -= 15;
+
+            for (const ex of d.exps) {
+              const roleTitle = [ex.role, ex.company].filter(Boolean).join(' - ') || 'Role';
+              page.drawText(safe(roleTitle), { x: rightX, y: rightY, size: 9.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+              const dateLoc = [ex.location, [ex.start, ex.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | ');
+              if (dateLoc) {
+                const dateW = fReg.widthOfTextAtSize(safe(dateLoc), 7.5);
+                page.drawText(safe(dateLoc), { x: Math.max(rightX + 180, rightX + rightW - dateW), y: rightY, size: 7.5, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+              }
+              rightY -= 13;
+
+              const bullets = (ex.achievements || ex.description || '').split('\n').map(l => l.trim()).filter(Boolean);
+              for (const b of bullets) {
+                const cleanB = b.replace(/^[•\-*]\s*/, '');
+                const bWords = cleanB.split(/\s+/);
+                let bLine = '';
+                let first = true;
+                for (const bw of bWords) {
+                  if (fReg.widthOfTextAtSize((bLine + ' ' + bw).trim(), 8) > rightW - 14 && bLine) {
+                    page.drawText((first ? '* ' : '  ') + bLine, { x: rightX + 6, y: rightY, size: 8, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                    rightY -= 11.5;
+                    bLine = bw;
+                    first = false;
+                  } else { bLine = (bLine + ' ' + bw).trim(); }
+                }
+                if (bLine) {
+                  page.drawText((first ? '* ' : '  ') + bLine, { x: rightX + 6, y: rightY, size: 8, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                  rightY -= 11.5;
+                }
+              }
+              rightY -= 6;
+            }
+          }
+
+          if (d.projs && d.projs.length) {
+            page.drawText('PROJECTS', { x: rightX, y: rightY, size: 9, font: fBold, color: rgb(0.06, 0.46, 0.43) });
+            page.drawLine({ start: { x: rightX, y: rightY - 3 }, end: { x: rightX + rightW, y: rightY - 3 }, thickness: 0.5, color: rgb(0.886, 0.910, 0.941) });
+            rightY -= 15;
+            for (const pr of d.projs) {
+              page.drawText(safe(pr.name || 'Project'), { x: rightX, y: rightY, size: 8.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+              if (pr.link) page.drawText(safe(' | ' + pr.link), { x: rightX + fBold.widthOfTextAtSize(safe(pr.name || 'Project'), 8.5) + 4, y: rightY, size: 7.5, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+              rightY -= 12;
+              if (pr.description) {
+                page.drawText(safe(pr.description), { x: rightX + 6, y: rightY, size: 8, font: fReg, color: rgb(0.2, 0.25, 0.33) });
+                rightY -= 12;
+              }
+            }
+          }
+
+        } else if (tplStyle === 'modern') {
+          // ------------------------------------
+          // MODERN TEMPLATE (Dark Top Banner)
+          // ------------------------------------
+          const bannerHeight = 90;
+          page.drawRectangle({
+            x: 0,
+            y: 841.89 - bannerHeight,
+            width: 595.28,
+            height: bannerHeight,
+            color: rgb(0.06, 0.09, 0.16) // #0f172a
+          });
+
+          page.drawText(safe(d.name || 'Your Name'), { x: 36, y: 805, size: 18, font: fBold, color: rgb(1, 1, 1) });
+          page.drawText(safe(d.headline || 'Professional Title'), { x: 36, y: 787, size: 10, font: fBold, color: rgb(0.984, 0.749, 0.141) }); // #fbbf24
+          page.drawText(safe(contactParts.join('  |  ')), { x: 36, y: 765, size: 8, font: fReg, color: rgb(0.796, 0.835, 0.882) });
+
+          let y = 725;
+          const startX = 36;
+          const contentW = 523;
+          const teal = rgb(0.06, 0.46, 0.43);
+
+          if (d.summary) {
+            page.drawText('SUMMARY', { x: startX, y, size: 9.5, font: fBold, color: teal });
+            page.drawLine({ start: { x: startX, y: y - 3 }, end: { x: startX + contentW, y: y - 3 }, thickness: 0.8, color: teal });
+            y -= 16;
+            const words = safe(d.summary).split(/\s+/);
+            let line = '';
+            for (const w of words) {
+              if (fReg.widthOfTextAtSize((line + ' ' + w).trim(), 9) > contentW && line) {
+                page.drawText(line, { x: startX, y, size: 9, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                y -= 13;
+                line = w;
+              } else { line = (line + ' ' + w).trim(); }
+            }
+            if (line) { page.drawText(line, { x: startX, y, size: 9, font: fReg, color: rgb(0.12, 0.16, 0.22) }); y -= 13; }
+            y -= 12;
+          }
+
+          if (d.exps && d.exps.length) {
+            page.drawText('EXPERIENCE', { x: startX, y, size: 9.5, font: fBold, color: teal });
+            page.drawLine({ start: { x: startX, y: y - 3 }, end: { x: startX + contentW, y: y - 3 }, thickness: 0.8, color: teal });
+            y -= 16;
+            for (const ex of d.exps) {
+              const roleTitle = [ex.role, ex.company].filter(Boolean).join(' - ') || 'Role';
+              page.drawText(safe(roleTitle), { x: startX, y, size: 9.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+              const dateLoc = [ex.location, [ex.start, ex.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | ');
+              if (dateLoc) {
+                const dateW = fReg.widthOfTextAtSize(safe(dateLoc), 8);
+                page.drawText(safe(dateLoc), { x: startX + contentW - dateW, y, size: 8, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+              }
+              y -= 14;
+              const bullets = (ex.achievements || ex.description || '').split('\n').map(l => l.trim()).filter(Boolean);
+              for (const b of bullets) {
+                page.drawText('* ' + safe(b.replace(/^[•\-*]\s*/, '')), { x: startX + 8, y, size: 8.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                y -= 12;
+              }
+              y -= 6;
+            }
+          }
+
+          if (d.edus && d.edus.length) {
+            page.drawText('EDUCATION', { x: startX, y, size: 9.5, font: fBold, color: teal });
+            page.drawLine({ start: { x: startX, y: y - 3 }, end: { x: startX + contentW, y: y - 3 }, thickness: 0.8, color: teal });
+            y -= 16;
+            for (const ed of d.edus) {
+              page.drawText(safe(ed.degree || 'Degree') + (ed.school ? ' - ' + safe(ed.school) : ''), { x: startX, y, size: 9, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+              const dStr = [ed.location, [ed.start, ed.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | ');
+              if (dStr) {
+                const dW = fReg.widthOfTextAtSize(safe(dStr), 8);
+                page.drawText(safe(dStr), { x: startX + contentW - dW, y, size: 8, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+              }
+              y -= 15;
+            }
+          }
+
+          if (d.skills && d.skills.length) {
+            page.drawText('SKILLS', { x: startX, y, size: 9.5, font: fBold, color: teal });
+            page.drawLine({ start: { x: startX, y: y - 3 }, end: { x: startX + contentW, y: y - 3 }, thickness: 0.8, color: teal });
+            y -= 16;
+            page.drawText(safe(d.skills.join('  |  ')), { x: startX, y, size: 8.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+          }
+
+        } else {
+          // ------------------------------------
+          // CLASSIC / COMPACT TEMPLATES
+          // ------------------------------------
+          const isCompact = tplStyle === 'compact';
+          const accentColor = isCompact ? rgb(0.114, 0.306, 0.847) : rgb(0.067, 0.094, 0.153);
+          const startX = 40;
+          const contentW = 515;
+          let y = 800;
+
+          page.drawText(safe(d.name || 'Your Name'), { x: startX, y, size: isCompact ? 15 : 18, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+          y -= isCompact ? 15 : 18;
+          page.drawText(safe(d.headline || 'Professional Title'), { x: startX, y, size: isCompact ? 8.5 : 9.5, font: fBold, color: accentColor });
+          y -= 14;
+          page.drawText(safe(contactParts.join('  |  ')), { x: startX, y, size: 8, font: fReg, color: rgb(0.3, 0.35, 0.45) });
+          y -= 10;
+          page.drawLine({ start: { x: startX, y }, end: { x: startX + contentW, y }, thickness: isCompact ? 1.5 : 1, color: accentColor });
+          y -= 16;
+
+          const renderSection = (title, itemsCallback) => {
+            page.drawText(title, { x: startX, y, size: 9, font: fBold, color: accentColor });
+            page.drawLine({ start: { x: startX, y: y - 2 }, end: { x: startX + contentW, y: y - 2 }, thickness: 0.5, color: rgb(0.85, 0.88, 0.92) });
+            y -= 14;
+            itemsCallback();
+            y -= isCompact ? 8 : 12;
+          };
+
+          if (d.summary) {
+            renderSection('SUMMARY', () => {
+              const words = safe(d.summary).split(/\s+/);
+              let line = '';
+              for (const w of words) {
+                if (fReg.widthOfTextAtSize((line + ' ' + w).trim(), 8.5) > contentW && line) {
+                  page.drawText(line, { x: startX, y, size: 8.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                  y -= 12;
+                  line = w;
+                } else { line = (line + ' ' + w).trim(); }
+              }
+              if (line) { page.drawText(line, { x: startX, y, size: 8.5, font: fReg, color: rgb(0.12, 0.16, 0.22) }); y -= 12; }
+            });
+          }
+
+          if (d.exps && d.exps.length) {
+            renderSection('EXPERIENCE', () => {
+              for (const ex of d.exps) {
+                const roleTitle = [ex.role, ex.company].filter(Boolean).join(' - ') || 'Role';
+                page.drawText(safe(roleTitle), { x: startX, y, size: 9, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+                const dateLoc = [ex.location, [ex.start, ex.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | ');
+                if (dateLoc) {
+                  const dateW = fReg.widthOfTextAtSize(safe(dateLoc), 7.5);
+                  page.drawText(safe(dateLoc), { x: startX + contentW - dateW, y, size: 7.5, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+                }
+                y -= 12;
+                const bullets = (ex.achievements || ex.description || '').split('\n').map(l => l.trim()).filter(Boolean);
+                for (const b of bullets) {
+                  page.drawText('* ' + safe(b.replace(/^[•\-*]\s*/, '')), { x: startX + 6, y, size: 8, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                  y -= 11;
+                }
+                y -= 4;
+              }
+            });
+          }
+
+          if (d.edus && d.edus.length) {
+            renderSection('EDUCATION', () => {
+              for (const ed of d.edus) {
+                page.drawText(safe(ed.degree || 'Degree') + (ed.school ? ' - ' + safe(ed.school) : ''), { x: startX, y, size: 8.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+                const dStr = [ed.location, [ed.start, ed.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | ');
+                if (dStr) {
+                  const dW = fReg.widthOfTextAtSize(safe(dStr), 7.5);
+                  page.drawText(safe(dStr), { x: startX + contentW - dW, y, size: 7.5, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+                }
+                y -= 13;
+              }
+            });
+          }
+
+          if (d.skills && d.skills.length) {
+            renderSection('SKILLS', () => {
+              page.drawText(safe(d.skills.join('  |  ')), { x: startX, y, size: 8, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+              y -= 11;
+            });
+          }
+        }
+
+        const pdfBytes = await doc.save();
+        downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), filename || 'resume.pdf');
+      }
+
       function downloadCleanPdf(docTitle, lines, filename) {
         const sanitizePdf = s => String(s || '')
           .replace(/[\u2018\u2019]/g, "'")
@@ -22129,9 +24429,78 @@
         let latestPlainText = '';
         let latestPdfLines = [];
         previewCol.querySelector('#ltr-copy-btn').onclick = e => copyText(latestPlainText, e.currentTarget);
-        previewCol.querySelector('#ltr-pdf-btn').onclick = () => {
-          downloadCleanPdf(isResign ? 'Resignation Letter' : 'Cover Letter', latestPdfLines, isResign ? 'resignation-letter.pdf' : 'cover-letter.pdf');
+        
+        previewCol.querySelector('#ltr-pdf-btn').onclick = async () => {
+          await ensurePdfLib();
+          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+          const doc = await PDFDocument.create();
+          const page = doc.addPage([595.28, 841.89]);
+          const fReg = await doc.embedFont(StandardFonts.Helvetica);
+          const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
+          const safe = s => String(s || '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^ -~]/g, ' ');
+
+          const name = fieldByLabel(formCol, /your name|full name/i, 'Jordan Avery');
+          const role = fieldByLabel(formCol, /job title|role|position/i, 'Product Designer');
+          const email = fieldByLabel(formCol, /email/i, '');
+          const phone = fieldByLabel(formCol, /phone/i, '');
+          const company = fieldByLabel(formCol, /company/i, '');
+          const mgr = fieldByLabel(formCol, /manager|recipient|hiring/i, isResign ? 'Ms. Lee' : 'Hiring Manager');
+          const todayStr = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+          const bodyText = (bodyTa?.value || buildAutoBody()).trim();
+          const paragraphs = bodyText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+
+          // Top Header Line
+          page.drawRectangle({ x: 0, y: 790, width: 595.28, height: 51.89, color: rgb(0.97, 0.98, 0.99) });
+          page.drawText(safe(name), { x: 40, y: 810, size: 16, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+          page.drawText(safe([role, email, phone].filter(Boolean).join('  |  ')), { x: 40, y: 795, size: 8.5, font: fReg, color: rgb(0.3, 0.35, 0.45) });
+          page.drawLine({ start: { x: 40, y: 785 }, end: { x: 555, y: 785 }, thickness: 1, color: rgb(0.06, 0.46, 0.43) });
+
+          let y = 755;
+          page.drawText(safe(todayStr), { x: 40, y, size: 9, font: fReg, color: rgb(0.4, 0.45, 0.55) });
+          y -= 22;
+          page.drawText(safe(`To: ${mgr}`), { x: 40, y, size: 9.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+          y -= 13;
+          if (company) {
+            page.drawText(safe(company), { x: 40, y, size: 9, font: fReg, color: rgb(0.3, 0.35, 0.45) });
+            y -= 18;
+          } else { y -= 6; }
+
+          page.drawText(safe(`Dear ${mgr},`), { x: 40, y, size: 9.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+          y -= 18;
+
+          for (const p of paragraphs) {
+            const words = safe(p).split(/\s+/);
+            let line = '';
+            for (const w of words) {
+              if (fReg.widthOfTextAtSize((line + ' ' + w).trim(), 9.5) > 515 && line) {
+                page.drawText(line, { x: 40, y, size: 9.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+                y -= 14;
+                line = w;
+              } else { line = (line + ' ' + w).trim(); }
+            }
+            if (line) {
+              page.drawText(line, { x: 40, y, size: 9.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+              y -= 14;
+            }
+            y -= 10;
+          }
+
+          y -= 8;
+          page.drawText(safe(isResign ? 'Warm regards,' : 'Sincerely,'), { x: 40, y, size: 9.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
+          y -= 28;
+          page.drawText(safe(name), { x: 40, y, size: 10, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+
+          const bytes = await doc.save();
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), isResign ? 'resignation-letter.pdf' : 'cover-letter.pdf');
         };
+        const ltrPrintBtn = previewCol.querySelector('#ltr-print-btn');
+        if (ltrPrintBtn) {
+          ltrPrintBtn.onclick = () => {
+            const mount = previewCol.querySelector('#ltr-paper-mount');
+            if (mount) printStyledDocument(mount, isResign ? 'Resignation Letter' : 'Cover Letter');
+          };
+        }
+
 
         function renderLetter(syncBody = true) {
           const name = fieldByLabel(formCol, /your name|full name/i, 'Jordan Avery');
@@ -22222,7 +24591,62 @@
         let latestRefPlain = '';
         let latestRefPdf = [];
         previewCol.querySelector('#ref-copy-btn').onclick = e => copyText(latestRefPlain, e.currentTarget);
-        previewCol.querySelector('#ref-pdf-btn').onclick = () => downloadCleanPdf('Professional References', latestRefPdf, 'professional-references.pdf');
+        
+        previewCol.querySelector('#ref-pdf-btn').onclick = async () => {
+          await ensurePdfLib();
+          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+          const doc = await PDFDocument.create();
+          const page = doc.addPage([595.28, 841.89]);
+          const fReg = await doc.embedFont(StandardFonts.Helvetica);
+          const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
+          const safe = s => String(s || '').replace(/[^ -~]/g, ' ');
+
+          const topLabels = Array.from(formCol.querySelectorAll('label')).slice(0, 4);
+          const getVal = (lbl, fb) => (lbl?.querySelector('input')?.value || lbl?.querySelector('input')?.placeholder || fb).trim();
+          const candName = getVal(topLabels[0], 'Jordan Avery');
+          const candEmail = getVal(topLabels[1], 'jordan.avery@email.com');
+          const candPhone = getVal(topLabels[2], '(555) 123-4567');
+          const candLoc = getVal(topLabels[3], 'Austin, TX');
+
+          // Header
+          page.drawText(safe(candName), { x: 40, y: 805, size: 16, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+          page.drawText(safe([candEmail, candPhone, candLoc].filter(Boolean).join('  |  ')), { x: 40, y: 788, size: 8.5, font: fReg, color: rgb(0.3, 0.35, 0.45) });
+          page.drawLine({ start: { x: 40, y: 778 }, end: { x: 555, y: 778 }, thickness: 1, color: rgb(0.06, 0.46, 0.43) });
+
+          let y = 750;
+          page.drawText('PROFESSIONAL REFERENCES', { x: 40, y, size: 10, font: fBold, color: rgb(0.06, 0.46, 0.43) });
+          y -= 22;
+
+          const refInputs = Array.from(formCol.querySelectorAll('input')).slice(4);
+          for (let i = 0; i < refInputs.length; i += 6) {
+            const chunk = refInputs.slice(i, i + 6);
+            if (!chunk.length) break;
+            const rName = (chunk[0]?.value || chunk[0]?.placeholder || 'Reference').trim();
+            const rTitle = (chunk[1]?.value || chunk[1]?.placeholder || 'Manager').trim();
+            const rComp = (chunk[2]?.value || chunk[2]?.placeholder || 'Company').trim();
+            const rRel = (chunk[3]?.value || chunk[3]?.placeholder || 'Direct Manager').trim();
+            const rEmail = (chunk[4]?.value || chunk[4]?.placeholder || 'email@company.com').trim();
+            const rPhone = (chunk[5]?.value || chunk[5]?.placeholder || '(555) 000-0000').trim();
+
+            page.drawRectangle({ x: 40, y: y - 50, width: 515, height: 60, color: rgb(0.97, 0.98, 0.99), borderColor: rgb(0.88, 0.91, 0.94), borderWidth: 1 });
+            page.drawText(safe(rName), { x: 54, y: y - 4, size: 10, font: fBold, color: rgb(0.06, 0.09, 0.16) });
+            page.drawText(safe(`${rTitle} - ${rComp}`), { x: 54, y: y - 18, size: 8.5, font: fBold, color: rgb(0.06, 0.46, 0.43) });
+            page.drawText(safe(`Relationship: ${rRel}`), { x: 54, y: y - 31, size: 8, font: fReg, color: rgb(0.3, 0.35, 0.45) });
+            page.drawText(safe([rEmail, rPhone].filter(Boolean).join('  |  ')), { x: 54, y: y - 44, size: 8, font: fReg, color: rgb(0.2, 0.25, 0.33) });
+            y -= 72;
+          }
+
+          const bytes = await doc.save();
+          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'professional-references.pdf');
+        };
+        const refPrintBtn = previewCol.querySelector('#ref-print-btn');
+        if (refPrintBtn) {
+          refPrintBtn.onclick = () => {
+            const mount = previewCol.querySelector('#ref-sheet-mount');
+            if (mount) printStyledDocument(mount, 'Professional References');
+          };
+        }
+
 
         function renderRefs() {
           const topLabels = Array.from(formCol.querySelectorAll('label')).slice(0, 4);
@@ -22443,43 +24867,30 @@
           <div class="space-y-3 lg:sticky lg:top-20">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="rb-tpl-badge" class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Template: CLASSIC</span>
-              <button id="rb-dl-pdf" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download Resume PDF</button>
+              <div class="flex items-center gap-2">
+                <button id="rb-print-btn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Print
+                </button>
+                <button id="rb-dl-pdf" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Download Resume PDF
+                </button>
+              </div>
             </div>
-            <div id="rb-sheet-mount" data-paper-sheet="true" class="overflow-hidden rounded-xl"></div>
+            <div id="rb-sheet-mount" data-paper-sheet="true" class="overflow-hidden rounded-xl shadow-lg border border-[var(--rule)] bg-white"></div>
           </div>`;
 
         let latestResumeData = null;
         previewPane.querySelector('#rb-dl-pdf').onclick = () => {
           const d = latestResumeData || collectResumeData();
-          const contactParts = [d.email, d.phone, d.location, d.website, d.linkedin].filter(Boolean);
-          const pdfLines = [
-            '# ' + d.name,
-            d.headline,
-            contactParts.join('  |  '),
-            ''
-          ];
-          if (d.summary) pdfLines.push('## SUMMARY', d.summary, '');
-          if (d.exps.length) {
-            pdfLines.push('## EXPERIENCE');
-            d.exps.forEach(e => {
-              pdfLines.push(`## ${e.role || 'Role'} - ${e.company || ''} (${[e.start, e.end].filter(Boolean).join(' - ')})`);
-              (e.achievements || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(b => pdfLines.push('* ' + b.replace(/^[•\-*]\s*/, '')));
-              pdfLines.push('');
-            });
-          }
-          if (d.edus.length) {
-            pdfLines.push('## EDUCATION');
-            d.edus.forEach(e => pdfLines.push(`${e.degree || ''} - ${e.school || ''} (${[e.start, e.end].filter(Boolean).join(' - ')})`, e.detail || ''));
-            pdfLines.push('');
-          }
-          if (d.projs.length) {
-            pdfLines.push('## PROJECTS');
-            d.projs.forEach(p => pdfLines.push(`${p.name || ''}${p.link ? ' (' + p.link + ')' : ''}: ${p.description || ''}`));
-            pdfLines.push('');
-          }
-          if (d.skills.length) pdfLines.push('## SKILLS', d.skills.join(', '));
-          downloadCleanPdf(d.name + ' Resume', pdfLines, (d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'resume') + '.pdf');
+          exportStyledResumePdf(d, tplStyle, (d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'resume') + '.pdf');
         };
+        const printBtn = previewPane.querySelector('#rb-print-btn');
+        if (printBtn) {
+          printBtn.onclick = () => {
+            const mount = previewPane.querySelector('#rb-sheet-mount');
+            if (mount) printStyledDocument(mount, (latestResumeData?.name || 'Resume') + ' - Hivly');
+          };
+        }
 
         function renderLiveResume() {
           updateTemplateButtons();
