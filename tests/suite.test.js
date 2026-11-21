@@ -200,4 +200,17 @@ assert.ok(latestImgEngine.includes('facebook-post-'), 'fake-facebook-post-genera
 assert.ok(latestImgEngine.includes('curY += 42;'), 'Dynamic multiline text wrapping must be implemented in post generators');
 console.log('   ✓ File extension enforcement & post generator canvas exports verified.');
 
+// 7. Verify dedicated generator export fidelity across code screenshot, og image, meme, and subtitles
+console.log('7. Verifying dedicated generator export fidelity (Issue #5)...');
+assert.ok(coreEngine.includes("path.includes('code-screenshot')"), 'code-screenshot must have dedicated handling');
+assert.ok(coreEngine.includes('code-${title.replace(/[^a-z0-9._-]/gi, \'\') || \'screenshot\'}.png'), 'code-screenshot must export code-${title}.png');
+assert.ok(coreEngine.includes('code-${title.replace(/[^a-z0-9._-]/gi, \'\') || \'screenshot\'}.svg'), 'code-screenshot must export code-${title}.svg');
+assert.ok(coreEngine.includes("path.includes('og-image-generator')"), 'og-image-generator must have dedicated handling');
+assert.ok(coreEngine.includes('downloadBlob(blob, \'og-image.png\')'), 'og-image-generator must export og-image.png');
+assert.ok(coreEngine.includes("path.includes('meme-generator')"), 'meme-generator must have dedicated handling');
+assert.ok(coreEngine.includes('downloadBlob(blob, \'meme.png\')'), 'meme-generator must export meme.png');
+assert.ok(coreEngine.includes("path.includes('subtitle-editor')"), 'subtitle-editor must have dedicated handling');
+assert.ok(coreEngine.includes("downloadFile(outTa.value, `subtitles.${targetFmt}`"), 'subtitle-editor must export subtitles.srt or subtitles.vtt');
+console.log('   ✓ Dedicated generator export fidelity verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

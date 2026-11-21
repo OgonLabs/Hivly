@@ -10822,59 +10822,187 @@
       return;
     }
 
-    // Meme Generator
+    // Meme Generator (/play/meme-generator/)
     if (ctx.path.includes('meme-generator')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-5">
-            <canvas id="meme-canvas" width="400" height="300" class="rounded-xl border border-[var(--rule)] bg-slate-800 shadow"></canvas>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-md">
-              <input id="meme-top" type="text" placeholder="TOP TEXT" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-sm uppercase">
-              <input id="meme-bottom" type="text" placeholder="BOTTOM TEXT" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-sm uppercase">
-            </div>
-            <div class="flex items-center gap-3">
-              <button id="meme-dl-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow hover:opacity-90">Download Meme (PNG)</button>
-            </div>
-          </div>
-        `;
+      const fileInp = island.querySelector('#meme-file') || island.querySelector('input[type="file"]');
+      const dropZone = island.querySelector('[aria-label*="Upload image"], [role="button"]');
+      const topInp = island.querySelector('#meme-top');
+      const botInp = island.querySelector('#meme-bottom');
+      const sizeInp = island.querySelector('#meme-size');
+      const sizeSpan = island.querySelector('label[for="meme-size"] span');
+      const colorInp = island.querySelector('#meme-colour');
+      const checks = island.querySelectorAll('input[type="checkbox"]');
+      const outlineCheck = checks[0];
+      const upperCheck = checks[1];
+      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => /download/i.test(b.textContent || ''));
+      const templateBtns = Array.from(island.querySelectorAll('button')).filter(b => !/download/i.test(b.textContent || ''));
+      const previewArea = island.querySelector('.flex.min-h-64') || island.querySelector('.flex-1.flex-col');
 
-        const canvas = area.querySelector('#meme-canvas');
-        const ctxM = canvas.getContext('2d');
-        const topInp = area.querySelector('#meme-top');
-        const botInp = area.querySelector('#meme-bottom');
-        const dlBtn = area.querySelector('#meme-dl-btn');
+      if (previewArea) {
+        let canvas = island.querySelector('#meme-canvas');
+        if (!canvas) {
+          canvas = document.createElement('canvas');
+          canvas.id = 'meme-canvas';
+          canvas.width = 800;
+          canvas.height = 600;
+          canvas.className = 'max-w-full h-auto rounded-xl shadow-lg border border-[var(--rule)]';
+          previewArea.innerHTML = '';
+          previewArea.appendChild(canvas);
+        }
+        const cx = canvas.getContext('2d');
 
-        function renderMeme() {
-          ctxM.fillStyle = '#1e293b';
-          ctxM.fillRect(0, 0, 400, 300);
+        let userImg = null;
+        let selectedTemplate = 'white'; // 'white', 'black', 'sky', 'sunset'
 
-          ctxM.fillStyle = '#334155';
-          ctxM.fillRect(20, 20, 360, 260);
+        const renderMeme = () => {
+          const W = canvas.width, H = canvas.height;
+          cx.clearRect(0, 0, W, H);
 
-          ctxM.font = '900 28px Impact, Arial Black, sans-serif';
-          ctxM.textAlign = 'center';
-          ctxM.fillStyle = '#ffffff';
-          ctxM.strokeStyle = '#000000';
-          ctxM.lineWidth = 4;
+          if (userImg && userImg.width) {
+            cx.drawImage(userImg, 0, 0, W, H);
+          } else {
+            if (selectedTemplate === 'black') {
+              cx.fillStyle = '#18181b';
+              cx.fillRect(0, 0, W, H);
+            } else if (selectedTemplate === 'sky') {
+              const g = cx.createLinearGradient(0, 0, W, H);
+              g.addColorStop(0, '#0284c7');
+              g.addColorStop(1, '#0369a1');
+              cx.fillStyle = g;
+              cx.fillRect(0, 0, W, H);
+            } else if (selectedTemplate === 'sunset') {
+              const g = cx.createLinearGradient(0, 0, W, H);
+              g.addColorStop(0, '#ea580c');
+              g.addColorStop(1, '#be123c');
+              cx.fillStyle = g;
+              cx.fillRect(0, 0, W, H);
+            } else {
+              cx.fillStyle = '#f8fafc';
+              cx.fillRect(0, 0, W, H);
+            }
+          }
 
-          const topText = (topInp.value || 'WHEN YOU REALIZE').toUpperCase();
-          const botText = (botInp.value || 'IT WORKS 100% IN BROWSER').toUpperCase();
+          const rawTop = topInp?.value || '';
+          const rawBot = botInp?.value || '';
+          const isUpper = upperCheck ? !!upperCheck.checked : true;
+          const isOutline = outlineCheck ? !!outlineCheck.checked : true;
+          const topText = isUpper ? rawTop.toUpperCase() : rawTop;
+          const botText = isUpper ? rawBot.toUpperCase() : rawBot;
+          const fontSize = parseInt(sizeInp?.value || '52', 10);
+          const textColor = colorInp?.value || '#ffffff';
 
-          ctxM.strokeText(topText, 200, 60);
-          ctxM.fillText(topText, 200, 60);
+          if (sizeSpan) sizeSpan.textContent = `${fontSize}px`;
 
-          ctxM.strokeText(botText, 200, 260);
-          ctxM.fillText(botText, 200, 260);
+          cx.textAlign = 'center';
+          cx.fillStyle = textColor;
+          cx.strokeStyle = '#000000';
+          cx.lineWidth = isOutline ? Math.max(3, Math.round(fontSize / 7)) : 0;
+          cx.lineJoin = 'miter';
+          cx.miterLimit = 2;
+          cx.font = `900 ${fontSize}px Impact, "Arial Black", sans-serif`;
+
+          const drawTextLines = (txt, yPos, baseline) => {
+            if (!txt) return;
+            cx.textBaseline = baseline;
+            const words = txt.split(' ');
+            let line = '';
+            const lines = [];
+            for (let i = 0; i < words.length; i++) {
+              const testLine = line + (line ? ' ' : '') + words[i];
+              if (cx.measureText(testLine).width <= W * 0.92) {
+                line = testLine;
+              } else {
+                if (line) lines.push(line);
+                line = words[i];
+              }
+            }
+            if (line) lines.push(line);
+
+            const lh = fontSize * 1.15;
+            if (baseline === 'top') {
+              lines.forEach((ln, idx) => {
+                const y = yPos + idx * lh;
+                if (isOutline) cx.strokeText(ln, W / 2, y);
+                cx.fillText(ln, W / 2, y);
+              });
+            } else {
+              lines.slice().reverse().forEach((ln, idx) => {
+                const y = yPos - idx * lh;
+                if (isOutline) cx.strokeText(ln, W / 2, y);
+                cx.fillText(ln, W / 2, y);
+              });
+            }
+          };
+
+          drawTextLines(topText || (userImg ? '' : 'TOP TEXT'), 24, 'top');
+          drawTextLines(botText || (userImg ? '' : 'BOTTOM TEXT'), H - 24, 'bottom');
+
+          if (dlBtn) dlBtn.disabled = false;
+        };
+
+        const loadFile = (f) => {
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              userImg = img;
+              const maxDim = 1200;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              canvas.width = Math.max(400, w);
+              canvas.height = Math.max(300, h);
+              renderMeme();
+            };
+            img.src = String(r.result || '');
+          };
+          r.readAsDataURL(f);
+        };
+
+        if (fileInp) fileInp.onchange = () => loadFile(fileInp.files?.[0]);
+        if (dropZone) {
+          dropZone.onclick = () => fileInp?.click();
+          dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('border-[var(--accent)]'); };
+          dropZone.ondragleave = () => { dropZone.classList.remove('border-[var(--accent)]'); };
+          dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-[var(--accent)]');
+            if (e.dataTransfer?.files?.[0]) loadFile(e.dataTransfer.files[0]);
+          };
         }
 
-        topInp.oninput = botInp.oninput = renderMeme;
-        dlBtn.onclick = () => {
-          const a = document.createElement('a');
-          a.href = canvas.toDataURL('image/png');
-          a.download = 'meme.png';
-          a.click();
-        };
+        templateBtns.forEach(btn => {
+          btn.onclick = () => {
+            templateBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+            btn.setAttribute('aria-pressed', 'true');
+            const txt = (btn.textContent || '').toLowerCase();
+            if (txt.includes('black')) selectedTemplate = 'black';
+            else if (txt.includes('sky')) selectedTemplate = 'sky';
+            else if (txt.includes('sunset')) selectedTemplate = 'sunset';
+            else selectedTemplate = 'white';
+            userImg = null;
+            canvas.width = 800;
+            canvas.height = 600;
+            renderMeme();
+          };
+        });
+
+        [topInp, botInp, sizeInp, colorInp, outlineCheck, upperCheck].filter(Boolean).forEach(el => {
+          el.addEventListener('input', renderMeme);
+          el.addEventListener('change', renderMeme);
+        });
+
+        if (dlBtn) {
+          dlBtn.disabled = false;
+          dlBtn.onclick = () => {
+            canvas.toBlob(blob => {
+              if (blob) downloadBlob(blob, 'meme.png');
+            }, 'image/png');
+          };
+        }
 
         renderMeme();
       }
@@ -22850,8 +22978,44 @@
         return;
       }
       if (path.includes('subtitle-editor')) {
-        const shiftInp = island.querySelector('input[type="number"], input:not([type="file"])');
-        const ta = tas[0];
+        const fileInp = island.querySelector('input[type="file"]');
+        const openBtn = Array.from(island.querySelectorAll('button')).find(b => /open/i.test(b.textContent || ''));
+        const srtBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'SRT');
+        const vttBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'VTT');
+        const shiftInp = island.querySelector('input[type="number"]');
+        const minus1Btn = Array.from(island.querySelectorAll('button')).find(b => /-1s/i.test(b.textContent || ''));
+        const plus1Btn = Array.from(island.querySelectorAll('button')).find(b => /\+1s/i.test(b.textContent || ''));
+
+        const panes = island.querySelectorAll('.grid > div');
+        const inPane = panes[0];
+        const outPane = panes[1];
+        const inBox = inPane?.querySelector('.min-h-0') || inPane;
+        const outBox = outPane?.querySelector('.min-h-0') || outPane;
+
+        let inTa = inBox?.querySelector('textarea');
+        if (!inTa && inBox) {
+          inBox.innerHTML = '';
+          inTa = document.createElement('textarea');
+          inTa.className = 'w-full h-full min-h-[420px] p-4 bg-[var(--bg)] font-mono text-xs text-[var(--ink)] resize-none border-0 outline-none';
+          inTa.placeholder = 'Paste SRT or VTT subtitles here, or click Open file above...';
+          inTa.value = `1\n00:00:01,000 --> 00:00:04,500\nWelcome to Hivly — 100% private in-browser tools.\n\n2\n00:00:05,000 --> 00:00:08,200\nEasily shift subtitle timing and convert formats.`;
+          inBox.appendChild(inTa);
+        }
+
+        let outTa = outBox?.querySelector('textarea');
+        if (!outTa && outBox) {
+          outBox.innerHTML = '';
+          outTa = document.createElement('textarea');
+          outTa.className = 'w-full h-full min-h-[420px] p-4 bg-[var(--bg)] font-mono text-xs text-[var(--ink)] resize-none border-0 outline-none';
+          outTa.readOnly = true;
+          outBox.appendChild(outTa);
+        }
+
+        const copyBtn = Array.from(island.querySelectorAll('button')).find(b => /copy/i.test(b.textContent || ''));
+        const dlBtn = Array.from(island.querySelectorAll('button')).find(b => /download/i.test(b.textContent || ''));
+
+        let targetFmt = 'srt';
+
         const shiftTs = (ts, deltaSec) => {
           const m = ts.match(/(\d+):(\d+):(\d+)[,.](\d+)/);
           if (!m) return ts;
@@ -22860,16 +23024,97 @@
           const mm = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
           const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
           const mmm = String(ms % 1000).padStart(3, '0');
-          return `${hh}:${mm}:${ss},${mmm}`;
+          const sep = targetFmt === 'vtt' ? '.' : ',';
+          return `${hh}:${mm}:${ss}${sep}${mmm}`;
         };
+
         const updSub = () => {
           const sec = parseFloat(shiftInp?.value) || 0;
-          const raw = ta?.value || '1\n00:00:01,000 --> 00:00:04,000\nWelcome to Hivly.';
-          const shifted = raw.replace(/\d{2}:\d{2}:\d{2}[,.]\d{3}/g, m => shiftTs(m, sec));
-          renderIslandResults('Subtitle Time-Shift Preview', `Offset: ${sec >= 0 ? '+' : ''}${sec}s`, [], `<pre class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs overflow-x-auto">${escapeHtml(shifted.slice(0, 600))}</pre>`);
+          let raw = inTa?.value || '';
+          if (!raw.trim()) {
+            if (outTa) outTa.value = '';
+            if (copyBtn) copyBtn.disabled = true;
+            if (dlBtn) dlBtn.disabled = true;
+            return;
+          }
+
+          let shifted = raw.replace(/\d{2}:\d{2}:\d{2}[,.]\d{3}/g, m => shiftTs(m, sec));
+
+          if (targetFmt === 'vtt') {
+            shifted = shifted.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+            if (!shifted.startsWith('WEBVTT')) {
+              shifted = 'WEBVTT\n\n' + shifted.replace(/^\s*WEBVTT\s*\n*/i, '');
+            }
+          } else {
+            shifted = shifted.replace(/(\d{2}:\d{2}:\d{2})\.(\d{3})/g, '$1,$2');
+            shifted = shifted.replace(/^\s*WEBVTT\s*\n*/i, '').trim();
+          }
+
+          if (outTa) outTa.value = shifted;
+          if (copyBtn) copyBtn.disabled = false;
+          if (dlBtn) dlBtn.disabled = false;
         };
+
+        if (srtBtn) {
+          srtBtn.onclick = () => {
+            targetFmt = 'srt';
+            srtBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+            if (vttBtn) vttBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+            updSub();
+          };
+        }
+        if (vttBtn) {
+          vttBtn.onclick = () => {
+            targetFmt = 'vtt';
+            vttBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+            if (srtBtn) srtBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+            updSub();
+          };
+        }
+
+        if (minus1Btn) {
+          minus1Btn.onclick = () => {
+            if (shiftInp) { shiftInp.value = (parseFloat(shiftInp.value || '0') - 1).toFixed(1); updSub(); }
+          };
+        }
+        if (plus1Btn) {
+          plus1Btn.onclick = () => {
+            if (shiftInp) { shiftInp.value = (parseFloat(shiftInp.value || '0') + 1).toFixed(1); updSub(); }
+          };
+        }
+
+        if (openBtn && fileInp) {
+          openBtn.onclick = () => fileInp.click();
+          fileInp.onchange = () => {
+            const f = fileInp.files?.[0];
+            if (f) {
+              const r = new FileReader();
+              r.onload = () => {
+                if (inTa) inTa.value = String(r.result || '');
+                if (f.name.endsWith('.vtt') && vttBtn) vttBtn.click();
+                else updSub();
+              };
+              r.readAsText(f);
+            }
+          };
+        }
+
+        if (copyBtn) {
+          copyBtn.onclick = () => {
+            if (outTa?.value) copyText(outTa.value, copyBtn);
+          };
+        }
+
+        if (dlBtn) {
+          dlBtn.onclick = () => {
+            if (outTa?.value) {
+              downloadFile(outTa.value, `subtitles.${targetFmt}`, targetFmt === 'vtt' ? 'text/vtt' : 'text/plain;charset=utf-8');
+            }
+          };
+        }
+
         if (shiftInp) shiftInp.addEventListener('input', updSub);
-        if (ta) ta.addEventListener('input', updSub);
+        if (inTa) inTa.addEventListener('input', updSub);
         updSub();
         return;
       }
@@ -23583,35 +23828,471 @@
       runCss(); return;
     }
 
-    if (path.includes('og-image-generator') || path.includes('code-screenshot')) {
-      const renderCard = () => {
-        const vals = inps.map(i => i.value).filter(Boolean);
-        const title = vals[1] || vals[0] || 'Ship Faster with Private Browser Tools';
-        const sub = vals[2] || 'hivly.live · 100% Client-Side';
-        let cv = island.querySelector('#hivly-og-canvas');
-        if (!cv) {
-          cv = document.createElement('canvas'); cv.id = 'hivly-og-canvas'; cv.width = 1200; cv.height = 630;
-          cv.className = 'mt-4 w-full rounded-2xl border border-[var(--rule)] shadow-lg';
-          (island.firstElementChild || island).appendChild(cv);
-        }
-        const c = cv.getContext('2d');
-        const g = c.createLinearGradient(0, 0, 1200, 630);
-        g.addColorStop(0, '#120f08'); g.addColorStop(1, '#2b210d');
-        c.fillStyle = g; c.fillRect(0, 0, 1200, 630);
-        c.strokeStyle = '#fbbb1f'; c.lineWidth = 6; c.strokeRect(36, 36, 1128, 558);
-        c.fillStyle = '#fbbb1f'; c.font = 'bold 28px monospace'; c.fillText('HIVLY STUDIO', 84, 120);
-        c.fillStyle = '#f9f5eb'; c.font = 'bold 58px sans-serif'; c.fillText(String(title).slice(0, 38), 84, 310);
-        c.fillStyle = '#b4a88c'; c.font = '32px sans-serif'; c.fillText(String(sub).slice(0, 60), 84, 390);
-        setDevResult('Rendered Canvas Asset (1200×630)', `${title} — ${sub}`);
+    if (path.includes('code-screenshot')) {
+      const sels = island.querySelectorAll('select');
+      const langSel = sels[0];
+      const themeSel = sels[1];
+      const bgSel = sels[2];
+      const scaleSel = sels[3];
+      const ranges = island.querySelectorAll('input[type="range"]');
+      const padInp = ranges[0];
+      const fsInp = ranges[1];
+      const chromeCheck = island.querySelector('input[type="checkbox"]');
+      const titleInp = island.querySelector('input[aria-label="Window title"], input:not([type="range"]):not([type="checkbox"])');
+      const ta = island.querySelector('textarea');
+      const frame = island.querySelector('.cs-frame');
+      const preCode = island.querySelector('.cs-frame pre code');
+      const titleSpan = island.querySelector('.cs-frame .text-xs');
+      const dotsBar = island.querySelector('.cs-frame .flex.items-center.gap-2');
+      const windowCard = island.querySelector('.cs-frame > div');
+
+      const pngBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim().includes('PNG'));
+      const svgBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim().includes('SVG'));
+      const copyBtn = Array.from(island.querySelectorAll('button')).find(b => /copy/i.test(b.textContent || ''));
+
+      const bgGradients = {
+        violet: ['#7c3aed', '#2563eb'],
+        sunset: ['#f43f5e', '#fb923c'],
+        mint: ['#059669', '#10b981'],
+        slate: ['#334155', '#1e293b'],
+        candy: ['#ec4899', '#8b5cf6'],
+        none: null
       };
-      inps.forEach(el => { el.addEventListener('input', renderCard); el.addEventListener('change', renderCard); });
-      island.querySelectorAll('button').forEach(b => {
-        if (/png|download/i.test(b.textContent || '')) b.onclick = () => {
-          const cv = island.querySelector('#hivly-og-canvas');
-          if (cv) { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'social-card.png'; a.click(); }
+
+      const themes = {
+        midnight: { bg: '#1b2031', fg: '#e6e9f2', comment: '#6b7390', kw: '#c792ea', str: '#9ccc7c', num: '#f0a868', fn: '#82aaff', punct: '#9aa3bd' },
+        graphite: { bg: '#18181b', fg: '#f4f4f5', comment: '#71717a', kw: '#f43f5e', str: '#10b981', num: '#fbbf24', fn: '#38bdf8', punct: '#a1a1aa' },
+        amber: { bg: '#24180c', fg: '#fdf6e2', comment: '#8c7355', kw: '#f59e0b', str: '#84cc16', num: '#fb923c', fn: '#eab308', punct: '#bfa888' },
+        ocean: { bg: '#0f172a', fg: '#e2e8f0', comment: '#64748b', kw: '#38bdf8', str: '#34d399', num: '#f59e0b', fn: '#818cf8', punct: '#94a3b8' },
+        paper: { bg: '#ffffff', fg: '#1e293b', comment: '#94a3b8', kw: '#7c3aed', str: '#059669', num: '#d97706', fn: '#2563eb', punct: '#64748b' }
+      };
+
+      const renderPreview = () => {
+        const bgKey = bgSel?.value || 'violet';
+        const themeKey = themeSel?.value || 'midnight';
+        const th = themes[themeKey] || themes.midnight;
+        const pad = parseInt(padInp?.value || '48', 10);
+        const fs = parseInt(fsInp?.value || '15', 10);
+        const hasChrome = chromeCheck ? !!chromeCheck.checked : true;
+        const title = (titleInp?.value || 'app.js').trim();
+        const code = ta?.value || 'function hello() {\n  return "world";\n}';
+
+        if (frame) {
+          const grad = bgGradients[bgKey];
+          frame.style.background = grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : 'transparent';
+          frame.style.padding = `${pad}px`;
+          frame.style.setProperty('--cs-fg', th.fg);
+          frame.style.setProperty('--cs-comment', th.comment);
+          frame.style.setProperty('--cs-keyword', th.kw);
+          frame.style.setProperty('--cs-string', th.str);
+          frame.style.setProperty('--cs-number', th.num);
+          frame.style.setProperty('--cs-fn', th.fn);
+          frame.style.setProperty('--cs-punct', th.punct);
+          frame.style.setProperty('--cs-fs', `${fs}px`);
+        }
+        if (windowCard) {
+          windowCard.style.background = th.bg;
+        }
+        if (titleSpan) titleSpan.textContent = title;
+        if (dotsBar) dotsBar.style.display = hasChrome ? 'flex' : 'none';
+        if (preCode) preCode.textContent = code;
+      };
+
+      const buildCanvas = (scale = 2) => {
+        const bgKey = bgSel?.value || 'violet';
+        const themeKey = themeSel?.value || 'midnight';
+        const th = themes[themeKey] || themes.midnight;
+        const pad = parseInt(padInp?.value || '48', 10);
+        const fs = parseInt(fsInp?.value || '15', 10);
+        const hasChrome = chromeCheck ? !!chromeCheck.checked : true;
+        const title = (titleInp?.value || 'app.js').trim();
+        const code = ta?.value || 'function hello() {\n  return "world";\n}';
+        const lines = code.split('\n');
+
+        const lh = Math.round(fs * 1.6);
+        const chromeH = hasChrome ? 44 : 0;
+        const fontStr = `${fs}px "JetBrains Mono", Menlo, Monaco, "Courier New", monospace`;
+
+        const testC = document.createElement('canvas');
+        const testCx = testC.getContext('2d');
+        testCx.font = fontStr;
+        let maxLineW = 320;
+        lines.forEach(ln => {
+          const w = testCx.measureText(ln).width;
+          if (w > maxLineW) maxLineW = w;
+        });
+
+        const windowW = Math.max(480, Math.round(maxLineW + 64));
+        const windowH = Math.round(chromeH + lines.length * lh + 36);
+
+        const totalW = Math.round((windowW + pad * 2) * scale);
+        const totalH = Math.round((windowH + pad * 2) * scale);
+
+        const cv = document.createElement('canvas');
+        cv.width = totalW;
+        cv.height = totalH;
+        const c = cv.getContext('2d');
+        c.scale(scale, scale);
+
+        // Outer Background
+        const grad = bgGradients[bgKey];
+        if (grad) {
+          const g = c.createLinearGradient(0, 0, windowW + pad * 2, windowH + pad * 2);
+          g.addColorStop(0, grad[0]);
+          g.addColorStop(1, grad[1]);
+          c.fillStyle = g;
+          c.fillRect(0, 0, windowW + pad * 2, windowH + pad * 2);
+        } else {
+          c.clearRect(0, 0, windowW + pad * 2, windowH + pad * 2);
+        }
+
+        // Window Shadow & Card
+        c.save();
+        c.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        c.shadowBlur = 32;
+        c.shadowOffsetY = 16;
+        c.fillStyle = th.bg;
+
+        const wx = pad, wy = pad, r = 12;
+        c.beginPath();
+        c.moveTo(wx + r, wy);
+        c.lineTo(wx + windowW - r, wy);
+        c.arcTo(wx + windowW, wy, wx + windowW, wy + r, r);
+        c.lineTo(wx + windowW, wy + windowH - r);
+        c.arcTo(wx + windowW, wy + windowH, wx + windowW - r, wy + windowH, r);
+        c.lineTo(wx + r, wy + windowH);
+        c.arcTo(wx, wy + windowH, wx, wy + windowH - r, r);
+        c.lineTo(wx, wy + r);
+        c.arcTo(wx, wy, wx + r, wy, r);
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Window Chrome
+        if (hasChrome) {
+          c.beginPath();
+          c.arc(wx + 22, wy + 22, 6, 0, Math.PI * 2);
+          c.fillStyle = '#ff5f57'; c.fill();
+          c.beginPath();
+          c.arc(wx + 40, wy + 22, 6, 0, Math.PI * 2);
+          c.fillStyle = '#febc2e'; c.fill();
+          c.beginPath();
+          c.arc(wx + 58, wy + 22, 6, 0, Math.PI * 2);
+          c.fillStyle = '#28c840'; c.fill();
+
+          c.fillStyle = th.comment;
+          c.font = `12px "JetBrains Mono", monospace`;
+          c.textAlign = 'left';
+          c.textBaseline = 'middle';
+          c.fillText(title, wx + 78, wy + 22);
+
+          c.strokeStyle = th.punct + '33';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(wx, wy + chromeH);
+          c.lineTo(wx + windowW, wy + chromeH);
+          c.stroke();
+        }
+
+        // Code Lines
+        c.font = fontStr;
+        c.textBaseline = 'top';
+        c.textAlign = 'left';
+        let codeY = wy + chromeH + 18;
+        lines.forEach(ln => {
+          let lineX = wx + 24;
+          if (/^\s*\/\//.test(ln)) {
+            c.fillStyle = th.comment;
+            c.fillText(ln, lineX, codeY);
+          } else {
+            const tokens = ln.split(/(\b(?:const|let|var|function|return|import|export|from|class|if|else|for|while|await|async|type|interface)\b|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+\b|[{}()[\];,.:])/g);
+            tokens.forEach(tok => {
+              if (!tok) return;
+              if (/^(?:const|let|var|function|return|import|export|from|class|if|else|for|while|await|async|type|interface)$/.test(tok)) {
+                c.fillStyle = th.kw;
+              } else if (/^["'`]/.test(tok)) {
+                c.fillStyle = th.str;
+              } else if (/^\d+$/.test(tok)) {
+                c.fillStyle = th.num;
+              } else if (/^[{}()[\];,.:]$/.test(tok)) {
+                c.fillStyle = th.punct;
+              } else {
+                c.fillStyle = th.fg;
+              }
+              c.fillText(tok, lineX, codeY);
+              lineX += c.measureText(tok).width;
+            });
+          }
+          codeY += lh;
+        });
+
+        return { canvas: cv, title };
+      };
+
+      if (pngBtn) {
+        pngBtn.onclick = () => {
+          const sc = parseInt(scaleSel?.value || '2', 10);
+          const { canvas, title } = buildCanvas(sc);
+          canvas.toBlob(blob => {
+            if (blob) downloadBlob(blob, `code-${title.replace(/[^a-z0-9._-]/gi, '') || 'screenshot'}.png`);
+          }, 'image/png');
         };
+      }
+
+      if (svgBtn) {
+        svgBtn.onclick = () => {
+          const { title } = buildCanvas(1);
+          const code = ta?.value || '';
+          const themeKey = themeSel?.value || 'midnight';
+          const th = themes[themeKey] || themes.midnight;
+          const bgKey = bgSel?.value || 'violet';
+          const grad = bgGradients[bgKey];
+          const hasChrome = chromeCheck ? !!chromeCheck.checked : true;
+          const lines = code.split('\n');
+          const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${lines.length * 24 + 140}">
+            <defs>
+              ${grad ? `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${grad[0]}"/><stop offset="100%" stop-color="${grad[1]}"/></linearGradient>` : ''}
+            </defs>
+            <rect width="100%" height="100%" fill="${grad ? 'url(#bg)' : 'transparent'}"/>
+            <g transform="translate(48, 48)">
+              <rect width="804" height="${lines.length * 24 + (hasChrome ? 74 : 34)}" rx="12" fill="${th.bg}"/>
+              ${hasChrome ? `
+                <circle cx="22" cy="22" r="6" fill="#ff5f57"/>
+                <circle cx="40" cy="22" r="6" fill="#febc2e"/>
+                <circle cx="58" cy="22" r="6" fill="#28c840"/>
+                <text x="78" y="26" fill="${th.comment}" font-family="monospace" font-size="12">${escapeHtml(title)}</text>
+                <line x1="0" y1="44" x2="804" y2="44" stroke="${th.punct}33" stroke-width="1"/>
+              ` : ''}
+              <text x="24" y="${hasChrome ? 68 : 28}" fill="${th.fg}" font-family="monospace" font-size="14" xml:space="preserve">
+                ${lines.map((ln, i) => `<tspan x="24" dy="${i === 0 ? 0 : 24}">${escapeHtml(ln)}</tspan>`).join('')}
+              </text>
+            </g>
+          </svg>`;
+          downloadFile(svgContent, `code-${title.replace(/[^a-z0-9._-]/gi, '') || 'screenshot'}.svg`, 'image/svg+xml');
+        };
+      }
+
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          const { canvas } = buildCanvas(2);
+          try {
+            canvas.toBlob(async blob => {
+              if (blob && navigator.clipboard && window.ClipboardItem) {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                copyBtn.textContent = 'Copied Image!';
+                setTimeout(() => { copyBtn.textContent = 'Copy to clipboard'; }, 1500);
+              } else {
+                copyText(ta?.value || '', copyBtn);
+              }
+            }, 'image/png');
+          } catch {
+            copyText(ta?.value || '', copyBtn);
+          }
+        };
+      }
+
+      sels.forEach(s => s.addEventListener('change', renderPreview));
+      ranges.forEach(r => r.addEventListener('input', renderPreview));
+      if (chromeCheck) chromeCheck.addEventListener('change', renderPreview);
+      if (titleInp) titleInp.addEventListener('input', renderPreview);
+      if (ta) ta.addEventListener('input', renderPreview);
+
+      renderPreview();
+      return;
+    }
+
+    if (path.includes('og-image-generator')) {
+      const tas = island.querySelectorAll('textarea');
+      const textInps = island.querySelectorAll('input:not([type="color"]):not([type="file"])');
+      const eyebrowInp = textInps[0];
+      const titleTa = tas[0];
+      const subTa = tas[1];
+      const handleInp = textInps[1];
+      const sels = island.querySelectorAll('select');
+      const themeSel = sels[0];
+      const fontSel = sels[1];
+      const accentInp = island.querySelector('input[type="color"]');
+      const logoInp = island.querySelector('input[type="file"]');
+      const uploadBtn = Array.from(island.querySelectorAll('button')).find(b => /upload/i.test(b.textContent || ''));
+      if (uploadBtn && logoInp) {
+        uploadBtn.onclick = () => logoInp.click();
+      }
+      const layoutBtns = Array.from(island.querySelectorAll('button')).filter(b => /left|center/i.test(b.textContent || ''));
+      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => /download|png/i.test(b.textContent || ''));
+
+      let userLogo = null;
+      let layoutAlign = 'left';
+
+      const themeGradients = {
+        violet: ['#1e1b4b', '#0f172a', '#ffffff', '#94a3b8'],
+        ink: ['#09090b', '#18181b', '#f4f4f5', '#a1a1aa'],
+        sunset: ['#450a0a', '#1c1917', '#fafaf9', '#d6d3d1'],
+        forest: ['#052e16', '#0f172a', '#f0fdf4', '#86efac'],
+        paper: ['#f8fafc', '#e2e8f0', '#0f172a', '#475569']
+      };
+
+      let cv = island.querySelector('#hivly-og-canvas');
+      if (!cv) {
+        cv = document.createElement('canvas');
+        cv.id = 'hivly-og-canvas';
+        cv.width = 1200;
+        cv.height = 630;
+        cv.className = 'mt-4 w-full rounded-2xl border border-[var(--rule)] shadow-lg';
+        const targetContainer = island.querySelector('.grid.place-items-center') || island.querySelector('.overflow-hidden') || island;
+        targetContainer.appendChild(cv);
+      }
+      const c = cv.getContext('2d');
+
+      const renderCard = () => {
+        const eyebrow = (eyebrowInp?.value || 'HIVLY · UTILITIES').trim().toUpperCase();
+        const title = (titleTa?.value || 'How to ship faster without breaking things').trim();
+        const sub = (subTa?.value || 'A practical guide to safe, incremental delivery for small teams.').trim();
+        const handle = (handleInp?.value || 'hivly.live').trim();
+        const themeKey = themeSel?.value || 'violet';
+        const th = themeGradients[themeKey] || themeGradients.violet;
+        const accent = accentInp?.value || '#f59e0b';
+        const fontFam = fontSel?.value === 'mono' ? '"JetBrains Mono", monospace' : (fontSel?.value === 'display' ? '"Bricolage Grotesque", sans-serif' : 'system-ui, sans-serif');
+
+        // Background
+        const g = c.createLinearGradient(0, 0, 1200, 630);
+        g.addColorStop(0, th[0]);
+        g.addColorStop(1, th[1]);
+        c.fillStyle = g;
+        c.fillRect(0, 0, 1200, 630);
+
+        // Border frame
+        c.strokeStyle = accent;
+        c.lineWidth = 4;
+        c.strokeRect(36, 36, 1128, 558);
+
+        // Corner accents
+        c.fillStyle = accent;
+        c.fillRect(32, 32, 24, 6);
+        c.fillRect(32, 32, 6, 24);
+        c.fillRect(1144, 32, 24, 6);
+        c.fillRect(1162, 32, 6, 24);
+        c.fillRect(32, 592, 24, 6);
+        c.fillRect(32, 574, 6, 24);
+        c.fillRect(1144, 592, 24, 6);
+        c.fillRect(1162, 574, 6, 24);
+
+        const isCenter = layoutAlign === 'center';
+        const alignX = isCenter ? 600 : 84;
+        c.textAlign = isCenter ? 'center' : 'left';
+
+        // Eyebrow Badge
+        if (eyebrow) {
+          c.fillStyle = accent;
+          c.font = `700 24px ${fontFam}`;
+          c.textBaseline = 'top';
+          c.fillText(eyebrow, alignX, 84);
+        }
+
+        // Title (wrapped)
+        c.fillStyle = th[2];
+        c.font = `800 52px ${fontFam}`;
+        const maxW = 1032;
+        const titleWords = title.split(' ');
+        let titleLine = '';
+        const titleLines = [];
+        for (let i = 0; i < titleWords.length; i++) {
+          const test = titleLine + (titleLine ? ' ' : '') + titleWords[i];
+          if (c.measureText(test).width <= maxW) {
+            titleLine = test;
+          } else {
+            if (titleLine) titleLines.push(titleLine);
+            titleLine = titleWords[i];
+          }
+        }
+        if (titleLine) titleLines.push(titleLine);
+
+        let curY = 144;
+        titleLines.slice(0, 3).forEach(ln => {
+          c.fillText(ln, alignX, curY);
+          curY += 66;
+        });
+
+        // Subtitle (wrapped)
+        if (sub) {
+          curY += 14;
+          c.fillStyle = th[3];
+          c.font = `400 28px ${fontFam}`;
+          const subWords = sub.split(' ');
+          let subLine = '';
+          const subLines = [];
+          for (let i = 0; i < subWords.length; i++) {
+            const test = subLine + (subLine ? ' ' : '') + subWords[i];
+            if (c.measureText(test).width <= maxW) {
+              subLine = test;
+            } else {
+              if (subLine) subLines.push(subLine);
+              subLine = subWords[i];
+            }
+          }
+          if (subLine) subLines.push(subLine);
+          subLines.slice(0, 2).forEach(ln => {
+            c.fillText(ln, alignX, curY);
+            curY += 40;
+          });
+        }
+
+        // Bottom Bar (Handle & Logo)
+        c.textBaseline = 'bottom';
+        c.fillStyle = accent;
+        c.font = `600 28px ${fontFam}`;
+        c.fillText(handle, alignX, 546);
+
+        if (userLogo && userLogo.width) {
+          const logoSize = 64;
+          c.drawImage(userLogo, 1200 - 84 - logoSize, 546 - logoSize, logoSize, logoSize);
+        }
+      };
+
+      if (layoutBtns.length) {
+        layoutBtns.forEach(btn => {
+          btn.onclick = () => {
+            layoutBtns.forEach(b => {
+              b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+              b.setAttribute('aria-pressed', 'false');
+            });
+            btn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+            btn.setAttribute('aria-pressed', 'true');
+            layoutAlign = (btn.textContent || '').toLowerCase().includes('center') ? 'center' : 'left';
+            renderCard();
+          };
+        });
+      }
+
+      if (logoInp) {
+        logoInp.onchange = () => {
+          const f = logoInp.files?.[0];
+          if (f) {
+            const r = new FileReader();
+            r.onload = () => {
+              const img = new Image();
+              img.onload = () => { userLogo = img; renderCard(); };
+              img.src = String(r.result || '');
+            };
+            r.readAsDataURL(f);
+          }
+        };
+      }
+
+      if (dlBtn) {
+        dlBtn.onclick = () => {
+          cv.toBlob(blob => {
+            if (blob) downloadBlob(blob, 'og-image.png');
+          }, 'image/png');
+        };
+      }
+
+      [eyebrowInp, titleTa, subTa, handleInp, accentInp, themeSel, fontSel].filter(Boolean).forEach(el => {
+        el.addEventListener('input', renderCard);
+        el.addEventListener('change', renderCard);
       });
-      renderCard(); return;
+
+      renderCard();
+      return;
     }
 
     if (path.includes('/dev/case-converter')) {
