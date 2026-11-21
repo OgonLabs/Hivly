@@ -19,5 +19,8 @@
   "devDependencies": {
     "cf": "^1.0.0-rc.1",
     "wrangler": "^4.164.0"
+  },
+  "dependencies": {
+    "html2canvas": "^1.4.1"
   }
 }
