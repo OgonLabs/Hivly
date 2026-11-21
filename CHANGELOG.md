@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.1] - 2026-11-21 18:40 IST
+
+### Fixed
+* Prevented generic fallback download listener from hijacking download buttons on media, graphic, and document generators across `/image/*`, `/pdf/*`, `/audio/*`, `/video/*`, `/brand/*`, `/print/*`, `/resume/*`, and `/tools/*` ([#3](https://github.com/Fire162/hivly/issues/3), [#4](https://github.com/Fire162/hivly/pull/4)).
+* Corrected inverted arguments in generic fallback `downloadFile` call where filenames were passed without an extension and content was assigned to filename.
+* Added universal `ensureExtension` normalization inside `downloadBlob` and `downloadFile` across `dist/js/hivly-core-engine.js` and `dist/js/image-tools-engine.js` to guarantee every downloaded file receives a clean, valid extension matching its MIME type or tool context.
+* Fixed `ReferenceError: path is not defined` inside `setupUniversalButtonsAndForms` in `dist/js/hivly-core-engine.js`.
+
+### Added
+* High-resolution (1080px) custom canvas rendering and PNG export on `/image/fake-instagram-post-generator/` supporting user-uploaded avatars, uploaded post photos, verified badges, SVG action icons, like counts, wrapped multi-line captions, comments, and timestamps.
+* High-resolution (1080px) custom canvas rendering and PNG export on `/image/fake-facebook-post-generator/` supporting user-uploaded avatars, uploaded photos, verified badges, reaction icons, comment/share metrics, wrapped multi-line body text, and light/dark theme styles.
+
 ## [2.2.0] - 2026-11-21 17:45 IST
 
 ### Added
