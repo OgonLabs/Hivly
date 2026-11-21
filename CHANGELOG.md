@@ -5,6 +5,25 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.6] - 2026-11-22 03:30 IST
+
+### Fixed
+* Exact 1:1 Element-to-PDF Rendering Pipeline (`dist/js/hivly-core-engine.js` & `dist/js/html2canvas.min.js`):
+  - Solved visual discrepancy between live HTML preview and downloaded PDFs by replacing coordinate-approximated canvas/text drawing with an exact 1:1 DOM element capture engine (`exportExactElementPdf`) powered by `html2canvas` at 2.5x retina resolution combined with PDFLib A4 multi-page slicing ([#14](https://github.com/Fire162/hivly/issues/14), [#15](https://github.com/Fire162/hivly/pull/15)).
+  - Live layout, font families, margins, borders, backgrounds, skill pill badges, and multi-column designs (including Sidebar, Modern, Classic, Compact) are now captured with 100% pixel fidelity directly from the live preview container.
+* Clickable PDF Hyperlink Annotations:
+  - Implemented automatic DOM link inspection in `exportExactElementPdf` that locates all `a[href]` elements within the preview container, maps their bounding boxes onto standard A4 PDF page coordinates (`[595.28, 841.89]` pt), and embeds native PDF URI link annotations (`/Subtype /Link /A << /S /URI /URI (...) >> /Rect [...]`).
+  - Downloaded PDFs now retain fully functional, clickable links in Adobe Acrobat, Apple Preview, Google Chrome, Edge, and mobile PDF readers.
+* Resume Builder Custom Links Support:
+  - Restored missing custom links support across all templates (`sidebar`, `classic`, `modern`, `compact`). Previously, entries added under the "Links" section (e.g. GitHub, Portfolio, Dribbble, Twitter) were ignored by the rendering template.
+  - Converted contact details (Email `mailto:`, Phone `tel:`, Website `https://`, LinkedIn, and project URLs) from static text into active, clickable `<a>` links.
+* Document Suites Upgraded to Exact 1:1 PDF Export:
+  - Wired Cover Letter Generator (`/resume/cover-letter-generator/`), Resignation Letter Generator (`/resume/resignation-letter/`), Reference Page Maker (`/resume/reference-page-maker/`), and Invoice/Quote/Receipt/Purchase Order tools to use `exportExactElementPdf`.
+
+### Added
+* Bundled standalone `html2canvas.min.js` (`195 KB`) into `dist/js/` with lazy loading via `ensureHtml2Canvas()`.
+* Added Section 11 automated regression tests in `tests/suite.test.js` validating bundle integrity, DOM-to-PDF export function definitions, and PDF annotation generation.
+
 ## [2.2.5] - 2026-11-22 01:35 IST
 
 ### Fixed
