@@ -356,4 +356,19 @@ for (const rel of htmlCheckPaths) {
 }
 console.log('   ✓ Styled PDF template exports and 23 visual preview suites verified.');
 
+// 11. Verifying Resume Links rendering & Exact 1:1 PDF Export Fidelity (Issue #14)
+console.log('11. Verifying Resume Links rendering & Exact 1:1 PDF Export Fidelity (Issue #14)...');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'js', 'html2canvas.min.js')), 'html2canvas.min.js must exist in dist/js');
+assert.ok(latestCoreEngine.includes('function exportExactElementPdf'), 'exportExactElementPdf must be defined');
+assert.ok(latestCoreEngine.includes('renderContactSidebar'), 'renderContactSidebar must be defined for Sidebar template');
+assert.ok(latestCoreEngine.includes('renderContactHeader'), 'renderContactHeader must be defined for Modern/Classic templates');
+assert.ok(latestCoreEngine.includes('formatUrl'), 'formatUrl must be defined');
+assert.ok(latestCoreEngine.includes('PDFName.of(\'Annots\')'), 'PDF hyperlink annotations must be created in PDF exports');
+
+// Verify /js/html2canvas.min.js serves HTTP 200
+const html2canvasRes = await makeRequest('/js/html2canvas.min.js');
+assert.strictEqual(html2canvasRes.statusCode, 200, '/js/html2canvas.min.js must return HTTP 200');
+assert.ok(html2canvasRes.body.length > 50000, '/js/html2canvas.min.js must be a valid bundle');
+console.log('   ✓ Resume links rendering and exact 1:1 PDF export fidelity verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

@@ -357,6 +357,155 @@
   }
   window.printStyledDocument = printStyledDocument;
 
+  function formatUrl(url) {
+    if (!url) return '';
+    url = String(url).trim();
+    if (!/^https?:\/\//i.test(url) && !/^mailto:/i.test(url) && !/^tel:/i.test(url)) {
+      return 'https://' + url;
+    }
+    return url;
+  }
+
+  async function ensureHtml2Canvas() {
+    if (window.html2canvas) return window.html2canvas;
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/js/html2canvas.min.js';
+      s.onload = () => resolve(window.html2canvas);
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensurePdfLib() {
+    if (window.PDFLib) return window.PDFLib;
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/js/pdf-lib.min.js';
+      s.onload = () => resolve(window.PDFLib);
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  window.ensureHtml2Canvas = ensureHtml2Canvas;
+  window.ensurePdfLib = ensurePdfLib;
+
+  // 100% Exact Element-to-PDF Generator: Captures the rendered DOM with exact CSS styling,
+  // supports multi-page A4 splitting, and embeds active clickable PDF link annotations for all <a> tags.
+  async function exportExactElementPdf(sheetEl, filename, title = 'Document') {
+    if (!sheetEl) return;
+    try {
+      await ensureHtml2Canvas();
+      await ensurePdfLib();
+      const { PDFDocument, PDFName, PDFString } = window.PDFLib;
+
+      const canvas = await window.html2canvas(sheetEl, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pngBytes = Uint8Array.from(atob(imgData.split(',')[1]), c => c.charCodeAt(0));
+      const doc = await PDFDocument.create();
+
+      const a4W = 595.28;
+      const a4H = 841.89;
+      const imgW = a4W;
+      const imgH = (canvas.height * a4W) / canvas.width;
+      const embeddedPng = await doc.embedPng(pngBytes);
+
+      // Collect all clickable links in the rendered sheet with their exact bounding coordinates
+      const mountRect = sheetEl.getBoundingClientRect();
+      const links = Array.from(sheetEl.querySelectorAll('a[href]')).map(a => {
+        const r = a.getBoundingClientRect();
+        const rawHref = a.getAttribute('href') || '';
+        const href = formatUrl(rawHref);
+        return {
+          href,
+          x: ((r.left - mountRect.left) / mountRect.width) * a4W,
+          yFromTop: ((r.top - mountRect.top) / mountRect.height) * imgH,
+          w: (r.width / mountRect.width) * a4W,
+          h: (r.height / mountRect.height) * imgH
+        };
+      }).filter(l => l.href && l.w > 0 && l.h > 0);
+
+      if (imgH <= a4H) {
+        const page = doc.addPage([a4W, a4H]);
+        page.drawImage(embeddedPng, {
+          x: 0,
+          y: a4H - imgH,
+          width: imgW,
+          height: imgH
+        });
+
+        const annots = [];
+        for (const l of links) {
+          const pdfY = a4H - l.yFromTop - l.h;
+          const annot = doc.context.obj({
+            Type: 'Annot',
+            Subtype: 'Link',
+            Rect: [l.x, pdfY, l.x + l.w, pdfY + l.h],
+            Border: [0, 0, 0],
+            A: {
+              Type: 'Action',
+              S: 'URI',
+              URI: PDFString.of(l.href)
+            }
+          });
+          annots.push(doc.context.register(annot));
+        }
+        if (annots.length) {
+          page.node.set(PDFName.of('Annots'), doc.context.obj(annots));
+        }
+      } else {
+        let renderedY = 0;
+        while (renderedY < imgH) {
+          const page = doc.addPage([a4W, a4H]);
+          const currentSlice = renderedY;
+          page.drawImage(embeddedPng, {
+            x: 0,
+            y: a4H - imgH + currentSlice,
+            width: imgW,
+            height: imgH
+          });
+
+          const pageLinks = links.filter(l => l.yFromTop >= currentSlice && l.yFromTop < currentSlice + a4H);
+          const annots = [];
+          for (const l of pageLinks) {
+            const localYFromTop = l.yFromTop - currentSlice;
+            const pdfY = a4H - localYFromTop - l.h;
+            const annot = doc.context.obj({
+              Type: 'Annot',
+              Subtype: 'Link',
+              Rect: [l.x, pdfY, l.x + l.w, pdfY + l.h],
+              Border: [0, 0, 0],
+              A: {
+                Type: 'Action',
+                S: 'URI',
+                URI: PDFString.of(l.href)
+              }
+            });
+            annots.push(doc.context.register(annot));
+          }
+          if (annots.length) {
+            page.node.set(PDFName.of('Annots'), doc.context.obj(annots));
+          }
+
+          renderedY += a4H;
+        }
+      }
+
+      const pdfBytes = await doc.save();
+      downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), filename || 'document.pdf');
+    } catch (err) {
+      console.warn('Exact PDF generation fallback to print:', err);
+      printStyledDocument(sheetEl, title);
+    }
+  }
+  window.exportExactElementPdf = exportExactElementPdf;
+
   // Safe setter that NEVER overwrites heading elements and completely prevents NaN / Infinity leaks
   function setSafeText(el, val, fallback) {
     if (!el || el.matches('h1, h2, h3, h4, h5, h6')) return;
@@ -23723,58 +23872,12 @@
         island.addEventListener('change', renderInvoicePreview);
 
         async function exportInvoicePdf(openInTab) {
-          await ensurePdfLib();
-          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
-          const st = getInvoiceState();
-          const doc = await PDFDocument.create();
-          const page = doc.addPage([595.28, 841.89]);
-          const fReg = await doc.embedFont(StandardFonts.Helvetica);
-          const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
-          const safe = s => String(s || '').replace(/[^ -~]/g, '');
-
-          const accentRgb = rgb(0.16, 0.49, 0.55); // #2a7d8c
-          const darkSlate = rgb(0.06, 0.09, 0.16);
-
-          // Top Header Banner
-          page.drawRectangle({ x: 0, y: 775, width: 595.28, height: 66.89, color: accentRgb });
-          page.drawText(safe(docTitle.toUpperCase()), { x: 45, y: 805, size: 20, font: fBold, color: rgb(1, 1, 1) });
-          page.drawText(safe(`Doc #: ${st.docNum || 'INV-001'}`), { x: 450, y: 805, size: 10, font: fBold, color: rgb(1, 1, 1) });
-
-          // Sender & Client Details
-          page.drawText(safe(st.fromName || 'Your Business Name'), { x: 45, y: 745, size: 12, font: fBold, color: darkSlate });
-          page.drawText(safe(`Bill To: ${st.toName || 'Client Name'}`), { x: 45, y: 715, size: 9.5, font: fBold, color: darkSlate });
-          page.drawText(safe(`Date: ${st.issueDate || 'Today'}   |   Due: ${st.dueDate || 'Upon receipt'}`), { x: 45, y: 698, size: 8.5, font: fReg, color: rgb(0.3, 0.35, 0.45) });
-
-          // Table Header
-          page.drawRectangle({ x: 45, y: 660, width: 505, height: 24, color: accentRgb });
-          page.drawText('DESCRIPTION', { x: 55, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
-          page.drawText('QTY', { x: 330, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
-          page.drawText('RATE', { x: 400, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
-          page.drawText('AMOUNT', { x: 480, y: 668, size: 8.5, font: fBold, color: rgb(1, 1, 1) });
-
-          let y = 638;
-          st.rows.forEach((r, idx) => {
-            if (idx % 2 === 1) {
-              page.drawRectangle({ x: 45, y: y - 5, width: 505, height: 20, color: rgb(0.97, 0.98, 0.99) });
-            }
-            page.drawLine({ start: { x: 45, y: y - 5 }, end: { x: 550, y: y - 5 }, thickness: 0.5, color: rgb(0.88, 0.91, 0.94) });
-            page.drawText(safe(r.desc || 'Service'), { x: 55, y, size: 8.5, font: fReg, color: darkSlate });
-            page.drawText(safe(String(r.qty || 1)), { x: 330, y, size: 8.5, font: fReg, color: darkSlate });
-            page.drawText(safe(`${st.cur} ${Number(r.rate || 0).toFixed(2)}`), { x: 400, y, size: 8.5, font: fReg, color: darkSlate });
-            page.drawText(safe(`${st.cur} ${Number(r.amt || 0).toFixed(2)}`), { x: 480, y, size: 8.5, font: fBold, color: darkSlate });
-            y -= 22;
-          });
-
-          // Total Box
-          y -= 15;
-          page.drawRectangle({ x: 350, y: y - 10, width: 200, height: 35, color: accentRgb });
-          page.drawText('TOTAL DUE:', { x: 362, y: y + 8, size: 9, font: fBold, color: rgb(1, 1, 1) });
-          page.drawText(safe(`${st.cur} ${st.total.toFixed(2)}`), { x: 440, y: y + 5, size: 13, font: fBold, color: rgb(1, 1, 1) });
-
-          const pdfBytes = await doc.save();
-          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-          if (openInTab) window.open(URL.createObjectURL(blob), '_blank');
-          else downloadBlob(blob, `${(st.docNum || 'invoice').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+          const sheet = island.querySelector('#invoice-preview-mount') || island.querySelector('[data-paper-sheet]');
+          if (sheet) {
+            const st = getInvoiceState();
+            const fname = `${(st.docNum || 'invoice').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+            return exportExactElementPdf(sheet, fname, docTitle);
+          }
         }
         if (dlPdfBtn) dlPdfBtn.onclick = () => exportInvoicePdf(false);
         if (openPdfBtn) openPdfBtn.onclick = () => exportInvoicePdf(true);
@@ -24464,68 +24567,11 @@
         let latestPdfLines = [];
         previewCol.querySelector('#ltr-copy-btn').onclick = e => copyText(latestPlainText, e.currentTarget);
         
-        previewCol.querySelector('#ltr-pdf-btn').onclick = async () => {
-          await ensurePdfLib();
-          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
-          const doc = await PDFDocument.create();
-          const page = doc.addPage([595.28, 841.89]);
-          const fReg = await doc.embedFont(StandardFonts.Helvetica);
-          const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
-          const safe = s => String(s || '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^ -~]/g, ' ');
-
-          const name = fieldByLabel(formCol, /your name|full name/i, 'Jordan Avery');
-          const role = fieldByLabel(formCol, /job title|role|position/i, 'Product Designer');
-          const email = fieldByLabel(formCol, /email/i, '');
-          const phone = fieldByLabel(formCol, /phone/i, '');
-          const company = fieldByLabel(formCol, /company/i, '');
-          const mgr = fieldByLabel(formCol, /manager|recipient|hiring/i, isResign ? 'Ms. Lee' : 'Hiring Manager');
-          const todayStr = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-          const bodyText = (bodyTa?.value || buildAutoBody()).trim();
-          const paragraphs = bodyText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-
-          // Top Header Line
-          page.drawRectangle({ x: 0, y: 790, width: 595.28, height: 51.89, color: rgb(0.97, 0.98, 0.99) });
-          page.drawText(safe(name), { x: 40, y: 810, size: 16, font: fBold, color: rgb(0.06, 0.09, 0.16) });
-          page.drawText(safe([role, email, phone].filter(Boolean).join('  |  ')), { x: 40, y: 795, size: 8.5, font: fReg, color: rgb(0.3, 0.35, 0.45) });
-          page.drawLine({ start: { x: 40, y: 785 }, end: { x: 555, y: 785 }, thickness: 1, color: rgb(0.06, 0.46, 0.43) });
-
-          let y = 755;
-          page.drawText(safe(todayStr), { x: 40, y, size: 9, font: fReg, color: rgb(0.4, 0.45, 0.55) });
-          y -= 22;
-          page.drawText(safe(`To: ${mgr}`), { x: 40, y, size: 9.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
-          y -= 13;
-          if (company) {
-            page.drawText(safe(company), { x: 40, y, size: 9, font: fReg, color: rgb(0.3, 0.35, 0.45) });
-            y -= 18;
-          } else { y -= 6; }
-
-          page.drawText(safe(`Dear ${mgr},`), { x: 40, y, size: 9.5, font: fBold, color: rgb(0.06, 0.09, 0.16) });
-          y -= 18;
-
-          for (const p of paragraphs) {
-            const words = safe(p).split(/\s+/);
-            let line = '';
-            for (const w of words) {
-              if (fReg.widthOfTextAtSize((line + ' ' + w).trim(), 9.5) > 515 && line) {
-                page.drawText(line, { x: 40, y, size: 9.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
-                y -= 14;
-                line = w;
-              } else { line = (line + ' ' + w).trim(); }
-            }
-            if (line) {
-              page.drawText(line, { x: 40, y, size: 9.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
-              y -= 14;
-            }
-            y -= 10;
+        previewCol.querySelector('#ltr-pdf-btn').onclick = () => {
+          const mount = previewCol.querySelector('#ltr-paper-mount');
+          if (mount) {
+            exportExactElementPdf(mount, isResign ? 'resignation-letter.pdf' : 'cover-letter.pdf', isResign ? 'Resignation Letter' : 'Cover Letter');
           }
-
-          y -= 8;
-          page.drawText(safe(isResign ? 'Warm regards,' : 'Sincerely,'), { x: 40, y, size: 9.5, font: fReg, color: rgb(0.12, 0.16, 0.22) });
-          y -= 28;
-          page.drawText(safe(name), { x: 40, y, size: 10, font: fBold, color: rgb(0.06, 0.09, 0.16) });
-
-          const bytes = await doc.save();
-          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), isResign ? 'resignation-letter.pdf' : 'cover-letter.pdf');
         };
         const ltrPrintBtn = previewCol.querySelector('#ltr-print-btn');
         if (ltrPrintBtn) {
@@ -24626,52 +24672,11 @@
         let latestRefPdf = [];
         previewCol.querySelector('#ref-copy-btn').onclick = e => copyText(latestRefPlain, e.currentTarget);
         
-        previewCol.querySelector('#ref-pdf-btn').onclick = async () => {
-          await ensurePdfLib();
-          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
-          const doc = await PDFDocument.create();
-          const page = doc.addPage([595.28, 841.89]);
-          const fReg = await doc.embedFont(StandardFonts.Helvetica);
-          const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
-          const safe = s => String(s || '').replace(/[^ -~]/g, ' ');
-
-          const topLabels = Array.from(formCol.querySelectorAll('label')).slice(0, 4);
-          const getVal = (lbl, fb) => (lbl?.querySelector('input')?.value || lbl?.querySelector('input')?.placeholder || fb).trim();
-          const candName = getVal(topLabels[0], 'Jordan Avery');
-          const candEmail = getVal(topLabels[1], 'jordan.avery@email.com');
-          const candPhone = getVal(topLabels[2], '(555) 123-4567');
-          const candLoc = getVal(topLabels[3], 'Austin, TX');
-
-          // Header
-          page.drawText(safe(candName), { x: 40, y: 805, size: 16, font: fBold, color: rgb(0.06, 0.09, 0.16) });
-          page.drawText(safe([candEmail, candPhone, candLoc].filter(Boolean).join('  |  ')), { x: 40, y: 788, size: 8.5, font: fReg, color: rgb(0.3, 0.35, 0.45) });
-          page.drawLine({ start: { x: 40, y: 778 }, end: { x: 555, y: 778 }, thickness: 1, color: rgb(0.06, 0.46, 0.43) });
-
-          let y = 750;
-          page.drawText('PROFESSIONAL REFERENCES', { x: 40, y, size: 10, font: fBold, color: rgb(0.06, 0.46, 0.43) });
-          y -= 22;
-
-          const refInputs = Array.from(formCol.querySelectorAll('input')).slice(4);
-          for (let i = 0; i < refInputs.length; i += 6) {
-            const chunk = refInputs.slice(i, i + 6);
-            if (!chunk.length) break;
-            const rName = (chunk[0]?.value || chunk[0]?.placeholder || 'Reference').trim();
-            const rTitle = (chunk[1]?.value || chunk[1]?.placeholder || 'Manager').trim();
-            const rComp = (chunk[2]?.value || chunk[2]?.placeholder || 'Company').trim();
-            const rRel = (chunk[3]?.value || chunk[3]?.placeholder || 'Direct Manager').trim();
-            const rEmail = (chunk[4]?.value || chunk[4]?.placeholder || 'email@company.com').trim();
-            const rPhone = (chunk[5]?.value || chunk[5]?.placeholder || '(555) 000-0000').trim();
-
-            page.drawRectangle({ x: 40, y: y - 50, width: 515, height: 60, color: rgb(0.97, 0.98, 0.99), borderColor: rgb(0.88, 0.91, 0.94), borderWidth: 1 });
-            page.drawText(safe(rName), { x: 54, y: y - 4, size: 10, font: fBold, color: rgb(0.06, 0.09, 0.16) });
-            page.drawText(safe(`${rTitle} - ${rComp}`), { x: 54, y: y - 18, size: 8.5, font: fBold, color: rgb(0.06, 0.46, 0.43) });
-            page.drawText(safe(`Relationship: ${rRel}`), { x: 54, y: y - 31, size: 8, font: fReg, color: rgb(0.3, 0.35, 0.45) });
-            page.drawText(safe([rEmail, rPhone].filter(Boolean).join('  |  ')), { x: 54, y: y - 44, size: 8, font: fReg, color: rgb(0.2, 0.25, 0.33) });
-            y -= 72;
+        previewCol.querySelector('#ref-pdf-btn').onclick = () => {
+          const mount = previewCol.querySelector('#ref-sheet-mount');
+          if (mount) {
+            exportExactElementPdf(mount, 'professional-references.pdf', 'Professional References');
           }
-
-          const bytes = await doc.save();
-          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'professional-references.pdf');
         };
         const refPrintBtn = previewCol.querySelector('#ref-print-btn');
         if (refPrintBtn) {
@@ -24915,8 +24920,10 @@
 
         let latestResumeData = null;
         previewPane.querySelector('#rb-dl-pdf').onclick = () => {
+          const mount = previewPane.querySelector('#rb-sheet-mount');
           const d = latestResumeData || collectResumeData();
-          exportStyledResumePdf(d, tplStyle, (d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'resume') + '.pdf');
+          const fname = (d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'resume') + '.pdf';
+          exportExactElementPdf(mount, fname, (d.name || 'Resume') + ' - Hivly');
         };
         const printBtn = previewPane.querySelector('#rb-print-btn');
         if (printBtn) {
@@ -24930,7 +24937,48 @@
           updateTemplateButtons();
           const d = collectResumeData();
           latestResumeData = d;
-          const contactParts = [d.email, d.phone, d.location, d.website, d.linkedin].filter(Boolean);
+
+          const renderContactSidebar = () => {
+            const items = [];
+            if (d.email) items.push(`<div><a href="mailto:${escapeHtml(d.email)}" style="color:#0f766e; text-decoration:none; display:flex; align-items:center; gap:5px; word-break:break-all;"><span>✉️</span> <span style="text-decoration:underline;">${escapeHtml(d.email)}</span></a></div>`);
+            if (d.phone) items.push(`<div><a href="tel:${escapeHtml(d.phone.replace(/[^0-9+]/g, ''))}" style="color:#334155; text-decoration:none; display:flex; align-items:center; gap:5px;"><span>📞</span> <span>${escapeHtml(d.phone)}</span></a></div>`);
+            if (d.location) items.push(`<div style="color:#475569; display:flex; align-items:center; gap:5px;"><span>📍</span> <span>${escapeHtml(d.location)}</span></div>`);
+            if (d.website) items.push(`<div><a href="${escapeHtml(formatUrl(d.website))}" target="_blank" rel="noopener" style="color:#0f766e; text-decoration:none; display:flex; align-items:center; gap:5px; word-break:break-all;"><span>🌐</span> <span style="text-decoration:underline;">${escapeHtml(d.website.replace(/^https?:\/\//i, ''))}</span></a></div>`);
+            if (d.linkedin) items.push(`<div><a href="${escapeHtml(formatUrl(d.linkedin))}" target="_blank" rel="noopener" style="color:#0f766e; text-decoration:none; display:flex; align-items:center; gap:5px; word-break:break-all;"><span>💼</span> <span style="text-decoration:underline;">${escapeHtml(d.linkedin.replace(/^https?:\/\//i, ''))}</span></a></div>`);
+            
+            (d.links || []).forEach(l => {
+              const url = l.url || l.link || '';
+              if (!url && !l.label) return;
+              const formatted = formatUrl(url);
+              items.push(`<div><a href="${escapeHtml(formatted)}" target="_blank" rel="noopener" style="color:#0f766e; text-decoration:none; display:flex; align-items:center; gap:5px; word-break:break-all;"><span>🔗</span> <span><strong>${escapeHtml(l.label || 'Link')}:</strong> <span style="text-decoration:underline;">${escapeHtml(url.replace(/^https?:\/\/(www\.)?/i, ''))}</span></span></a></div>`);
+            });
+            
+            if (!items.length) return '';
+            return `
+              <div style="font-size:0.72rem; line-height:1.6; color:#334155;">
+                <p style="font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:4px;">Contact & Links</p>
+                <div class="space-y-1.5">${items.join('')}</div>
+              </div>`;
+          };
+
+          const renderContactHeader = (textColor = '#334155', linkColor = '#0f766e') => {
+            const items = [];
+            if (d.email) items.push(`<a href="mailto:${escapeHtml(d.email)}" style="color:${linkColor}; text-decoration:none; display:inline-flex; align-items:center; gap:3px;"><span>✉️</span> <span style="text-decoration:underline;">${escapeHtml(d.email)}</span></a>`);
+            if (d.phone) items.push(`<a href="tel:${escapeHtml(d.phone.replace(/[^0-9+]/g, ''))}" style="color:${textColor}; text-decoration:none; display:inline-flex; align-items:center; gap:3px;"><span>📞</span> <span>${escapeHtml(d.phone)}</span></a>`);
+            if (d.location) items.push(`<span style="color:${textColor}; display:inline-flex; align-items:center; gap:3px;"><span>📍</span> <span>${escapeHtml(d.location)}</span></span>`);
+            if (d.website) items.push(`<a href="${escapeHtml(formatUrl(d.website))}" target="_blank" rel="noopener" style="color:${linkColor}; text-decoration:none; display:inline-flex; align-items:center; gap:3px;"><span>🌐</span> <span style="text-decoration:underline;">${escapeHtml(d.website.replace(/^https?:\/\//i, ''))}</span></a>`);
+            if (d.linkedin) items.push(`<a href="${escapeHtml(formatUrl(d.linkedin))}" target="_blank" rel="noopener" style="color:${linkColor}; text-decoration:none; display:inline-flex; align-items:center; gap:3px;"><span>💼</span> <span style="text-decoration:underline;">${escapeHtml(d.linkedin.replace(/^https?:\/\//i, ''))}</span></a>`);
+            
+            (d.links || []).forEach(l => {
+              const url = l.url || l.link || '';
+              if (!url && !l.label) return;
+              const formatted = formatUrl(url);
+              items.push(`<a href="${escapeHtml(formatted)}" target="_blank" rel="noopener" style="color:${linkColor}; text-decoration:none; display:inline-flex; align-items:center; gap:3px;"><span>🔗</span> <span><strong>${escapeHtml(l.label || 'Link')}:</strong> <span style="text-decoration:underline;">${escapeHtml(url.replace(/^https?:\/\//i, ''))}</span></span></a>`);
+            });
+            
+            if (!items.length) return '';
+            return `<div style="display:flex; flex-wrap:wrap; gap:6px 14px; font-size:0.73rem; margin-top:4px; align-items:center;">${items.join('')}</div>`;
+          };
 
           const renderExpHtml = (accentHex, compact = false) => d.exps.map(e => {
             const bullets = (e.achievements || e.description || '').split('\n').map(l => l.trim()).filter(Boolean);
@@ -24957,11 +25005,13 @@
               </div>`;
           }).join('');
 
-          const renderProjHtml = () => d.projs.map(p => `
-            <div style="margin-bottom:6px;">
-              <strong style="font-size:0.8rem; color:#0f172a;">${escapeHtml(p.name || 'Project')}</strong>
-              ${p.link ? `<span class="paper-muted" style="font-size:0.72rem;"> · ${escapeHtml(p.link)}</span>` : ''}
-              ${p.description ? `<p style="font-size:0.76rem; color:#1f2937; margin-top:1px;">${escapeHtml(p.description)}</p>` : ''}
+          const renderProjHtml = (accentColor = '#0f766e') => d.projs.map(p => `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;">
+                <strong style="font-size:0.8rem; color:#0f172a;">${escapeHtml(p.name || 'Project')}</strong>
+                ${p.link ? `<a href="${escapeHtml(formatUrl(p.link))}" target="_blank" rel="noopener" style="font-size:0.72rem; color:${accentColor}; text-decoration:underline;">🔗 ${escapeHtml(p.link.replace(/^https?:\/\//i, ''))}</a>` : ''}
+              </div>
+              ${p.description ? `<p style="font-size:0.76rem; color:#1f2937; margin-top:1px; line-height:1.45;">${escapeHtml(p.description)}</p>` : ''}
             </div>`).join('');
 
           let sheetInner = '';
@@ -24973,17 +25023,14 @@
                     <h2 style="font-size:1.25rem; font-weight:800; color:#0f172a; line-height:1.2;">${escapeHtml(d.name)}</h2>
                     <p style="font-size:0.78rem; font-weight:600; color:#0f766e; margin-top:3px;">${escapeHtml(d.headline)}</p>
                   </div>
-                  <div style="font-size:0.72rem; line-height:1.6; color:#334155;">
-                    <p style="font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:3px;">Contact</p>
-                    ${contactParts.map(c => `<div style="word-break:break-word; color:#334155;">${escapeHtml(c)}</div>`).join('')}
-                  </div>
+                  ${renderContactSidebar()}
                   ${d.skills.length ? `<div><p style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:5px;">Skills</p><div style="display:flex; flex-wrap:wrap; gap:4px;">${d.skills.map(s => `<span style="background:#e2e8f0; color:#0f172a; padding:2px 6px; border-radius:4px; font-size:0.68rem; font-weight:600;">${escapeHtml(s)}</span>`).join('')}</div></div>` : ''}
                   ${d.edus.length ? `<div><p style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:4px;">Education</p>${renderEduHtml()}</div>` : ''}
                 </div>
                 <div style="padding:22px 22px;" class="space-y-4">
                   ${d.summary ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#0f766e; margin-bottom:4px;">Summary</h3><p style="font-size:0.79rem; line-height:1.55; color:#1f2937;">${escapeHtml(d.summary)}</p></div>` : ''}
                   ${d.exps.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#0f766e; margin-bottom:6px;">Experience</h3>${renderExpHtml('#0f766e')}</div>` : ''}
-                  ${d.projs.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#0f766e; margin-bottom:6px;">Projects</h3>${renderProjHtml()}</div>` : ''}
+                  ${d.projs.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#0f766e; margin-bottom:6px;">Projects</h3>${renderProjHtml('#0f766e')}</div>` : ''}
                 </div>
               </div>`;
           } else {
@@ -24993,12 +25040,12 @@
               ? `<div style="background:#0f172a; color:#ffffff; padding:20px 24px; border-radius:8px 8px 0 0; margin:-24px -24px 16px -24px;">
                    <h2 style="font-size:1.45rem; font-weight:800; color:#ffffff !important; margin:0;">${escapeHtml(d.name)}</h2>
                    <p style="font-size:0.86rem; font-weight:600; color:#fbbf24 !important; margin-top:2px;">${escapeHtml(d.headline)}</p>
-                   <p style="font-size:0.74rem; color:#cbd5e1 !important; margin-top:5px;">${escapeHtml(contactParts.join('  ·  '))}</p>
+                   ${renderContactHeader('#cbd5e1', '#38bdf8')}
                  </div>`
               : `<div style="border-bottom:2px solid ${accent}; padding-bottom:${compact ? '8px' : '12px'}; margin-bottom:${compact ? '10px' : '14px'};">
                    <h2 style="font-size:${compact ? '1.25rem' : '1.5rem'}; font-weight:800; color:#0f172a; margin:0;">${escapeHtml(d.name)}</h2>
                    <p style="font-size:0.85rem; font-weight:600; color:#334155; margin-top:2px;">${escapeHtml(d.headline)}</p>
-                   <p class="paper-muted" style="font-size:0.74rem; margin-top:4px;">${escapeHtml(contactParts.join(' · '))}</p>
+                   ${renderContactHeader('#475569', '#0f766e')}
                  </div>`;
 
             sheetInner = `
@@ -25007,7 +25054,7 @@
                 ${d.summary ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:3px;">Summary</h3><p style="font-size:${compact ? '0.75rem' : '0.8rem'}; line-height:1.55; color:#1f2937;">${escapeHtml(d.summary)}</p></div>` : ''}
                 ${d.exps.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:5px;">Experience</h3>${renderExpHtml(accent, compact)}</div>` : ''}
                 ${d.edus.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:4px;">Education</h3>${renderEduHtml()}</div>` : ''}
-                ${d.projs.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:4px;">Projects</h3>${renderProjHtml()}</div>` : ''}
+                ${d.projs.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:4px;">Projects</h3>${renderProjHtml(accent)}</div>` : ''}
                 ${d.skills.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:5px;">Skills</h3><div style="display:flex; flex-wrap:wrap; gap:5px;">${d.skills.map(s => `<span style="background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; padding:2px 8px; border-radius:5px; font-size:0.7rem; font-weight:600;">${escapeHtml(s)}</span>`).join('')}</div></div>` : ''}
               </div>`;
           }
