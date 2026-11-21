@@ -25,6 +25,7 @@ const jsBundles = [
   'dist/js/game-engine.js',
   'dist/js/resonance-engine.js',
   'dist/js/brand-engine.js',
+  'dist/js/guides-hub.js',
   'dist/js/qrious.min.js',
   'server.js',
   'src/worker.js'
@@ -75,6 +76,9 @@ const sitemap = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
 assert.ok(!sitemap.includes('.hivly.live/'), 'Legacy subdomains must not be present in dist/sitemap.xml');
 assert.ok(sitemap.includes('https://hivly.live/resonance/white-noise-generator/'), 'Resonance tools must be indexed in sitemap.xml');
 assert.ok(sitemap.includes('https://hivly.live/brand/brand-name-generator/'), 'Brand tools must be indexed in sitemap.xml');
+assert.ok(sitemap.includes('https://hivly.live/guides/'), 'Master Guides hub must be indexed in sitemap.xml');
+assert.ok(sitemap.includes('https://hivly.live/guides/dev/json-formatter/'), 'Tool guide pages must be indexed in sitemap.xml');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'sitemaps/guides.xml')), 'dist/sitemaps/guides.xml must exist');
 
 const resonanceDirs = fs.readdirSync(path.join(DIST_DIR, 'resonance'), { withFileTypes: true }).filter(d => d.isDirectory());
 const brandDirs = fs.readdirSync(path.join(DIST_DIR, 'brand'), { withFileTypes: true }).filter(d => d.isDirectory());
@@ -107,6 +111,8 @@ function walkHtml(dir) {
       const c = fs.readFileSync(full, 'utf8');
       assert.ok(!c.includes('customElements.define("astro-island"'), `Dead astro-island hydration must be stripped in ${full}`);
       assert.ok(!/>,\d{3}\b/.test(c), `No bash-stripped dollar amounts allowed in ${full}`);
+      assert.ok(!/<a\b[^>]*\bhref=["']\/["'][^>]*>(?:(?!<\/a>)[\s\S])*?Read the guide:/i.test(c), `Read the guide link must not point to / in ${full}`);
+      assert.ok(!/<a\b[^>]*\bhref=["']\/["'][^>]*>\s*Guides\s*<\/a>/i.test(c), `Guides link must not point to / in ${full}`);
       let m, hRe = /href=["'](\/[^"']*)["']/g;
       while ((m = hRe.exec(c)) !== null) {
         assert.ok(routeExistsOnDisk(m[1]), `Broken internal href ${m[1]} in ${full}`);
@@ -167,7 +173,12 @@ for (const okPath of [
   '/excel/csv-to-json/',
   '/finance/investment-calculator/',
   '/finance/debt-to-income-calculator/',
-  '/tools/time-card-calculator/'
+  '/tools/time-card-calculator/',
+  '/guides/',
+  '/guides/dev/',
+  '/guides/dev/json-formatter/',
+  '/guides/finance/mortgage-calculator/',
+  '/guides/resonance/white-noise-generator/'
 ]) {
   const r = await makeRequest(okPath);
   assert.equal(r.statusCode, 200, `Route ${okPath} must return HTTP 200`);

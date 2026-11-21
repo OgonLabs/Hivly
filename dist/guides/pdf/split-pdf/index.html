@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>How to Split a PDF (Extract or Delete Pages) · Hivly Guides</title>
+  <meta name="description" content="How to Split a PDF (Extract or Delete Pages). Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Split PDF."/>
+  <link rel="canonical" href="https://hivly.live/guides/pdf/split-pdf/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="How to Split a PDF (Extract or Delete Pages) · Hivly Guides"/>
+  <meta property="og:description" content="How to Split a PDF (Extract or Delete Pages). Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Split PDF."/>
+  <meta property="og:url" content="https://hivly.live/guides/pdf/split-pdf/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="How to Split a PDF (Extract or Delete Pages) · Hivly Guides"/>
+  <meta name="twitter:description" content="How to Split a PDF (Extract or Delete Pages). Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Split PDF."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Split a PDF (Extract or Delete Pages)","description":"How to Split a PDF (Extract or Delete Pages). Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Split PDF.","url":"https://hivly.live/guides/pdf/split-pdf/","author":{"@type":"Organization","name":"Hivly","url":"https://hivly.live"},"publisher":{"@type":"Organization","name":"Hivly","url":"https://hivly.live"},"about":{"@type":"SoftwareApplication","name":"Split PDF","url":"https://hivly.live/pdf/split-pdf/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"Private Browser PDF Suite Guides","item":"https://hivly.live/guides/pdf/"},{"@type":"ListItem","position":4,"name":"How to Split a PDF (Extract or Delete Pages)","item":"https://hivly.live/guides/pdf/split-pdf/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"How to Split a PDF (Extract or Delete Pages)","step":[{"@type":"HowToStep","position":1,"name":"Add a PDF","text":"Drop in the PDF you want to split. We read its page count instantly."},{"@type":"HowToStep","position":2,"name":"Choose pages","text":"Type the pages or ranges to keep (e.g. 1-3, 5), and pick one PDF or separate files."},{"@type":"HowToStep","position":3,"name":"Split & download","text":"Save your new PDF, or a zip of single-page files. Nothing is uploaded."}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are my files uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Everything happens entirely on your own device, inside your browser. Your PDFs and any passwords never leave your computer, so there are no upload waits and no copies kept anywhere."}},{"@type":"Question","name":"How do I extract specific pages from a PDF?","acceptedAnswer":{"@type":"Answer","text":"Enter the pages or ranges you want to keep — for example “1-3, 5, 8-10”. Choose “One PDF” to combine them into a single file, or “Separate files” to get one PDF per page in a zip."}},{"@type":"Question","name":"Can I delete pages instead of extracting them?","acceptedAnswer":{"@type":"Answer","text":"Yes — just list the pages you want to keep. Anything you don’t list is left out, which is the same as deleting the rest."}},{"@type":"Question","name":"Is there a page limit?","acceptedAnswer":{"@type":"Answer","text":"No. Split PDFs of any length; processing runs locally so the only limit is your device’s memory."}},{"@type":"Question","name":"Does Split PDF upload my data or files to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Split PDF runs 100% client-side inside your web browser using PDF-Lib & PDF.js client-side document manipulation (zero server uploads). Nothing you type, paste, or drop ever leaves your device."}},{"@type":"Question","name":"Can I use Split PDF offline without an internet connection?","acceptedAnswer":{"@type":"Answer","text":"Yes. Once the page has loaded once in your browser, Hivly’s offline-ready architecture lets you keep using Split PDF even on flights, restricted networks, or offline workstations."}}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/pdf/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">PDF Tools Guides</a>
+          <a href="/pdf/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">PDF Tools Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/pdf/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <article class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <a href="/guides/pdf/" class="hover:underline text-[var(--ink)]">Private Browser PDF Suite</a>
+        <span>/</span>
+        <span class="text-[var(--muted)]">Split PDF</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-[var(--accent-deep)]">Private Browser PDF Suite Guide</span>
+          <span class="rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-[var(--muted)]">4 min read</span>
+          <span class="rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-[var(--muted)]">100% Client-Side &middot; Private</span>
+        </div>
+
+        <h1 class="mt-4 font-[var(--font-display)] text-2xl font-extrabold tracking-tight text-[var(--ink)] sm:text-4xl">How to Split a PDF (Extract or Delete Pages)</h1>
+        <p class="mt-4 text-base sm:text-lg leading-relaxed text-[var(--muted)]">Extract the pages you need or split a PDF into separate files — by page range, all in your browser with nothing uploaded.</p>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--rule)] pt-5">
+          <a href="/pdf/split-pdf/" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">
+            Open Split PDF <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="/guides/pdf/" class="inline-flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-[var(--paper-2)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+            All PDF Tools Guides
+          </a>
+        </div>
+      </header>
+
+      <nav aria-label="Table of contents" class="mt-8 rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4 sm:p-5">
+        <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">In This Guide</p>
+        <ul class="mt-2.5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+          <li><a href="#overview" class="text-[var(--accent-deep)] hover:underline">1. Overview &amp; How It Works</a></li>
+          <li><a href="#steps" class="text-[var(--accent-deep)] hover:underline">2. Step-by-Step Walkthrough</a></li>
+          <li><a href="#controls" class="text-[var(--accent-deep)] hover:underline">3. Controls &amp; Options Reference</a></li>
+          <li><a href="#tips" class="text-[var(--accent-deep)] hover:underline">4. Best Practices &amp; Pro Tips</a></li>
+          <li><a href="#faq" class="text-[var(--accent-deep)] hover:underline">5. Common Questions</a></li>
+        </ul>
+      </nav>
+
+      <section id="overview" class="mt-10 space-y-4">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">1. What Split PDF Does &amp; Why Local Execution Matters</h2>
+        <p class="text-sm sm:text-base leading-relaxed text-[var(--muted)]">Split a PDF by page ranges, extract the pages you need or delete the ones you don’t. Runs in your browser — no upload, no sign-up, private and free.</p>
+        <p class="text-sm sm:text-base leading-relaxed text-[var(--muted)]">Unlike cloud utilities that upload your inputs to a remote backend queue, Hivly’s <strong>Split PDF</strong> executes directly in your browser tab powered by PDF-Lib &amp; PDF.js client-side document manipulation (zero server uploads). That design gives you two practical advantages immediately: zero network upload wait times regardless of input size, and verifiable privacy because sensitive work never leaves your computer or phone.</p>
+      </section>
+
+      <section id="steps" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">2. Step-by-Step Walkthrough</h2>
+        <p class="mt-2 text-sm text-[var(--muted)]">Follow these steps in <a href="/pdf/split-pdf/" class="font-semibold text-[var(--accent-deep)] hover:underline">Split PDF</a> to go from raw input to verified output in under a minute:</p>
+        <ol class="mt-5 space-y-4">
+
+        <li class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+          <div class="flex items-start gap-4">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]">1</span>
+            <div>
+              <h3 class="text-base font-bold text-[var(--ink)]">Add a PDF</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">Drop in the PDF you want to split. We read its page count instantly.</p>
+            </div>
+          </div>
+        </li>
+        <li class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+          <div class="flex items-start gap-4">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]">2</span>
+            <div>
+              <h3 class="text-base font-bold text-[var(--ink)]">Choose pages</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">Type the pages or ranges to keep (e.g. 1-3, 5), and pick one PDF or separate files.</p>
+            </div>
+          </div>
+        </li>
+        <li class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+          <div class="flex items-start gap-4">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]">3</span>
+            <div>
+              <h3 class="text-base font-bold text-[var(--ink)]">Split &amp; download</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">Save your new PDF, or a zip of single-page files. Nothing is uploaded.</p>
+            </div>
+          </div>
+        </li>
+        </ol>
+      </section>
+
+      <section id="controls" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">3. Controls, Inputs &amp; Output Reference</h2>
+        <p class="mt-2 text-sm text-[var(--muted)]">Key workspace controls available inside Split PDF:</p>
+        <div class="mt-4 overflow-x-auto rounded-2xl border border-[var(--rule)] bg-[var(--card)]">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[var(--paper-2)] text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+                <th class="px-4 py-3">Control / Parameter</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Purpose &amp; Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+
+            <tr class="border-t border-[var(--rule)]">
+              <td class="px-4 py-3 font-semibold text-[var(--ink)]">Upload a PDF</td>
+              <td class="px-4 py-3 text-xs font-mono uppercase tracking-wider text-[var(--muted)]">Local File Picker</td>
+              <td class="px-4 py-3 text-sm text-[var(--muted)]">Updates the tool workspace as soon as you type or adjust.</td>
+            </tr>
+            <tr class="border-t border-[var(--rule)]">
+              <td class="px-4 py-3 font-semibold text-[var(--ink)]">Choose a PDF</td>
+              <td class="px-4 py-3 text-xs font-mono uppercase tracking-wider text-[var(--muted)]">Action Button</td>
+              <td class="px-4 py-3 text-sm text-[var(--muted)]">Triggers &quot;Choose a PDF&quot; directly inside the workspace.</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tips" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">4. Practical Best Practices &amp; Pro Tips</h2>
+        <ul class="mt-4 space-y-3">
+
+        <li class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--muted)]">
+          <strong class="text-[var(--ink)]">Pro tip:</strong> Processing contracts, tax returns, bank statements, and NDAs in-browser guarantees sensitive pages never touch a third-party cloud bucket.
+        </li>
+        <li class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--muted)]">
+          <strong class="text-[var(--ink)]">Pro tip:</strong> Check page orientation and trim size across merged documents so landscape spreadsheets and portrait letters print cleanly together.
+        </li>
+        <li class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--muted)]">
+          <strong class="text-[var(--ink)]">Pro tip:</strong> Keep an unmodified backup of signed or encrypted PDFs before flattening, splitting, or stripping pages.
+        </li>
+        </ul>
+      </section>
+
+      <section id="faq" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">5. Frequently Asked Questions</h2>
+        <dl class="mt-4 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Are my files uploaded to a server?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">No. Everything happens entirely on your own device, inside your browser. Your PDFs and any passwords never leave your computer, so there are no upload waits and no copies kept anywhere.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">How do I extract specific pages from a PDF?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Enter the pages or ranges you want to keep — for example “1-3, 5, 8-10”. Choose “One PDF” to combine them into a single file, or “Separate files” to get one PDF per page in a zip.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Can I delete pages instead of extracting them?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Yes — just list the pages you want to keep. Anything you don’t list is left out, which is the same as deleting the rest.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Is there a page limit?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">No. Split PDFs of any length; processing runs locally so the only limit is your device’s memory.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Does Split PDF upload my data or files to a server?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">No. Split PDF runs 100% client-side inside your web browser using PDF-Lib &amp; PDF.js client-side document manipulation (zero server uploads). Nothing you type, paste, or drop ever leaves your device.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Can I use Split PDF offline without an internet connection?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Yes. Once the page has loaded once in your browser, Hivly’s offline-ready architecture lets you keep using Split PDF even on flights, restricted networks, or offline workstations.</dd>
+        </div>
+        </dl>
+      </section>
+
+      <section class="mt-12 rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-[var(--font-display)] text-lg sm:text-xl font-bold text-[var(--ink)]">Ready to put this guide into action?</h2>
+          <p class="mt-1 text-sm text-[var(--muted)]">Launch Split PDF right in your browser—free, instant, and no sign-up required.</p>
+        </div>
+        <a href="/pdf/split-pdf/" class="shrink-0 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">
+          Launch Split PDF <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </section>
+
+      
+      <section class="mt-12">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="font-[var(--font-display)] text-xl font-bold text-[var(--ink)]">Related PDF Tools Guides</h2>
+          <a href="/guides/pdf/" class="text-sm font-semibold text-[var(--accent-deep)] hover:underline">View all <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </div>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+
+        <a href="/guides/pdf/unlock-pdf/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Unlock PDF</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">How to Unlock a PDF (Remove a Password)</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Remove password protection from your PDFs with the password, in bulk. Decrypt many files at once in your browser — no upload, no sign-up, private.</p>
+        </a>
+        <a href="/guides/pdf/watermark-pdf/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Watermark PDF</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">How to Add a Watermark to a PDF</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Add a text watermark to a PDF and set the wording, size, angle, colour and opacity. Stamp every page in your browser — no upload, no sign-up, free.</p>
+        </a>
+        <a href="/guides/pdf/add-page-numbers/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Add Page Numbers to PDF</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">How to Add Page Numbers to a PDF</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Add page numbers to a PDF and choose the position, style and starting number. Number your document in your browser — no upload, no sign-up, free.</p>
+        </a>
+        <a href="/guides/pdf/compress-pdf/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Compress PDF</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">Complete Guide to Compress PDF: Step-by-Step Workflow &amp; Tips</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Shrink PDF file size with a simple quality slider, one file or a whole batch at once. Scanned PDFs often drop 50 to 80 percent, all in your browser.</p>
+        </a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+</body>
+</html>
