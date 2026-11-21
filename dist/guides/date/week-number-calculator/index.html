@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>What Is an ISO Week Number · Hivly Guides</title>
+  <meta name="description" content="What Is an ISO Week Number. Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Week Number Calculator."/>
+  <link rel="canonical" href="https://hivly.live/guides/date/week-number-calculator/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="What Is an ISO Week Number · Hivly Guides"/>
+  <meta property="og:description" content="What Is an ISO Week Number. Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Week Number Calculator."/>
+  <meta property="og:url" content="https://hivly.live/guides/date/week-number-calculator/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="What Is an ISO Week Number · Hivly Guides"/>
+  <meta name="twitter:description" content="What Is an ISO Week Number. Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Week Number Calculator."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"What Is an ISO Week Number","description":"What Is an ISO Week Number. Step-by-step tutorial, parameter reference, pro tips, and FAQs for Hivly’s free, private Week Number Calculator.","url":"https://hivly.live/guides/date/week-number-calculator/","author":{"@type":"Organization","name":"Hivly","url":"https://hivly.live"},"publisher":{"@type":"Organization","name":"Hivly","url":"https://hivly.live"},"about":{"@type":"SoftwareApplication","name":"Week Number Calculator","url":"https://hivly.live/date/week-number-calculator/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"Date, Business Day & Epoch Tools Guides","item":"https://hivly.live/guides/date/"},{"@type":"ListItem","position":4,"name":"What Is an ISO Week Number","item":"https://hivly.live/guides/date/week-number-calculator/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"What Is an ISO Week Number","step":[{"@type":"HowToStep","position":1,"name":"Pick a date","text":"Choose any past or future date."},{"@type":"HowToStep","position":2,"name":"Read the week number","text":"See the ISO week number from 1 to 53 and the year it belongs to under the ISO rules."},{"@type":"HowToStep","position":3,"name":"See the week range","text":"Check the Monday that starts the week and the Sunday that ends it."}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does ISO week numbering work?","acceptedAnswer":{"@type":"Answer","text":"Under ISO-8601, weeks start on Monday, and week 1 is the week that contains the year's first Thursday. That means the first few days of January can belong to the last week of the previous year, and the last days of December can belong to week 1 of the next year. The calculator shows the correct ISO week-numbering year alongside the week."}},{"@type":"Question","name":"Why is 1 January sometimes in week 52 or 53?","acceptedAnswer":{"@type":"Answer","text":"Because ISO week 1 is anchored to the first Thursday, not to 1 January. If 1 January is a Friday, Saturday or Sunday, it falls in the final week of the previous year. For example, 1 January 2021 is a Friday and belongs to week 53 of 2020."}},{"@type":"Question","name":"Can a year have 53 weeks?","acceptedAnswer":{"@type":"Answer","text":"Yes. Most years have 52 ISO weeks, but a year has 53 when it starts on a Thursday, or on a Wednesday in a leap year. The calculator returns up to 53 and is correct for these long years."}},{"@type":"Question","name":"Does this work offline and is anything sent to a server?","acceptedAnswer":{"@type":"Answer","text":"The calculation runs entirely in your browser, so nothing you type is sent anywhere, and once the page has loaded it keeps working with no connection. There is no sign-up and no limit on how many dates you check."}},{"@type":"Question","name":"Does Week Number Calculator upload my data or files to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Week Number Calculator runs 100% client-side inside your web browser using Timezone-aware calendar arithmetic & leap-year/ISO-8601 rules. Nothing you type, paste, or drop ever leaves your device."}},{"@type":"Question","name":"Can I use Week Number Calculator offline without an internet connection?","acceptedAnswer":{"@type":"Answer","text":"Yes. Once the page has loaded once in your browser, Hivly’s offline-ready architecture lets you keep using Week Number Calculator even on flights, restricted networks, or offline workstations."}}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/date/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Date &amp; Calendar Guides</a>
+          <a href="/date/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Date &amp; Calendar Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/date/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <article class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <a href="/guides/date/" class="hover:underline text-[var(--ink)]">Date, Business Day &amp; Epoch Tools</a>
+        <span>/</span>
+        <span class="text-[var(--muted)]">Week Number Calculator</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-[var(--accent-deep)]">Date, Business Day &amp; Epoch Tools Guide</span>
+          <span class="rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-[var(--muted)]">4 min read</span>
+          <span class="rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-[var(--muted)]">100% Client-Side &middot; Private</span>
+        </div>
+
+        <h1 class="mt-4 font-[var(--font-display)] text-2xl font-extrabold tracking-tight text-[var(--ink)] sm:text-4xl">What Is an ISO Week Number</h1>
+        <p class="mt-4 text-base sm:text-lg leading-relaxed text-[var(--muted)]">Find the ISO-8601 week number for any date. Enter a date and the calculator shows its ISO week number, the ISO week-numbering year, and the Monday and Sunday that begin and end that week. Useful for planning, payroll and scheduling. Free and instant in your browser.</p>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--rule)] pt-5">
+          <a href="/date/week-number-calculator/" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">
+            Open Week Number Calculator <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="/guides/date/" class="inline-flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-[var(--paper-2)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+            All Date &amp; Calendar Guides
+          </a>
+        </div>
+      </header>
+
+      <nav aria-label="Table of contents" class="mt-8 rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4 sm:p-5">
+        <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">In This Guide</p>
+        <ul class="mt-2.5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+          <li><a href="#overview" class="text-[var(--accent-deep)] hover:underline">1. Overview &amp; How It Works</a></li>
+          <li><a href="#steps" class="text-[var(--accent-deep)] hover:underline">2. Step-by-Step Walkthrough</a></li>
+          <li><a href="#controls" class="text-[var(--accent-deep)] hover:underline">3. Controls &amp; Options Reference</a></li>
+          <li><a href="#tips" class="text-[var(--accent-deep)] hover:underline">4. Best Practices &amp; Pro Tips</a></li>
+          <li><a href="#faq" class="text-[var(--accent-deep)] hover:underline">5. Common Questions</a></li>
+        </ul>
+      </nav>
+
+      <section id="overview" class="mt-10 space-y-4">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">1. What Week Number Calculator Does &amp; Why Local Execution Matters</h2>
+        <p class="text-sm sm:text-base leading-relaxed text-[var(--muted)]">Free week number calculator: find the ISO-8601 week number for any date, the ISO week-numbering year, and the Monday and Sunday that start and end that week.</p>
+        <p class="text-sm sm:text-base leading-relaxed text-[var(--muted)]">Unlike cloud utilities that upload your inputs to a remote backend queue, Hivly’s <strong>Week Number Calculator</strong> executes directly in your browser tab powered by Timezone-aware calendar arithmetic &amp; leap-year/ISO-8601 rules. That design gives you two practical advantages immediately: zero network upload wait times regardless of input size, and verifiable privacy because sensitive work never leaves your computer or phone.</p>
+      </section>
+
+      <section id="steps" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">2. Step-by-Step Walkthrough</h2>
+        <p class="mt-2 text-sm text-[var(--muted)]">Follow these steps in <a href="/date/week-number-calculator/" class="font-semibold text-[var(--accent-deep)] hover:underline">Week Number Calculator</a> to go from raw input to verified output in under a minute:</p>
+        <ol class="mt-5 space-y-4">
+
+        <li class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+          <div class="flex items-start gap-4">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]">1</span>
+            <div>
+              <h3 class="text-base font-bold text-[var(--ink)]">Pick a date</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">Choose any past or future date.</p>
+            </div>
+          </div>
+        </li>
+        <li class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+          <div class="flex items-start gap-4">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]">2</span>
+            <div>
+              <h3 class="text-base font-bold text-[var(--ink)]">Read the week number</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">See the ISO week number from 1 to 53 and the year it belongs to under the ISO rules.</p>
+            </div>
+          </div>
+        </li>
+        <li class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5">
+          <div class="flex items-start gap-4">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]">3</span>
+            <div>
+              <h3 class="text-base font-bold text-[var(--ink)]">See the week range</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">Check the Monday that starts the week and the Sunday that ends it.</p>
+            </div>
+          </div>
+        </li>
+        </ol>
+      </section>
+
+      <section id="controls" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">3. Controls, Inputs &amp; Output Reference</h2>
+        <p class="mt-2 text-sm text-[var(--muted)]">Key workspace controls available inside Week Number Calculator:</p>
+        <div class="mt-4 overflow-x-auto rounded-2xl border border-[var(--rule)] bg-[var(--card)]">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[var(--paper-2)] text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+                <th class="px-4 py-3">Control / Parameter</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Purpose &amp; Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+
+            <tr class="border-t border-[var(--rule)]">
+              <td class="px-4 py-3 font-semibold text-[var(--ink)]">Date</td>
+              <td class="px-4 py-3 text-xs font-mono uppercase tracking-wider text-[var(--muted)]">Input Field</td>
+              <td class="px-4 py-3 text-sm text-[var(--muted)]">Enter a value to recalculate or update the live output immediately.</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tips" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">4. Practical Best Practices &amp; Pro Tips</h2>
+        <ul class="mt-4 space-y-3">
+
+        <li class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--muted)]">
+          <strong class="text-[var(--ink)]">Pro tip:</strong> Clarify whether your contract or SLA counts &quot;inclusive&quot; end dates—from Monday to Friday is 4 elapsed 24-hour spans, but 5 inclusive working days.
+        </li>
+        <li class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--muted)]">
+          <strong class="text-[var(--ink)]">Pro tip:</strong> Store and exchange machine timestamps in UTC (ISO-8601 or Unix epoch seconds) to avoid daylight-saving spring/fall ambiguity.
+        </li>
+        <li class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--muted)]">
+          <strong class="text-[var(--ink)]">Pro tip:</strong> ISO-8601 Week 1 is always the week containing the first Thursday of January (equivalently, January 4th).
+        </li>
+        </ul>
+      </section>
+
+      <section id="faq" class="mt-12">
+        <h2 class="font-[var(--font-display)] text-xl sm:text-2xl font-bold text-[var(--ink)]">5. Frequently Asked Questions</h2>
+        <dl class="mt-4 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">How does ISO week numbering work?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Under ISO-8601, weeks start on Monday, and week 1 is the week that contains the year&#39;s first Thursday. That means the first few days of January can belong to the last week of the previous year, and the last days of December can belong to week 1 of the next year. The calculator shows the correct ISO week-numbering year alongside the week.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Why is 1 January sometimes in week 52 or 53?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Because ISO week 1 is anchored to the first Thursday, not to 1 January. If 1 January is a Friday, Saturday or Sunday, it falls in the final week of the previous year. For example, 1 January 2021 is a Friday and belongs to week 53 of 2020.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Can a year have 53 weeks?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Yes. Most years have 52 ISO weeks, but a year has 53 when it starts on a Thursday, or on a Wednesday in a leap year. The calculator returns up to 53 and is correct for these long years.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Does this work offline and is anything sent to a server?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">The calculation runs entirely in your browser, so nothing you type is sent anywhere, and once the page has loaded it keeps working with no connection. There is no sign-up and no limit on how many dates you check.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Does Week Number Calculator upload my data or files to a server?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">No. Week Number Calculator runs 100% client-side inside your web browser using Timezone-aware calendar arithmetic &amp; leap-year/ISO-8601 rules. Nothing you type, paste, or drop ever leaves your device.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="text-base font-bold text-[var(--ink)]">Can I use Week Number Calculator offline without an internet connection?</dt>
+          <dd class="mt-2 text-sm leading-relaxed text-[var(--muted)]">Yes. Once the page has loaded once in your browser, Hivly’s offline-ready architecture lets you keep using Week Number Calculator even on flights, restricted networks, or offline workstations.</dd>
+        </div>
+        </dl>
+      </section>
+
+      <section class="mt-12 rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-[var(--font-display)] text-lg sm:text-xl font-bold text-[var(--ink)]">Ready to put this guide into action?</h2>
+          <p class="mt-1 text-sm text-[var(--muted)]">Launch Week Number Calculator right in your browser—free, instant, and no sign-up required.</p>
+        </div>
+        <a href="/date/week-number-calculator/" class="shrink-0 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">
+          Launch Week Number Calculator <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </section>
+
+      
+      <section class="mt-12">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="font-[var(--font-display)] text-xl font-bold text-[var(--ink)]">Related Date &amp; Calendar Guides</h2>
+          <a href="/guides/date/" class="text-sm font-semibold text-[var(--accent-deep)] hover:underline">View all <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </div>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+
+        <a href="/guides/date/year-progress/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Year Progress</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">Complete Guide to Year Progress: Step-by-Step Workflow &amp; Tips</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Free online Year Progress. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+        </a>
+        <a href="/guides/date/zodiac-sign-calculator/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Zodiac Sign Calculator</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">How to Find Your Zodiac Sign</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Free zodiac sign calculator: enter a birth date to find the western star sign, its element, modality and ruling planet, and the exact date range of the sign.</p>
+        </a>
+        <a href="/guides/date/add-subtract-days/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Add or Subtract Days Calculator</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">How to Use the Add or Subtract Days Calculator: Formula, Inputs &amp; Practical Examples</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Free date calculator: add or subtract days, weeks, months or years from any start date to get the result date and the weekday it lands on. Leap-year accurate, no sign-up.</p>
+        </a>
+        <a href="/guides/date/age-calculator/" class="group block rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--accent)]">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)]">Age Calculator</p>
+          <h3 class="mt-1 text-sm font-bold text-[var(--ink)] group-hover:underline">How to Calculate Your Exact Age</h3>
+          <p class="mt-1.5 text-xs text-[var(--muted)] line-clamp-2">Free age calculator: enter a birth date to get your exact age in years, months and days, total weeks and days, the weekday you were born, and days to your next birthday.</p>
+        </a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+</body>
+</html>

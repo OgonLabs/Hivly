@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Acoustic Noise, Binaural &amp; Breathing Studio Guides &amp; Tutorials (40) · Hivly Guides</title>
+  <meta name="description" content="Generate pure white/pink/brown/green noise, binaural beats, Solfeggio/sine tones, ambient soundscapes, and paced breathing timers via Web Audio. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <link rel="canonical" href="https://hivly.live/guides/resonance/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="Acoustic Noise, Binaural &amp; Breathing Studio Guides &amp; Tutorials (40) · Hivly Guides"/>
+  <meta property="og:description" content="Generate pure white/pink/brown/green noise, binaural beats, Solfeggio/sine tones, ambient soundscapes, and paced breathing timers via Web Audio. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta property="og:url" content="https://hivly.live/guides/resonance/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Acoustic Noise, Binaural &amp; Breathing Studio Guides &amp; Tutorials (40) · Hivly Guides"/>
+  <meta name="twitter:description" content="Generate pure white/pink/brown/green noise, binaural beats, Solfeggio/sine tones, ambient soundscapes, and paced breathing timers via Web Audio. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Acoustic Noise, Binaural & Breathing Studio Guides","description":"Generate pure white/pink/brown/green noise, binaural beats, Solfeggio/sine tones, ambient soundscapes, and paced breathing timers via Web Audio. Practical step-by-step guides, formulas, and privacy-first workflows.","url":"https://hivly.live/guides/resonance/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"Acoustic Noise, Binaural & Breathing Studio Guides","item":"https://hivly.live/guides/resonance/"}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/resonance/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Focus &amp; Sound Guides</a>
+          <a href="/resonance/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Focus &amp; Sound Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/resonance/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <span>Acoustic Noise, Binaural &amp; Breathing Studio</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <span class="inline-block rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-xs font-semibold text-[var(--accent-deep)]">40 Step-by-Step Guides</span>
+        <h1 class="mt-3 font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">Acoustic Noise, Binaural &amp; Breathing Studio Guides</h1>
+        <p class="mt-3 max-w-3xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">Generate pure white/pink/brown/green noise, binaural beats, Solfeggio/sine tones, ambient soundscapes, and paced breathing timers via Web Audio.</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input id="guides-filter-input" type="search" aria-label="Filter Focus &amp; Sound guides" placeholder="Filter 40 focus &amp; sound guides…" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"/>
+          </div>
+          <span id="guides-filter-status" class="text-xs font-mono font-semibold text-[var(--muted)]">Showing 40 of 40 guides</span>
+          <a href="/resonance/" class="sm:ml-auto inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90">
+            Browse Focus &amp; Sound Tools <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section aria-label="Key takeaways" class="mt-8 grid gap-4 sm:grid-cols-3">
+        
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 1</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Wear stereo headphones when using binaural beats—each ear must receive its distinct carrier frequency (e.g., 200 Hz left, 210 Hz right) to perceive the 10 Hz alpha beat.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 2</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Keep continuous background masking noise at a comfortable 45–60 dB conversational level to protect hearing during multi-hour deep-work or sleep sessions.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 3</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Prefer Brown or Pink noise over raw White noise if high-frequency hiss feels fatiguing—their 1/f and 1/f² roll-off sounds warmer, like distant rain or surf.</p>
+        </div>
+      </section>
+
+      <section aria-label="Acoustic Noise, Binaural &amp; Breathing Studio guide list" class="mt-8">
+        <div id="guides-cards-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <article data-guide-card data-search="174 hz low grounding tone guide: sound profile, focus &amp; sleep tips 174 hz low grounding tone warm low-register 174.0 hz pure tone with zero loop seams or compression artifacts." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">174 Hz Low Grounding Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/174hz-solfeggio-tone/" class="hover:underline">174 Hz Low Grounding Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Warm low-register 174.0 Hz pure tone with zero loop seams or compression artifacts.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/174hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/174hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="285 hz solfeggio tone guide: sound profile, focus &amp; sleep tips 285 hz solfeggio tone exact 285.0 hz continuous pure tone with adjustable low-pass softness and timer." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">285 Hz Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/285hz-solfeggio-tone/" class="hover:underline">285 Hz Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Exact 285.0 Hz continuous pure tone with adjustable low-pass softness and timer.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/285hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/285hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="396 hz ut solfeggio tone guide: sound profile, focus &amp; sleep tips 396 hz ut solfeggio tone rich 396.0 hz resonant sine wave generated mathematically in real time." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">396 Hz Ut Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/396hz-solfeggio-tone/" class="hover:underline">396 Hz Ut Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Rich 396.0 Hz resonant sine wave generated mathematically in real time.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/396hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/396hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="4-7-8 sleep breathing pacer guide: sound profile, focus &amp; sleep tips 4-7-8 sleep breathing pacer guided 4s inhale · 7s hold · 8s slow exhale visual pacer with soft harmonic cues." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">4-7-8 Sleep Breathing Pacer</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/4-7-8-breathing-timer/" class="hover:underline">4-7-8 Sleep Breathing Pacer Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Guided 4s inhale · 7s hold · 8s slow exhale visual pacer with soft harmonic cues.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/4-7-8-breathing-timer/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/4-7-8-breathing-timer/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="417 hz re solfeggio tone guide: sound profile, focus &amp; sleep tips 417 hz re solfeggio tone pure 417.0 hz continuous tone with live waveform visualizer and fade-out timer." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">417 Hz Re Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/417hz-solfeggio-tone/" class="hover:underline">417 Hz Re Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Pure 417.0 Hz continuous tone with live waveform visualizer and fade-out timer.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/417hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/417hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="432 hz pure tone guide: sound profile, focus &amp; sleep tips 432 hz pure tone exact 432.0 hz verdi-pitch pure sine generator with optional fifth harmonic warmth." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">432 Hz Pure Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/432hz-tone-generator/" class="hover:underline">432 Hz Pure Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Exact 432.0 Hz Verdi-pitch pure sine generator with optional fifth harmonic warmth.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/432hz-tone-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/432hz-tone-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="440 hz a4 reference tuning fork guide: sound profile, focus &amp; sleep tips 440 hz a4 reference tuning fork concert pitch iso-16 a4 = 440.0 hz reference tone with musical pitch &amp; cent offset readout." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">440 Hz A4 Reference Tuning Fork</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/440hz-a4-tuning-fork/" class="hover:underline">440 Hz A4 Reference Tuning Fork Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Concert pitch ISO-16 A4 = 440.0 Hz reference tone with musical pitch &amp; cent offset readout.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/440hz-a4-tuning-fork/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/440hz-a4-tuning-fork/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="528 hz solfeggio tone guide: sound profile, focus &amp; sleep tips 528 hz solfeggio tone crystal-clear 528.0 hz mi-tone synthesized directly in your browser" class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">528 Hz Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/528hz-tone-generator/" class="hover:underline">528 Hz Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Crystal-clear 528.0 Hz Mi-tone synthesized directly in your browser</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/528hz-tone-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/528hz-tone-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="639 hz fa solfeggio tone guide: sound profile, focus &amp; sleep tips 639 hz fa solfeggio tone balanced mid-range 639.0 hz harmonic tone with optional triangle-wave overtones." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">639 Hz Fa Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/639hz-solfeggio-tone/" class="hover:underline">639 Hz Fa Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Balanced mid-range 639.0 Hz harmonic tone with optional triangle-wave overtones.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/639hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/639hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="741 hz sol solfeggio tone guide: sound profile, focus &amp; sleep tips 741 hz sol solfeggio tone bright, clear 741.0 hz pure tone synthesized locally with zero network buffering." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">741 Hz Sol Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/741hz-solfeggio-tone/" class="hover:underline">741 Hz Sol Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Bright, clear 741.0 Hz pure tone synthesized locally with zero network buffering.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/741hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/741hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="852 hz la solfeggio tone guide: sound profile, focus &amp; sleep tips 852 hz la solfeggio tone upper-register 852.0 hz pure sine wave with fine gain control for comfortable listening." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">852 Hz La Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/852hz-solfeggio-tone/" class="hover:underline">852 Hz La Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Upper-register 852.0 Hz pure sine wave with fine gain control for comfortable listening.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/852hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/852hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="963 hz si solfeggio tone guide: sound profile, focus &amp; sleep tips 963 hz si solfeggio tone luminous 963.0 hz pure tone generator with live oscilloscope and downloadable wav." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">963 Hz Si Solfeggio Tone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/963hz-solfeggio-tone/" class="hover:underline">963 Hz Si Solfeggio Tone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Luminous 963.0 Hz pure tone generator with live oscilloscope and downloadable WAV.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/963hz-solfeggio-tone/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/963hz-solfeggio-tone/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="16 hz modulated focus bed guide: sound profile, focus &amp; sleep tips 16 hz modulated focus bed gentle 16 hz lfo acoustic modulation designed to anchor attention during repetitive tasks." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">16 Hz Modulated Focus Bed</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/adhd-focus-modulation/" class="hover:underline">16 Hz Modulated Focus Bed Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Gentle 16 Hz LFO acoustic modulation designed to anchor attention during repetitive tasks.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/adhd-focus-modulation/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/adhd-focus-modulation/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="alpha waves (10 hz calm focus) guide: sound profile, focus &amp; sleep tips alpha waves (10 hz calm focus) 10.0 hz alpha binaural beat associated with relaxed alertness and calm reading sessions." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Alpha Waves (10 Hz Calm Focus)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/alpha-waves-relaxation/" class="hover:underline">Alpha Waves (10 Hz Calm Focus) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">10.0 Hz alpha binaural beat associated with relaxed alertness and calm reading sessions.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/alpha-waves-relaxation/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/alpha-waves-relaxation/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="warm fifth ambient drone guide: sound profile, focus &amp; sleep tips warm fifth ambient drone detuned root + perfect-fifth + octave analog-style pad for deep reading and coding." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Warm Fifth Ambient Drone</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/ambient-drone-pad/" class="hover:underline">Warm Fifth Ambient Drone Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Detuned root + perfect-fifth + octave analog-style pad for deep reading and coding.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/ambient-drone-pad/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/ambient-drone-pad/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="beta waves (18 hz active study) guide: sound profile, focus &amp; sleep tips beta waves (18 hz active study) 18.0 hz beta binaural beat for analytical coding, writing, and sustained cognitive work." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Beta Waves (18 Hz Active Study)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/beta-waves-focus/" class="hover:underline">Beta Waves (18 Hz Active Study) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">18.0 Hz beta binaural beat for analytical coding, writing, and sustained cognitive work.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/beta-waves-focus/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/beta-waves-focus/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="binaural beats studio guide: sound profile, focus &amp; sleep tips binaural beats studio custom left/right stereo carrier and delta-theta-alpha-beta-gamma beat offset generator." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Binaural Beats Studio</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/binaural-beats-generator/" class="hover:underline">Binaural Beats Studio Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Custom left/right stereo carrier and delta-theta-alpha-beta-gamma beat offset generator.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/binaural-beats-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/binaural-beats-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="blue &amp; violet noise guide: sound profile, focus &amp; sleep tips blue &amp; violet noise high-frequency +3 db/+6 db per octave hiss used for audio dithering and high-pitch tinnitus masking." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Blue &amp; Violet Noise</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/blue-violet-noise-generator/" class="hover:underline">Blue &amp; Violet Noise Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">High-frequency +3 dB/+6 dB per octave hiss used for audio dithering and high-pitch tinnitus masking.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/blue-violet-noise-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/blue-violet-noise-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="box breathing (4-4-4-4) guide: sound profile, focus &amp; sleep tips box breathing (4-4-4-4) visual &amp; audio-cued 4s inhale · 4s hold · 4s exhale · 4s hold navy seal calm cadence." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Box Breathing (4-4-4-4)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/box-breathing-4-4-4-4/" class="hover:underline">Box Breathing (4-4-4-4) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Visual &amp; audio-cued 4s inhale · 4s hold · 4s exhale · 4s hold Navy SEAL calm cadence.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/box-breathing-4-4-4-4/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/box-breathing-4-4-4-4/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the brown noise generator brown noise generator deep brownian 1/f² low-frequency rumble (-6 db/octave) ideal for deep focus and blocking traffic." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Brown Noise Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/brown-noise-generator/" class="hover:underline">How to Create &amp; Customize with the Brown Noise Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Deep Brownian 1/f² low-frequency rumble (-6 dB/octave) ideal for deep focus and blocking traffic.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/brown-noise-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/brown-noise-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="quiet cafe background hum guide: sound profile, focus &amp; sleep tips quiet cafe background hum formant-filtered vocal-band murmur for productive coffee-shop ambience at home." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Quiet Cafe Background Hum</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/coffee-shop-murmur/" class="hover:underline">Quiet Cafe Background Hum Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Formant-filtered vocal-band murmur for productive coffee-shop ambience at home.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/coffee-shop-murmur/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/coffee-shop-murmur/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="coherent breathing (5.5 bpm) guide: sound profile, focus &amp; sleep tips coherent breathing (5.5 bpm) balanced 5.5-second inhale and 5.5-second exhale resonance-frequency breath pacer." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Coherent Breathing (5.5 BPM)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/coherent-breathing-5-5/" class="hover:underline">Coherent Breathing (5.5 BPM) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Balanced 5.5-second inhale and 5.5-second exhale resonance-frequency breath pacer.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/coherent-breathing-5-5/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/coherent-breathing-5-5/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="cozy crackling fireplace guide: sound profile, focus &amp; sleep tips cozy crackling fireplace warm low hearth rumble accented by gentle procedural wood-ember pops." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Cozy Crackling Fireplace</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/crackling-fireplace-sound/" class="hover:underline">Cozy Crackling Fireplace Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Warm low hearth rumble accented by gentle procedural wood-ember pops.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/crackling-fireplace-sound/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/crackling-fireplace-sound/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="delta waves (2 hz sleep) guide: sound profile, focus &amp; sleep tips delta waves (2 hz sleep) gentle 2.0 hz binaural beat over a warm 160 hz carrier designed for wind-down and deep rest." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Delta Waves (2 Hz Sleep)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/delta-waves-sleep/" class="hover:underline">Delta Waves (2 Hz Sleep) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Gentle 2.0 Hz binaural beat over a warm 160 Hz carrier designed for wind-down and deep rest.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/delta-waves-sleep/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/delta-waves-sleep/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="20 hz guide: sound profile, focus &amp; sleep tips 20 hz – 20 khz sine sweep logarithmic acoustic frequency sweep for testing headphones, studio monitors, and room modes." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">20 Hz – 20 kHz Sine Sweep</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/frequency-sweep-chirp/" class="hover:underline">20 Hz Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Logarithmic acoustic frequency sweep for testing headphones, studio monitors, and room modes.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/frequency-sweep-chirp/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/frequency-sweep-chirp/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="gamma waves (40 hz peak alert) guide: sound profile, focus &amp; sleep tips gamma waves (40 hz peak alert) crisp 40.0 hz gamma frequency offset studied in sensory binding and high-focus tasks." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Gamma Waves (40 Hz Peak Alert)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/gamma-waves-cognition/" class="hover:underline">Gamma Waves (40 Hz Peak Alert) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Crisp 40.0 Hz gamma frequency offset studied in sensory binding and high-focus tasks.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/gamma-waves-cognition/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/gamma-waves-cognition/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the green noise generator green noise generator mid-spectrum 500 hz band-sculpted ambient noise tuned to natural outdoor environments." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Green Noise Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/green-noise-generator/" class="hover:underline">How to Create &amp; Customize with the Green Noise Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Mid-spectrum 500 Hz band-sculpted ambient noise tuned to natural outdoor environments.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/green-noise-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/green-noise-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the grey noise generator grey noise generator psychoacoustically equal-loudness shaped noise that sounds evenly balanced to human ears." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Grey Noise Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/grey-noise-generator/" class="hover:underline">How to Create &amp; Customize with the Grey Noise Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Psychoacoustically equal-loudness shaped noise that sounds evenly balanced to human ears.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/grey-noise-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/grey-noise-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the isochronic tones generator isochronic tones generator rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Isochronic Tones Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/isochronic-tones-generator/" class="hover:underline">How to Create &amp; Customize with the Isochronic Tones Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/isochronic-tones-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/isochronic-tones-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the monaural beats generator monaural beats generator pre-mixed dual-oscillator interference beats audible on both speakers and headphones." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Monaural Beats Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/monaural-beats-generator/" class="hover:underline">How to Create &amp; Customize with the Monaural Beats Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Pre-mixed dual-oscillator interference beats audible on both speakers and headphones.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/monaural-beats-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/monaural-beats-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="ocean surf &amp; waves loop guide: sound profile, focus &amp; sleep tips ocean surf &amp; waves loop slow lfo-swept brownian surf swells that ebb and crest organically without ever repeating." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Ocean Surf &amp; Waves Loop</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/ocean-waves-generator/" class="hover:underline">Ocean Surf &amp; Waves Loop Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Slow LFO-swept Brownian surf swells that ebb and crest organically without ever repeating.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/ocean-waves-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/ocean-waves-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the pink noise generator pink noise generator 1/f octave-balanced noise (-3 db/octave) modelled after steady rainfall and rustling leaves." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Pink Noise Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/pink-noise-generator/" class="hover:underline">How to Create &amp; Customize with the Pink Noise Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">1/f octave-balanced noise (-3 dB/octave) modelled after steady rainfall and rustling leaves.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/pink-noise-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/pink-noise-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the pure sine tone generator pure sine tone generator precision 20 hz – 20,000 hz web audio oscillator with 0.1 hz fine control and wav export." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Pure Sine Tone Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/pure-tone-generator/" class="hover:underline">How to Create &amp; Customize with the Pure Sine Tone Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Precision 20 Hz – 20,000 Hz Web Audio oscillator with 0.1 Hz fine control and WAV export.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/pure-tone-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/pure-tone-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="procedural rain soundscape guide: sound profile, focus &amp; sleep tips procedural rain soundscape continuous procedural rainfall synthesized from filtered pink noise and stochastic water droplets." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Procedural Rain Soundscape</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/rain-sound-generator/" class="hover:underline">Procedural Rain Soundscape Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Continuous procedural rainfall synthesized from filtered pink noise and stochastic water droplets.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/rain-sound-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/rain-sound-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="7.83 hz schumann resonance guide: sound profile, focus &amp; sleep tips 7.83 hz schumann resonance exact 7.83 hz earth-ionosphere fundamental beat layered over a warm 180 hz sub-carrier." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">7.83 Hz Schumann Resonance</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/schumann-resonance-7-83hz/" class="hover:underline">7.83 Hz Schumann Resonance Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Exact 7.83 Hz Earth-ionosphere fundamental beat layered over a warm 180 Hz sub-carrier.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/schumann-resonance-7-83hz/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/schumann-resonance-7-83hz/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="tibetan singing bowl synth guide: sound profile, focus &amp; sleep tips tibetan singing bowl synth modal physical-modelling bell &amp; singing bowl with long shimmering harmonic decay." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Tibetan Singing Bowl Synth</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/singing-bowl-synthesizer/" class="hover:underline">Tibetan Singing Bowl Synth Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Modal physical-modelling bell &amp; singing bowl with long shimmering harmonic decay.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/singing-bowl-synthesizer/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/singing-bowl-synthesizer/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="theta waves (6 hz meditation) guide: sound profile, focus &amp; sleep tips theta waves (6 hz meditation) 6.0 hz theta stereo offset for meditative breathwork, daydreaming, and creative stillness." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Theta Waves (6 Hz Meditation)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/theta-waves-meditation/" class="hover:underline">Theta Waves (6 Hz Meditation) Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">6.0 Hz theta stereo offset for meditative breathwork, daydreaming, and creative stillness.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/theta-waves-meditation/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/theta-waves-meditation/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="distant thunderstorm sound guide: sound profile, focus &amp; sleep tips distant thunderstorm sound steady rain bed paired with deep sub-bass rolling thunder envelopes." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Distant Thunderstorm Sound</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/thunderstorm-ambience/" class="hover:underline">Distant Thunderstorm Sound Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Steady rain bed paired with deep sub-bass rolling thunder envelopes.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/thunderstorm-ambience/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/thunderstorm-ambience/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the white noise generator white noise generator flat-spectrum equal-intensity noise across all audible frequencies to mask sudden room sounds." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">White Noise Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/white-noise-generator/" class="hover:underline">How to Create &amp; Customize with the White Noise Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Flat-spectrum equal-intensity noise across all audible frequencies to mask sudden room sounds.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/white-noise-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/white-noise-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="wind through pines guide: sound profile, focus &amp; sleep tips wind through pines resonant band-pass wind gusts drifting smoothly across stereo channels." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Wind Through Pines</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/resonance/wind-trees-ambience/" class="hover:underline">Wind Through Pines Guide: Sound Profile, Focus &amp; Sleep Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Resonant band-pass wind gusts drifting smoothly across stereo channels.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/resonance/wind-trees-ambience/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/resonance/wind-trees-ambience/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+  <script src="/js/guides-hub.js?v=20261122" defer></script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>QR Code &amp; Barcode Generators Guides &amp; Tutorials (19) · Hivly Guides</title>
+  <meta name="description" content="Generate scannable QR codes for URLs, Wi-Fi credentials, vCard contacts, UPI/payment links, SMS, events, plus Code-128/EAN/UPC barcodes. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <link rel="canonical" href="https://hivly.live/guides/qr/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="QR Code &amp; Barcode Generators Guides &amp; Tutorials (19) · Hivly Guides"/>
+  <meta property="og:description" content="Generate scannable QR codes for URLs, Wi-Fi credentials, vCard contacts, UPI/payment links, SMS, events, plus Code-128/EAN/UPC barcodes. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta property="og:url" content="https://hivly.live/guides/qr/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="QR Code &amp; Barcode Generators Guides &amp; Tutorials (19) · Hivly Guides"/>
+  <meta name="twitter:description" content="Generate scannable QR codes for URLs, Wi-Fi credentials, vCard contacts, UPI/payment links, SMS, events, plus Code-128/EAN/UPC barcodes. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"QR Code & Barcode Generators Guides","description":"Generate scannable QR codes for URLs, Wi-Fi credentials, vCard contacts, UPI/payment links, SMS, events, plus Code-128/EAN/UPC barcodes. Practical step-by-step guides, formulas, and privacy-first workflows.","url":"https://hivly.live/guides/qr/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"QR Code & Barcode Generators Guides","item":"https://hivly.live/guides/qr/"}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/qr/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">QR &amp; Barcodes Guides</a>
+          <a href="/qr/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">QR &amp; Barcodes Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/qr/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <span>QR Code &amp; Barcode Generators</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <span class="inline-block rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-xs font-semibold text-[var(--accent-deep)]">19 Step-by-Step Guides</span>
+        <h1 class="mt-3 font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">QR Code &amp; Barcode Generators Guides</h1>
+        <p class="mt-3 max-w-3xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">Generate scannable QR codes for URLs, Wi-Fi credentials, vCard contacts, UPI/payment links, SMS, events, plus Code-128/EAN/UPC barcodes.</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input id="guides-filter-input" type="search" aria-label="Filter QR &amp; Barcodes guides" placeholder="Filter 19 qr &amp; barcodes guides…" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"/>
+          </div>
+          <span id="guides-filter-status" class="text-xs font-mono font-semibold text-[var(--muted)]">Showing 19 of 19 guides</span>
+          <a href="/qr/" class="sm:ml-auto inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90">
+            Browse QR &amp; Barcodes Tools <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section aria-label="Key takeaways" class="mt-8 grid gap-4 sm:grid-cols-3">
+        
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 1</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Preserve a minimum 4-module &quot;quiet zone&quot; (blank margin) around every QR code and keep dark foreground modules against a light background—never invert light-on-dark without testing scanners.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 2</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Encode direct, short canonical URLs rather than 400-character tracking URLs so the QR grid stays low-density and scans instantly from further away.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 3</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Test printed QR codes on both iOS Camera and Android Lens at the intended viewing distance before ordering print runs.</p>
+        </div>
+      </section>
+
+      <section aria-label="QR Code &amp; Barcode Generators guide list" class="mt-8">
+        <div id="guides-cards-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <article data-guide-card data-search="how to generate a barcode barcode generator generate barcodes online for free: code 128, ean-13, upc-a and code 39. pick a color, then download png or svg. private, in your browser, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Barcode Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/barcode-generator/" class="hover:underline">How to Generate a Barcode</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Generate barcodes online for free: Code 128, EAN-13, UPC-A and Code 39. Pick a color, then download PNG or SVG. Private, in your browser, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/barcode-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/barcode-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to scan a qr code from an image batch qr code reader upload many images and decode every qr code at once, then export the results as a csv. great for tickets, inventory and labels. private, in your browser, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Batch QR Code Reader</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/batch-qr-scanner/" class="hover:underline">How to Scan a QR Code From an Image</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Upload many images and decode every QR code at once, then export the results as a CSV. Great for tickets, inventory and labels. Private, in your browser, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/batch-qr-scanner/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/batch-qr-scanner/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to bulk-generate qr codes from a csv bulk qr code generator generate hundreds of qr codes at once from a csv or a list, then download them all as a zip of pngs. named per row, styled consistently. free, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Bulk QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/bulk-qr-code-generator/" class="hover:underline">How to Bulk-Generate QR Codes From a CSV</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Generate hundreds of QR codes at once from a CSV or a list, then download them all as a ZIP of PNGs. Named per row, styled consistently. Free, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/bulk-qr-code-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/bulk-qr-code-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a custom qr code custom qr code generator make a custom qr code with your own foreground and background colors and rounded modules, then download png or svg. free, private, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Custom QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/custom-qr/" class="hover:underline">How to Make a Custom QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Make a custom QR code with your own foreground and background colors and rounded modules, then download PNG or SVG. Free, private, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/custom-qr/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/custom-qr/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make an email qr code email qr code generator create an email qr code people scan to open a pre-filled message to you — with subject and body. free, private, in your browser. no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Email QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/email-qr/" class="hover:underline">How to Make an Email QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Create an email QR code people scan to open a pre-filled message to you — with subject and body. Free, private, in your browser. No sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/email-qr/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/email-qr/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a calendar event qr code calendar event qr code generator make a calendar event qr code people scan to add your event — title, time, location and details — to their calendar. free, private, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Calendar Event QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/event-qr/" class="hover:underline">How to Make a Calendar Event QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Make a calendar event QR code people scan to add your event — title, time, location and details — to their calendar. Free, private, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/event-qr/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/event-qr/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the hashtag generator hashtag generator free online hashtag generator. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Hashtag Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/hashtag-generator/" class="hover:underline">How to Create &amp; Customize with the Hashtag Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Hashtag Generator. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/hashtag-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/hashtag-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a location qr code location qr code generator create a location qr code from latitude and longitude that opens the spot in a maps app. use your current location or paste coordinates. free, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Location QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/location-qr/" class="hover:underline">How to Make a Location QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Create a location QR code from latitude and longitude that opens the spot in a maps app. Use your current location or paste coordinates. Free, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/location-qr/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/location-qr/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to mailto link: step-by-step workflow &amp; tips mailto link free online mailto link. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Mailto Link</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/mailto-link-generator/" class="hover:underline">Complete Guide to Mailto Link: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Mailto Link. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/mailto-link-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/mailto-link-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to paypal link: step-by-step workflow &amp; tips paypal link free online paypal link. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">PayPal Link</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/paypal-link-generator/" class="hover:underline">Complete Guide to PayPal Link: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online PayPal Link. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/paypal-link-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/paypal-link-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a phone number qr code phone number qr code generator turn a phone number into a qr code people scan to call you with one tap. add the country code and download png or svg. free, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Phone Number QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/phone-qr/" class="hover:underline">How to Make a Phone Number QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Turn a phone number into a QR code people scan to call you with one tap. Add the country code and download PNG or SVG. Free, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/phone-qr/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/phone-qr/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create &amp; customize with the qr code generator qr code generator generate custom qr codes for a link, text, email or phone. pick shapes, corners, colors and a center logo, then download png or svg. static codes never expire." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/qr-code-generator/" class="hover:underline">How to Create &amp; Customize with the QR Code Generator</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Generate custom QR codes for a link, text, email or phone. Pick shapes, corners, colors and a center logo, then download PNG or SVG. Static codes never expire.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/qr-code-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/qr-code-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to scan a qr code from an image qr code scanner scan a qr code with your camera or read one from an uploaded image. auto-detects links, wifi, contacts, email and text. no app, no sign-up — private and free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">QR Code Scanner</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/qr-code-scanner/" class="hover:underline">How to Scan a QR Code From an Image</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Scan a QR code with your camera or read one from an uploaded image. Auto-detects links, WiFi, contacts, email and text. No app, no sign-up — private and free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/qr-code-scanner/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/qr-code-scanner/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to add a logo to a qr code qr code with logo add your logo to the center of a qr code and style the colors, then download png or svg. your image stays on your device. free, no sign-up, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">QR Code with Logo</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/qr-with-logo/" class="hover:underline">How to Add a Logo to a QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Add your logo to the center of a QR code and style the colors, then download PNG or SVG. Your image stays on your device. Free, no sign-up, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/qr-with-logo/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/qr-with-logo/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make an sms qr code sms qr code generator make an sms qr code people scan to open a text message to your number, with the message pre-filled. free, private, in your browser. no app needed." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">SMS QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/sms-qr/" class="hover:underline">How to Make an SMS QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Make an SMS QR code people scan to open a text message to your number, with the message pre-filled. Free, private, in your browser. No app needed.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/sms-qr/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/sms-qr/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a vcard qr code vcard qr code generator turn your contact details into a vcard qr code people can scan to save you instantly. name, phone, email, company, website and address. free, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">vCard QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/vcard-qr-code/" class="hover:underline">How to Make a vCard QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Turn your contact details into a vCard QR code people can scan to save you instantly. Name, phone, email, company, website and address. Free, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/vcard-qr-code/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/vcard-qr-code/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to whatsapp link: step-by-step workflow &amp; tips whatsapp link free online whatsapp link. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">WhatsApp Link</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/whatsapp-link-generator/" class="hover:underline">Complete Guide to WhatsApp Link: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online WhatsApp Link. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/whatsapp-link-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/whatsapp-link-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a wifi qr code wifi qr code generator create a wifi qr code so guests join your network by scanning — no typing the password. supports wpa/wpa2, wep and hidden networks. free, private, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">WiFi QR Code Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/wifi-qr-code/" class="hover:underline">How to Make a WiFi QR Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Create a WiFi QR code so guests join your network by scanning — no typing the password. Supports WPA/WPA2, WEP and hidden networks. Free, private, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/wifi-qr-code/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/wifi-qr-code/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to youtube timestamp: step-by-step workflow &amp; tips youtube timestamp free online youtube timestamp. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">YouTube Timestamp</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/qr/youtube-timestamp-link/" class="hover:underline">Complete Guide to YouTube Timestamp: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online YouTube Timestamp. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/qr/youtube-timestamp-link/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/qr/youtube-timestamp-link/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+  <script src="/js/guides-hub.js?v=20261122" defer></script>
+</body>
+</html>

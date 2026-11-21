@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Audio Editing &amp; Mastering Guides &amp; Tutorials (15) · Hivly Guides</title>
+  <meta name="description" content="Trim, fade, normalize, pitch-shift, time-stretch, merge, and convert audio recordings locally via the Web Audio API. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <link rel="canonical" href="https://hivly.live/guides/audio/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="Audio Editing &amp; Mastering Guides &amp; Tutorials (15) · Hivly Guides"/>
+  <meta property="og:description" content="Trim, fade, normalize, pitch-shift, time-stretch, merge, and convert audio recordings locally via the Web Audio API. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta property="og:url" content="https://hivly.live/guides/audio/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Audio Editing &amp; Mastering Guides &amp; Tutorials (15) · Hivly Guides"/>
+  <meta name="twitter:description" content="Trim, fade, normalize, pitch-shift, time-stretch, merge, and convert audio recordings locally via the Web Audio API. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Audio Editing & Mastering Guides","description":"Trim, fade, normalize, pitch-shift, time-stretch, merge, and convert audio recordings locally via the Web Audio API. Practical step-by-step guides, formulas, and privacy-first workflows.","url":"https://hivly.live/guides/audio/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"Audio Editing & Mastering Guides","item":"https://hivly.live/guides/audio/"}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/audio/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Audio Tools Guides</a>
+          <a href="/audio/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Audio Tools Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/audio/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <span>Audio Editing &amp; Mastering</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <span class="inline-block rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-xs font-semibold text-[var(--accent-deep)]">15 Step-by-Step Guides</span>
+        <h1 class="mt-3 font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">Audio Editing &amp; Mastering Guides</h1>
+        <p class="mt-3 max-w-3xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">Trim, fade, normalize, pitch-shift, time-stretch, merge, and convert audio recordings locally via the Web Audio API.</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input id="guides-filter-input" type="search" aria-label="Filter Audio Tools guides" placeholder="Filter 15 audio tools guides…" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"/>
+          </div>
+          <span id="guides-filter-status" class="text-xs font-mono font-semibold text-[var(--muted)]">Showing 15 of 15 guides</span>
+          <a href="/audio/" class="sm:ml-auto inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90">
+            Browse Audio Tools Tools <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section aria-label="Key takeaways" class="mt-8 grid gap-4 sm:grid-cols-3">
+        
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 1</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Apply short 15–50 ms fade-ins and fade-outs at cut boundaries to prevent zero-crossing clicks and pops.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 2</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Normalize voice recordings to around -1 dBFS peak (or -16 LUFS integrated for podcasts) before exporting so levels stay consistent across episodes.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 3</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Keep master edits in uncompressed WAV until the final delivery step to avoid compounding lossy MP3/AAC generation artifacts.</p>
+        </div>
+      </section>
+
+      <section aria-label="Audio Editing &amp; Mastering guide list" class="mt-8">
+        <div id="guides-cards-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <article data-guide-card data-search="audio converter guide: accurate conversions &amp; best practices audio converter convert audio to mp3 online free, plus wav, ogg and m4a. drop a file, pick a format and download. no upload, no sign-up, no watermark — runs in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Audio Converter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/audio-converter/" class="hover:underline">Audio Converter Guide: Accurate Conversions &amp; Best Practices</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Convert audio to MP3 online free, plus WAV, OGG and M4A. Drop a file, pick a format and download. No upload, no sign-up, no watermark — runs in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/audio-converter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/audio-converter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to online audio editor: step-by-step workflow &amp; tips online audio editor edit audio in your browser: cut, copy, paste, fade, amplify and apply effects on a live waveform. free, no download, no sign-up. your files never leave your device." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Online Audio Editor</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/audio-editor/" class="hover:underline">Complete Guide to Online Audio Editor: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Edit audio in your browser: cut, copy, paste, fade, amplify and apply effects on a live waveform. Free, no download, no sign-up. Your files never leave your device.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/audio-editor/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/audio-editor/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to fade audio in and out audio fade in and out audio fade in and out online free: set fade-in and fade-out lengths for a smooth start and end, then export mp3 or wav. no upload, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Audio Fade In and Out</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/audio-fade/" class="hover:underline">How to Fade Audio In and Out</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Audio fade in and out online free: set fade-in and fade-out lengths for a smooth start and end, then export MP3 or WAV. No upload, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/audio-fade/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/audio-fade/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to change audio speed online audio speed changer change audio speed online free: speed up or slow down a track, keep the pitch natural, export mp3 or wav. no upload, no sign-up, runs in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Audio Speed Changer</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/audio-speed-changer/" class="hover:underline">How to Change Audio Speed Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Change audio speed online free: speed up or slow down a track, keep the pitch natural, export MP3 or WAV. No upload, no sign-up, runs in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/audio-speed-changer/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/audio-speed-changer/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to boost bass online bass booster bass booster online free: add punch to the low end with a simple slider, then export mp3 or wav. no upload, no sign-up, no watermark." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Bass Booster</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/bass-booster/" class="hover:underline">How to Boost Bass Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Bass booster online free: add punch to the low end with a simple slider, then export MP3 or WAV. No upload, no sign-up, no watermark.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/bass-booster/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/bass-booster/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to change audio volume: step-by-step workflow &amp; tips change audio volume increase or lower audio volume online: amplify with a gain slider or normalize to a target level, then export mp3 or wav. free, no upload, runs in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Change Audio Volume</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/change-audio-volume/" class="hover:underline">Complete Guide to Change Audio Volume: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Increase or lower audio volume online: amplify with a gain slider or normalize to a target level, then export MP3 or WAV. Free, no upload, runs in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/change-audio-volume/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/change-audio-volume/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to extract audio from video: step-by-step workflow &amp; tips extract audio from video extract audio from video online free: pull the soundtrack out of mp4, mov, webm and more as mp3 or wav. no upload, no sign-up — your video stays on your device." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Extract Audio from Video</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/extract-audio-from-video/" class="hover:underline">Complete Guide to Extract Audio from Video: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Extract audio from video online free: pull the soundtrack out of MP4, MOV, WebM and more as MP3 or WAV. No upload, no sign-up — your video stays on your device.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/extract-audio-from-video/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/extract-audio-from-video/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to merge audio files: step-by-step workflow &amp; tips merge audio files merge mp3 files online free: add several tracks, reorder them and join into one mp3 or wav. no upload, no sign-up, no watermark — everything runs in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Merge Audio Files</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/merge-audio-files/" class="hover:underline">Complete Guide to Merge Audio Files: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Merge MP3 files online free: add several tracks, reorder them and join into one MP3 or WAV. No upload, no sign-up, no watermark — everything runs in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/merge-audio-files/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/merge-audio-files/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to convert mono to stereo mono to stereo converter mono to stereo converter online free, and stereo to mono: switch the channel layout of any track and export mp3 or wav. no upload, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Mono to Stereo Converter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/mono-to-stereo/" class="hover:underline">How to Convert Mono to Stereo</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Mono to stereo converter online free, and stereo to mono: switch the channel layout of any track and export MP3 or WAV. No upload, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/mono-to-stereo/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/mono-to-stereo/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to online voice recorder: step-by-step workflow &amp; tips online voice recorder online voice recorder free, no sign up: record from your microphone and download mp3 or wav. no upload, no account, no watermark — the recording stays on your device." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Online Voice Recorder</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/online-voice-recorder/" class="hover:underline">Complete Guide to Online Voice Recorder: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Online voice recorder free, no sign up: record from your microphone and download MP3 or WAV. No upload, no account, no watermark — the recording stays on your device.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/online-voice-recorder/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/online-voice-recorder/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to shift audio pitch online pitch shifter pitch shifter online free: raise or lower the key by semitones while the timing stays the same, then export mp3 or wav. no upload, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Pitch Shifter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/pitch-shifter/" class="hover:underline">How to Shift Audio Pitch Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Pitch shifter online free: raise or lower the key by semitones while the timing stays the same, then export MP3 or WAV. No upload, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/pitch-shifter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/pitch-shifter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to reverse audio online reverse audio reverse audio online free: flip any clip so it plays backwards, then export mp3 or wav. no upload, no sign-up, no watermark, runs in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Reverse Audio</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/reverse-audio/" class="hover:underline">How to Reverse Audio Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Reverse audio online free: flip any clip so it plays backwards, then export MP3 or WAV. No upload, no sign-up, no watermark, runs in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/reverse-audio/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/reverse-audio/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a ringtone from an mp3 ringtone maker make a ringtone from an mp3 online free: pick the best section, trim to ringtone length, add a fade, export mp3 or wav. no upload, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Ringtone Maker</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/ringtone-maker/" class="hover:underline">How to Make a Ringtone from an MP3</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Make a ringtone from an MP3 online free: pick the best section, trim to ringtone length, add a fade, export MP3 or WAV. No upload, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/ringtone-maker/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/ringtone-maker/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to remove silence from audio audio silence remover remove silence from audio online free: trim quiet starts, ends and long gaps automatically, then export mp3 or wav. no upload, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Audio Silence Remover</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/silence-remover/" class="hover:underline">How to Remove Silence from Audio</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Remove silence from audio online free: trim quiet starts, ends and long gaps automatically, then export MP3 or WAV. No upload, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/silence-remover/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/silence-remover/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to trim audio online: step-by-step workflow &amp; tips trim audio online trim audio online free: set the start and end on a waveform and export mp3 or wav. works as an mp3 cutter too. no upload, no sign-up — runs on your device." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Trim Audio Online</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/audio/trim-audio-online/" class="hover:underline">Complete Guide to Trim Audio Online: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Trim audio online free: set the start and end on a waveform and export MP3 or WAV. Works as an MP3 cutter too. No upload, no sign-up — runs on your device.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/audio/trim-audio-online/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/audio/trim-audio-online/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+  <script src="/js/guides-hub.js?v=20261122" defer></script>
+</body>
+</html>
