@@ -719,11 +719,13 @@ def main():
       function convert() {
         const raw = (inp.value || '').trim();
         if (!raw) { out.value = '[]'; meta.textContent = '0 rows'; return; }
-        const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+        const lines = raw.split(/\\r?\\n/).filter(l => l.trim().length > 0);
         let d = delimSel.value;
         if (d === 'auto') {
           const f = lines[0];
-          d = [',',';','\t','|'].sort((a,b) => (f.split(b).length - f.split(a).length))[0] || ',';
+          d = [',',';','\\t','|'].sort((a,b) => (f.split(b).length - f.split(a).length))[0] || ',';
+        } else if (d === 'tab') {
+          d = '\\t';
         }
         const headers = parseLine(lines[0], d).map((h, i) => h.trim() || ('col_' + (i+1)));
         const typed = typedChk.checked;

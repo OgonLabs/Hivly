@@ -726,7 +726,7 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
 
         downloadBtn.innerHTML = `<span>✓ Downloaded!</span>`;
         setTimeout(() => {

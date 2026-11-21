@@ -27,7 +27,7 @@ if (bioInp && !bioInp.value) bioInp.value = "Product designer & indie maker.";
 addBtn?.addEventListener("click", () => { state.links.push({ label: "New Link", url: "https://example.com" }); renderLinks(); syncPreview(); });
 photoInp?.addEventListener("change", () => { const f = photoInp.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = e => { state.photo = e.target.result; if (photoPrev) { photoPrev.src = state.photo; photoPrev.classList.remove("hidden"); } syncPreview(); }; r.readAsDataURL(f); });
 photoRem?.addEventListener("click", () => { state.photo = ""; if (photoPrev) photoPrev.classList.add("hidden"); syncPreview(); });
-dlBtn?.addEventListener("click", () => { const b = new Blob([buildHtml()], { type: "text/html" }); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "links.html"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); });
+dlBtn?.addEventListener("click", () => { const b = new Blob([buildHtml()], { type: "text/html" }); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "links.html"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); });
 copyBtn?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(buildHtml()); } catch (e) {} if (statusEl) { statusEl.textContent = "HTML copied!"; setTimeout(() => statusEl.textContent = "", 1500); } });
 resetBtn?.addEventListener("click", () => { state.links = [{ label: "Website", url: "https://example.com" }]; renderLinks(); syncPreview(); });
 renderLinks(); syncPreview();
