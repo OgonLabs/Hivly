@@ -2041,11 +2041,534 @@
   }
 
   // ------------------------------------------
+  // 5A. NET WORTH CALCULATOR & PERSONAL BALANCE SHEET
+  // ------------------------------------------
+  function setupNetWorthCalculator(ctx) {
+    const area = document.getElementById('tool-interactive-area');
+    if (!area) return;
+
+    area.innerHTML = `
+      <div class="space-y-6" id="net-worth-app">
+        <!-- Top Controls: Currency & Presets -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
+          <div class="flex items-center gap-2">
+            <label for="nw-currency" class="text-xs font-semibold text-[var(--muted)]">Currency:</label>
+            <select id="nw-currency" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none cursor-pointer">
+              <option value="$" selected>USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+              <option value="₹">INR (₹)</option>
+              <option value="C$">CAD (C$)</option>
+              <option value="A$">AUD (A$)</option>
+              <option value="¥">JPY (¥)</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-[var(--muted)] mr-1 hidden sm:inline">Presets:</span>
+            <button type="button" data-preset="early" class="nw-preset-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer">Early Career</button>
+            <button type="button" data-preset="homeowner" class="nw-preset-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer">Homeowner</button>
+            <button type="button" data-preset="debtfree" class="nw-preset-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer">Debt-Free</button>
+            <button type="button" data-preset="reset" class="nw-preset-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] hover:text-rose-500 hover:border-rose-300 transition-colors cursor-pointer">Clear</button>
+          </div>
+        </div>
+
+        <!-- Hero Net Worth Card -->
+        <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm relative overflow-hidden">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Total Estimated Net Worth</p>
+          <div id="nw-hero-display" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 py-1 font-mono">
+            $163,000
+          </div>
+          <p id="nw-hero-badge" class="mt-1 text-xs font-medium text-[var(--ink-soft)]">
+            Healthy Solvency: 1.70x Assets to Debt
+          </p>
+
+          <!-- Equity Ratio Bar -->
+          <div class="mt-5 max-w-md mx-auto">
+            <div class="flex justify-between text-xs text-[var(--muted)] mb-1 font-medium">
+              <span id="nw-bar-equity-pct">Equity: 41%</span>
+              <span id="nw-bar-debt-pct">Liabilities: 59%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-rose-500/20 overflow-hidden flex">
+              <div id="nw-bar-equity-fill" class="h-full bg-emerald-500 transition-all duration-300" style="width: 41%"></div>
+              <div id="nw-bar-debt-fill" class="h-full bg-rose-500 transition-all duration-300" style="width: 59%"></div>
+            </div>
+          </div>
+
+          <!-- Quick Stats Grid -->
+          <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+              <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Total Assets</span>
+              <span id="nw-stat-assets" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono">$395,000</span>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+              <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Total Liabilities</span>
+              <span id="nw-stat-liabilities" class="text-sm font-bold text-rose-600 dark:text-rose-400 font-mono">$232,000</span>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+              <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Solvency Ratio</span>
+              <span id="nw-stat-solvency" class="text-sm font-bold text-[var(--ink)] font-mono">1.70x</span>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+              <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Debt-to-Asset</span>
+              <span id="nw-stat-dta" class="text-sm font-bold text-[var(--ink)] font-mono">58.7%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-Column Balance Sheet Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Assets Column -->
+          <div class="rounded-xl border border-emerald-500/30 bg-[var(--card)] p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 text-xs font-bold">▲</span>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Assets (What You Own)</h3>
+              </div>
+              <span id="nw-col-assets-total" class="text-xs font-bold font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">$395,000</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="nw-inp-cash" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Cash &amp; Checking / Savings</span>
+                  <span class="text-[11px] text-[var(--muted)]">Bank accounts, emergency cash</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-cash" value="15000" min="0" step="100" class="nw-asset-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-investments" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Investments &amp; Stocks</span>
+                  <span class="text-[11px] text-[var(--muted)]">Brokerage, ETFs, crypto</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-investments" value="35000" min="0" step="500" class="nw-asset-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-retirement" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Retirement Accounts</span>
+                  <span class="text-[11px] text-[var(--muted)]">401(k), IRA, pension, super</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-retirement" value="45000" min="0" step="500" class="nw-asset-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-realestate" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Real Estate &amp; Primary Home</span>
+                  <span class="text-[11px] text-[var(--muted)]">Market property value</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-realestate" value="280000" min="0" step="1000" class="nw-asset-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-vehicles" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Vehicles &amp; Automobiles</span>
+                  <span class="text-[11px] text-[var(--muted)]">Current estimated resale</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-vehicles" value="15000" min="0" step="500" class="nw-asset-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-otherassets" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Other Personal Assets</span>
+                  <span class="text-[11px] text-[var(--muted)]">Jewelry, art, collectibles, tech</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-otherassets" value="5000" min="0" step="250" class="nw-asset-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Liabilities Column -->
+          <div class="rounded-xl border border-rose-500/30 bg-[var(--card)] p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-bold">▼</span>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Liabilities (What You Owe)</h3>
+              </div>
+              <span id="nw-col-liabilities-total" class="text-xs font-bold font-mono text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full">$232,000</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="nw-inp-mortgage" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Mortgages &amp; Property Loans</span>
+                  <span class="text-[11px] text-[var(--muted)]">Remaining principal</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-mortgage" value="210000" min="0" step="1000" class="nw-liability-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-rose-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-autoloan" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Auto Loans</span>
+                  <span class="text-[11px] text-[var(--muted)]">Vehicle financing balance</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-autoloan" value="8000" min="0" step="250" class="nw-liability-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-rose-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-studentloan" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Student &amp; Education Debt</span>
+                  <span class="text-[11px] text-[var(--muted)]">Federal &amp; private loans</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-studentloan" value="12000" min="0" step="250" class="nw-liability-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-rose-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-creditcards" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Credit Card Balances</span>
+                  <span class="text-[11px] text-[var(--muted)]">Revolving consumer debt</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-creditcards" value="2000" min="0" step="100" class="nw-liability-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-rose-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="nw-inp-otherdebt" class="flex justify-between text-xs font-medium text-[var(--ink)] mb-1">
+                  <span>Personal Loans &amp; Other Debt</span>
+                  <span class="text-[11px] text-[var(--muted)]">Medical, tax, promissory notes</span>
+                </label>
+                <div class="relative">
+                  <span class="nw-sym-prefix absolute left-3 top-2.5 text-xs font-bold text-[var(--muted)]">$</span>
+                  <input type="number" id="nw-inp-otherdebt" value="0" min="0" step="100" class="nw-liability-inp w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-rose-500 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Panel -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--rule)]">
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" id="nw-copy-btn" class="rounded-xl px-5 py-2.5 text-sm font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg>
+              <span>Copy Balance Sheet</span>
+            </button>
+            <button type="button" id="nw-download-btn" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              <span>Download Statement (.txt)</span>
+            </button>
+          </div>
+          <button type="button" id="nw-reset-btn" class="rounded-xl px-4 py-2 text-xs font-semibold text-[var(--muted)] hover:text-rose-500 transition-colors cursor-pointer">
+            Reset to Defaults
+          </button>
+        </div>
+      </div>
+    `;
+
+    // Elements & State
+    let currentSym = '$';
+    const currencySelect = document.getElementById('nw-currency');
+    const heroDisplay = document.getElementById('nw-hero-display');
+    const heroBadge = document.getElementById('nw-hero-badge');
+    const statAssets = document.getElementById('nw-stat-assets');
+    const statLiabilities = document.getElementById('nw-stat-liabilities');
+    const statSolvency = document.getElementById('nw-stat-solvency');
+    const statDta = document.getElementById('nw-stat-dta');
+    const colAssetsTotal = document.getElementById('nw-col-assets-total');
+    const colLiabilitiesTotal = document.getElementById('nw-col-liabilities-total');
+    const barEquityPct = document.getElementById('nw-bar-equity-pct');
+    const barDebtPct = document.getElementById('nw-bar-debt-pct');
+    const barEquityFill = document.getElementById('nw-bar-equity-fill');
+    const barDebtFill = document.getElementById('nw-bar-debt-fill');
+
+    const assetInps = Array.from(area.querySelectorAll('.nw-asset-inp'));
+    const liabilityInps = Array.from(area.querySelectorAll('.nw-liability-inp'));
+    const allInps = [...assetInps, ...liabilityInps];
+
+    function fmtMoney(num) {
+      const rounded = Math.round(num);
+      if (rounded < 0) {
+        return `-${currentSym}${Math.abs(rounded).toLocaleString()}`;
+      }
+      return `${currentSym}${rounded.toLocaleString()}`;
+    }
+
+    function calculate() {
+      let totalAssets = 0;
+      assetInps.forEach(i => {
+        totalAssets += Math.max(0, parseFloat(i.value) || 0);
+      });
+
+      let totalLiabilities = 0;
+      liabilityInps.forEach(i => {
+        totalLiabilities += Math.max(0, parseFloat(i.value) || 0);
+      });
+
+      const netWorth = totalAssets - totalLiabilities;
+
+      if (heroDisplay) {
+        heroDisplay.textContent = fmtMoney(netWorth);
+        heroDisplay.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'text-rose-600', 'dark:text-rose-400', 'text-[var(--ink)]');
+        if (netWorth > 0) {
+          heroDisplay.classList.add('text-emerald-600', 'dark:text-emerald-400');
+        } else if (netWorth < 0) {
+          heroDisplay.classList.add('text-rose-600', 'dark:text-rose-400');
+        } else {
+          heroDisplay.classList.add('text-[var(--ink)]');
+        }
+      }
+
+      if (statAssets) statAssets.textContent = fmtMoney(totalAssets);
+      if (statLiabilities) statLiabilities.textContent = fmtMoney(totalLiabilities);
+      if (colAssetsTotal) colAssetsTotal.textContent = fmtMoney(totalAssets);
+      if (colLiabilitiesTotal) colLiabilitiesTotal.textContent = fmtMoney(totalLiabilities);
+
+      const solvency = totalLiabilities > 0 ? (totalAssets / totalLiabilities).toFixed(2) + 'x' : 'Debt Free';
+      const dta = totalAssets > 0 ? ((totalLiabilities / totalAssets) * 100).toFixed(1) + '%' : (totalLiabilities > 0 ? '100%' : '0.0%');
+      const equityPct = totalAssets > 0 ? Math.max(0, Math.min(100, Math.round(((totalAssets - totalLiabilities) / totalAssets) * 100))) : 0;
+      const debtPct = totalAssets > 0 ? Math.min(100, Math.round((totalLiabilities / totalAssets) * 100)) : (totalLiabilities > 0 ? 100 : 0);
+
+      if (statSolvency) statSolvency.textContent = solvency;
+      if (statDta) statDta.textContent = dta;
+
+      if (heroBadge) {
+        if (totalLiabilities === 0 && totalAssets > 0) {
+          heroBadge.textContent = '🌟 Debt-Free! 100% of your assets are pure equity.';
+        } else if (netWorth > 0) {
+          heroBadge.textContent = `Healthy Solvency: ${solvency} Assets to Debt (${equityPct}% Equity)`;
+        } else if (netWorth < 0) {
+          heroBadge.textContent = `⚠️ Negative Net Worth (Liabilities exceed assets by ${fmtMoney(Math.abs(netWorth))})`;
+        } else {
+          heroBadge.textContent = 'Breakeven Balance Sheet ($0 Net Worth)';
+        }
+      }
+
+      if (barEquityPct) barEquityPct.textContent = `Equity: ${equityPct}%`;
+      if (barDebtPct) barDebtPct.textContent = `Liabilities: ${debtPct}%`;
+      if (barEquityFill) barEquityFill.style.width = `${equityPct}%`;
+      if (barDebtFill) barDebtFill.style.width = `${debtPct}%`;
+    }
+
+    // Currency Switcher
+    if (currencySelect) {
+      currencySelect.addEventListener('change', () => {
+        currentSym = currencySelect.value;
+        area.querySelectorAll('.nw-sym-prefix').forEach(p => {
+          p.textContent = currentSym;
+        });
+        calculate();
+      });
+    }
+
+    // Input listeners
+    allInps.forEach(i => {
+      i.addEventListener('input', calculate);
+    });
+
+    // Preset configurations
+    const presets = {
+      early: {
+        cash: 8000,
+        investments: 15000,
+        retirement: 12000,
+        realestate: 0,
+        vehicles: 9000,
+        otherassets: 2000,
+        mortgage: 0,
+        autoloan: 6000,
+        studentloan: 24000,
+        creditcards: 1500,
+        otherdebt: 0
+      },
+      homeowner: {
+        cash: 35000,
+        investments: 85000,
+        retirement: 140000,
+        realestate: 480000,
+        vehicles: 28000,
+        otherassets: 10000,
+        mortgage: 340000,
+        autoloan: 14000,
+        studentloan: 0,
+        creditcards: 2500,
+        otherdebt: 0
+      },
+      debtfree: {
+        cash: 65000,
+        investments: 420000,
+        retirement: 380000,
+        realestate: 550000,
+        vehicles: 35000,
+        otherassets: 25000,
+        mortgage: 0,
+        autoloan: 0,
+        studentloan: 0,
+        creditcards: 0,
+        otherdebt: 0
+      },
+      reset: {
+        cash: 0,
+        investments: 0,
+        retirement: 0,
+        realestate: 0,
+        vehicles: 0,
+        otherassets: 0,
+        mortgage: 0,
+        autoloan: 0,
+        studentloan: 0,
+        creditcards: 0,
+        otherdebt: 0
+      }
+    };
+
+    function applyPreset(presetKey) {
+      const p = presets[presetKey];
+      if (!p) return;
+      document.getElementById('nw-inp-cash').value = p.cash;
+      document.getElementById('nw-inp-investments').value = p.investments;
+      document.getElementById('nw-inp-retirement').value = p.retirement;
+      document.getElementById('nw-inp-realestate').value = p.realestate;
+      document.getElementById('nw-inp-vehicles').value = p.vehicles;
+      document.getElementById('nw-inp-otherassets').value = p.otherassets;
+
+      document.getElementById('nw-inp-mortgage').value = p.mortgage;
+      document.getElementById('nw-inp-autoloan').value = p.autoloan;
+      document.getElementById('nw-inp-studentloan').value = p.studentloan;
+      document.getElementById('nw-inp-creditcards').value = p.creditcards;
+      document.getElementById('nw-inp-otherdebt').value = p.otherdebt;
+      calculate();
+    }
+
+    area.querySelectorAll('.nw-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pKey = btn.getAttribute('data-preset');
+        applyPreset(pKey);
+      });
+    });
+
+    const resetBtn = document.getElementById('nw-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        applyPreset('reset');
+      });
+    }
+
+    function generateStatementText() {
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? (parseFloat(el.value) || 0) : 0;
+      };
+
+      const cash = getVal('nw-inp-cash');
+      const inv = getVal('nw-inp-investments');
+      const ret = getVal('nw-inp-retirement');
+      const re = getVal('nw-inp-realestate');
+      const veh = getVal('nw-inp-vehicles');
+      const othA = getVal('nw-inp-otherassets');
+      const totalA = cash + inv + ret + re + veh + othA;
+
+      const mort = getVal('nw-inp-mortgage');
+      const auto = getVal('nw-inp-autoloan');
+      const stud = getVal('nw-inp-studentloan');
+      const cc = getVal('nw-inp-creditcards');
+      const othD = getVal('nw-inp-otherdebt');
+      const totalL = mort + auto + stud + cc + othD;
+
+      const nw = totalA - totalL;
+      const solvency = totalL > 0 ? (totalA / totalL).toFixed(2) + 'x' : 'Debt Free';
+      const dta = totalA > 0 ? ((totalL / totalA) * 100).toFixed(1) + '%' : '0.0%';
+
+      return [
+        '====================================================',
+        '       PERSONAL BALANCE SHEET & NET WORTH           ',
+        '   Generated via Hivly (https://hivly.live)          ',
+        '====================================================',
+        '',
+        'ASSETS (WHAT YOU OWN):',
+        `  • Cash & Savings:             ${fmtMoney(cash)}`,
+        `  • Investments & Stocks:       ${fmtMoney(inv)}`,
+        `  • Retirement Accounts:        ${fmtMoney(ret)}`,
+        `  • Real Estate / Home:         ${fmtMoney(re)}`,
+        `  • Vehicles:                   ${fmtMoney(veh)}`,
+        `  • Other Personal Assets:      ${fmtMoney(othA)}`,
+        '----------------------------------------------------',
+        `  TOTAL ASSETS:                 ${fmtMoney(totalA)}`,
+        '',
+        'LIABILITIES (WHAT YOU OWE):',
+        `  • Mortgages & Property Loans: ${fmtMoney(mort)}`,
+        `  • Auto Loans:                 ${fmtMoney(auto)}`,
+        `  • Student / Education Debt:   ${fmtMoney(stud)}`,
+        `  • Credit Card Balances:       ${fmtMoney(cc)}`,
+        `  • Personal & Other Loans:     ${fmtMoney(othD)}`,
+        '----------------------------------------------------',
+        `  TOTAL LIABILITIES:            ${fmtMoney(totalL)}`,
+        '',
+        '====================================================',
+        `  💎 NET WORTH:                 ${fmtMoney(nw)}`,
+        `  Solvency Ratio:               ${solvency}`,
+        `  Debt-to-Asset Ratio:          ${dta}`,
+        '===================================================='
+      ].join('\\n');
+    }
+
+    const copyBtn = document.getElementById('nw-copy-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const text = generateStatementText();
+        copyText(text, copyBtn);
+      });
+    }
+
+    const downloadBtn = document.getElementById('nw-download-btn');
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', () => {
+        const text = generateStatementText();
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'personal-balance-sheet.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    // Initial calculation
+    calculate();
+  }
+
+  // ------------------------------------------
   // 5. FINANCE SUITE (Real Live Calculations)
   // ------------------------------------------
   function setupFinanceSuite(ctx) {
-    const isFinance = ctx.category === 'finance' || ctx.path.includes('/finance/') || ctx.host.startsWith('finance.') || /interest|mortgage|loan|apr|cd-|credit|debt|discount|tax|salary|retirement|down-payment|inflation|investment|refinance|savings|tip/i.test(ctx.path);
+    const isFinance = ctx.category === 'finance' || ctx.path.includes('/finance/') || ctx.host.startsWith('finance.') || /interest|mortgage|loan|apr|cd-|credit|debt|discount|tax|salary|retirement|down-payment|inflation|investment|refinance|savings|tip|net-worth/i.test(ctx.path);
     if (!isFinance) return;
+
+    if (ctx.path.includes('net-worth') || (ctx.tool && ctx.tool.includes('net-worth'))) {
+      setupNetWorthCalculator(ctx);
+      return;
+    }
 
     const island = document.querySelector('astro-island') || document;
     const inputs = island.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), input.tnum');
@@ -15408,6 +15931,7 @@
 
     const island = area.closest('astro-island');
     const slug = (island && island.getAttribute('data-tool')) || ctx.tool;
+    if (slug === 'net-worth-calculator' || ctx.path.includes('net-worth')) return;
     const cat = (island && island.getAttribute('data-category')) || ctx.category;
 
     const inp = document.getElementById('tool-input-text');
