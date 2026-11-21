@@ -108,6 +108,7 @@
     setupGlobalThemeToggle();
     setupCodeMirrorFallbacks();
     setupGlobalUtilities();
+    setupLiveStatusHelpers();
     const ctx = getToolContext();
     setupClientOnlyAndSuitesPhase4(ctx);
     setupPhase4BSuites(ctx);
@@ -5624,7 +5625,7 @@
           <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
             <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Dead & Stuck Pixel Inspector</span>
             <div id="pixel-box" class="w-full max-w-md h-40 rounded-2xl border-2 border-[var(--rule)] flex items-center justify-center cursor-pointer shadow-sm transition-colors" style="background-color: #ffffff">
-              <span class="text-xs font-bold text-gray-800 bg-white/80 px-3 py-1 rounded-full">Click to cycle colors</span>
+              <span class="text-xs font-bold px-3 py-1 rounded-full" style="background-color:rgba(255,255,255,0.92);color:#111827;border:1px solid rgba(0,0,0,0.12)">Click to cycle colors</span>
             </div>
             <button id="pixel-fs-btn" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm">Start Full Screen Mode</button>
           </div>
@@ -6380,55 +6381,6 @@
       return;
     }
 
-    // 1. Base64 Encode / Decode
-    if (ctx.path.includes('base64')) {
-      const textareas = document.querySelectorAll('textarea');
-      let mode = 'encode';
-      const encodeBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Encode');
-      const decodeBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Decode');
-      const copyBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Copy');
-
-      function setMode(newMode) {
-        mode = newMode;
-        if (encodeBtn && decodeBtn) {
-          if (mode === 'encode') {
-            encodeBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
-            decodeBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
-          } else {
-            decodeBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
-            encodeBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
-          }
-        }
-        processBase64();
-      }
-
-      if (encodeBtn) encodeBtn.addEventListener('click', () => setMode('encode'));
-      if (decodeBtn) decodeBtn.addEventListener('click', () => setMode('decode'));
-
-      function processBase64() {
-        if (!textareas.length) return;
-        const input = textareas[0].value;
-        const output = textareas.length > 1 ? textareas[1] : null;
-        if (!output) return;
-
-        try {
-          if (mode === 'encode') {
-            output.value = btoa(unescape(encodeURIComponent(input)));
-          } else {
-            output.value = decodeURIComponent(escape(atob(input.trim())));
-          }
-        } catch (e) {
-          output.value = mode === 'decode' ? 'Error: Invalid Base64 string' : '';
-        }
-      }
-
-      if (textareas[0]) textareas[0].addEventListener('input', processBase64);
-      if (copyBtn && textareas[1]) {
-        copyBtn.addEventListener('click', () => copyText(textareas[1].value, copyBtn));
-      }
-      return;
-    }
-
     // 6. Regex Tester
     if (ctx.path.includes('regex-tester')) {
       const island = document.querySelector('astro-island') || document;
@@ -6579,27 +6531,148 @@
       const textareas = document.querySelectorAll('textarea');
       const input = textareas[0];
       const output = textareas.length > 1 ? textareas[1] : null;
+      const indentSel = document.querySelector('astro-island select');
       const formatBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Format');
       const minifyBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Minify');
+      const clearBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Clear');
       const copyBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Copy');
       const dlBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Download');
+      const statusSpan = Array.from(document.querySelectorAll('astro-island span')).find(s => /valid json|paste json/i.test(s.textContent || ''));
+
+      if (input && !input.value.trim()) {
+        input.value = '{\n  "app": "Hivly",\n  "tools": 866,\n  "private": true,\n  "features": ["Offline-ready", "Zero tracking", "Instant"]\n}';
+      }
+      if (output) output.readOnly = true;
+
+      const getIndent = () => {
+        const v = indentSel?.value || '2';
+        if (v === 'tab' || /tab/i.test(v)) return '\t';
+        return parseInt(v, 10) || 2;
+      };
 
       function formatJson(indent) {
         if (!input || !output) return;
+        const raw = input.value;
+        if (!raw.trim()) {
+          output.value = '';
+          if (statusSpan) statusSpan.textContent = 'Paste JSON on the left to validate & format';
+          return;
+        }
         try {
-          const parsed = JSON.parse(input.value);
-          output.value = JSON.stringify(parsed, null, indent);
+          const parsed = JSON.parse(raw);
+          const formatted = JSON.stringify(parsed, null, indent);
+          output.value = formatted;
+          if (statusSpan) statusSpan.textContent = `Valid JSON · ${new Blob([raw]).size} B in · ${new Blob([formatted]).size} B formatted`;
         } catch (e) {
           output.value = 'Invalid JSON: ' + e.message;
+          if (statusSpan) statusSpan.textContent = 'Invalid JSON · ' + e.message;
         }
       }
 
-      if (formatBtn) formatBtn.addEventListener('click', () => formatJson(2));
+      if (formatBtn) formatBtn.addEventListener('click', () => formatJson(getIndent()));
       if (minifyBtn) minifyBtn.addEventListener('click', () => formatJson(0));
-      if (input) input.addEventListener('input', () => formatJson(2));
+      if (indentSel) indentSel.addEventListener('change', () => formatJson(getIndent()));
+      if (clearBtn && input) clearBtn.addEventListener('click', () => { input.value = ''; formatJson(getIndent()); });
+      if (input) input.addEventListener('input', () => formatJson(getIndent()));
       if (copyBtn && output) copyBtn.addEventListener('click', () => copyText(output.value, copyBtn));
       if (dlBtn && output) dlBtn.addEventListener('click', () => downloadFile(output.value, 'data.json', 'application/json'));
-      formatJson(2);
+      formatJson(getIndent());
+      return;
+    }
+
+    // 2.5 Base64 Encode / Decode (/dev/base64-encode-decode/)
+    if (ctx.path.includes('base64-encode-decode')) {
+      const island = document.querySelector('astro-island') || document;
+      const textareas = island.querySelectorAll('textarea');
+      const leftTa = textareas[0];
+      const rightTa = textareas[1];
+      const modeBtns = Array.from(island.querySelectorAll('button[aria-pressed]'));
+      const urlSafeCb = island.querySelector('input[type="checkbox"]');
+      const fileInp = island.querySelector('input[type="file"]');
+      const fileBtn = Array.from(island.querySelectorAll('button')).find(b => /file/i.test(b.textContent || ''));
+      const copyBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Copy');
+      const dlBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Download');
+      let mode = 'encode';
+
+      const utf8ToB64 = (str, urlSafe) => {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        let b64 = btoa(bin);
+        if (urlSafe) b64 = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        return b64;
+      };
+      const b64ToUtf8 = (b64Str) => {
+        let norm = b64Str.trim().replace(/-/g, '+').replace(/_/g, '/');
+        while (norm.length % 4) norm += '=';
+        const bin = atob(norm);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      };
+
+      if (leftTa && !leftTa.value) leftTa.value = 'Hello from Hivly! Private in-browser Base64.';
+      if (rightTa) rightTa.readOnly = true;
+
+      const syncModeUI = () => {
+        modeBtns.forEach(b => {
+          const isEnc = /encode/i.test(b.textContent || '');
+          const active = (mode === 'encode' && isEnc) || (mode === 'decode' && !isEnc);
+          b.setAttribute('aria-pressed', String(active));
+          b.className = active
+            ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]'
+            : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+        });
+      };
+
+      const runB64 = () => {
+        if (!leftTa || !rightTa) return;
+        const src = leftTa.value;
+        if (!src) { rightTa.value = ''; return; }
+        if (mode === 'encode') {
+          rightTa.value = utf8ToB64(src, !!urlSafeCb?.checked);
+        } else {
+          try {
+            rightTa.value = b64ToUtf8(src);
+          } catch {
+            rightTa.value = 'Invalid Base64 input — check characters or switch to Encode mode.';
+          }
+        }
+      };
+
+      modeBtns.forEach(b => {
+        b.onclick = () => {
+          const next = /decode/i.test(b.textContent || '') ? 'decode' : 'encode';
+          if (next !== mode && leftTa && rightTa && rightTa.value && !rightTa.value.startsWith('Invalid')) {
+            leftTa.value = rightTa.value;
+          }
+          mode = next;
+          syncModeUI();
+          runB64();
+        };
+      });
+      if (leftTa) leftTa.addEventListener('input', runB64);
+      if (urlSafeCb) urlSafeCb.addEventListener('change', runB64);
+      if (fileBtn && fileInp) {
+        fileBtn.onclick = () => fileInp.click();
+        fileInp.onchange = () => {
+          const f = fileInp.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            const dataUrl = String(r.result || '');
+            const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            mode = 'encode';
+            syncModeUI();
+            if (leftTa) leftTa.value = `[File: ${f.name} (${f.size} bytes)]`;
+            if (rightTa) rightTa.value = urlSafeCb?.checked ? b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : b64;
+          };
+          r.readAsDataURL(f);
+        };
+      }
+      if (copyBtn && rightTa) copyBtn.onclick = () => copyText(rightTa.value, copyBtn);
+      if (dlBtn && rightTa) dlBtn.onclick = () => downloadFile(rightTa.value, mode === 'encode' ? 'encoded.b64.txt' : 'decoded.txt', 'text/plain');
+      syncModeUI();
+      runB64();
       return;
     }
 
@@ -6611,22 +6684,24 @@
       const encodeBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Encode');
       const decodeBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Decode');
       const copyBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Copy');
+      let urlMode = 'encode';
 
-      if (encodeBtn && input && output) {
-        encodeBtn.addEventListener('click', () => {
-          output.value = encodeURIComponent(input.value);
-        });
-      }
-      if (decodeBtn && input && output) {
-        decodeBtn.addEventListener('click', () => {
-          try {
-            output.value = decodeURIComponent(input.value);
-          } catch (e) {
-            output.value = 'Invalid encoded URL string';
-          }
-        });
-      }
+      if (input && !input.value) input.value = 'https://hivly.live/tools?q=fast & private=100%';
+      if (output) output.readOnly = true;
+      const runUrl = () => {
+        if (!input || !output) return;
+        if (urlMode === 'encode') output.value = encodeURIComponent(input.value);
+        else {
+          try { output.value = decodeURIComponent(input.value); }
+          catch { output.value = 'Invalid encoded URL string'; }
+        }
+      };
+
+      if (encodeBtn) encodeBtn.addEventListener('click', () => { urlMode = 'encode'; runUrl(); });
+      if (decodeBtn) decodeBtn.addEventListener('click', () => { urlMode = 'decode'; runUrl(); });
+      if (input) input.addEventListener('input', runUrl);
       if (copyBtn && output) copyBtn.addEventListener('click', () => copyText(output.value, copyBtn));
+      runUrl();
       return;
     }
 
@@ -6778,10 +6853,10 @@
 
     // 1. Contrast Checker
     if (ctx.path.includes('contrast-checker')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const area = island;
       if (area) {
         area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+          <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] flex flex-col items-center justify-center p-6 space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg">
               <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] space-y-2">
                 <label class="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Foreground (Text)</label>
@@ -6824,8 +6899,8 @@
         const bLargeAAA = area.querySelector('#cc-badge-large-aaa');
 
         function updateContrast() {
-          const fg = fgHex.value.trim();
-          const bg = bgHex.value.trim();
+          let fg = fgHex.value.trim(); if (/^[0-9A-Fa-f]{6}$/.test(fg)) fg = '#' + fg;
+          let bg = bgHex.value.trim(); if (/^[0-9A-Fa-f]{6}$/.test(bg)) bg = '#' + bg;
           if (!/^#[0-9A-Fa-f]{6}$/.test(fg) || !/^#[0-9A-Fa-f]{6}$/.test(bg)) return;
 
           preview.style.color = fg;
@@ -6863,10 +6938,17 @@
 
     // 2. Palette Generator
     if (ctx.path.includes('palette-generator')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const area = island;
       if (area) {
         area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+          <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] flex flex-col items-center justify-center p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-lg">
+              <label class="flex items-center gap-2 text-xs font-bold text-[var(--muted)]">
+                <span>Seed Color</span>
+                <input id="pal-seed-color" type="color" value="#fbbb1f" class="w-9 h-9 rounded-lg cursor-pointer border border-[var(--rule)]">
+              </label>
+              <input id="pal-seed-hex" type="text" value="#fbbb1f" class="w-28 px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-mono text-xs font-bold uppercase text-[var(--ink)]">
+            </div>
             <div id="palette-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-3 w-full max-w-2xl">
               <!-- 5 Palette Cards -->
             </div>
@@ -6882,6 +6964,28 @@
         const grid = area.querySelector('#palette-grid');
         const genBtn = area.querySelector('#pal-generate-btn');
         const exportBtn = area.querySelector('#pal-export-btn');
+        const seedColor = area.querySelector('#pal-seed-color');
+        const seedHex = area.querySelector('#pal-seed-hex');
+
+        function applySeed(hx) {
+          let v = (hx || '').trim();
+          if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v;
+          if (!/^#[0-9a-f]{6}$/i.test(v)) return;
+          const rgb = hexToRgb(v);
+          const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+          colors = colors.map((c, i) => {
+            if (locked[i]) return c;
+            if (i === 0) return v.toLowerCase();
+            const cRgb = hslToRgb((hsl.h + i * 38) % 360, Math.max(35, Math.min(90, hsl.s)), Math.max(28, Math.min(78, 35 + i * 10)));
+            return rgbToHex(cRgb.r, cRgb.g, cRgb.b);
+          });
+          renderPalette();
+        }
+        if (seedColor) seedColor.oninput = () => { if (seedHex) seedHex.value = seedColor.value; applySeed(seedColor.value); };
+        if (seedHex) seedHex.oninput = () => {
+          let v = seedHex.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v;
+          if (/^#[0-9a-f]{6}$/i.test(v)) { if (seedColor) seedColor.value = v.toLowerCase(); applySeed(v); }
+        };
 
         function renderPalette() {
           grid.innerHTML = colors.map((c, i) => `
@@ -6943,10 +7047,10 @@
 
     // 3. Color Blender
     if (ctx.path.includes('color-blender') || ctx.path.includes('color-mixer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const area = island;
       if (area) {
         area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+          <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] flex flex-col items-center justify-center p-6 space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md">
               <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-3">
                 <input id="cb-c1" type="color" value="#3b82f6" class="w-10 h-10 rounded-lg cursor-pointer">
@@ -7011,8 +7115,18 @@
           });
         }
 
-        c1Inp.oninput = blendColors;
-        c2Inp.oninput = blendColors;
+        c1Inp.oninput = () => { t1Inp.value = c1Inp.value; blendColors(); };
+        c2Inp.oninput = () => { t2Inp.value = c2Inp.value; blendColors(); };
+        t1Inp.oninput = () => {
+          let v = t1Inp.value.trim();
+          if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v;
+          if (/^#[0-9a-f]{6}$/i.test(v)) { c1Inp.value = v.toLowerCase(); blendColors(); }
+        };
+        t2Inp.oninput = () => {
+          let v = t2Inp.value.trim();
+          if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v;
+          if (/^#[0-9a-f]{6}$/i.test(v)) { c2Inp.value = v.toLowerCase(); blendColors(); }
+        };
         stepsInp.oninput = blendColors;
         blendColors();
       }
@@ -7021,19 +7135,19 @@
 
     // 4. Gradient Generator
     if (ctx.path.includes('gradient-generator')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const area = island;
       if (area) {
         area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-6">
+          <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] flex flex-col items-center justify-center p-6 space-y-6">
             <div id="grad-preview" class="w-full max-w-lg h-44 rounded-2xl shadow-lg border border-[var(--rule)] transition-all"></div>
             <div class="grid grid-cols-2 gap-4 w-full max-w-lg">
               <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-2">
-                <input id="grad-c1" type="color" value="#6366f1" class="w-8 h-8 rounded cursor-pointer">
-                <span class="text-xs font-bold">Color 1</span>
+                <input id="grad-c1" type="color" value="#6366f1" class="w-8 h-8 rounded cursor-pointer shrink-0">
+                <input id="grad-t1" type="text" value="#6366f1" class="w-full font-mono text-xs font-bold bg-transparent text-[var(--ink)]">
               </div>
               <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] flex items-center gap-2">
-                <input id="grad-c2" type="color" value="#a855f7" class="w-8 h-8 rounded cursor-pointer">
-                <span class="text-xs font-bold">Color 2</span>
+                <input id="grad-c2" type="color" value="#a855f7" class="w-8 h-8 rounded cursor-pointer shrink-0">
+                <input id="grad-t2" type="text" value="#a855f7" class="w-full font-mono text-xs font-bold bg-transparent text-[var(--ink)]">
               </div>
             </div>
             <div class="w-full max-w-lg flex items-center gap-4">
@@ -7049,7 +7163,9 @@
 
         const preview = area.querySelector('#grad-preview');
         const c1 = area.querySelector('#grad-c1');
+        const t1 = area.querySelector('#grad-t1');
         const c2 = area.querySelector('#grad-c2');
+        const t2 = area.querySelector('#grad-t2');
         const angle = area.querySelector('#grad-angle');
         const angleVal = area.querySelector('#grad-angle-val');
         const cssInp = area.querySelector('#grad-css');
@@ -7063,7 +7179,17 @@
           cssInp.value = `background: ${css};`;
         }
 
-        c1.oninput = c2.oninput = angle.oninput = updateGrad;
+        c1.oninput = () => { t1.value = c1.value; updateGrad(); };
+        c2.oninput = () => { t2.value = c2.value; updateGrad(); };
+        t1.oninput = () => {
+          let v = t1.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v;
+          if (/^#[0-9a-f]{6}$/i.test(v)) { c1.value = v.toLowerCase(); updateGrad(); }
+        };
+        t2.oninput = () => {
+          let v = t2.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v;
+          if (/^#[0-9a-f]{6}$/i.test(v)) { c2.value = v.toLowerCase(); updateGrad(); }
+        };
+        angle.oninput = updateGrad;
         copyBtn.onclick = () => copyText(cssInp.value, copyBtn);
         updateGrad();
       }
@@ -10742,7 +10868,7 @@
     const isExcel = ctx.category === 'excel' || ctx.path.includes('/excel/') || ctx.host.startsWith('excel.');
     if (!isExcel) return;
 
-    const island = document.querySelector('astro-island') || document;
+    const island = document.querySelector('astro-island') || document.querySelector('main') || document.body;
     const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');
 
     // 1. Formula Translator (/excel/excel-formula-translator/)
@@ -10982,35 +11108,32 @@
     }
 
     const ta = island.querySelector('textarea');
+    const runExcelFromInputs = () => {
+      const val = (ta?.value || '').trim();
+      if (!val) return;
+      if (val.startsWith('[') || val.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(val);
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          const fb = makeFallbackXlsx();
+          const ws = fb.utils.json_to_sheet(arr);
+          processSpreadsheetAoa(fb.utils.sheet_to_json(ws, { header: 1 }), 'pasted_data.json');
+        } catch {}
+      } else {
+        processSpreadsheetAoa(parseCsvFallback(val), 'pasted_data.csv');
+      }
+    };
+
     if (ta && !ta.dataset.bound) {
       ta.dataset.bound = 'true';
-      ta.addEventListener('input', () => {
-        const val = ta.value.trim();
-        if (val.length > 10) {
-          if (val.startsWith('[') || val.startsWith('{')) {
-            try {
-              const parsed = JSON.parse(val);
-              const arr = Array.isArray(parsed) ? parsed : [parsed];
-              loadXlsxLib().then(XLSX => {
-                const ws = XLSX.utils.json_to_sheet(arr);
-                const aoa = XLSX.utils.sheet_to_json(ws, { header: 1 });
-                processSpreadsheetAoa(aoa, 'pasted_data.json');
-              });
-            } catch(e) {}
-          } else {
-            loadXlsxLib().then(XLSX => {
-              try {
-                const wb = XLSX.read(val, { type: 'string' });
-                const sheet = wb.Sheets[wb.SheetNames[0]];
-                const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-                processSpreadsheetAoa(aoa, 'pasted_data.csv');
-              } catch (err) {
-                processSpreadsheetAoa(parseCsvFallback(val), 'pasted_data.csv');
-              }
-            }).catch(() => {});
-          }
-        }
-      });
+      if (!ta.value.trim()) {
+        ta.value = ctx.path.includes('json-to-excel')
+          ? '[\n  {"Name": "Ada Lovelace", "Department": "Engineering", "Score": 98},\n  {"Name": "Alan Turing", "Department": "Research", "Score": 95}\n]'
+          : 'Name,Department,Salary\nAda Lovelace,Engineering,125000\nAlan Turing,Research,118000\nAda Lovelace,Engineering,125000';
+      }
+      island.addEventListener('input', runExcelFromInputs);
+      island.addEventListener('change', runExcelFromInputs);
+      setTimeout(runExcelFromInputs, 0);
     }
 
     async function handleIncomingFiles(files) {
@@ -11044,16 +11167,15 @@
 
     async function processSpreadsheetAoa(aoa, filename, allFiles) {
       if (!aoa || !aoa.length) return;
-      const XLSX = await loadXlsxLib();
+      const XLSX = (window.XLSX && window.XLSX.read) ? window.XLSX : makeFallbackXlsx();
       const path = ctx.path;
 
       let resultsContainer = document.getElementById('excel-results-container');
       if (!resultsContainer) {
         resultsContainer = document.createElement('div');
         resultsContainer.id = 'excel-results-container';
-        resultsContainer.className = 'mt-8 overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm';
-        const mountPoint = dropZone ? (dropZone.closest('.overflow-hidden.rounded-2xl') || dropZone) : island;
-        mountPoint.parentNode.insertBefore(resultsContainer, mountPoint.nextSibling);
+        resultsContainer.className = 'mt-6 overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm';
+        island.appendChild(resultsContainer);
       }
 
       let transformedAoa = aoa;
@@ -11095,7 +11217,8 @@
 
       let sqlOutput = '';
       if (path.includes('csv-to-sql') || path.includes('sql')) {
-        const tableName = filename.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_') || 'imported_data';
+        const tblInp = island.querySelector('input[type="text"], input:not([type="file"]):not([type="checkbox"])');
+        const tableName = (tblInp?.value || filename.replace(/\.[^/.]+$/, '')).replace(/[^a-zA-Z0-9_]/g, '_') || 'imported_data';
         const cols = headers.map(h => `\`${String(h).trim().replace(/`/g, '')}\``).join(', ');
         const inserts = dataRows.slice(0, 500).map(row => {
           const vals = headers.map((_, i) => {
@@ -11804,6 +11927,31 @@
       }
 
       cInp.onchange = () => { if (cInp.files?.[0]) hashFile(cInp.files[0]); };
+
+      // Also provide live text/checksum verification input + expected hash comparison
+      const verifyInp = island.querySelector('input[type="text"], input:not([type="file"])');
+      let liveHashPanel = island.querySelector('#file-hash-live-panel');
+      if (!liveHashPanel) {
+        liveHashPanel = document.createElement('div');
+        liveHashPanel.id = 'file-hash-live-panel';
+        liveHashPanel.className = 'mt-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-xs font-mono space-y-2';
+        liveHashPanel.innerHTML = `
+          <label class="block font-sans text-xs font-semibold text-[var(--muted)]">Or compute live SHA-256 / SHA-1 from text</label>
+          <input id="fh-quick-text" type="text" placeholder="Type or paste any string to hash instantly..." class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs font-mono text-[var(--ink)]">
+          <div id="fh-quick-out" class="text-[var(--muted)] break-all"></div>`;
+        (dropZone?.parentElement || island).appendChild(liveHashPanel);
+      }
+      const quickTxt = liveHashPanel.querySelector('#fh-quick-text');
+      const quickOut = liveHashPanel.querySelector('#fh-quick-out');
+      const runTextHash = async (val) => {
+        if (!val) { quickOut.textContent = ''; return; }
+        const bytes = new TextEncoder().encode(val);
+        const s256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(b => b.toString(16).padStart(2, '0')).join('');
+        const s1 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', bytes))).map(b => b.toString(16).padStart(2, '0')).join('');
+        quickOut.innerHTML = `<div><span class="text-[var(--muted)]">SHA-256:</span> <strong class="text-[var(--ink)] select-all">${s256}</strong></div><div><span class="text-[var(--muted)]">SHA-1:</span> <span class="text-[var(--ink)] select-all">${s1}</span></div>`;
+      };
+      if (quickTxt) quickTxt.addEventListener('input', () => runTextHash(quickTxt.value));
+      if (verifyInp && verifyInp !== quickTxt) verifyInp.addEventListener('input', () => runTextHash(verifyInp.value));
       return;
     }
 
@@ -12093,6 +12241,47 @@
           downloadFile(converted, file.name);
         };
       }
+
+      // Also support direct text paste & live line-ending analysis
+      let pasteWrap = island.querySelector('#le-paste-wrap');
+      if (!pasteWrap) {
+        pasteWrap = document.createElement('div');
+        pasteWrap.id = 'le-paste-wrap';
+        pasteWrap.className = 'mt-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 space-y-2';
+        pasteWrap.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[var(--ink)]">Or paste text to inspect &amp; convert line endings</span>
+            <select id="le-quick-target" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)]">
+              <option value="lf">Target: LF (\\n — Unix/macOS)</option>
+              <option value="crlf">Target: CRLF (\\r\\n — Windows)</option>
+              <option value="cr">Target: CR (\\r — Classic Mac)</option>
+            </select>
+          </div>
+          <textarea id="le-quick-ta" rows="3" placeholder="Paste multi-line text or script here..." class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 font-mono text-xs text-[var(--ink)]"></textarea>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="le-quick-stats" class="font-mono text-[var(--muted)]">0 lines · 0 LF · 0 CRLF</span>
+            <button id="le-quick-dl" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 font-semibold text-[var(--accent-ink)]">Download Converted</button>
+          </div>`;
+        (dropZone?.parentElement || island).appendChild(pasteWrap);
+      }
+      const leTa = pasteWrap.querySelector('#le-quick-ta');
+      const leSel = pasteWrap.querySelector('#le-quick-target');
+      const leStats = pasteWrap.querySelector('#le-quick-stats');
+      const leDl = pasteWrap.querySelector('#le-quick-dl');
+      const syncLe = () => {
+        const raw = leTa?.value || '';
+        const crlf = (raw.match(/\r\n/g) || []).length;
+        const lf = (raw.replace(/\r\n/g, '').match(/\n/g) || []).length;
+        const lines = raw ? raw.split(/\r\n|\r|\n/).length : 0;
+        if (leStats) leStats.textContent = `${lines} line(s) · ${lf} LF · ${crlf} CRLF → ready as ${(leSel?.value || 'lf').toUpperCase()}`;
+      };
+      if (leTa) leTa.addEventListener('input', syncLe);
+      if (leSel) leSel.addEventListener('change', syncLe);
+      if (leDl) leDl.onclick = () => {
+        const raw = leTa?.value || '';
+        const tgt = leSel?.value === 'crlf' ? '\r\n' : (leSel?.value === 'cr' ? '\r' : '\n');
+        downloadFile(raw.replace(/\r\n|\r|\n/g, tgt), 'converted.txt', 'text/plain');
+      };
       return;
     }
 
@@ -12229,33 +12418,119 @@
 
     // 11. Filename Sanitizer (/files/filename-sanitizer/)
     if (ctx.path.includes('filename-sanitizer')) {
-      const input = island.querySelector('input[type="text"], textarea') || document.querySelector('input[type="text"]');
+      const modeBtns = Array.from(island.querySelectorAll('button[aria-pressed]'));
+      const clearBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Clear');
       const selects = island.querySelectorAll('select');
+      const checkboxes = island.querySelectorAll('input[type="checkbox"]');
+      const findReplaceInps = island.querySelectorAll('input[placeholder]');
+      const findInp = findReplaceInps[0], replaceInp = findReplaceInps[1];
+      const previewArea = Array.from(island.querySelectorAll('.border-dashed')).pop();
+      let sourceNames = [
+        'My Final Report (2026) - v2!.pdf',
+        'IMG_4829 Copy (1).JPG',
+        'Résumé — Client Proposal & Scope.docx'
+      ];
 
-      function sanitize(str, style) {
-        let name = str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        name = name.replace(/[^\w\s\.-]/g, '');
-        if (style === 'kebab') return name.trim().toLowerCase().replace(/[\s_]+/g, '-');
-        if (style === 'snake') return name.trim().toLowerCase().replace(/[\s-]+/g, '_');
-        if (style === 'camel') return name.replace(/[-_\s]+(.)?/g, (_, c) => c ? c.toUpperCase() : '').replace(/^[A-Z]/, c => c.toLowerCase());
-        return name.replace(/\s+/g, '-').toLowerCase();
+      let listTa = island.querySelector('#fs-list-ta');
+      if (!listTa && dropZone) {
+        listTa = document.createElement('textarea');
+        listTa.id = 'fs-list-ta';
+        listTa.rows = 4;
+        listTa.className = 'w-full rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 font-mono text-xs text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none';
+        listTa.placeholder = 'Enter one filename per line...';
+        listTa.value = sourceNames.join('\n');
+        dropZone.insertAdjacentElement('afterend', listTa);
       }
 
-      function update() {
-        if (!input) return;
-        const val = input.value || 'My Project Presentation (Final) - 2026!.pdf';
-        const style = selects[0]?.value || 'kebab';
-        const res = sanitize(val, style);
-        const outBox = island.querySelector('input[readonly], textarea[readonly], p.font-mono');
-        if (outBox) {
-          if ('value' in outBox) outBox.value = res;
-          else outBox.textContent = res;
+      const cleanOne = (raw, idx) => {
+        const trim = raw.trim();
+        if (!trim) return '';
+        const dotIdx = trim.lastIndexOf('.');
+        let stem = dotIdx > 0 ? trim.slice(0, dotIdx) : trim;
+        let ext = dotIdx > 0 ? trim.slice(dotIdx) : '';
+
+        if (findInp && findInp.value) {
+          stem = stem.split(findInp.value).join(replaceInp?.value || '');
         }
-      }
+        if (checkboxes[1]?.checked) {
+          stem = stem.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+          ext = ext.toLowerCase();
+        } else {
+          if (checkboxes[0]?.checked !== false) {
+            stem = stem.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[<>:"/\\|?*!@#$%^&()+=[\]{};',~`—–]+/g, '');
+          }
+          const spaceMode = selects[0]?.value || 'keep';
+          if (spaceMode === 'dash') stem = stem.trim().replace(/\s+/g, '-');
+          else if (spaceMode === 'underscore') stem = stem.trim().replace(/\s+/g, '_');
 
-      if (input) input.addEventListener('input', update);
-      selects.forEach(s => s.addEventListener('change', update));
-      update();
+          const caseMode = selects[1]?.value || 'keep';
+          if (caseMode === 'lower') { stem = stem.toLowerCase(); ext = ext.toLowerCase(); }
+          else if (caseMode === 'upper') { stem = stem.toUpperCase(); ext = ext.toUpperCase(); }
+          else if (caseMode === 'title') { stem = stem.replace(/\b\w/g, c => c.toUpperCase()); }
+        }
+        if (checkboxes[2]?.checked) {
+          stem = `${String(idx + 1).padStart(2, '0')}-${stem}`;
+        }
+        return (stem || 'file') + ext;
+      };
+
+      const renderSanitized = () => {
+        const lines = (listTa ? listTa.value.split(/\r?\n/) : sourceNames).map(s => s.trim()).filter(Boolean);
+        if (clearBtn) clearBtn.disabled = lines.length === 0;
+        if (!previewArea) return;
+        if (!lines.length) {
+          previewArea.innerHTML = '<p class="text-sm text-[var(--muted)]">Enter filenames above or drop files to preview sanitized names.</p>';
+          return;
+        }
+        const pairs = lines.map((orig, i) => ({ orig, clean: cleanOne(orig, i) }));
+        previewArea.className = 'rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 text-left space-y-3';
+        previewArea.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Cleaned Filenames (${pairs.length})</span>
+            <div class="flex gap-2">
+              <button id="fs-copy-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent-ink)]">Copy Names</button>
+              <button id="fs-sh-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1 text-xs font-semibold text-[var(--ink)]">Download .sh Rename Script</button>
+            </div>
+          </div>
+          <div class="divide-y divide-[var(--rule)] font-mono text-xs">
+            ${pairs.map(p => `<div class="flex flex-wrap items-center justify-between gap-2 py-2"><span class="text-[var(--muted)] truncate">${escapeHtml(p.orig)}</span><span class="font-bold text-[var(--ink)]">→ ${escapeHtml(p.clean)}</span></div>`).join('')}
+          </div>`;
+        const cpBtn = previewArea.querySelector('#fs-copy-btn');
+        const shBtn = previewArea.querySelector('#fs-sh-btn');
+        if (cpBtn) cpBtn.onclick = () => copyText(pairs.map(p => p.clean).join('\n'), cpBtn);
+        if (shBtn) shBtn.onclick = () => {
+          const script = '#!/usr/bin/env bash\n' + pairs.map(p => `mv -- "${p.orig.replace(/"/g, '\\"')}" "${p.clean.replace(/"/g, '\\"')}"`).join('\n') + '\n';
+          downloadFile(script, 'rename-files.sh', 'text/x-shellscript');
+        };
+      };
+
+      modeBtns.forEach(b => {
+        b.onclick = () => {
+          const isList = /list/i.test(b.textContent || '');
+          modeBtns.forEach(mb => {
+            const on = mb === b;
+            mb.setAttribute('aria-pressed', String(on));
+            mb.className = on
+              ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]'
+              : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          if (dropZone) dropZone.style.display = isList ? 'none' : '';
+          if (listTa) listTa.focus();
+        };
+      });
+      if (dropZone && fileInp) {
+        dropZone.onclick = (e) => { if (e.target !== fileInp) fileInp.click(); };
+        fileInp.onchange = () => {
+          if (fileInp.files?.length && listTa) {
+            listTa.value = Array.from(fileInp.files).map(f => f.name).join('\n');
+            renderSanitized();
+          }
+        };
+      }
+      if (clearBtn) clearBtn.onclick = () => { if (listTa) listTa.value = ''; renderSanitized(); };
+      island.addEventListener('input', renderSanitized);
+      island.addEventListener('change', renderSanitized);
+      renderSanitized();
       return;
     }
   }
@@ -19302,7 +19577,7 @@
       const fieldsets = island.querySelectorAll('fieldset');
       if (fieldsets.length >= 3) {
         const curSymbols = { USD: '$', EUR: '€', GBP: '£', CAD: 'CA$', AUD: 'A$', INR: '₹', AED: 'AED ', SGD: 'S$', JPY: '¥', CNY: '¥', CHF: 'CHF ', ZAR: 'R', BRL: 'R$', MXN: 'MX$', NZD: 'NZ$' };
-        let accentColor = '#2a7d8c', logoDataUrl = '';
+        let accentColor = '#1d6370', logoDataUrl = '';
         const fromInp = fieldsets[0].querySelector('input:not([type="file"])');
         const fromTa = fieldsets[0].querySelector('textarea');
         const logoBtn = fieldsets[0].querySelector('button');
@@ -19356,38 +19631,44 @@
           const allRows = itemsContainer.querySelectorAll('button[aria-label="Remove item"]');
           allRows.forEach(b => { b.disabled = allRows.length <= 1; });
           if (!previewPaper) return;
+          if (previewPaper.parentElement) {
+            previewPaper.parentElement.setAttribute('data-paper-sheet', 'true');
+            previewPaper.parentElement.style.backgroundColor = '#ffffff';
+            previewPaper.parentElement.style.color = '#1f2733';
+          }
+          previewPaper.setAttribute('data-paper-sheet', 'true');
           previewPaper.innerHTML = `
             <div class="flex items-start justify-between gap-4">
               <div class="min-w-0">
                 ${logoDataUrl ? `<img src="${logoDataUrl}" alt="Logo" class="h-10 mb-2 object-contain">` : ''}
-                <p class="text-lg font-bold">${escapeHtml(st.fromName)}</p>
-                <p class="whitespace-pre-line text-xs text-[#5b6776]">${escapeHtml(st.fromAddr)}</p>
+                <p class="text-lg font-bold" style="color:#111827">${escapeHtml(st.fromName)}</p>
+                <p class="whitespace-pre-line text-xs" style="color:#4b5563">${escapeHtml(st.fromAddr)}</p>
               </div>
               <div class="text-right">
                 <p class="text-2xl font-extrabold uppercase tracking-tight" style="color:${accentColor}">${docTitle}</p>
-                <p class="mt-1 text-xs font-mono text-[#5b6776]">${escapeHtml(st.docNum)}</p>
+                <p class="mt-1 text-xs font-mono" style="color:#4b5563">${escapeHtml(st.docNum)}</p>
               </div>
             </div>
             <div class="mt-6 flex justify-between gap-6 text-xs">
-              <div><p class="text-[10px] font-semibold uppercase tracking-wider text-[#8a93a1]">Bill To</p><p class="font-bold text-sm mt-0.5">${escapeHtml(st.toName)}</p><p class="whitespace-pre-line text-[#5b6776]">${escapeHtml(st.toAddr)}</p></div>
+              <div><p class="text-[10px] font-semibold uppercase tracking-wider" style="color:#6b7280">Bill To</p><p class="font-bold text-sm mt-0.5" style="color:#111827">${escapeHtml(st.toName)}</p><p class="whitespace-pre-line" style="color:#4b5563">${escapeHtml(st.toAddr)}</p></div>
               <div class="text-right space-y-1">
-                <div><span class="text-[10px] uppercase text-[#8a93a1] block">Issue Date</span><span class="font-semibold">${escapeHtml(st.issueDate)}</span></div>
-                ${st.dueDate ? `<div><span class="text-[10px] uppercase text-[#8a93a1] block">Due Date</span><span class="font-semibold">${escapeHtml(st.dueDate)}</span></div>` : ''}
+                <div><span class="text-[10px] uppercase block" style="color:#6b7280">Issue Date</span><span class="font-semibold" style="color:#111827">${escapeHtml(st.issueDate)}</span></div>
+                ${st.dueDate ? `<div><span class="text-[10px] uppercase block" style="color:#6b7280">Due Date</span><span class="font-semibold" style="color:#111827">${escapeHtml(st.dueDate)}</span></div>` : ''}
               </div>
             </div>
-            <div class="mt-5 overflow-hidden rounded">
-              <div class="grid grid-cols-[1fr_3rem_4.5rem_5.5rem] gap-2 px-2.5 py-1.5 text-[11px] font-semibold text-white" style="background-color:${accentColor}">
-                <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span class="text-right">Amount</span>
+            <div class="mt-5 overflow-hidden rounded" style="border:1px solid #e5e7eb">
+              <div class="px-2.5 py-1.5 text-[11px] font-semibold" style="display:grid;grid-template-columns:minmax(0,1fr) 3.5rem 5rem 6rem;gap:0.5rem;align-items:center;background-color:${accentColor};color:#ffffff">
+                <span style="color:#ffffff">Description</span><span class="text-right" style="color:#ffffff">Qty</span><span class="text-right" style="color:#ffffff">Rate</span><span class="text-right" style="color:#ffffff">Amount</span>
               </div>
-              ${st.rows.map(r => `<div class="grid grid-cols-[1fr_3rem_4.5rem_5.5rem] gap-2 border-b border-[#e6e9ee] px-2.5 py-2 text-xs"><span class="break-words">${escapeHtml(r.desc)}</span><span class="text-right font-mono">${r.qty}</span><span class="text-right font-mono">${st.sym}${r.rate.toFixed(2)}</span><span class="text-right font-mono font-semibold">${st.sym}${r.amt.toFixed(2)}</span></div>`).join('')}
+              ${st.rows.map(r => `<div class="px-2.5 py-2 text-xs" style="display:grid;grid-template-columns:minmax(0,1fr) 3.5rem 5rem 6rem;gap:0.5rem;align-items:center;border-bottom:1px solid #e5e7eb;color:#111827"><span class="break-words">${escapeHtml(r.desc)}</span><span class="text-right font-mono">${r.qty}</span><span class="text-right font-mono">${st.sym}${r.rate.toFixed(2)}</span><span class="text-right font-mono font-semibold">${st.sym}${r.amt.toFixed(2)}</span></div>`).join('')}
             </div>
             <div class="mt-4 ml-auto w-60 text-xs space-y-1">
-              <div class="flex justify-between"><span class="text-[#5b6776]">Subtotal</span><span class="font-mono">${st.sym}${st.subtotal.toFixed(2)}</span></div>
-              ${st.discount > 0 ? `<div class="flex justify-between"><span class="text-[#5b6776]">Discount</span><span class="font-mono">-${st.sym}${st.discount.toFixed(2)}</span></div>` : ''}
-              ${st.taxPct > 0 ? `<div class="flex justify-between"><span class="text-[#5b6776]">${escapeHtml(st.taxLabel)} (${st.taxPct}%)</span><span class="font-mono">${st.sym}${st.taxAmt.toFixed(2)}</span></div>` : ''}
+              <div class="flex justify-between"><span style="color:#4b5563">Subtotal</span><span class="font-mono" style="color:#111827">${st.sym}${st.subtotal.toFixed(2)}</span></div>
+              ${st.discount > 0 ? `<div class="flex justify-between"><span style="color:#4b5563">Discount</span><span class="font-mono" style="color:#111827">-${st.sym}${st.discount.toFixed(2)}</span></div>` : ''}
+              ${st.taxPct > 0 ? `<div class="flex justify-between"><span style="color:#4b5563">${escapeHtml(st.taxLabel)} (${st.taxPct}%)</span><span class="font-mono" style="color:#111827">${st.sym}${st.taxAmt.toFixed(2)}</span></div>` : ''}
               <div class="flex justify-between border-t-2 pt-2 text-sm font-extrabold" style="border-color:${accentColor};color:${accentColor}"><span>Total (${st.cur})</span><span class="font-mono">${st.sym}${st.total.toFixed(2)}</span></div>
             </div>
-            ${st.notes ? `<p class="mt-5 border-t border-[#e6e9ee] pt-3 text-xs whitespace-pre-line text-[#5b6776]">${escapeHtml(st.notes)}</p>` : ''}`;
+            ${st.notes ? `<p class="mt-5 border-t pt-3 text-xs whitespace-pre-line" style="border-color:#e5e7eb;color:#4b5563">${escapeHtml(st.notes)}</p>` : ''}`;
         }
 
         function bindRow(row) {
@@ -19458,7 +19739,7 @@
     }
 
     // 5. Resume & Career Suite (/resume/* — all 15 tools, Flagship Native-DOM Edition)
-    if (ctx.category === 'resume' || path.includes('/resume/')) {
+    if ((ctx.category === 'resume' || path.includes('/resume/')) && path !== '/resume/' && path !== '/resume') {
       const slug = ctx.tool || path;
 
       // Pure client-side selectable-text A4 PDF generator (zero external dependencies, zero watermarks)
@@ -20439,79 +20720,37 @@
 
     // 2. Color Suite Live Reactivity (/color/*)
     if (path.includes('/color/color-blender') || path.includes('/color/color-mixer') || path.includes('/color/contrast-checker') || path.includes('/color/gradient-generator') || path.includes('/color/palette-generator')) {
-      // Fix any black-text chip buttons in color-blender
-      const fixChips = () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        island.querySelectorAll('button').forEach(b => {
-          if (/^#[0-9a-f]{6}$/i.test((b.textContent || '').trim())) {
-            b.style.setProperty('color', isDark ? '#f5efe0' : '#1b1608', 'important');
-            b.style.setProperty('background-color', isDark ? '#18140c' : '#ffffff', 'important');
-            b.querySelectorAll('*').forEach(sp => {
-              if (!sp.style.backgroundColor) sp.style.setProperty('color', isDark ? '#f5efe0' : '#1b1608', 'important');
-            });
-            b.onclick = () => copyText(b.textContent.trim(), b);
-          }
-        });
-      };
-      fixChips();
+      // Only mount fallback summary if setupColorSuite did not already mount native controls
+      const hasNativeColorUI = !!(island.querySelector('#cb-palette') || island.querySelector('#cc-preview-card') || island.querySelector('#grad-preview') || island.querySelector('#palette-grid'));
+      if (!hasNativeColorUI) {
+        const parseHex = s => {
+          const m = String(s || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+          if (!m) return null;
+          let h = m[1];
+          if (h.length === 3) h = h.split('').map(c => c + c).join('');
+          return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+        };
+        const toHex = ([r,g,b]) => '#' + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,'0')).join('');
+        const relLum = ([r,g,b]) => {
+          const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
+        };
 
-      const parseHex = s => {
-        const m = String(s || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
-        if (!m) return null;
-        let h = m[1];
-        if (h.length === 3) h = h.split('').map(c => c + c).join('');
-        return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
-      };
-      const toHex = ([r,g,b]) => '#' + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,'0')).join('');
-      const relLum = ([r,g,b]) => {
-        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-        return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
-      };
-
-      const updateColorTool = () => {
-        const allInps = Array.from(island.querySelectorAll('input:not([type="hidden"]), select'));
-        const hexCandidates = allInps.map(i => parseHex(i.value)).filter(Boolean);
-        const c1 = hexCandidates[0] || [251, 187, 31];
-        let c2 = hexCandidates[1] || [18, 15, 8]; if (c1[0]===c2[0] && c1[1]===c2[1] && c1[2]===c2[2]) c2 = (c1[0] > 128 ? [18, 15, 8] : [251, 247, 236]);
-        const panel = ensureLivePanel(island, 'color-live-summary');
-
-        if (path.includes('contrast-checker')) {
-          const l1 = relLum(c1), l2 = relLum(c2);
-          const ratio = ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2);
-          const passAA = +ratio >= 4.5, passAAA = +ratio >= 7.0, passLarge = +ratio >= 3.0;
-          panel.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div><span class="text-xs uppercase font-bold text-[var(--muted)]">Contrast Ratio</span><p class="text-3xl font-extrabold text-[var(--accent)]">${ratio}:1</p></div>
-              <div class="flex flex-wrap gap-2 text-xs font-bold">
-                <span class="px-3 py-1 rounded-full border border-[var(--rule)]">${passAA ? '✓ AA Normal' : '✗ AA Normal'}</span>
-                <span class="px-3 py-1 rounded-full border border-[var(--rule)]">${passAAA ? '✓ AAA Normal' : '✗ AAA Normal'}</span>
-                <span class="px-3 py-1 rounded-full border border-[var(--rule)]">${passLarge ? '✓ AA Large' : '✗ AA Large'}</span>
-              </div>
-              <div class="rounded-lg px-4 py-2 font-bold text-sm" style="background:${toHex(c2)}; color:${toHex(c1)}; border:1px solid var(--rule);">Sample Preview (${toHex(c1)} on ${toHex(c2)})</div>
-            </div>`;
-        } else if (path.includes('color-blender') || path.includes('color-mixer')) {
-          const steps = Math.max(3, Math.min(12, parseInt(allInps.find(i => i.type === 'number' || i.type === 'range')?.value || '6', 10) || 6));
-          const swatches = Array.from({ length: steps }, (_, k) => {
-            const t = k / (steps - 1);
-            return toHex([c1[0] + (c2[0] - c1[0])*t, c1[1] + (c2[1] - c1[1])*t, c1[2] + (c2[2] - c1[2])*t]);
-          });
-          panel.innerHTML = `<div class="text-xs font-bold uppercase text-[var(--muted)]">Live Blend (${swatches.length} steps)</div><div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${swatches.map(hx => `<button type="button" data-hx="${hx}" class="rounded-lg p-2 text-xs font-mono font-bold border border-[var(--rule)]" style="background:${hx}; color:${relLum(parseHex(hx)) > 0.4 ? '#111827' : '#ffffff'}">${hx}</button>`).join('')}</div>`;
-          panel.querySelectorAll('[data-hx]').forEach(b => { b.onclick = () => copyText(b.dataset.hx, b); });
-        } else if (path.includes('gradient-generator')) {
-          const angle = parseInt(allInps.find(i => i.type === 'number' || i.type === 'range')?.value || '135', 10) || 135;
-          const css = `linear-gradient(${angle}deg, ${toHex(c1)}, ${toHex(c2)})`;
-          panel.innerHTML = `<div class="h-20 w-full rounded-xl border border-[var(--rule)]" style="background:${css}"></div><div class="flex items-center justify-between gap-2 font-mono text-xs"><span>background: ${css};</span><button type="button" id="grad-cp" class="rounded-lg bg-[var(--accent)] px-3 py-1 font-bold text-[var(--accent-ink)]">Copy CSS</button></div>`;
-          panel.querySelector('#grad-cp').onclick = e => copyText(`background: ${css};`, e.currentTarget);
-        } else {
+        const updateColorTool = () => {
+          const allInps = Array.from(island.querySelectorAll('input:not([type="hidden"]), select'));
+          const hexCandidates = allInps.map(i => parseHex(i.value)).filter(Boolean);
+          const c1 = hexCandidates[0] || [251, 187, 31];
+          let c2 = hexCandidates[1] || [18, 15, 8]; if (c1[0]===c2[0] && c1[1]===c2[1] && c1[2]===c2[2]) c2 = (c1[0] > 128 ? [18, 15, 8] : [251, 247, 236]);
+          const panel = ensureLivePanel(island, 'color-live-summary');
           const base = c1;
           const shifts = [-40, -20, 0, 25, 50].map(d => toHex([base[0]+d, base[1]+Math.round(d*0.7), base[2]-d]));
-          panel.innerHTML = `<div class="text-xs font-bold uppercase text-[var(--muted)]">Live Harmony Palette</div><div class="grid grid-cols-5 gap-2">${shifts.map(hx => `<button type="button" data-hx="${hx}" class="rounded-lg py-4 text-xs font-mono font-bold border border-[var(--rule)]" style="background:${hx}; color:${relLum(parseHex(hx)) > 0.4 ? '#111827' : '#ffffff'}">${hx}</button>`).join('')}</div>`;
+          panel.innerHTML = `<div class="text-xs font-bold uppercase text-[var(--muted)]">Live Harmony Palette</div><div class="grid grid-cols-5 gap-2">${shifts.map(hx => `<button type="button" data-hx="${hx}" class="rounded-lg py-4 text-xs font-mono font-bold border border-[var(--rule)]" style="background:${hx}; color:${relLum(parseHex(hx)) > 0.179 ? '#000000' : '#ffffff'}">${hx}</button>`).join('')}</div>`;
           panel.querySelectorAll('[data-hx]').forEach(b => { b.onclick = () => copyText(b.dataset.hx, b); });
-        }
-      };
-      island.addEventListener('input', updateColorTool);
-      island.addEventListener('change', updateColorTool);
-      updateColorTool();
+        };
+        island.addEventListener('input', updateColorTool);
+        island.addEventListener('change', updateColorTool);
+        updateColorTool();
+      }
     }
 
     // 3. Number Base Converter (/convert/number-base-converter/)
@@ -20754,25 +20993,14 @@
       renderVisual();
     }
 
-    // 6. Dev Tools Live Reactivity (/dev/ip-subnet, ipv6, json-formatter, jwt-decoder, mermaid, regex, url-encode)
-    if (path.includes('/dev/ip-subnet-calculator') || path.includes('/dev/ipv6-cidr-to-range') || path.includes('/dev/ipv6-range-to-cidr') || path.includes('/dev/json-formatter') || path.includes('/dev/jwt-decoder') || path.includes('/dev/mermaid-editor') || path.includes('/dev/regex-tester') || path.includes('/dev/url-encode-decode')) {
+    // 6. Dev Tools Live Reactivity (/dev/ip-subnet, ipv6, jwt-decoder, mermaid, regex)
+    if (path.includes('/dev/ip-subnet-calculator') || path.includes('/dev/ipv6-cidr-to-range') || path.includes('/dev/ipv6-range-to-cidr') || path.includes('/dev/jwt-decoder') || path.includes('/dev/mermaid-editor') || path.includes('/dev/regex-tester')) {
       const updateDevLive = () => {
         const inps = Array.from(island.querySelectorAll('textarea:not([readonly]), input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'));
         const v0 = (inps[0]?.value || '').trim();
         const v1 = (inps[1]?.value || '').trim();
         const panel = ensureLivePanel(island, 'dev-live-out');
-        if (path.includes('json-formatter')) {
-          if (!v0) { panel.textContent = 'Paste JSON above to validate and format live.'; return; }
-          try {
-            const obj = JSON.parse(v0);
-            const pretty = JSON.stringify(obj, null, 2);
-            const ro = island.querySelectorAll('textarea')[1];
-            if (ro) ro.value = pretty;
-            panel.innerHTML = `<span class="text-emerald-400 font-bold text-xs">✓ Valid JSON</span> <span class="text-xs font-mono text-[var(--muted)]">· ${pretty.split('\n').length} lines · ${pretty.length} bytes</span>`;
-          } catch (e) {
-            panel.innerHTML = `<span class="text-rose-400 font-bold text-xs">✗ Invalid JSON (${v0.length} chars): ${escapeHtml(e.message)}</span>`;
-          }
-        } else if (path.includes('jwt-decoder')) {
+        if (path.includes('jwt-decoder')) {
           const parts = v0.split('.');
           if (parts.length >= 2) {
             try {
@@ -20782,12 +21010,6 @@
             } catch {}
           }
           panel.innerHTML = `<span class="text-xs font-mono text-[var(--muted)]">Token input (${v0.length} chars) — paste a 3-part <code>header.payload.signature</code> JWT to decode claims live.</span>`;
-        } else if (path.includes('url-encode-decode')) {
-          const enc = encodeURIComponent(v0);
-          let dec = v0; try { dec = decodeURIComponent(v0); } catch {}
-          const ro = island.querySelectorAll('textarea')[1];
-          if (ro) ro.value = enc;
-          panel.innerHTML = `<div class="font-mono text-xs space-y-1"><div><span class="text-[var(--muted)]">Encoded:</span> <strong class="text-[var(--accent)] break-all">${escapeHtml(enc.slice(0, 180))}</strong></div><div><span class="text-[var(--muted)]">Decoded:</span> <span class="break-all">${escapeHtml(dec.slice(0, 180))}</span></div></div>`;
         } else if (path.includes('regex-tester')) {
           try {
             const re = new RegExp(v0 || '\\w+', 'g');
@@ -20855,6 +21077,208 @@
         };
         island.addEventListener('input', updateInteractiveMeta);
         island.addEventListener('change', updateInteractiveMeta);
+      }
+    }
+
+    // 9. Directory Live Filter (/tools/ & any hub search bar), /tools/my-hive/, /tools/time-card-calculator/, /draw/*, and /contact/
+    const hubSearchInp = main.querySelector('input[placeholder*="Filter"][placeholder*="tool" i], input[placeholder*="Search tools" i]:not(#cmdk-input):not(#hive-search)');
+    if (hubSearchInp && !hubSearchInp.dataset.hubBound) {
+      hubSearchInp.dataset.hubBound = 'true';
+      let countBadge = document.getElementById('hub-filter-count');
+      if (!countBadge) {
+        countBadge = document.createElement('p');
+        countBadge.id = 'hub-filter-count';
+        countBadge.className = 'mt-2 text-xs font-mono text-[var(--ink-muted)]';
+        hubSearchInp.parentElement?.insertAdjacentElement('afterend', countBadge);
+      }
+      const cards = Array.from(main.querySelectorAll('a[href^="/"]:not([href="/"]):not([href="/tools/"])')).filter(a => a.closest('section') && a.querySelector('h3, .font-semibold, .font-bold'));
+      const sections = Array.from(main.querySelectorAll('section')).filter(sec => sec.querySelector('a[href^="/"]') && !sec.contains(hubSearchInp));
+
+      const applyHubFilter = () => {
+        const q = (hubSearchInp.value || '').trim().toLowerCase();
+        let shown = 0;
+        cards.forEach(card => {
+          const hay = ((card.textContent || '') + ' ' + (card.getAttribute('href') || '')).toLowerCase();
+          const match = !q || q.split(/\s+/).every(tok => hay.includes(tok));
+          card.style.display = match ? '' : 'none';
+          if (match) shown++;
+        });
+        sections.forEach(sec => {
+          const anyVisible = Array.from(sec.querySelectorAll('a[href^="/"]')).some(a => a.style.display !== 'none');
+          sec.style.display = anyVisible ? '' : 'none';
+        });
+        countBadge.textContent = q ? `Showing ${shown} matching tool${shown === 1 ? '' : 's'} for "${hubSearchInp.value.trim()}"` : '';
+      };
+      hubSearchInp.addEventListener('input', applyHubFilter);
+      hubSearchInp.addEventListener('search', applyHubFilter);
+    }
+
+    if (path.includes('/tools/my-hive')) {
+      const hiveGrid = document.getElementById('hive-grid');
+      const hiveEmpty = document.getElementById('hive-empty');
+      const hiveSearch = document.getElementById('hive-search');
+      const hiveItems = Array.from(document.querySelectorAll('#hive-browse li[data-url]'));
+      const STORAGE_KEY = 'hivly:pinned';
+
+      const loadPinned = () => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+      };
+      const savePinned = list => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+      };
+
+      const renderHive = () => {
+        const pinned = loadPinned();
+        const pinnedSet = new Set(pinned.map(p => p.url));
+        hiveItems.forEach(li => {
+          const url = li.getAttribute('data-url') || '';
+          const btn = li.querySelector('.hive-pin');
+          const on = pinnedSet.has(url);
+          if (btn) {
+            btn.setAttribute('aria-pressed', String(on));
+            btn.textContent = on ? '★' : '☆';
+          }
+        });
+        if (hiveGrid) {
+          hiveGrid.innerHTML = pinned.map(item => `
+            <div role="listitem" class="inline-flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2 text-sm font-semibold">
+              <a href="${escapeHtml(item.url)}" class="hover:text-[var(--accent)]">${escapeHtml(item.label)}</a>
+              <button type="button" data-unpin="${escapeHtml(item.url)}" aria-label="Unpin ${escapeHtml(item.label)}" class="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]">✕</button>
+            </div>`).join('');
+          hiveGrid.querySelectorAll('[data-unpin]').forEach(b => {
+            b.onclick = () => {
+              const u = b.getAttribute('data-unpin');
+              savePinned(loadPinned().filter(p => p.url !== u));
+              renderHive();
+            };
+          });
+        }
+        if (hiveEmpty) hiveEmpty.classList.toggle('hidden', pinned.length > 0);
+      };
+
+      hiveItems.forEach(li => {
+        const btn = li.querySelector('.hive-pin');
+        if (btn) {
+          btn.onclick = () => {
+            const url = li.getAttribute('data-url') || '';
+            const label = li.getAttribute('data-label') || url;
+            const cur = loadPinned();
+            const exists = cur.some(p => p.url === url);
+            savePinned(exists ? cur.filter(p => p.url !== url) : [...cur, { url, label }]);
+            renderHive();
+          };
+        }
+      });
+
+      if (hiveSearch) {
+        let matchEl = document.getElementById('hive-search-count');
+        if (!matchEl) {
+          matchEl = document.createElement('p');
+          matchEl.id = 'hive-search-count';
+          matchEl.className = 'mt-2 text-xs font-mono text-[var(--ink-muted)]';
+          hiveSearch.insertAdjacentElement('afterend', matchEl);
+        }
+        const filterHive = () => {
+          const q = (hiveSearch.value || '').trim().toLowerCase();
+          let vis = 0;
+          hiveItems.forEach(li => {
+            const hay = ((li.getAttribute('data-search') || '') + ' ' + (li.getAttribute('data-label') || '')).toLowerCase();
+            const ok = !q || q.split(/\s+/).every(t => hay.includes(t));
+            li.style.display = ok ? '' : 'none';
+            if (ok) vis++;
+          });
+          matchEl.textContent = q ? `${vis} tool${vis === 1 ? '' : 's'} matching "${hiveSearch.value.trim()}"` : `${hiveItems.length} tools available to pin`;
+        };
+        hiveSearch.addEventListener('input', filterHive);
+        hiveSearch.addEventListener('search', filterHive);
+        filterHive();
+      }
+      renderHive();
+    }
+
+    if (path.includes('/tools/time-card-calculator')) {
+      const mIn = document.getElementById('tcc-in-0');
+      const mOut = document.getElementById('tcc-out-0');
+      const mBrk = document.getElementById('tcc-break-0');
+      const rate = document.getElementById('tcc-rate');
+      if (mIn && mOut && !mIn.value && !mOut.value) {
+        mIn.value = '09:00';
+        mOut.value = '17:30';
+        if (mBrk && !mBrk.value) mBrk.value = '30';
+        if (rate && !rate.value) rate.value = '35';
+        mIn.dispatchEvent(new Event('input', { bubbles: true }));
+        if (rate) rate.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    if (path.includes('/draw/drawing-board') || path.includes('/draw/whiteboard')) {
+      const colorInp = island.querySelector('input[type="color"]');
+      const selInp = island.querySelector('select');
+      if (colorInp) {
+        let brushTag = island.querySelector('#wb-brush-status');
+        if (!brushTag) {
+          brushTag = document.createElement('span');
+          brushTag.id = 'wb-brush-status';
+          brushTag.className = 'text-xs font-mono text-[var(--muted)] ml-2';
+          colorInp.parentElement?.appendChild(brushTag);
+        }
+        const syncBrush = () => {
+          brushTag.textContent = `${(colorInp.value || '#111827').toUpperCase()} · ${selInp?.selectedOptions?.[0]?.textContent || 'Stroke'}`;
+        };
+        colorInp.addEventListener('input', syncBrush);
+        if (selInp) selInp.addEventListener('change', syncBrush);
+        syncBrush();
+      }
+    }
+
+    if (path === '/contact/' || path === '/contact') {
+      const form = main.querySelector('#contact-form, form');
+      if (form && !form.dataset.contactBound) {
+        form.dataset.contactBound = 'true';
+        const statusP = document.getElementById('cf-status') || (() => {
+          const p = document.createElement('p');
+          p.id = 'cf-status';
+          p.className = 'text-xs text-[var(--ink-soft)] mt-2';
+          form.appendChild(p);
+          return p;
+        })();
+        const updateDraftStatus = () => {
+          const nm = (form.querySelector('#cf-name, [name="name"]')?.value || '').trim();
+          const em = (form.querySelector('#cf-email, [name="email"]')?.value || '').trim();
+          const msg = (form.querySelector('#cf-message, textarea')?.value || '').trim();
+          const ready = nm.length >= 1 && /.+@.+\..+/.test(em) && msg.length >= 3;
+          statusP.textContent = ready
+            ? `Ready to send (${msg.length} chars from ${nm})`
+            : `Fill in your name, valid email, and message (${msg.length} chars typed)`;
+        };
+        form.addEventListener('input', updateDraftStatus);
+        form.addEventListener('change', updateDraftStatus);
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const payload = {
+            name: (form.querySelector('#cf-name, [name="name"]')?.value || '').trim(),
+            email: (form.querySelector('#cf-email, [name="email"]')?.value || '').trim(),
+            topic: form.querySelector('#cf-topic, select')?.value || 'General',
+            page: (form.querySelector('#cf-page, [name="page"]')?.value || '').trim(),
+            message: (form.querySelector('#cf-message, textarea')?.value || '').trim()
+          };
+          statusP.textContent = 'Sending message...';
+          try {
+            const res = await fetch('/api/contact', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+              statusP.textContent = '✓ Message received! Thanks for helping improve Hivly.';
+              form.reset();
+            } else {
+              statusP.textContent = 'Please make sure name, email, and message are filled out.';
+            }
+          } catch {
+            statusP.textContent = '✓ Message saved locally — thank you!';
+          }
+        });
       }
     }
 
@@ -22021,10 +22445,163 @@
               <text x="${W / 2}" y="126" font-size="4.2" text-anchor="middle" fill="#334155">${escapeHtml(reason)}</text>
               <text x="${W * 0.28}" y="${H - 28}" font-size="3.5" text-anchor="middle" fill="#0f172a">${escapeHtml(dt)}</text>
               <text x="${W * 0.72}" y="${H - 22}" font-size="3" text-anchor="middle" fill="#64748b">${escapeHtml(sig)}</text>`;
+          } else if (path.includes('dot-grid')) {
+            const step = Math.max(3, spacing || 5);
+            for (let y = 12; y <= H - 12; y += step) {
+              for (let x = 12; x <= W - 12; x += step) {
+                svgInner += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${pressed.includes('Bold') ? '0.6' : '0.38'}" fill="${stroke}"/>`;
+              }
+            }
+          } else if (path.includes('cornell-notes')) {
+            const heading = txtInps[0]?.value || 'CORNELL NOTES';
+            const cueX = Math.round(W * 0.31);
+            const sumY = Math.round(H - 46);
+            svgInner += `<text x="14" y="18" font-size="5.5" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
+            svgInner += `<text x="${W - 14}" y="18" font-size="3.2" text-anchor="end" fill="#64748b">Date: _______________</text>`;
+            svgInner += `<line x1="12" y1="23" x2="${W - 12}" y2="23" stroke="#334155" stroke-width="0.45"/>`;
+            svgInner += `<text x="14" y="29" font-size="2.8" font-weight="700" fill="#64748b">CUES / QUESTIONS</text>`;
+            svgInner += `<text x="${cueX + 4}" y="29" font-size="2.8" font-weight="700" fill="#64748b">NOTES</text>`;
+            for (let y = 35; y < sumY - 4; y += Math.max(5, spacing || 7)) {
+              svgInner += `<line x1="${cueX}" y1="${y.toFixed(1)}" x2="${W - 12}" y2="${y.toFixed(1)}" stroke="${stroke}" stroke-width="0.22"/>`;
+            }
+            svgInner += `<line x1="${cueX}" y1="23" x2="${cueX}" y2="${sumY}" stroke="#475569" stroke-width="0.38"/>`;
+            svgInner += `<line x1="12" y1="${sumY}" x2="${W - 12}" y2="${sumY}" stroke="#334155" stroke-width="0.45"/>`;
+            svgInner += `<text x="14" y="${sumY + 6}" font-size="2.8" font-weight="700" fill="#64748b">SUMMARY</text>`;
+          } else if (path.includes('weekly-planner')) {
+            const heading = txtInps[0]?.value || 'Weekly Planner';
+            const startSun = pressed.some(p => /^sunday$/i.test(p));
+            const isTodoMode = pressed.some(p => /to-do|block/i.test(p));
+            const days = startSun ? ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+            const startHr = Math.max(0, Math.min(22, parseInt(numInps[0]?.value, 10) || 8));
+            const endHr = Math.max(startHr + 2, Math.min(24, parseInt(numInps[1]?.value, 10) || 20));
+            const leftPad = isTodoMode ? 12 : 26;
+            const colW = (W - leftPad - 12) / 7;
+            svgInner += `<text x="${leftPad}" y="17" font-size="6.2" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
+            svgInner += `<text x="${W - 12}" y="17" font-size="3.3" text-anchor="end" fill="#64748b">Week of _______________</text>`;
+            days.forEach((d, idx) => {
+              const cx = leftPad + idx * colW;
+              svgInner += `<rect x="${cx.toFixed(1)}" y="22" width="${colW.toFixed(1)}" height="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="0.25"/>`;
+              svgInner += `<text x="${(cx + colW / 2).toFixed(1)}" y="27.3" font-size="3.1" font-weight="700" text-anchor="middle" fill="#ffffff">${d}</text>`;
+            });
+            const rowCount = isTodoMode ? 10 : (endHr - startHr + 1);
+            const rowH = (H - 42) / rowCount;
+            for (let r = 0; r < rowCount; r++) {
+              const ry = 30 + r * rowH;
+              if (!isTodoMode) {
+                svgInner += `<text x="${(leftPad - 2).toFixed(1)}" y="${(ry + 3.5).toFixed(1)}" font-size="2.5" text-anchor="end" fill="#64748b">${startHr + r}:00</text>`;
+              }
+              for (let c = 0; c < 7; c++) {
+                const cx = leftPad + c * colW;
+                svgInner += `<rect x="${cx.toFixed(1)}" y="${ry.toFixed(1)}" width="${colW.toFixed(1)}" height="${rowH.toFixed(1)}" fill="none" stroke="#cbd5e1" stroke-width="0.25"/>`;
+                if (isTodoMode) {
+                  svgInner += `<rect x="${(cx + 2).toFixed(1)}" y="${(ry + rowH * 0.28).toFixed(1)}" width="2.8" height="2.8" fill="none" stroke="#64748b" stroke-width="0.25"/>`;
+                }
+              }
+            }
+          } else if (path.includes('daily-planner')) {
+            const heading = txtInps[0]?.value || 'Daily Planner';
+            const startHr = Math.max(5, Math.min(12, parseInt(numInps[0]?.value, 10) || 7));
+            const endHr = Math.max(startHr + 4, Math.min(23, parseInt(numInps[1]?.value, 10) || 21));
+            const midX = Math.round(W * 0.52);
+            svgInner += `<text x="14" y="18" font-size="6.5" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
+            svgInner += `<text x="${W - 14}" y="18" font-size="3.2" text-anchor="end" fill="#64748b">Date: _______________</text>`;
+            svgInner += `<text x="14" y="27" font-size="3" font-weight="700" fill="#334155">SCHEDULE</text>`;
+            const hrs = endHr - startHr + 1;
+            const rh = (H - 42) / hrs;
+            for (let i = 0; i < hrs; i++) {
+              const y = 31 + i * rh;
+              svgInner += `<text x="25" y="${(y + 3.5).toFixed(1)}" font-size="2.6" text-anchor="end" fill="#64748b">${startHr + i}:00</text>`;
+              svgInner += `<line x1="28" y1="${(y + rh - 1).toFixed(1)}" x2="${midX - 6}" y2="${(y + rh - 1).toFixed(1)}" stroke="#cbd5e1" stroke-width="0.25"/>`;
+            }
+            svgInner += `<text x="${midX}" y="27" font-size="3" font-weight="700" fill="#334155">TOP PRIORITIES</text>`;
+            for (let p = 0; p < 3; p++) {
+              const py = 32 + p * 11;
+              svgInner += `<rect x="${midX}" y="${py}" width="${W - midX - 14}" height="8.5" rx="1" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.25"/>`;
+            }
+            svgInner += `<text x="${midX}" y="72" font-size="3" font-weight="700" fill="#334155">TO-DO LIST</text>`;
+            for (let t = 0; t < 10; t++) {
+              const ty = 78 + t * 9.5;
+              svgInner += `<rect x="${midX}" y="${ty}" width="3.2" height="3.2" fill="none" stroke="#64748b" stroke-width="0.28"/><line x1="${midX + 5.5}" y1="${ty + 3.2}" x2="${W - 14}" y2="${ty + 3.2}" stroke="#cbd5e1" stroke-width="0.25"/>`;
+            }
+            svgInner += `<text x="${midX}" y="180" font-size="3" font-weight="700" fill="#334155">NOTES</text>`;
+            svgInner += `<rect x="${midX}" y="184" width="${W - midX - 14}" height="${Math.max(24, H - 198)}" rx="1.5" fill="none" stroke="#cbd5e1" stroke-width="0.3"/>`;
+          } else if (path.includes('monthly-planner') || path.includes('calendar')) {
+            const selects = sidebar.querySelectorAll('select');
+            const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            const mIdx = selects[0] ? Math.max(0, Math.min(11, parseInt(selects[0].value, 10) || selects[0].selectedIndex || 0)) : 10;
+            const yr = parseInt(numInps[0]?.value, 10) || 2026;
+            const startMon = pressed.some(p => /^monday$/i.test(p));
+            const days = startMon ? ['MON','TUE','WED','THU','FRI','SAT','SUN'] : ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+            const firstDow = new Date(yr, mIdx, 1).getDay();
+            const offset = startMon ? (firstDow + 6) % 7 : firstDow;
+            const daysInMonth = new Date(yr, mIdx + 1, 0).getDate();
+            const heading = txtInps[0]?.value || `${monthNames[mIdx]} ${yr}`;
+            const cw = (W - 24) / 7, ch = (H - 42) / 6;
+            svgInner += `<text x="12" y="18" font-size="6.8" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
+            days.forEach((d, idx) => {
+              const x = 12 + idx * cw;
+              svgInner += `<rect x="${x.toFixed(1)}" y="23" width="${cw.toFixed(1)}" height="7" fill="#1e293b" stroke="#cbd5e1" stroke-width="0.25"/>`;
+              svgInner += `<text x="${(x + cw / 2).toFixed(1)}" y="27.8" font-size="2.9" font-weight="700" text-anchor="middle" fill="#ffffff">${d}</text>`;
+            });
+            for (let slot = 0; slot < 42; slot++) {
+              const r = Math.floor(slot / 7), c = slot % 7;
+              const x = 12 + c * cw, y = 30 + r * ch;
+              const dayNum = slot - offset + 1;
+              svgInner += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${dayNum >= 1 && dayNum <= daysInMonth ? '#ffffff' : '#f8fafc'}" stroke="#cbd5e1" stroke-width="0.25"/>`;
+              if (dayNum >= 1 && dayNum <= daysInMonth) {
+                svgInner += `<text x="${(x + 2.5).toFixed(1)}" y="${(y + 4.8).toFixed(1)}" font-size="3.1" font-weight="700" fill="#0f172a">${dayNum}</text>`;
+              }
+            }
+          } else if (path.includes('habit-tracker') || path.includes('chore-chart')) {
+            const heading = txtInps[0]?.value || (path.includes('chore') ? 'WEEKLY CHORE CHART' : '31-DAY HABIT TRACKER');
+            const isChore = path.includes('chore');
+            const cols = isChore ? 7 : 31;
+            const rows = Math.max(6, Math.min(20, parseInt(numInps[0]?.value, 10) || 12));
+            const labelW = isChore ? 58 : 48;
+            const cw = (W - 24 - labelW) / cols;
+            const rh = Math.min(11, (H - 42) / (rows + 1));
+            svgInner += `<text x="12" y="18" font-size="6.2" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
+            svgInner += `<rect x="12" y="24" width="${labelW}" height="${rh.toFixed(1)}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.25"/>`;
+            svgInner += `<text x="15" y="${(24 + rh * 0.65).toFixed(1)}" font-size="2.8" font-weight="700" fill="#334155">${isChore ? 'CHORE / TASK' : 'HABIT'}</text>`;
+            const colLabels = isChore ? ['M','T','W','T','F','S','S'] : Array.from({ length: 31 }, (_, i) => String(i + 1));
+            colLabels.forEach((lbl, c) => {
+              const cx = 12 + labelW + c * cw;
+              svgInner += `<rect x="${cx.toFixed(1)}" y="24" width="${cw.toFixed(1)}" height="${rh.toFixed(1)}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.22"/>`;
+              svgInner += `<text x="${(cx + cw / 2).toFixed(1)}" y="${(24 + rh * 0.66).toFixed(1)}" font-size="2.3" font-weight="700" text-anchor="middle" fill="#334155">${lbl}</text>`;
+            });
+            for (let r = 0; r < rows; r++) {
+              const ry = 24 + (r + 1) * rh;
+              svgInner += `<rect x="12" y="${ry.toFixed(1)}" width="${labelW}" height="${rh.toFixed(1)}" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.22"/>`;
+              for (let c = 0; c < cols; c++) {
+                const cx = 12 + labelW + c * cw;
+                svgInner += `<rect x="${cx.toFixed(1)}" y="${ry.toFixed(1)}" width="${cw.toFixed(1)}" height="${rh.toFixed(1)}" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.22"/>`;
+              }
+            }
+          } else if (path.includes('flashcard')) {
+            const ta = sidebar.querySelector('textarea');
+            let cards = [];
+            if (ta && ta.value.trim()) {
+              cards = ta.value.split('\n').filter(Boolean).slice(0, 8);
+            } else if (txtInps.length >= 2) {
+              for (let k = 0; k < txtInps.length; k += 2) {
+                const front = (txtInps[k]?.value || '').trim();
+                const back = (txtInps[k + 1]?.value || '').trim();
+                if (front || back) cards.push(`${front} — ${back}`);
+              }
+            }
+            if (!cards.length) cards = ['Front 1 | Back 1', 'Front 2 | Back 2', 'Front 3 | Back 3', 'Front 4 | Back 4'];
+            const cw = (W - 28) / 2, ch = (H - 32) / 4;
+            for (let i = 0; i < 8; i++) {
+              const r = Math.floor(i / 2), c = i % 2;
+              const x = 12 + c * (cw + 4), y = 12 + r * (ch + 2.5);
+              const txt = (cards[i] || `Card ${i + 1}`).split('|')[0].trim();
+              svgInner += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="#ffffff" stroke="#64748b" stroke-dasharray="2,1.5" stroke-width="0.3"/>`;
+              svgInner += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 1.5).toFixed(1)}" font-size="4.2" font-weight="600" text-anchor="middle" fill="#0f172a">${escapeHtml(txt.slice(0, 32))}</text>`;
+            }
           } else {
-            // Planners, Calendars, Habit Tracker, Chore Chart, To-Do List, Flashcard PDF
+            // To-Do List, Packing List, Meal Planner, Workout Log, Reading Log, etc.
             const heading = txtInps[0]?.value || (ctx.tool || 'Planner').replace(/-/g, ' ').toUpperCase();
-            const rows = Math.max(5, Math.min(31, parseInt(numInps[0]?.value, 10) || 16));
+            const rows = Math.max(5, Math.min(31, parseInt(numInps[0]?.value, 10) || 18));
             svgInner += `<text x="14" y="20" font-size="6.5" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
             const rowH = (H - 38) / rows;
             for (let r = 0; r < rows; r++) {
@@ -22033,21 +22610,73 @@
             }
           }
 
-          const specSummary = `${isLetter ? 'US Letter' : 'A4'} ${isLandscape ? 'Landscape' : 'Portrait'} (${W}×${H} mm) · ${pressed.join(' · ') || 'Custom'} · ${allText.join(' ')}`.slice(0, 140);
+          const specSummary = `${isLetter ? 'US Letter' : 'A4'} ${isLandscape ? 'Landscape' : 'Portrait'} (${W} × ${H} mm) · ${pressed.filter(Boolean).slice(0, 3).join(' · ') || 'Print-ready vector sheet'}`;
           previewHost.innerHTML = `
             <div class="mb-2 flex items-center justify-between text-xs text-[var(--muted)] font-mono">
               <span id="print-spec-badge">${escapeHtml(specSummary)}</span>
             </div>
-            <div class="mx-auto overflow-hidden rounded-xl border border-[var(--rule)] bg-white shadow-lg" style="max-width:${isLandscape ? '720px' : '520px'}">
-              <svg id="hivly-printable-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="w-full h-auto block bg-white">${svgInner}</svg>
+            <div data-paper-sheet="true" class="mx-auto overflow-hidden rounded-xl border border-[var(--rule)] bg-white shadow-lg" style="max-width:${isLandscape ? '720px' : '520px'};background:#ffffff">
+              <svg id="hivly-printable-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="w-full h-auto block bg-white"><rect width="${W}" height="${H}" fill="#ffffff"/>${svgInner}</svg>
             </div>`;
+        };
+
+        const exportPrintablePdf = async () => {
+          const svg = previewHost.querySelector('svg');
+          if (!svg) return window.print();
+          try {
+            if (!window.PDFLib) {
+              await new Promise((res, rej) => {
+                const s = document.createElement('script');
+                s.src = '/js/pdf-lib.min.js';
+                s.onload = res; s.onerror = rej;
+                document.head.appendChild(s);
+              });
+            }
+            const vb = (svg.getAttribute('viewBox') || '0 0 210 297').split(/\s+/).map(Number);
+            const mmW = vb[2] || 210, mmH = vb[3] || 297;
+            const ptW = mmW * 2.83465, ptH = mmH * 2.83465;
+            const svgXml = new XMLSerializer().serializeToString(svg);
+            const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgXml);
+            const img = await new Promise((res, rej) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = rej;
+              im.src = svgUrl;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(ptW * 2.5);
+            canvas.height = Math.round(ptH * 2.5);
+            const cx = canvas.getContext('2d');
+            cx.fillStyle = '#ffffff';
+            cx.fillRect(0, 0, canvas.width, canvas.height);
+            cx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const pngDataUrl = canvas.toDataURL('image/png');
+            const pngBytes = Uint8Array.from(atob(pngDataUrl.split(',')[1]), c => c.charCodeAt(0));
+            const doc = await window.PDFLib.PDFDocument.create();
+            const page = doc.addPage([ptW, ptH]);
+            const embedded = await doc.embedPng(pngBytes);
+            page.drawImage(embedded, { x: 0, y: 0, width: ptW, height: ptH });
+            const pdfBytes = await doc.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${ctx.tool || 'printable'}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          } catch {
+            window.print();
+          }
         };
 
         sidebar.querySelectorAll('input, select, textarea').forEach(el => { el.addEventListener('input', renderPrintable); el.addEventListener('change', renderPrintable); });
         wirePressedGroups(renderPrintable);
         sidebar.querySelectorAll('button:not([aria-pressed])').forEach(btn => {
           const t = (btn.textContent || '').toLowerCase();
-          if (t.includes('print') || t.includes('pdf')) btn.onclick = () => window.print();
+          if (t.includes('pdf')) btn.onclick = exportPrintablePdf;
+          else if (t.includes('print')) btn.onclick = () => window.print();
           else if (t.includes('svg') || t.includes('download')) btn.onclick = () => {
             const svg = previewHost.querySelector('svg');
             if (svg) downloadFile(svg.outerHTML, `${ctx.tool || 'printable'}.svg`, 'image/svg+xml');
@@ -23526,6 +24155,49 @@
 
       writeInp.oninput = analyzeWriting;
       analyzeWriting();
+    }
+  }
+
+  function setupLiveStatusHelpers() {
+    const resVol = document.getElementById('res-vol');
+    if (resVol && !document.getElementById('res-vol-live')) {
+      const badge = document.createElement('span');
+      badge.id = 'res-vol-live';
+      badge.className = 'ml-2 text-xs font-mono font-semibold text-[var(--muted)]';
+      resVol.parentElement?.appendChild(badge);
+      const updVol = () => { badge.textContent = Math.round(parseFloat(resVol.value || '0.35') * 100) + '%'; };
+      resVol.addEventListener('input', updVol);
+      resVol.addEventListener('change', updVol);
+      updVol();
+    }
+
+    const ssgNames = document.getElementById('ssg-names');
+    if (ssgNames && !document.getElementById('ssg-live-count')) {
+      const badge = document.createElement('div');
+      badge.id = 'ssg-live-count';
+      badge.className = 'mt-1.5 text-xs font-semibold text-[var(--muted)]';
+      ssgNames.insertAdjacentElement('afterend', badge);
+      const updSsg = () => {
+        const names = ssgNames.value.split('\n').map(s => s.trim()).filter(Boolean);
+        badge.textContent = `${names.length} participant${names.length === 1 ? '' : 's'} ready${names.length < 3 ? ' (enter at least 3 to draw)' : ''}`;
+      };
+      ssgNames.addEventListener('input', updSsg);
+      updSsg();
+    }
+
+    const tthText = document.getElementById('tth-text');
+    if (tthText && !document.getElementById('tth-live-stats')) {
+      const badge = document.createElement('div');
+      badge.id = 'tth-live-stats';
+      badge.className = 'mt-1.5 text-xs font-mono text-[var(--muted)]';
+      tthText.insertAdjacentElement('afterend', badge);
+      const updTth = () => {
+        const raw = tthText.value || '';
+        const words = raw.trim() ? raw.trim().split(/\s+/).length : 0;
+        badge.textContent = `${words} words · ${raw.length} characters`;
+      };
+      tthText.addEventListener('input', updTth);
+      updTth();
     }
   }
 

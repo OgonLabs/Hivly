@@ -987,6 +987,11 @@ export default {
       if (resp.status === 404 && pathname.startsWith('/_astro/') && pathname.endsWith('.css')) {
         return env.ASSETS.fetch(new Request(new URL('/_astro/BaseLayout.CZPvEZTc.css', request.url), request));
       }
+      if (pathname.startsWith('/js/') || pathname.startsWith('/css/') || pathname === '/sw.js') {
+        const freshHeaders = new Headers(resp.headers);
+        freshHeaders.set('Cache-Control', 'no-cache');
+        return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: freshHeaders });
+      }
       return resp;
     }
 

@@ -308,7 +308,7 @@ function serveFile(targetPath, req, res) {
   if (targetPath.includes('/_astro/')) {
     // Vite / Astro hashed assets can be cached aggressively
     headers['Cache-Control'] = 'public, max-age=31536000, immutable';
-  } else if (ext === '.html' || ext === '.js') {
+  } else if (ext === '.html' || ext === '.js' || ext === '.css') {
     headers['Cache-Control'] = 'no-cache';
   } else {
     headers['Cache-Control'] = 'public, max-age=86400';

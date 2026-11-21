@@ -1,19 +1,16 @@
-// Hivly Service Worker (PWA Offline Cache v1)
-const CACHE_NAME = 'hivly-v1';
+// Hivly Service Worker (PWA Offline Fallback v3 — Network-First for HTML/CSS/JS)
+const CACHE_NAME = 'hivly-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/favicon.ico',
   '/favicon-32.png',
-  '/manifest.webmanifest',
-  '/js/hivly-core-engine.js'
+  '/manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('[Hivly SW] Non-fatal precache error:', err);
-      });
+      return cache.addAll(PRECACHE_ASSETS).catch(() => {});
     }).then(() => self.skipWaiting())
   );
 });
@@ -32,16 +29,22 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Skip non-GET requests and cross-origin analytics/ads
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 
-  // HTML navigations: Network-first with cache fallback
-  if (req.mode === 'navigate') {
+  const isCodeOrMarkup =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('/');
+
+  // Network-first for HTML, CSS, and JS so updates never get stuck behind stale SW caches
+  if (isCodeOrMarkup) {
     event.respondWith(
       fetch(req)
         .then((networkRes) => {
-          if (networkRes.status === 200) {
+          if (networkRes && networkRes.status === 200) {
             const clone = networkRes.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
           }
@@ -50,28 +53,31 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cached = await caches.match(req);
           if (cached) return cached;
-          const rootCached = await caches.match('/');
-          return rootCached || new Response('Offline - Hivly tools running locally', {
-            headers: { 'Content-Type': 'text/plain' }
+          if (req.mode === 'navigate') {
+            const rootCached = await caches.match('/');
+            if (rootCached) return rootCached;
+          }
+          return new Response('Offline - Hivly tools running locally', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
           });
         })
     );
     return;
   }
 
-  // Static assets (CSS, JS, fonts, icons): Stale-while-revalidate / Cache-first
+  // Fonts, icons, images: Stale-while-revalidate
   event.respondWith(
     caches.match(req).then((cachedRes) => {
       const fetchPromise = fetch(req)
         .then((networkRes) => {
-          if (networkRes.status === 200) {
+          if (networkRes && networkRes.status === 200) {
             const clone = networkRes.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
           }
           return networkRes;
         })
         .catch(() => cachedRes);
-
       return cachedRes || fetchPromise;
     })
   );
