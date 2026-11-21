@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Batch inject Honeycomb Dark Theme stylesheet and zero-FOUC preloader
-across all 876 HTML pages in /root/hivly/dist/.
+across all HTML pages in dist/.
 """
 import os
 import glob

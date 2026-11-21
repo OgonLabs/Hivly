@@ -1,13 +1,141 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="dark" data-cluster="excel">
 <head>
-<meta charset="utf-8">
-<title>Redirecting...</title>
-<link rel="canonical" href="https://hivly.live/excel/excel-to-json/">
-<meta http-equiv="refresh" content="0; url=/excel/excel-to-json/">
-<script>window.location.replace('/excel/excel-to-json/');</script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4078921734446949" crossorigin="anonymous"></script><script>try{var t=localStorage.getItem("hivly:theme");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){}</script><link rel="stylesheet" href="/css/honeycomb-theme.css"/></head>
-<body>
-<p>Redirecting to <a href="/excel/excel-to-json/">CSV & Excel to JSON Converter</a>...</p>
-<script src="/js/hivly-core-engine.js" defer></script></body>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>CSV to JSON Converter — Free Online Tool · Hivly Excel & CSV Tools</title>
+  <meta name="description" content="Convert CSV or TSV spreadsheets into clean, typed JSON arrays locally in your browser."/>
+  <link rel="canonical" href="https://hivly.live/excel/csv-to-json/"/>
+  <link rel="icon" sizes="any" href="/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="CSV to JSON Converter · Hivly"/>
+  <meta property="og:description" content="Convert CSV or TSV spreadsheets into clean, typed JSON arrays locally in your browser."/>
+  <meta property="og:url" content="https://hivly.live/excel/csv-to-json/"/>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "CSV to JSON Converter", "url": "https://hivly.live/excel/csv-to-json/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "description": "Convert CSV or TSV spreadsheets into clean, typed JSON arrays locally in your browser.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Hivly", "url": "https://hivly.live/"}}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.0V9ksDsp.css"/>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css"/>
+  <script defer src="/js/hivly-core-engine.js"></script>
+  
+</head>
+<body class="min-h-screen bg-[var(--paper)] text-[var(--ink)] antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+  <header class="relative z-10 border-b border-[var(--rule)] bg-[var(--paper)]">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--ink)] hover:opacity-90">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-black text-base">H</span>
+          <span>Hivly</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-[var(--ink-soft)]">
+          <a href="/tools/" class="hover:text-[var(--ink)]">All Tools</a>
+          <a href="/excel/" class="text-[var(--ink)] font-semibold">Excel & CSV Tools</a>
+          <a href="/about/" class="hover:text-[var(--ink)]">About</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/excel/" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-all">All Excel & CSV Tools</a>
+      </div>
+    </div>
+  </header>
+  <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-12">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs font-medium text-[var(--muted)] flex items-center gap-2">
+      <a href="/" class="hover:underline">Home</a><span>/</span>
+      <a href="/excel/" class="hover:underline">Excel & CSV Tools</a><span>/</span>
+      <span class="text-[var(--ink)]">CSV to JSON Converter</span>
+    </nav>
+    <div class="mb-6 space-y-2">
+      <h1 class="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">CSV to JSON Converter</h1>
+      <p class="text-sm sm:text-base text-[var(--muted)] max-w-2xl leading-relaxed">Convert CSV or TSV spreadsheets into clean, typed JSON arrays locally in your browser.</p>
+    </div>
+    
+    <section id="csv-json-studio" class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <label class="font-bold">Delimiter
+            <select id="cj-delim" class="ml-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1.5"><option value="auto">Auto-detect</option><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="&#9;">Tab (TSV)</option><option value="|">Pipe (|)</option></select>
+          </label>
+          <label class="inline-flex items-center gap-1.5 font-bold"><input id="cj-typed" type="checkbox" checked> Parse numbers &amp; booleans</label>
+          <label class="cursor-pointer rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-bold hover:border-[var(--accent)]">Upload .CSV <input id="cj-file" type="file" accept=".csv,.tsv,.txt" class="hidden"></label>
+        </div>
+        <div class="flex gap-2">
+          <button id="cj-copy" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-bold">Copy JSON</button>
+          <button id="cj-dl" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Download .JSON</button>
+        </div>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">CSV / TSV Input</label><textarea id="cj-in" rows="12" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs">id,product,price,inStock
+1,"Honeycomb Pro",29.99,true
+2,"Audio Synth Kit",0,true
+3,"PDF Batch Tool",14.50,false</textarea></div>
+        <div><label id="cj-meta" class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">JSON Output</label><textarea id="cj-out" rows="12" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs"></textarea></div>
+      </div>
+    </section>
+    <script>
+    (function(){
+      const inp = document.getElementById('cj-in'), out = document.getElementById('cj-out'), meta = document.getElementById('cj-meta');
+      const delimSel = document.getElementById('cj-delim'), typedChk = document.getElementById('cj-typed'), fileInp = document.getElementById('cj-file');
+      function parseLine(line, d) {
+        const res = []; let cur = '', q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { if (q && line[i+1] === '"') { cur += '"'; i++; } else q = !q; }
+          else if (ch === d && !q) { res.push(cur); cur = ''; }
+          else cur += ch;
+        }
+        res.push(cur);
+        return res;
+      }
+      function convert() {
+        const raw = (inp.value || '').trim();
+        if (!raw) { out.value = '[]'; meta.textContent = '0 rows'; return; }
+        const lines = raw.split(/?
+/).filter(l => l.trim().length > 0);
+        let d = delimSel.value;
+        if (d === 'auto') {
+          const f = lines[0];
+          d = [',',';','	','|'].sort((a,b) => (f.split(b).length - f.split(a).length))[0] || ',';
+        }
+        const headers = parseLine(lines[0], d).map((h, i) => h.trim() || ('col_' + (i+1)));
+        const typed = typedChk.checked;
+        const arr = lines.slice(1).map(l => {
+          const vals = parseLine(l, d);
+          const obj = {};
+          headers.forEach((h, idx) => {
+            let v = (vals[idx] ?? '').trim();
+            if (typed) {
+              if (/^(true|false)$/i.test(v)) v = v.toLowerCase() === 'true';
+              else if (v !== '' && !isNaN(Number(v))) v = Number(v);
+            }
+            obj[h] = v;
+          });
+          return obj;
+        });
+        out.value = JSON.stringify(arr, null, 2);
+        meta.textContent = `JSON Output (${arr.length} record${arr.length === 1 ? '' : 's'} · ${headers.length} columns)`;
+      }
+      [inp, delimSel, typedChk].forEach(el => { el.addEventListener('input', convert); el.addEventListener('change', convert); });
+      fileInp.onchange = e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { inp.value = String(r.result || ''); convert(); }; r.readAsText(f); };
+      document.getElementById('cj-copy').onclick = e => { navigator.clipboard?.writeText(out.value); e.currentTarget.textContent = 'Copied!'; };
+      document.getElementById('cj-dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.value], {type:'application/json'})); a.download = 'converted.json'; a.click(); };
+      convert();
+    })();
+    </script>
+  </main>
+  <footer class="mt-16 border-t border-[var(--rule)] bg-[var(--paper-2)] py-8 text-xs text-[var(--muted)]">
+    <div class="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6">
+      <p>&copy; 2026 Hivly. Private, fast client-side browser tools.</p>
+      <div class="flex items-center gap-4">
+        <a href="/tools/" class="hover:underline">All Tools</a>
+        <a href="/about/" class="hover:underline">About</a>
+        <a href="/privacy/" class="hover:underline">Privacy</a>
+        <a href="/terms/" class="hover:underline">Terms</a>
+      </div>
+    </div>
+  </footer>
+</body>
 </html>

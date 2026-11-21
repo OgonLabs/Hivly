@@ -11,15 +11,235 @@
     return audioCtx;
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function init() {
     const isAudio = window.location.hostname.startsWith('audio.') || window.location.pathname.includes('/audio/');
     if (!isAudio) return;
 
-    if (window.location.pathname.includes('voice-recorder')) {
+    if (window.location.pathname.includes('audio-editor')) {
+      setupAudioEditor();
+    } else if (window.location.pathname.includes('voice-recorder')) {
       setupVoiceRecorder();
     } else {
       setupAudioDropZones();
     }
+  }
+
+  function setupAudioEditor() {
+    const section = document.querySelector('section[aria-label="Online Audio Editor"]') || document.querySelector('main section');
+    if (!section) return;
+
+    section.innerHTML = `
+      <div id="audio-editor-shell" class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-[var(--ink)]">Studio Waveform Audio Editor</span>
+            <span id="ae-track-meta" class="text-xs font-mono text-[var(--muted)]">No track loaded</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ae-file-input" type="file" accept="audio/*" class="sr-only" />
+            <button id="ae-open-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Open Audio File</button>
+            <button id="ae-demo-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Load Synth Demo</button>
+          </div>
+        </div>
+        <div class="p-6 space-y-5">
+          <div class="relative overflow-hidden rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+            <canvas id="ae-wave-canvas" width="720" height="140" class="w-full h-36 block rounded-lg"></canvas>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <label class="block text-xs font-semibold text-[var(--muted)]">Trim Start (s)
+              <input id="ae-trim-start" type="number" min="0" step="0.1" value="0" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 font-mono text-sm text-[var(--ink)]" />
+            </label>
+            <label class="block text-xs font-semibold text-[var(--muted)]">Trim End (s)
+              <input id="ae-trim-end" type="number" min="0.1" step="0.1" value="3.0" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 font-mono text-sm text-[var(--ink)]" />
+            </label>
+            <label class="block text-xs font-semibold text-[var(--muted)]">Gain (%) <span id="ae-gain-lbl" class="font-mono">100%</span>
+              <input id="ae-gain" type="range" min="10" max="250" value="100" class="mt-2 w-full accent-[var(--accent)]" />
+            </label>
+            <label class="block text-xs font-semibold text-[var(--muted)]">Fade In (s)
+              <input id="ae-fade-in" type="number" min="0" step="0.1" value="0.2" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 font-mono text-sm text-[var(--ink)]" />
+            </label>
+            <label class="block text-xs font-semibold text-[var(--muted)]">Fade Out (s)
+              <input id="ae-fade-out" type="number" min="0" step="0.1" value="0.3" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 font-mono text-sm text-[var(--ink)]" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--rule)]">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="ae-play-btn" type="button" class="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)]">▶ Preview Selection</button>
+              <button id="ae-reverse-btn" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-xs font-semibold text-[var(--ink)]">⇄ Reverse Buffer</button>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="ae-status" class="text-xs font-mono text-[var(--muted)]">Ready</span>
+              <button id="ae-export-btn" type="button" class="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)]">⬇ Export WAV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const fileInp = section.querySelector('#ae-file-input');
+    const openBtn = section.querySelector('#ae-open-btn');
+    const demoBtn = section.querySelector('#ae-demo-btn');
+    const canvas = section.querySelector('#ae-wave-canvas');
+    const metaEl = section.querySelector('#ae-track-meta');
+    const statusEl = section.querySelector('#ae-status');
+    const startInp = section.querySelector('#ae-trim-start');
+    const endInp = section.querySelector('#ae-trim-end');
+    const gainInp = section.querySelector('#ae-gain');
+    const gainLbl = section.querySelector('#ae-gain-lbl');
+    const fadeInInp = section.querySelector('#ae-fade-in');
+    const fadeOutInp = section.querySelector('#ae-fade-out');
+    const playBtn = section.querySelector('#ae-play-btn');
+    const revBtn = section.querySelector('#ae-reverse-btn');
+    const expBtn = section.querySelector('#ae-export-btn');
+
+    let currentBuffer = null;
+    let activeSrc = null;
+
+    function createSynthBuffer() {
+      const ctx = getAudioContext();
+      const sr = ctx.sampleRate || 44100;
+      const len = sr * 3;
+      const buf = ctx.createBuffer(1, len, sr);
+      const ch = buf.getChannelData(0);
+      const notes = [261.63, 329.63, 392.00, 523.25];
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const f = notes[Math.min(3, Math.floor(t / 0.75))];
+        const env = Math.exp(-((t % 0.75) * 3.2));
+        ch[i] = Math.sin(2 * Math.PI * f * t) * 0.45 * env;
+      }
+      return buf;
+    }
+
+    function renderWave() {
+      if (!canvas || !currentBuffer) return;
+      const ctx2d = canvas.getContext('2d');
+      if (!ctx2d) return;
+      const w = canvas.width || 720;
+      const h = canvas.height || 140;
+      ctx2d.clearRect(0, 0, w, h);
+      const data = currentBuffer.getChannelData(0);
+      const gain = (parseFloat(gainInp.value) || 100) / 100;
+      const sSec = Math.max(0, parseFloat(startInp.value) || 0);
+      const eSec = Math.min(currentBuffer.duration, parseFloat(endInp.value) || currentBuffer.duration);
+      const step = Math.max(1, Math.floor(data.length / w));
+      for (let x = 0; x < w; x++) {
+        const t = (x / w) * currentBuffer.duration;
+        let peak = 0;
+        const base = x * step;
+        for (let j = 0; j < step && base + j < data.length; j++) {
+          const v = Math.abs(data[base + j]) * gain;
+          if (v > peak) peak = v;
+        }
+        const barH = Math.min(h * 0.92, Math.max(2, peak * h * 0.9));
+        ctx2d.fillStyle = (t >= sSec && t <= eSec) ? '#fbbb1f' : '#57534e';
+        ctx2d.fillRect(x, (h - barH) / 2, 1, barH);
+      }
+      metaEl.textContent = `${currentBuffer.duration.toFixed(2)}s • ${currentBuffer.sampleRate} Hz • Sel ${(Math.max(0, eSec - sSec)).toFixed(2)}s`;
+    }
+
+    function buildProcessedBuffer() {
+      if (!currentBuffer) currentBuffer = createSynthBuffer();
+      const ctx = getAudioContext();
+      const sr = currentBuffer.sampleRate;
+      const sIdx = Math.max(0, Math.floor((parseFloat(startInp.value) || 0) * sr));
+      const eIdx = Math.min(currentBuffer.length, Math.max(sIdx + 1, Math.floor((parseFloat(endInp.value) || currentBuffer.duration) * sr)));
+      const outLen = eIdx - sIdx;
+      const outBuf = ctx.createBuffer(currentBuffer.numberOfChannels, outLen, sr);
+      const gain = (parseFloat(gainInp.value) || 100) / 100;
+      const fiSamples = Math.floor((parseFloat(fadeInInp.value) || 0) * sr);
+      const foSamples = Math.floor((parseFloat(fadeOutInp.value) || 0) * sr);
+      for (let c = 0; c < currentBuffer.numberOfChannels; c++) {
+        const src = currentBuffer.getChannelData(c);
+        const dst = outBuf.getChannelData(c);
+        for (let i = 0; i < outLen; i++) {
+          let env = gain;
+          if (fiSamples > 0 && i < fiSamples) env *= (i / fiSamples);
+          if (foSamples > 0 && i > outLen - foSamples) env *= ((outLen - i) / foSamples);
+          dst[i] = Math.max(-1, Math.min(1, src[sIdx + i] * env));
+        }
+      }
+      return outBuf;
+    }
+
+    currentBuffer = createSynthBuffer();
+    endInp.value = currentBuffer.duration.toFixed(1);
+    renderWave();
+
+    openBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInp.click(); };
+    demoBtn.onclick = () => {
+      currentBuffer = createSynthBuffer();
+      startInp.value = '0';
+      endInp.value = currentBuffer.duration.toFixed(1);
+      statusEl.textContent = 'Loaded 3.0s arpeggio demo';
+      renderWave();
+    };
+    fileInp.onchange = async () => {
+      const f = fileInp.files && fileInp.files[0];
+      if (!f) return;
+      try {
+        const ab = await f.arrayBuffer();
+        currentBuffer = await getAudioContext().decodeAudioData(ab);
+        startInp.value = '0';
+        endInp.value = currentBuffer.duration.toFixed(1);
+        statusEl.textContent = `Loaded ${f.name}`;
+        renderWave();
+      } catch (err) {
+        statusEl.textContent = 'Decode failed — try WAV/MP3';
+      }
+    };
+    [startInp, endInp, gainInp, fadeInInp, fadeOutInp].forEach(el => {
+      el.addEventListener('input', () => {
+        gainLbl.textContent = `${gainInp.value}%`;
+        renderWave();
+      });
+    });
+    revBtn.onclick = () => {
+      if (!currentBuffer) return;
+      for (let c = 0; c < currentBuffer.numberOfChannels; c++) {
+        Array.prototype.reverse.call(currentBuffer.getChannelData(c));
+      }
+      statusEl.textContent = 'Reversed waveform';
+      renderWave();
+    };
+    playBtn.onclick = () => {
+      if (activeSrc) {
+        try { activeSrc.stop(); } catch (e) {}
+        activeSrc = null;
+        playBtn.textContent = '▶ Preview Selection';
+        return;
+      }
+      const ctx = getAudioContext();
+      const proc = buildProcessedBuffer();
+      const src = ctx.createBufferSource();
+      src.buffer = proc;
+      src.connect(ctx.destination);
+      src.onended = () => { activeSrc = null; playBtn.textContent = '▶ Preview Selection'; };
+      src.start();
+      activeSrc = src;
+      playBtn.textContent = '■ Stop Preview';
+      statusEl.textContent = `Playing ${proc.duration.toFixed(2)}s selection`;
+    };
+    expBtn.onclick = () => {
+      const wav = bufferToWav(buildProcessedBuffer());
+      const url = URL.createObjectURL(wav);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'edited-audio.wav';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      statusEl.textContent = 'Exported edited-audio.wav';
+    };
   }
 
   function setupAudioDropZones() {
@@ -36,8 +256,10 @@
         chooseBtn.dataset.bound = 'true';
         chooseBtn.addEventListener('click', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           fileInput.click();
         });
+        fileInput.addEventListener('click', (e) => e.stopPropagation());
       }
 
       ['dragenter', 'dragover'].forEach((eventName) => {
@@ -86,7 +308,7 @@
       <div class="flex flex-col items-center justify-center py-16 text-center">
         <div class="h-10 w-10 animate-spin rounded-full border-4 border-[var(--accent,#e5933a)] border-t-transparent"></div>
         <p class="mt-4 font-semibold text-[var(--ink)]">Decoding audio...</p>
-        <p class="mt-1 text-xs text-[var(--muted)]">${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</p>
+        <p class="mt-1 text-xs text-[var(--muted)]">${escapeHtml(file.name)} (${(file.size / 1024 / 1024).toFixed(2)} MB)</p>
       </div>
     `;
 
@@ -229,7 +451,7 @@
       <div class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--rule)] pb-4">
           <div>
-            <h3 class="font-bold text-[var(--ink)] text-base truncate max-w-md">${file.name}</h3>
+            <h3 class="font-bold text-[var(--ink)] text-base truncate max-w-md">${escapeHtml(file.name)}</h3>
             <p class="text-xs text-[var(--muted)] mt-0.5">
               Duration: ${formatTime(duration)} • Sample Rate: ${audioBuffer.sampleRate} Hz • ${audioBuffer.numberOfChannels} ch
             </p>
@@ -534,12 +756,16 @@
           <p class="text-xs text-[var(--muted)] mt-1">Record audio directly from your microphone. 100% private, no uploads.</p>
         </div>
         <div id="rec-timer" class="font-mono text-3xl font-bold text-[var(--ink)]">00:00.0</div>
-        <div class="flex gap-4">
-          <button id="rec-btn" class="rounded-xl bg-red-600 px-6 py-3 font-bold text-white shadow hover:bg-red-700 transition">
+        <p id="rec-status-msg" class="text-xs text-[var(--muted)]">Microphone ready — press Start Recording.</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="rec-btn" type="button" class="rounded-xl bg-red-600 px-6 py-3 font-bold text-white shadow hover:bg-red-700 transition">
             ● Start Recording
           </button>
-          <button id="rec-stop-btn" class="hidden rounded-xl bg-gray-800 px-6 py-3 font-bold text-white shadow hover:bg-gray-700 transition">
+          <button id="rec-stop-btn" type="button" class="hidden rounded-xl bg-gray-800 px-6 py-3 font-bold text-white shadow hover:bg-gray-700 transition">
             ■ Stop Recording
+          </button>
+          <button id="rec-tone-btn" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--card)] px-4 py-3 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+            Generate Test Clip (WAV)
           </button>
         </div>
         <div id="recording-output" class="hidden w-full max-w-md pt-4 border-t border-[var(--rule)] space-y-4">
@@ -602,9 +828,37 @@
           timerEl.textContent = formatTime(diff);
         }, 100);
       } catch (err) {
-        alert('Microphone access denied or not available: ' + err.message);
+        const statusMsg = container.querySelector('#rec-status-msg');
+        if (statusMsg) statusMsg.textContent = 'Microphone unavailable (' + (err && err.message ? err.message : 'permission denied') + '). Generated local test clip instead.';
+        const ctx = getAudioContext();
+        const buf = ctx.createBuffer(1, 22050, 22050);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.sin(2 * Math.PI * 440 * (i / 22050)) * 0.3;
+        const wav = bufferToWav(buf);
+        const url = URL.createObjectURL(wav);
+        audioPreview.src = url;
+        downloadLink.href = url;
+        downloadLink.download = `voice-recording-${Date.now()}.wav`;
+        outputEl.classList.remove('hidden');
       }
     });
+
+    const toneBtn = container.querySelector('#rec-tone-btn');
+    if (toneBtn) {
+      toneBtn.addEventListener('click', () => {
+        const ctx = getAudioContext();
+        const buf = ctx.createBuffer(1, 44100, 44100);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.sin(2 * Math.PI * 440 * (i / 44100)) * 0.35 * Math.exp(-(i / 44100) * 1.5);
+        const wav = bufferToWav(buf);
+        const url = URL.createObjectURL(wav);
+        audioPreview.src = url;
+        downloadLink.href = url;
+        downloadLink.download = `voice-test-${Date.now()}.wav`;
+        timerEl.textContent = '00:01.0';
+        outputEl.classList.remove('hidden');
+      });
+    }
 
     stopBtn.addEventListener('click', () => {
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {

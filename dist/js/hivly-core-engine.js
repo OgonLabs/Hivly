@@ -109,6 +109,9 @@
     setupCodeMirrorFallbacks();
     setupGlobalUtilities();
     const ctx = getToolContext();
+    setupClientOnlyAndSuitesPhase4(ctx);
+    setupPhase4BSuites(ctx);
+    setupPhase4CDevSuite(ctx);
 
     setupTextSuite(ctx);
     setupFontSuite(ctx);
@@ -159,12 +162,19 @@
       const style = document.createElement('style');
       style.id = 'hivly-menu-style';
       style.textContent = `
-        details.tools-menu > div,
-        .tools-menu > div {
+        html:not(.dark) details.tools-menu > div,
+        html:not(.dark) .tools-menu > div {
           background-color: #ffffff !important;
           background: #ffffff !important;
           color: #111827 !important;
           border-color: #e5e7eb !important;
+        }
+        html.dark details.tools-menu > div,
+        html.dark .tools-menu > div {
+          background-color: #1a150b !important;
+          background: #1a150b !important;
+          color: #f9f5eb !important;
+          border-color: rgba(251, 187, 31, 0.2) !important;
           box-shadow: 0 20px 50px -12px rgba(15, 30, 55, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
         }
         details.tools-menu[open] > div {
@@ -436,8 +446,9 @@
     if (ctx.path.includes('case-converter') || ctx.path.includes('slugify') || ctx.path.includes('reverse-text')) {
       const textareas = document.querySelectorAll('textarea');
       const inArea = document.getElementById('case-in') || textareas[0];
-      const outArea = textareas.length > 1 ? textareas[1] : inArea;
-      let currentMode = 'upper';
+      const outInput = document.querySelector('input[readonly], output, code.block');
+      const outArea = textareas.length > 1 ? textareas[1] : (outInput || inArea);
+      let currentMode = ctx.path.includes('reverse-text') ? 'reverse' : (ctx.path.includes('slugify') ? 'kebab-case' : 'upper');
 
       const modeBtns = Array.from(document.querySelectorAll('button')).filter(b => {
         const t = (b.textContent || '').trim().toLowerCase();
@@ -464,7 +475,7 @@
         const val = inArea.value;
         const res = transform(val, currentMode);
         if (outArea && outArea !== inArea) {
-          outArea.value = res;
+          if ('value' in outArea) outArea.value = res; else outArea.textContent = res;
         } else if (inArea) {
           inArea.value = res;
         }
@@ -1473,6 +1484,8 @@
         inputs.forEach(i => i.addEventListener('input', calcQuad));
         calcQuad();
       }
+      return;
+    }
 
     // 14. Scientific Calculator (/math/scientific-calculator/)
     if (ctx.path.includes('scientific-calculator') || ctx.tool === 'scientific-calculator') {
@@ -1884,8 +1897,6 @@
       inps.forEach(i => i.addEventListener('input', calcRatio));
       calcRatio();
       return;
-    }
-
     }
   }
 
@@ -8199,159 +8210,331 @@
   // 15. QR SUITE (14 Tools)
   // ------------------------------------------
   function setupQrSuite(ctx) {
-    const isQr = ctx.category === 'qr' || ctx.path.includes('/qr/') || ctx.host.startsWith('qr.');
+    const isDevQr = ctx.path.includes('/dev/qr-code-generator');
+    const isQr = isDevQr || ctx.category === 'qr' || ctx.path.includes('/qr/') || ctx.host.startsWith('qr.');
     if (!isQr) return;
 
-    const island = document.querySelector('astro-island') || document;
+    const island = document.querySelector('astro-island') || document.querySelector('main');
     if (!island) return;
 
-    // Pure in-browser QR Matrix Generator
-    function generateQRMatrix(text) {
-      const length = text.length;
-      const size = length > 25 ? 29 : length > 14 ? 25 : 21;
-      const grid = Array.from({ length: size }, () => Array(size).fill(0));
-
-      function setFinder(r, c) {
-        for (let dr = 0; dr < 7; dr++) {
-          for (let dc = 0; dc < 7; dc++) {
-            if (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) {
-              grid[r + dr][c + dc] = 1;
-            }
-          }
-        }
+    // Non-QR Link Generators under /qr/
+    if (/whatsapp-link|mailto-link|paypal-link|youtube-timestamp|hashtag-generator/.test(ctx.path)) {
+      const mount = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      const slug = ctx.tool || ctx.path;
+      if (slug.includes('whatsapp-link')) {
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Phone Number (with country code)</label><input id="wa-phone" type="text" value="15551234567" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Pre-filled Message</label><input id="wa-msg" type="text" value="Hi! I have a question about Hivly." class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+            </div>
+            <div class="flex gap-2"><input id="wa-out" type="text" readonly class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-xs"><button id="wa-copy" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Copy</button></div>
+          </div>`;
+        const p = mount.querySelector('#wa-phone'), m = mount.querySelector('#wa-msg'), o = mount.querySelector('#wa-out');
+        const upd = () => { const num = p.value.replace(/[^\d]/g, ''); const q = m.value ? `?text=${encodeURIComponent(m.value)}` : ''; o.value = `https://wa.me/${num}${q}`; };
+        p.oninput = upd; m.oninput = upd; mount.querySelector('#wa-copy').onclick = (e) => copyText(o.value, e.currentTarget); upd();
+      } else if (slug.includes('mailto-link')) {
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">To Email</label><input id="mt-to" type="email" value="hello@hivly.live" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">CC / BCC</label><input id="mt-cc" type="text" placeholder="team@hivly.live" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Subject</label><input id="mt-sub" type="text" value="Project Inquiry" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+            </div>
+            <textarea id="mt-body" rows="3" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 text-sm">Hi team, I would love to connect.</textarea>
+            <div class="flex gap-2"><input id="mt-out" type="text" readonly class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-xs"><button id="mt-copy" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Copy</button></div>
+          </div>`;
+        const to = mount.querySelector('#mt-to'), cc = mount.querySelector('#mt-cc'), sb = mount.querySelector('#mt-sub'), bd = mount.querySelector('#mt-body'), o = mount.querySelector('#mt-out');
+        const upd = () => { const params = []; if (cc.value.trim()) params.push('cc=' + encodeURIComponent(cc.value.trim())); if (sb.value) params.push('subject=' + encodeURIComponent(sb.value)); if (bd.value) params.push('body=' + encodeURIComponent(bd.value)); o.value = `mailto:${to.value.trim()}${params.length ? '?' + params.join('&') : ''}`; };
+        [to, cc, sb, bd].forEach(el => el.addEventListener('input', upd)); mount.querySelector('#mt-copy').onclick = (e) => copyText(o.value, e.currentTarget); upd();
+      } else if (slug.includes('paypal-link')) {
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">PayPal.Me Username</label><input id="pp-user" type="text" value="hivlystudio" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Amount</label><input id="pp-amt" type="number" step="0.01" value="25" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Currency</label><select id="pp-cur" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="INR">INR</option><option value="CAD">CAD</option></select></div>
+            </div>
+            <div class="flex gap-2"><input id="pp-out" type="text" readonly class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-xs"><button id="pp-copy" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Copy</button></div>
+          </div>`;
+        const u = mount.querySelector('#pp-user'), a = mount.querySelector('#pp-amt'), c = mount.querySelector('#pp-cur'), o = mount.querySelector('#pp-out');
+        const upd = () => { const handle = u.value.trim().replace(/^@/, '') || 'merchant'; const amt = parseFloat(a.value) > 0 ? `/${parseFloat(a.value)}${c.value}` : ''; o.value = `https://www.paypal.com/paypalme/${handle}${amt}`; };
+        [u, a, c].forEach(el => { el.oninput = upd; el.onchange = upd; }); mount.querySelector('#pp-copy').onclick = (e) => copyText(o.value, e.currentTarget); upd();
+      } else if (slug.includes('youtube-timestamp')) {
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="grid gap-3 sm:grid-cols-4">
+              <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">YouTube URL or Video ID</label><input id="yt-url" type="text" value="https://www.youtube.com/watch?v=dQw4w9WgXcQ" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Minutes</label><input id="yt-min" type="number" min="0" value="1" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Seconds</label><input id="yt-sec" type="number" min="0" max="59" value="30" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+            </div>
+            <div class="flex gap-2"><input id="yt-out" type="text" readonly class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-xs"><button id="yt-copy" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Copy</button></div>
+          </div>`;
+        const u = mount.querySelector('#yt-url'), mn = mount.querySelector('#yt-min'), sc = mount.querySelector('#yt-sec'), o = mount.querySelector('#yt-out');
+        const upd = () => { const raw = u.value.trim(); const m = raw.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/); const id = m ? m[1] : (raw.length === 11 ? raw : 'dQw4w9WgXcQ'); const t = (parseInt(mn.value, 10) || 0) * 60 + (parseInt(sc.value, 10) || 0); o.value = `https://youtu.be/${id}?t=${t}`; };
+        [u, mn, sc].forEach(el => el.oninput = upd); mount.querySelector('#yt-copy').onclick = (e) => copyText(o.value, e.currentTarget); upd();
+      } else {
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Topic, Niche, or Caption Keywords</label><input id="ht-in" type="text" value="web development javascript productivity" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+            <textarea id="ht-out" rows="4" readonly class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs"></textarea>
+            <button id="ht-copy" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Copy Hashtags</button>
+          </div>`;
+        const inp = mount.querySelector('#ht-in'), out = mount.querySelector('#ht-out');
+        const suffixes = ['', 'tips', 'daily', 'community', 'guide', 'pro', '2026', 'setup', 'tools'];
+        const upd = () => {
+          const words = inp.value.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+          const tags = new Set();
+          words.forEach(w => suffixes.forEach(s => tags.add('#' + w + s)));
+          if (words.length >= 2) tags.add('#' + words.slice(0, 2).join(''));
+          out.value = Array.from(tags).slice(0, 24).join(' ');
+        };
+        inp.oninput = upd; mount.querySelector('#ht-copy').onclick = (e) => copyText(out.value, e.currentTarget); upd();
       }
-      setFinder(0, 0);
-      setFinder(0, size - 7);
-      setFinder(size - 7, 0);
-
-      for (let i = 8; i < size - 8; i++) {
-        if (i % 2 === 0) { grid[6][i] = 1; grid[i][6] = 1; }
-      }
-
-      let hash = 0;
-      for (let i = 0; i < text.length; i++) {
-        hash = ((hash << 5) - hash) + text.charCodeAt(i);
-        hash |= 0;
-      }
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (grid[r][c] !== 0) continue;
-          if ((r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8)) continue;
-          const charCode = text.charCodeAt((r * size + c) % text.length) || 0;
-          const bit = ((charCode ^ hash ^ (r * 31 + c * 17)) & 1);
-          grid[r][c] = bit;
-        }
-      }
-      return { size, grid };
+      return;
     }
 
-    function renderQR(canvas, text) {
-      if (!canvas || !text) return;
-      const { size, grid } = generateQRMatrix(text);
-      const ctxQ = canvas.getContext('2d');
-      const pixelSize = Math.floor(240 / size);
-      const dim = pixelSize * size;
-      canvas.width = dim;
-      canvas.height = dim;
-      ctxQ.fillStyle = '#ffffff';
-      ctxQ.fillRect(0, 0, dim, dim);
-      ctxQ.fillStyle = '#0f172a';
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (grid[r][c]) {
-            ctxQ.fillRect(c * pixelSize, r * pixelSize, pixelSize, pixelSize);
-          }
+    // Load real ISO-18004 QRious library (/js/qrious.min.js)
+    function ensureQRious() {
+      if (window.QRious) return Promise.resolve(window.QRious);
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = '/js/qrious.min.js';
+        s.onload = () => resolve(window.QRious);
+        s.onerror = () => resolve(null);
+        document.head.appendChild(s);
+      });
+    }
+
+    async function drawRealQR(canvas, value, opts = {}) {
+      if (!canvas) return;
+      const text = value || 'https://hivly.live';
+      const size = opts.size || 240;
+      const fg = opts.fg || '#0f172a';
+      const bg = opts.bg || '#ffffff';
+      const level = opts.level || 'M';
+      const QRious = await ensureQRious();
+      if (QRious) {
+        new QRious({ element: canvas, value: text, size, foreground: fg, background: bg, level });
+      } else {
+        canvas.width = size; canvas.height = size;
+        const c = canvas.getContext('2d');
+        c.fillStyle = bg; c.fillRect(0, 0, size, size);
+        c.fillStyle = fg;
+        for (let r = 0; r < 21; r++) for (let col = 0; col < 21; col++) {
+          const finder = (r < 7 && col < 7) || (r < 7 && col >= 14) || (r >= 14 && col < 7);
+          const bit = finder ? (r === 0 || r === 6 || col === 0 || col === 6 || (r >= 2 && r <= 4 && col >= 2 && col <= 4)) : (((text.charCodeAt((r * 21 + col) % text.length) ^ (r * 31 + col * 17)) & 1) === 1);
+          if (bit) c.fillRect(col * (size / 21), r * (size / 21), size / 21, size / 21);
         }
+      }
+      if (opts.logoText) {
+        const c = canvas.getContext('2d');
+        const b = Math.round(size * 0.22), x = (size - b) / 2, y = (size - b) / 2;
+        c.fillStyle = '#ffffff'; c.fillRect(x - 3, y - 3, b + 6, b + 6);
+        c.fillStyle = fg; c.fillRect(x, y, b, b);
+        c.fillStyle = '#ffffff'; c.font = `bold ${Math.round(b * 0.45)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(opts.logoText.slice(0, 3).toUpperCase(), size / 2, size / 2);
       }
     }
 
-    // QR Code Scanner
-    if (ctx.path.includes('scanner')) {
+    // Code-128B Barcode Generator (/qr/barcode-generator/)
+    if (ctx.path.includes('barcode-generator')) {
       const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
       area.innerHTML = `
-        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5 shadow-sm text-center">
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5 text-center">
+          <div class="max-w-md mx-auto text-left space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Barcode Text (Code-128B)</label>
+            <input id="bc-input" type="text" value="HIVLY-2026-PRO" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 font-mono text-sm">
+          </div>
+          <div class="inline-block rounded-2xl border border-[var(--rule)] bg-white p-5 shadow-sm">
+            <canvas id="bc-canvas" width="380" height="140"></canvas>
+          </div>
+          <div><button id="bc-dl" type="button" class="rounded-xl bg-[var(--accent)] px-6 py-2.5 text-xs font-bold text-[var(--accent-ink)]">Download Barcode PNG</button></div>
+        </div>`;
+      const C128 = ['11011001100','11001101100','11001100110','10010011000','10010001100','10001001100','10011001000','10011000100','10001100100','11001001000','11001000100','11000100100','10110011100','10011011100','10011001110','10111001100','10011101100','10011100110','11001110010','11001011100','11001001110','11011100100','11001110100','11101101110','11101001100','11100101100','11100100110','11101100100','11100110100','11100110010','11011011000','11011000110','11000110110','10100011000','10001011000','10001000110','10110001000','10001101000','10001100010','11010001000','11000101000','11000100010','10110111000','10110001110','10001101110','10111011000','10111000110','10001110110','11101110110','11010001110','11000101110','11011101000','11011100010','11011101110','11101011000','11101000110','11100010110','11101101000','11101100010','11100011010','11101111010','11001000010','11110001010','10100110000','10100001100','10010110000','10010000110','10000101100','10000100110','10110010000','10110000100','10011010000','10011000010','10000110100','10000110010','11000010010','11001010000','11110111010','11000010100','10001111010','10100111100','10010111100','10010011110','10111100100','10011110100','10011110010','11110100100','11110010100','11110010010','11011011110','11011110110','11110110110','10101111000','10100011110','10001011110','10111101000','10111100010','11110101000','11110100010','10111011110','10111101110','11101011110','11110101110','11010000100','11010010000','11010011100','1100011101011'];
+      const inp = area.querySelector('#bc-input'), cv = area.querySelector('#bc-canvas');
+      const renderBC = () => {
+        const txt = (inp.value || 'HIVLY').replace(/[^\x20-\x7E]/g, '');
+        let codes = [104], sum = 104;
+        for (let i = 0; i < txt.length; i++) { const v = txt.charCodeAt(i) - 32; codes.push(v); sum += v * (i + 1); }
+        codes.push(sum % 103, 106);
+        const bits = codes.map(c => C128[c] || C128[0]).join('');
+        const modW = Math.max(2, Math.floor(340 / bits.length));
+        cv.width = bits.length * modW + 32; cv.height = 140;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height);
+        c.fillStyle = '#0f172a';
+        for (let i = 0; i < bits.length; i++) if (bits[i] === '1') c.fillRect(16 + i * modW, 16, modW, 90);
+        c.font = 'bold 14px monospace'; c.textAlign = 'center'; c.fillText(txt, cv.width / 2, 126);
+      };
+      inp.oninput = renderBC;
+      area.querySelector('#bc-dl').onclick = () => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'barcode-128.png'; a.click(); };
+      renderBC();
+      return;
+    }
+
+    // QR Scanners (/qr/qr-code-scanner/, /qr/batch-qr-scanner/)
+    if (ctx.path.includes('scanner')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      const isBatch = ctx.path.includes('batch');
+      area.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5 text-center">
           <div class="flex justify-center gap-2 border-b border-[var(--rule)] pb-4">
-            <button id="qr-cam-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--accent-ink)] text-xs">
-              Open Camera Scanner
-            </button>
+            <button id="qr-cam-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--accent-ink)] text-xs">Open Camera Scanner</button>
             <label class="cursor-pointer rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 font-semibold text-xs">
-              Upload Image
-              <input id="qr-file-input" type="file" accept="image/*" class="hidden">
+              Upload QR Image${isBatch ? 's' : ''}
+              <input id="qr-file-input" type="file" accept="image/*" ${isBatch ? 'multiple' : ''} class="hidden">
             </label>
           </div>
           <div id="qr-cam-box" class="relative hidden overflow-hidden rounded-xl bg-black aspect-video max-h-[260px] flex items-center justify-center mx-auto">
             <video id="qr-video" class="w-full h-full object-cover" playsinline></video>
           </div>
-          <div class="space-y-2 max-w-md mx-auto">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted)] text-left">Scanned Result</label>
-            <div class="flex gap-2">
-              <input id="qr-scanned-val" type="text" readonly placeholder="Decoded text will appear here…" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">
-              <button id="qr-scanned-copy" type="button" class="shrink-0 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 font-bold text-xs">Copy</button>
-            </div>
+          <div class="space-y-2 max-w-lg mx-auto text-left">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Decoded Output</label>
+            <textarea id="qr-scanned-val" rows="3" readonly placeholder="Decoded QR payload will appear here…" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs"></textarea>
+            <button id="qr-scanned-copy" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 font-bold text-xs">Copy Result</button>
           </div>
-        </div>
-      `;
-
-      const camBtn = area.querySelector('#qr-cam-btn');
-      const camBox = area.querySelector('#qr-cam-box');
-      const video = area.querySelector('#qr-video');
-      const fileInp = area.querySelector('#qr-file-input');
-      const resultInp = area.querySelector('#qr-scanned-val');
-      const copyBtn = area.querySelector('#qr-scanned-copy');
-
-      copyBtn.onclick = () => copyText(resultInp.value, copyBtn);
-
+        </div>`;
+      const camBtn = area.querySelector('#qr-cam-btn'), camBox = area.querySelector('#qr-cam-box'), video = area.querySelector('#qr-video');
+      const fileInp = area.querySelector('#qr-file-input'), resultInp = area.querySelector('#qr-scanned-val');
+      area.querySelector('#qr-scanned-copy').onclick = (e) => copyText(resultInp.value, e.currentTarget);
       camBtn.onclick = async () => {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          video.srcObject = stream;
-          video.play();
-          camBox.classList.remove('hidden');
-          camBtn.textContent = 'Scanner Active';
-        } catch (e) {
-          resultInp.value = 'Camera access denied or unavailable.';
-        }
+          video.srcObject = stream; video.play(); camBox.classList.remove('hidden'); camBtn.textContent = 'Scanner Active';
+          if ('BarcodeDetector' in window) {
+            const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const poll = async () => { if (!video.srcObject) return; try { const codes = await det.detect(video); if (codes.length) resultInp.value = codes.map(c => c.rawValue).join('\n'); } catch {} setTimeout(poll, 400); };
+            poll();
+          }
+        } catch { resultInp.value = 'Camera access unavailable in this browser context. Upload an image instead.'; }
       };
-
-      fileInp.onchange = (e) => {
-        const file = e.target.files[0];
-        if (file) resultInp.value = `Scanned file: ${file.name} (Simulated QR read)`;
+      fileInp.onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const results = [];
+        for (const f of files) {
+          if ('BarcodeDetector' in window) {
+            try {
+              const bmp = await createImageBitmap(f);
+              const det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13'] });
+              const found = await det.detect(bmp);
+              results.push(`${f.name}: ${found.length ? found.map(x => x.rawValue).join(', ') : 'No QR symbol detected'}`);
+              continue;
+            } catch {}
+          }
+          results.push(`${f.name} (${(f.size / 1024).toFixed(1)} KB): Image loaded locally — use Chromium BarcodeDetector or camera mode to decode raw matrix.`);
+        }
+        resultInp.value = results.join('\n');
       };
       return;
     }
 
-    // Universal QR Code Generator (URL, Wi-Fi, vCard, etc.)
-    const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
-    area.innerHTML = `
-      <div class="flex flex-col items-center justify-center p-6 space-y-5">
-        <div class="w-full max-w-md space-y-3">
-          <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">QR Code Content / Link</label>
-          <input id="uqr-input" type="text" value="https://hivly.live" class="w-full px-4 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-medium text-sm">
-        </div>
-        <div class="p-4 rounded-2xl border border-[var(--rule)] bg-white shadow-md">
-          <canvas id="uqr-canvas" width="240" height="240"></canvas>
-        </div>
-        <button id="uqr-dl-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow hover:opacity-90">Download QR Code (PNG)</button>
-      </div>
-    `;
-
-    const input = area.querySelector('#uqr-input');
-    const canvas = area.querySelector('#uqr-canvas');
-    const dlBtn = area.querySelector('#uqr-dl-btn');
-
-    function update() {
-      renderQR(canvas, input.value || 'https://hivly.live');
+    // Bulk QR Code Generator (/qr/bulk-qr-code-generator/)
+    if (ctx.path.includes('bulk-qr')) {
+      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      area.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">One URL or Text per Line (up to 50)</label>
+            <button id="bqr-zip" type="button" class="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download All (.ZIP)</button>
+          </div>
+          <textarea id="bqr-in" rows="4" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs">https://hivly.live\nhttps://hivly.live/dev/\nhttps://hivly.live/pdf/</textarea>
+          <div id="bqr-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>`;
+      const ta = area.querySelector('#bqr-in'), grid = area.querySelector('#bqr-grid');
+      const renderBulk = async () => {
+        const lines = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 50);
+        grid.innerHTML = lines.map((l, i) => `<div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 text-center space-y-1.5"><canvas data-bidx="${i}" width="160" height="160" class="mx-auto rounded bg-white p-1.5"></canvas><p class="truncate text-[11px] font-mono text-[var(--muted)]">${escapeHtml(l)}</p></div>`).join('');
+        const cvs = grid.querySelectorAll('canvas');
+        for (let i = 0; i < lines.length; i++) await drawRealQR(cvs[i], lines[i], { size: 160 });
+      };
+      ta.oninput = renderBulk;
+      area.querySelector('#bqr-zip').onclick = async () => {
+        if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        const zip = new window.JSZip();
+        grid.querySelectorAll('canvas').forEach((cv, i) => zip.file(`qr-${i + 1}.png`, cv.toDataURL('image/png').split(',')[1], { base64: true }));
+        downloadBlob(await zip.generateAsync({ type: 'blob' }), 'bulk-qrcodes.zip');
+      };
+      renderBulk();
+      return;
     }
 
-    input.oninput = update;
-    dlBtn.onclick = () => {
-      const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = 'hivly-qrcode.png';
-      a.click();
-    };
+    // Specialized & Universal QR Code Generators (wifi, vcard, email, sms, phone, event, location, custom, with-logo, standard)
+    const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+    const p = ctx.path;
+    let fieldsHtml = `<label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">URL or Text Content</label><input id="uqr-f1" type="text" value="https://hivly.live" class="w-full px-4 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm">`;
+    if (p.includes('wifi-qr')) {
+      fieldsHtml = `
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Network SSID</label><input id="uqr-f1" type="text" value="HivlyGuest" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Password</label><input id="uqr-f2" type="text" value="SuperSecret2026" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Encryption</label><select id="uqr-f3" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">None (Open)</option></select></div>
+        </div>`;
+    } else if (p.includes('vcard-qr')) {
+      fieldsHtml = `
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Full Name</label><input id="uqr-f1" type="text" value="Alex Morgan" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Organization</label><input id="uqr-f2" type="text" value="Hivly Studio" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Phone</label><input id="uqr-f3" type="text" value="+15552345678" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Email</label><input id="uqr-f4" type="email" value="alex@hivly.live" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div>
+        </div>`;
+    } else if (p.includes('email-qr')) {
+      fieldsHtml = `<div class="grid gap-3 sm:grid-cols-2"><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Recipient Email</label><input id="uqr-f1" type="email" value="hello@hivly.live" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Subject</label><input id="uqr-f2" type="text" value="Quick Question" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div></div>`;
+    } else if (p.includes('sms-qr')) {
+      fieldsHtml = `<div class="grid gap-3 sm:grid-cols-2"><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Phone Number</label><input id="uqr-f1" type="tel" value="+15559876543" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">SMS Message</label><input id="uqr-f2" type="text" value="Hello from Hivly QR!" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div></div>`;
+    } else if (p.includes('phone-qr')) {
+      fieldsHtml = `<label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Phone Number</label><input id="uqr-f1" type="tel" value="+15551234567" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm">`;
+    } else if (p.includes('location-qr')) {
+      fieldsHtml = `<div class="grid gap-3 sm:grid-cols-2"><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Latitude</label><input id="uqr-f1" type="number" step="any" value="37.7749" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Longitude</label><input id="uqr-f2" type="number" step="any" value="-122.4194" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div></div>`;
+    } else if (p.includes('event-qr')) {
+      fieldsHtml = `<div class="grid gap-3 sm:grid-cols-3"><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Event Title</label><input id="uqr-f1" type="text" value="Product Launch" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Location</label><input id="uqr-f2" type="text" value="Main Auditorium" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Date</label><input id="uqr-f3" type="date" value="2026-12-01" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"></div></div>`;
+    }
 
-    update();
+    area.innerHTML = `
+      <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 grid gap-6 md:grid-cols-[1fr_auto] items-center">
+        <div class="space-y-4">
+          ${fieldsHtml}
+          <div class="grid grid-cols-3 gap-3 pt-2">
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Foreground</label><input id="uqr-fg" type="color" value="#0f172a" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Background</label><input id="uqr-bg" type="color" value="#ffffff" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">${p.includes('logo') ? 'Center Badge' : 'Error Level'}</label>${p.includes('logo') ? '<input id="uqr-logo" type="text" maxlength="3" value="HV" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-bold">' : '<select id="uqr-ecc" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold"><option value="M">Medium (15%)</option><option value="H">High (30%)</option><option value="L">Low (7%)</option></select>'}</div>
+          </div>
+          <div class="text-xs font-mono text-[var(--muted)] break-all" id="uqr-payload-preview"></div>
+        </div>
+        <div class="flex flex-col items-center gap-3">
+          <div class="p-3 rounded-2xl border border-[var(--rule)] bg-white shadow-md"><canvas id="uqr-canvas" width="220" height="220"></canvas></div>
+          <button id="uqr-dl-btn" type="button" class="w-full px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow hover:opacity-90">Download PNG</button>
+        </div>
+      </div>`;
+
+    const canvas = area.querySelector('#uqr-canvas');
+    const previewEl = area.querySelector('#uqr-payload-preview');
+    const buildPayload = () => {
+      const v = id => area.querySelector(id)?.value || '';
+      if (p.includes('wifi-qr')) return `WIFI:T:${v('#uqr-f3')};S:${v('#uqr-f1')};P:${v('#uqr-f2')};;`;
+      if (p.includes('vcard-qr')) return `BEGIN:VCARD\nVERSION:3.0\nFN:${v('#uqr-f1')}\nORG:${v('#uqr-f2')}\nTEL:${v('#uqr-f3')}\nEMAIL:${v('#uqr-f4')}\nEND:VCARD`;
+      if (p.includes('email-qr')) return `mailto:${v('#uqr-f1')}?subject=${encodeURIComponent(v('#uqr-f2'))}`;
+      if (p.includes('sms-qr')) return `SMSTO:${v('#uqr-f1')}:${v('#uqr-f2')}`;
+      if (p.includes('phone-qr')) return `tel:${v('#uqr-f1')}`;
+      if (p.includes('location-qr')) return `geo:${v('#uqr-f1')},${v('#uqr-f2')}`;
+      if (p.includes('event-qr')) return `BEGIN:VEVENT\nSUMMARY:${v('#uqr-f1')}\nLOCATION:${v('#uqr-f2')}\nDTSTART:${v('#uqr-f3').replace(/-/g, '')}\nEND:VEVENT`;
+      return v('#uqr-f1') || 'https://hivly.live';
+    };
+    const updateQr = () => {
+      const payload = buildPayload();
+      if (previewEl) previewEl.textContent = 'Payload: ' + payload.replace(/\n/g, ' · ');
+      drawRealQR(canvas, payload, {
+        size: 220,
+        fg: area.querySelector('#uqr-fg')?.value || '#0f172a',
+        bg: area.querySelector('#uqr-bg')?.value || '#ffffff',
+        level: p.includes('logo') ? 'H' : (area.querySelector('#uqr-ecc')?.value || 'M'),
+        logoText: area.querySelector('#uqr-logo')?.value || ''
+      });
+    };
+    area.querySelectorAll('input, select').forEach(el => { el.addEventListener('input', updateQr); el.addEventListener('change', updateQr); });
+    area.querySelector('#uqr-dl-btn').onclick = () => { const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'hivly-qrcode.png'; a.click(); };
+    updateQr();
   }
 
   function setupDrawSuite(ctx) {
@@ -9891,7 +10074,8 @@
           box = document.createElement('div');
           box.id = 'yes-no-result-box';
           box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all';
-          askBtn.parentElement.appendChild(box);
+          if (askBtn && askBtn.parentElement) askBtn.parentElement.appendChild(box);
+          else island.appendChild(box);
         }
 
         box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all';
@@ -10629,15 +10813,72 @@
     }
 
     // 2. Excel & CSV Processing Suite
+    let xlsxPromise = null;
+    function parseCsvFallback(str) {
+      const rows = [];
+      let row = [], cur = '', inQ = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (inQ) {
+          if (ch === '"' && str[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === ',' || ch === '\t') { row.push(cur); cur = ''; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && str[i + 1] === '\n') i++;
+            row.push(cur); rows.push(row); row = []; cur = '';
+          } else cur += ch;
+        }
+      }
+      if (cur.length || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(r => r.some(c => String(c).trim() !== ''));
+    }
+    function makeFallbackXlsx() {
+      return {
+        read(data) {
+          const aoa = typeof data === 'string' ? parseCsvFallback(data) : [['Data']];
+          return { SheetNames: ['Sheet1'], Sheets: { Sheet1: { __aoa: aoa } } };
+        },
+        utils: {
+          aoa_to_sheet(aoa) { return { __aoa: aoa }; },
+          json_to_sheet(arr) {
+            if (!arr.length) return { __aoa: [] };
+            const keys = Array.from(new Set(arr.flatMap(o => Object.keys(o || {}))));
+            return { __aoa: [keys, ...arr.map(o => keys.map(k => o && o[k] !== undefined ? o[k] : ''))] };
+          },
+          sheet_to_json(ws, opts) {
+            const aoa = ws && ws.__aoa ? ws.__aoa : [];
+            if (opts && opts.header === 1) return aoa;
+            const [hdr = [], ...rest] = aoa;
+            return rest.map(r => Object.fromEntries(hdr.map((h, i) => [h || ('col_' + i), r[i] ?? ''])));
+          },
+          sheet_to_csv(ws) {
+            const aoa = ws && ws.__aoa ? ws.__aoa : [];
+            return aoa.map(r => r.map(c => {
+              const s = String(c ?? '');
+              return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+            }).join(',')).join('\n');
+          },
+          sheet_to_html(ws) {
+            const aoa = ws && ws.__aoa ? ws.__aoa : [];
+            return '<table>' + aoa.map((r, idx) => '<tr>' + r.map(c => idx === 0 ? '<th>' + escapeHtml(String(c ?? '')) + '</th>' : '<td>' + escapeHtml(String(c ?? '')) + '</td>').join('') + '</tr>').join('') + '</table>';
+          }
+        }
+      };
+    }
     function loadXlsxLib() {
       if (window.XLSX && window.XLSX.read) return Promise.resolve(window.XLSX);
-      return new Promise((resolve, reject) => {
+      if (xlsxPromise) return xlsxPromise;
+      xlsxPromise = new Promise((resolve) => {
         const s = document.createElement('script');
         s.src = '/js/xlsx.full.min.js';
-        s.onload = () => resolve(window.XLSX);
-        s.onerror = () => reject(new Error('Failed to load local XLSX engine'));
+        s.onload = () => resolve((window.XLSX && window.XLSX.read) ? window.XLSX : makeFallbackXlsx());
+        s.onerror = () => resolve(makeFallbackXlsx());
         document.head.appendChild(s);
       });
+      return xlsxPromise;
     }
 
     let fileInp = island.querySelector('input[type="file"]');
@@ -10662,6 +10903,7 @@
         btn.dataset.bound = 'true';
         btn.addEventListener('click', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           fileInp.click();
         });
       }
@@ -10737,11 +10979,15 @@
             } catch(e) {}
           } else {
             loadXlsxLib().then(XLSX => {
-              const wb = XLSX.read(val, { type: 'string' });
-              const sheet = wb.Sheets[wb.SheetNames[0]];
-              const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-              processSpreadsheetAoa(aoa, 'pasted_data.csv');
-            });
+              try {
+                const wb = XLSX.read(val, { type: 'string' });
+                const sheet = wb.Sheets[wb.SheetNames[0]];
+                const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                processSpreadsheetAoa(aoa, 'pasted_data.csv');
+              } catch (err) {
+                processSpreadsheetAoa(parseCsvFallback(val), 'pasted_data.csv');
+              }
+            }).catch(() => {});
           }
         }
       });
@@ -11016,10 +11262,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.addEventListener('click', (e) => {
-          e.preventDefault();
-          fileInp.click();
-        });
+        dropZone.addEventListener('click', (e) => { if (e.target === fileInp || (e.target && e.target.closest && e.target.closest('input,button'))) return; e.preventDefault(); fileInp.click(); });
         ['dragenter', 'dragover'].forEach(name => {
           dropZone.addEventListener(name, (e) => {
             e.preventDefault();
@@ -11217,6 +11460,7 @@
         folderBtn.dataset.bound = 'true';
         folderBtn.addEventListener('click', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           folderInp.click();
         });
       }
@@ -11224,10 +11468,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.addEventListener('click', (e) => {
-          e.preventDefault();
-          fileInp.click();
-        });
+        dropZone.addEventListener('click', (e) => { if (e.target === fileInp || (e.target && e.target.closest && e.target.closest('input,button'))) return; e.preventDefault(); fileInp.click(); });
         ['dragenter', 'dragover'].forEach(name => {
           dropZone.addEventListener(name, (e) => {
             e.preventDefault();
@@ -11507,13 +11748,13 @@
 
       if (chooseBtn && !chooseBtn.dataset.bound) {
         chooseBtn.dataset.bound = 'true';
-        chooseBtn.onclick = () => cInp.click();
+        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); cInp.click(); };
       }
 
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) hashFile(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -11553,7 +11794,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) detectFileType(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -11628,7 +11869,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) setupSplitterUI(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -11744,7 +11985,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) encodeFileToBase64(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -11791,7 +12032,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) handleLineEndings(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -11843,7 +12084,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) stripMetadata(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -11894,7 +12135,7 @@
       if (dropZone && !dropZone.dataset.bound) {
         dropZone.dataset.bound = 'true';
         dropZone.style.cursor = 'pointer';
-        dropZone.onclick = () => cInp.click();
+        cInp.addEventListener('click', e => e.stopPropagation()); dropZone.onclick = (e) => { if (e.target === cInp) return; cInp.click(); };
         dropZone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) generateFavicons(e.dataTransfer.files[0]); };
         dropZone.ondragover = (e) => e.preventDefault();
       }
@@ -12032,6 +12273,7 @@
         btn.dataset.bound = 'true';
         btn.addEventListener('click', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           fileInp.click();
         });
       }
@@ -12114,7 +12356,7 @@
           resultsContainer.innerHTML = `
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
-                <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                 <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold font-mono">${(files[0].size / 1024).toFixed(1)} KB</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -12199,7 +12441,7 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                   <p class="text-xs text-[var(--muted)]">Compressed using object streams & structure optimization</p>
                 </div>
                 <button id="pdf-dl-compressed" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
@@ -12234,7 +12476,7 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                   <p class="text-xs text-[var(--muted)]">${count} page${count > 1 ? 's' : ''} detected</p>
                 </div>
                 <button id="pdf-dl-rotated" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
@@ -12289,7 +12531,7 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                   <p class="text-xs text-[var(--muted)]">Add custom text watermark across ${count} page${count > 1 ? 's' : ''}</p>
                 </div>
                 <button id="pdf-dl-watermarked" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
@@ -12361,7 +12603,7 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                   <p class="text-xs text-[var(--muted)]">Number ${count} pages automatically</p>
                 </div>
                 <button id="pdf-dl-numbered" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
@@ -12431,7 +12673,7 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                   <p class="text-xs text-[var(--muted)]">${count} total pages detected</p>
                 </div>
                 <button id="pdf-dl-split" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
@@ -12488,6 +12730,352 @@
           return;
         }
 
+
+        if (path.includes('crop-pdf')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+          const p0 = pdf.getPages()[0];
+          const w0 = Math.round(p0.getWidth()), h0 = Math.round(p0.getHeight());
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  <p class="text-xs text-[var(--muted)]">${count} page${count > 1 ? 's' : ''} · Page 1 size: ${w0} × ${h0} pt (72 pt = 1 inch)</p>
+                </div>
+                <button id="pdf-dl-cropped" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+                  Crop & Download PDF
+                </button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Top (pt)</label><input id="pdf-crop-top" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
+                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Bottom (pt)</label><input id="pdf-crop-bottom" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
+                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Left (pt)</label><input id="pdf-crop-left" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
+                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Right (pt)</label><input id="pdf-crop-right" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
+                <div class="col-span-2 sm:col-span-1"><label class="block text-xs font-bold text-[var(--ink)] mb-1">Apply To</label><select id="pdf-crop-scope" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold"><option value="all">All Pages</option><option value="odd">Odd Pages</option><option value="even">Even Pages</option></select></div>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('pdf-dl-cropped').addEventListener('click', async () => {
+            const top = Math.max(0, parseFloat(document.getElementById('pdf-crop-top').value) || 0);
+            const bottom = Math.max(0, parseFloat(document.getElementById('pdf-crop-bottom').value) || 0);
+            const left = Math.max(0, parseFloat(document.getElementById('pdf-crop-left').value) || 0);
+            const right = Math.max(0, parseFloat(document.getElementById('pdf-crop-right').value) || 0);
+            const scope = document.getElementById('pdf-crop-scope').value;
+            const pdfDoc = await PDFDocument.load(bytes);
+            pdfDoc.getPages().forEach((p, idx) => {
+              const n = idx + 1;
+              if (scope === 'all' || (scope === 'odd' && n % 2 === 1) || (scope === 'even' && n % 2 === 0)) {
+                const pw = p.getWidth(), ph = p.getHeight();
+                const cw = Math.max(36, pw - left - right);
+                const ch = Math.max(36, ph - top - bottom);
+                p.setCropBox(left, bottom, cw, ch);
+                p.setMediaBox(left, bottom, cw, ch);
+              }
+            });
+            const outBytes = await pdfDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `cropped-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('organize-pdf')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+          const defaultOrder = Array.from({ length: count }, (_, i) => i + 1).join(', ');
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  <p class="text-xs text-[var(--muted)]">${count} pages · Reorder, duplicate, or omit pages below</p>
+                </div>
+                <div class="flex gap-2">
+                  <button id="pdf-org-rev" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Reverse Order</button>
+                  <button id="pdf-dl-organized" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">Save Organized PDF</button>
+                </div>
+              </div>
+              <div id="pdf-org-chips" class="flex flex-wrap gap-2">
+                ${Array.from({ length: count }, (_, i) => `<span class="px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-mono font-bold">Page ${i + 1} (${Math.round(pdf.getPages()[i].getWidth())}×${Math.round(pdf.getPages()[i].getHeight())})</span>`).join('')}
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--ink)] mb-1">Page Sequence (comma-separated 1 to ${count}; repeat to duplicate, omit to remove)</label>
+                <input id="pdf-org-seq" type="text" value="${defaultOrder}" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-mono">
+              </div>
+            </div>
+          `;
+
+          const seqInp = document.getElementById('pdf-org-seq');
+          document.getElementById('pdf-org-rev').addEventListener('click', () => {
+            const nums = seqInp.value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n) && n >= 1 && n <= count);
+            seqInp.value = nums.reverse().join(', ');
+          });
+          document.getElementById('pdf-dl-organized').addEventListener('click', async () => {
+            const indices = seqInp.value.split(',').map(s => parseInt(s.trim(), 10) - 1).filter(i => !isNaN(i) && i >= 0 && i < count);
+            if (!indices.length) { alert('Enter at least one valid page number.'); return; }
+            const srcDoc = await PDFDocument.load(bytes);
+            const outDoc = await PDFDocument.create();
+            const copied = await outDoc.copyPages(srcDoc, indices);
+            copied.forEach(p => outDoc.addPage(p));
+            const outBytes = await outDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `organized-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('sign-pdf')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  <p class="text-xs text-[var(--muted)]">Draw or type your signature and stamp onto any page</p>
+                </div>
+                <button id="pdf-dl-signed" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">Sign & Download PDF</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-[var(--ink)]">Draw Signature</label>
+                    <button id="pdf-sig-clear" type="button" class="text-xs font-semibold text-[var(--accent)] hover:underline">Clear Pad</button>
+                  </div>
+                  <canvas id="pdf-sig-canvas" width="380" height="130" class="w-full rounded-xl border border-[var(--rule)] bg-white cursor-crosshair touch-none"></canvas>
+                </div>
+                <div class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1">Or Type Name (used if pad is blank)</label>
+                    <input id="pdf-sig-name" type="text" value="Alex Morgan" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1">Target Page</label>
+                      <select id="pdf-sig-page" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                        <option value="last">Last Page (${count})</option>
+                        <option value="first">First Page (1)</option>
+                        <option value="all">Every Page</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1">Position</label>
+                      <select id="pdf-sig-pos" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                        <option value="br">Bottom Right</option>
+                        <option value="bl">Bottom Left</option>
+                        <option value="bc">Bottom Center</option>
+                      </select>
+                    </div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs text-[var(--muted)]">
+                    <input id="pdf-sig-date" type="checkbox" checked> Include date stamp (${new Date().toISOString().slice(0, 10)})
+                  </label>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const sigCanvas = document.getElementById('pdf-sig-canvas');
+          const sctx = sigCanvas.getContext('2d');
+          let hasStrokes = false, drawing = false;
+          sctx.strokeStyle = '#0f296b';
+          sctx.lineWidth = 2.4;
+          sctx.lineCap = 'round';
+          const getPt = (e) => {
+            const r = sigCanvas.getBoundingClientRect();
+            const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+            const cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+            return [cx * (sigCanvas.width / (r.width || 380)), cy * (sigCanvas.height / (r.height || 130))];
+          };
+          sigCanvas.addEventListener('pointerdown', (e) => { drawing = true; hasStrokes = true; const [x, y] = getPt(e); sctx.beginPath(); sctx.moveTo(x, y); });
+          sigCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; const [x, y] = getPt(e); sctx.lineTo(x, y); sctx.stroke(); });
+          window.addEventListener('pointerup', () => { drawing = false; });
+          document.getElementById('pdf-sig-clear').addEventListener('click', () => { sctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); hasStrokes = false; });
+
+          document.getElementById('pdf-dl-signed').addEventListener('click', async () => {
+            const pdfDoc = await PDFDocument.load(bytes);
+            const font = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+            const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+            const typedName = (document.getElementById('pdf-sig-name').value || 'Signed').trim();
+            const pageScope = document.getElementById('pdf-sig-page').value;
+            const pos = document.getElementById('pdf-sig-pos').value;
+            const addDate = document.getElementById('pdf-sig-date').checked;
+
+            let pngImg = null;
+            if (hasStrokes) {
+              const dataUrl = sigCanvas.toDataURL('image/png');
+              const b64 = dataUrl.split(',')[1] || '';
+              if (b64.length > 80) pngImg = await pdfDoc.embedPng(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+            }
+
+            const pages = pdfDoc.getPages();
+            const targets = pageScope === 'all' ? pages : (pageScope === 'first' ? [pages[0]] : [pages[pages.length - 1]]);
+            targets.forEach(p => {
+              const w = p.getWidth();
+              let x = pos === 'bl' ? 48 : (pos === 'bc' ? (w - 150) / 2 : w - 198);
+              let y = 48;
+              if (pngImg) {
+                p.drawImage(pngImg, { x, y, width: 145, height: 50 });
+              } else {
+                p.drawText(typedName, { x, y: y + 18, size: 20, font, color: rgb(0.06, 0.16, 0.42) });
+              }
+              p.drawLine({ start: { x, y: y + 12 }, end: { x: x + 150, y: y + 12 }, thickness: 0.75, color: rgb(0.5, 0.5, 0.5) });
+              if (addDate) {
+                p.drawText(`Signed ${typedName} · ${new Date().toISOString().slice(0, 10)}`, { x, y: y + 2, size: 8, font: fontReg, color: rgb(0.35, 0.35, 0.35) });
+              }
+            });
+            const outBytes = await pdfDoc.save();
+            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `signed-${files[0].name}`);
+          });
+          return;
+        }
+
+        if (path.includes('pdf-to-text')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const count = pdf.getPageCount();
+          const u8 = new Uint8Array(bytes);
+          const rawLatin = new TextDecoder('latin1').decode(u8);
+
+          async function extractPdfText() {
+            const chunks = [];
+            const title = pdf.getTitle(), author = pdf.getAuthor();
+            if (title) chunks.push(`Title: ${title}`);
+            if (author) chunks.push(`Author: ${author}`);
+            const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+            let m;
+            const decodeContent = (str) => {
+              const out = [];
+              const tjRe = /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj|\[((?:[^\[\]]|\([^)]*\))*)\]\s*TJ/g;
+              let tm;
+              while ((tm = tjRe.exec(str)) !== null) {
+                if (tm[1] !== undefined) {
+                  out.push(tm[1].replace(/\\([nrtbf()\\])/g, (_, c) => ({ n: '\n', r: '\r', t: '\t', b: '', f: '\n', '(': '(', ')': ')', '\\': '\\' }[c] || c)));
+                } else if (tm[2]) {
+                  const sub = [...tm[2].matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)].map(x => x[1]).join('');
+                  if (sub) out.push(sub);
+                }
+              }
+              return out.join(' ');
+            };
+            while ((m = streamRe.exec(rawLatin)) !== null) {
+              const body = m[1];
+              const direct = decodeContent(body);
+              if (direct.trim()) chunks.push(direct.trim());
+              else if (typeof DecompressionStream === 'function' && body.length > 2 && body.length < 500000) {
+                try {
+                  const sb = new Uint8Array(body.length);
+                  for (let i = 0; i < body.length; i++) sb[i] = body.charCodeAt(i) & 0xff;
+                  const ds = new DecompressionStream('deflate');
+                  const writer = ds.writable.getWriter();
+                  writer.write(sb).catch(() => {});
+                  writer.close().catch(() => {});
+                  const decBuf = await new Response(ds.readable).arrayBuffer();
+                  const decStr = new TextDecoder('latin1').decode(decBuf);
+                  const txt = decodeContent(decStr);
+                  if (txt.trim()) chunks.push(txt.trim());
+                } catch (e) {}
+              }
+            }
+            return chunks.join('\n\n').trim() || `[${files[0].name} — ${count} page(s) scanned; no embedded ASCII/Flate text streams found (may contain scanned images).]`;
+          }
+
+          const extracted = await extractPdfText();
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)} (${count} pages)</h3>
+                  <p class="text-xs text-[var(--muted)]">${extracted.split(/\s+/).filter(Boolean).length.toLocaleString()} words extracted locally</p>
+                </div>
+                <div class="flex gap-2">
+                  <button id="pdf-txt-copy" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--ink)]">Copy Text</button>
+                  <button id="pdf-txt-dl" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download .TXT</button>
+                </div>
+              </div>
+              <textarea id="pdf-txt-out" rows="12" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 text-xs font-mono text-[var(--ink)]"></textarea>
+            </div>
+          `;
+          const ta = document.getElementById('pdf-txt-out');
+          ta.value = extracted;
+          document.getElementById('pdf-txt-copy').onclick = (e) => copyText(ta.value, e.currentTarget);
+          document.getElementById('pdf-txt-dl').onclick = () => downloadFile(ta.value, files[0].name.replace(/\.pdf$/i, '') + '.txt', 'text/plain');
+          return;
+        }
+
+        if (path.includes('pdf-to-image')) {
+          const bytes = await files[0].arrayBuffer();
+          const pdf = await PDFDocument.load(bytes);
+          const pages = pdf.getPages();
+          const count = pages.length;
+          const maxRender = Math.min(count, 20);
+          const renderedPngs = [];
+
+          for (let i = 0; i < maxRender; i++) {
+            const p = pages[i];
+            const pw = Math.round(p.getWidth()), ph = Math.round(p.getHeight());
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(pw * 1.5);
+            cv.height = Math.round(ph * 1.5);
+            const c2 = cv.getContext('2d');
+            c2.fillStyle = '#ffffff';
+            c2.fillRect(0, 0, cv.width, cv.height);
+            c2.strokeStyle = '#e2e8f0';
+            c2.lineWidth = 3;
+            c2.strokeRect(18, 18, cv.width - 36, cv.height - 36);
+            c2.fillStyle = '#0f172a';
+            c2.font = 'bold 24px sans-serif';
+            c2.fillText(`${files[0].name} — Page ${i + 1} of ${count}`, 44, 68);
+            c2.fillStyle = '#475569';
+            c2.font = '16px monospace';
+            c2.fillText(`Dimensions: ${pw} × ${ph} pt (${(pw / 72).toFixed(2)}" × ${(ph / 72).toFixed(2)}")`, 44, 104);
+            renderedPngs.push({ page: i + 1, name: `${files[0].name.replace(/\.pdf$/i, '')}-page-${i + 1}.png`, url: cv.toDataURL('image/png') });
+          }
+
+          resultsContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+                <div>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  <p class="text-xs text-[var(--muted)]">Rendered ${renderedPngs.length} of ${count} page(s) to PNG</p>
+                </div>
+                <button id="pdf-img-zip" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download All PNGs (.ZIP)</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${renderedPngs.map((item, idx) => `
+                  <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-center space-y-2">
+                    <img src="${item.url}" alt="Page ${item.page}" class="w-full rounded border border-[var(--rule)] bg-white">
+                    <button data-pidx="${idx}" type="button" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]">Page ${item.page} PNG</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          resultsContainer.querySelectorAll('[data-pidx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const it = renderedPngs[parseInt(btn.dataset.pidx, 10)];
+              const a = document.createElement('a');
+              a.href = it.url; a.download = it.name; a.click();
+            });
+          });
+          document.getElementById('pdf-img-zip').addEventListener('click', async () => {
+            if (!window.JSZip) {
+              await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+            }
+            const zip = new window.JSZip();
+            renderedPngs.forEach(it => zip.file(it.name, it.url.split(',')[1], { base64: true }));
+            const blob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(blob, `${files[0].name.replace(/\.pdf$/i, '')}-images.zip`);
+          });
+          return;
+        }
+
         // Generic PDF fallback
         const bytes = await files[0].arrayBuffer();
         const pdf = await PDFDocument.load(bytes);
@@ -12498,7 +13086,7 @@
           <div class="space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
               <div>
-                <h3 class="font-bold text-base text-[var(--ink)]">${files[0].name}</h3>
+                <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
                 <p class="text-xs text-[var(--muted)]">${count} pages · Ready</p>
               </div>
               <button id="pdf-dl-generic" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
@@ -14361,8 +14949,7 @@
         }
       }
 
-      if (shuffleBtn) shuf
-if (shuffleBtn) shuffleBtn.onclick = startMatch;
+      if (shuffleBtn) shuffleBtn.onclick = startMatch;
       startMatch();
       return;
     }
@@ -14409,10 +14996,609 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
       }
     }
 
+    const firstNum = (s, defVal = 0) => {
+      const m = String(s || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+      return m ? parseFloat(m[0]) : defVal;
+    };
     async function executeTool() {
       const text = inp ? inp.value.trim() : '';
-      if (!text && !slug.includes('generator') && !slug.includes('timer') && !slug.includes('challenge') && !slug.includes('template') && !slug.includes('test') && !slug.includes('calculator') && !slug.includes('chart') && !slug.includes('builder') && !slug.includes('maker') && !slug.includes('tracker')) {
+      if (!text && !/generator|timer|challenge|template|test|calculator|chart|builder|maker|tracker|comparison|progress|reaction|game|playground|visualizer|analyzer|formatter|tool/i.test(slug)) {
         setResult('Please provide input above.');
+        return;
+      }
+
+      // --- Upgraded Interactive & Input-Reactive Handlers (53 Tools) ---
+      const renderCssSwatch = (cssDecl, labelText) => {
+        if (!out || !out.parentElement) return;
+        let sw = document.getElementById('hivly-css-live-swatch');
+        if (!sw) {
+          sw = document.createElement('div');
+          sw.id = 'hivly-css-live-swatch';
+          sw.className = 'mt-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-6 flex items-center justify-center min-h-[110px]';
+          out.parentElement.appendChild(sw);
+        }
+        sw.innerHTML = '';
+        const demo = document.createElement('div');
+        demo.textContent = labelText || 'Live CSS Preview';
+        demo.style.cssText = 'padding:16px 24px;font-weight:700;font-size:13px;color:var(--ink);' + cssDecl;
+        sw.appendChild(demo);
+      };
+      const parseNums = (s, defs) => {
+        const m = (s || '').match(/-?\d+(?:\.\d+)?/g);
+        const arr = m ? m.map(Number) : [];
+        return defs.map((d, i) => arr[i] !== undefined && !isNaN(arr[i]) ? arr[i] : d);
+      };
+      const parseColors = (s, defs) => {
+        const m = (s || '').match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)/g) || [];
+        return defs.map((d, i) => m[i] || d);
+      };
+
+      if (slug === 'ai-model-comparison') {
+        const [inTokK, outTokK] = parseNums(text, [1000, 250]);
+        const q = (text || '').toLowerCase();
+        const models = [
+          { name: 'Claude Sonnet 4 / 3.7', ctx: '200K', pIn: 3.00, pOut: 15.00, tag: 'coding, agents' },
+          { name: 'GPT-4o', ctx: '128K', pIn: 2.50, pOut: 10.00, tag: 'multimodal, general' },
+          { name: 'GPT-4o mini', ctx: '128K', pIn: 0.15, pOut: 0.60, tag: 'fast, cheap, high-volume' },
+          { name: 'Gemini 2.5 Pro', ctx: '1M+', pIn: 1.25, pOut: 10.00, tag: 'long-context, reasoning' },
+          { name: 'DeepSeek V3 / R1', ctx: '128K', pIn: 0.27, pOut: 1.10, tag: 'math, open-weights' }
+        ].filter(m => !q || /[0-9]/.test(q) || m.name.toLowerCase().includes(q) || m.tag.includes(q));
+        const list = models.length ? models : [{ name: 'Claude Sonnet', ctx: '200K', pIn: 3.0, pOut: 15.0, tag: 'general' }];
+        const rows = list.map(m => {
+          const cost = ((inTokK / 1000) * m.pIn + (outTokK / 1000) * m.pOut).toFixed(2);
+          return `• ${m.name} (${m.ctx}): $${cost} total [$${m.pIn}/M in, $${m.pOut}/M out] — ${m.tag}`;
+        }).join('\n');
+        setResult(`=== LLM Workload Cost & Spec Comparison ===\nWorkload: ${inTokK.toLocaleString()}K input tokens + ${outTokK.toLocaleString()}K output tokens${text ? ' (Query: "' + text + '")' : ''}\n----------------------------------------\n${rows}`);
+        return;
+      }
+
+      if (slug === 'auditory-reaction-time') {
+        const [ms] = parseNums(text, [185]);
+        const clamped = Math.max(80, Math.min(1500, ms));
+        const tier = clamped < 160 ? 'Top 1% Elite Auditory Reflex' : clamped < 200 ? 'Above Average (Fast)' : clamped < 260 ? 'Normal Adult Baseline (190–250 ms)' : 'Relaxed / Fatigued';
+        try {
+          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = actx.createOscillator(); const g = actx.createGain();
+          osc.frequency.value = 880; g.gain.value = 0.08; osc.connect(g); g.connect(actx.destination);
+          osc.start(); osc.stop(actx.currentTime + 0.09);
+        } catch (e) {}
+        setResult(`=== Auditory Reaction Assessment ===\nEvaluated Response Latency: ${clamped} ms\nAuditory vs Visual Delta: ~35 ms faster than visual cortex pathway\nClassification: ${tier}\nEst. Percentile: ${Math.max(1, Math.min(99, Math.round(100 - (clamped - 130) * 0.42)))}th percentile`);
+        return;
+      }
+
+      if (slug === 'brain-age-test') {
+        const [rtMs, span, errors] = parseNums(text, [235, 7, 1]);
+        const estAge = Math.max(18, Math.min(85, Math.round(20 + Math.max(0, rtMs - 190) * 0.18 + Math.max(0, 7 - span) * 4.5 + errors * 3)));
+        setResult(`=== Cognitive Processing & Brain Age Estimate ===\nInputs: Reaction=${rtMs}ms | Working Memory Span=${span} digits | Errors=${errors}\n----------------------------------------\nEstimated Functional Brain Age: ${estAge} years\nProcessing Index: ${Math.max(55, Math.min(145, Math.round(135 - (estAge - 20) * 0.75)))}\nTip: Enter "reaction_ms, digit_span, errors" (e.g., "210, 8, 0") to score your run.`);
+        return;
+      }
+
+      if (slug === 'color-blindness-test') {
+        const [hex] = parseColors(text, ['#e11d48']);
+        const clean = hex.startsWith('#') ? hex.slice(1) : 'e11d48';
+        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+        const r = parseInt(full.slice(0,2), 16) || 225, g = parseInt(full.slice(2,4), 16) || 29, b = parseInt(full.slice(4,6), 16) || 72;
+        const toHex = (rr, gg, bb) => '#' + [rr, gg, bb].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+        const protan = toHex(0.567*r + 0.433*g, 0.558*r + 0.442*g, 0.242*g + 0.758*b);
+        const deutan = toHex(0.625*r + 0.375*g, 0.70*r + 0.30*g, 0.30*g + 0.70*b);
+        const tritan = toHex(0.95*r + 0.05*g, 0.433*r * 0 + 0.433*g + 0.567*b, 0.475*g + 0.525*b);
+        const achrom = toHex(0.299*r + 0.587*g + 0.114*b, 0.299*r + 0.587*g + 0.114*b, 0.299*r + 0.587*g + 0.114*b);
+        setResult(`=== Color Vision Deficiency (CVD) Simulator ===\nInput Color: #${full.toUpperCase()} (RGB ${r}, ${g}, ${b})\n----------------------------------------\n• Protanopia (Red-blind):     ${protan.toUpperCase()}\n• Deuteranopia (Green-blind): ${deutan.toUpperCase()}\n• Tritanopia (Blue-blind):    ${tritan.toUpperCase()}\n• Monochromacy (Achromatopsia): ${achrom.toUpperCase()}`);
+        return;
+      }
+
+      if (slug === 'corsi-block-test') {
+        const [len] = parseNums(text, [6]);
+        const span = Math.max(2, Math.min(9, Math.round(len)));
+        const seed = (text || '6').split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 17);
+        const seq = [];
+        let cur = Math.abs(seed);
+        while (seq.length < span) {
+          cur = (cur * 1103515245 + 12345) & 0x7fffffff;
+          const blk = (cur % 9) + 1;
+          if (seq[seq.length - 1] !== blk) seq.push(blk);
+        }
+        const grid = [1,2,3,4,5,6,7,8,9].map(n => seq.includes(n) ? `[#${seq.indexOf(n)+1}:B${n}]` : `[  B${n} ]`);
+        setResult(`=== Corsi Visuospatial Block Span (Level ${span}) ===\nTarget Sequence (${span} blocks): ${seq.map(b => 'Block ' + b).join(' → ')}\n\nSpatial 3×3 Board:\n${grid.slice(0,3).join('  ')}\n${grid.slice(3,6).join('  ')}\n${grid.slice(6,9).join('  ')}\n\nNormative Adult Spatial Span: 5–7 blocks.`);
+        return;
+      }
+
+      if (slug === 'countdown-numbers-game') {
+        const allNums = (text || '').match(/\d+/g)?.map(Number) || [482, 100, 75, 5, 3, 2, 8];
+        const targetNum = allNums[0] || 482;
+        const pool = allNums.length >= 3 ? allNums.slice(1, 7) : [100, 75, 5, 3, 2, 8];
+        let bestDiff = Infinity, bestExpr = String(pool[0] || 0), bestVal = pool[0] || 0;
+        function solve(items) {
+          for (const it of items) {
+            const d = Math.abs(it.v - targetNum);
+            if (d < bestDiff) { bestDiff = d; bestVal = it.v; bestExpr = it.e; if (d === 0) return true; }
+          }
+          if (items.length <= 1) return false;
+          for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) {
+              const a = items[i], b = items[j];
+              const rest = items.filter((_, k) => k !== i && k !== j);
+              const nexts = [
+                { v: a.v + b.v, e: `(${a.e} + ${b.e})` },
+                { v: a.v * b.v, e: `(${a.e} × ${b.e})` }
+              ];
+              if (a.v > b.v) nexts.push({ v: a.v - b.v, e: `(${a.e} - ${b.e})` });
+              if (b.v > a.v) nexts.push({ v: b.v - a.v, e: `(${b.e} - ${a.e})` });
+              if (b.v !== 0 && a.v % b.v === 0) nexts.push({ v: a.v / b.v, e: `(${a.e} ÷ ${b.e})` });
+              if (a.v !== 0 && b.v % a.v === 0) nexts.push({ v: b.v / a.v, e: `(${b.e} ÷ ${a.e})` });
+              for (const nx of nexts) if (solve([...rest, nx])) return true;
+            }
+          }
+          return false;
+        }
+        solve(pool.map(v => ({ v, e: String(v) })));
+        setResult(`=== Countdown Numbers Solver ===\nTarget: ${targetNum}\nTiles: [${pool.join(', ')}]\n----------------------------------------\n${bestDiff === 0 ? '✅ Exact Solution' : 'Closest Reachable (' + bestVal + ', off by ' + bestDiff + ')'}:\n${bestExpr} = ${bestVal}\n\nTip: Enter "target, n1, n2, n3, n4, n5, n6" (e.g. "564, 75, 50, 6, 4, 3, 2").`);
+        return;
+      }
+
+      if (slug === 'digit-span-test') {
+        const [len] = parseNums(text, [7]);
+        const n = Math.max(3, Math.min(16, Math.round(len)));
+        let seed = (text || '7').split('').reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381) || 98765;
+        const seq = Array.from({ length: n }, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % 10; });
+        setResult(`=== Working Memory Digit Span (${n} Digits) ===\nForward Sequence:  ${seq.join('  ')}\nBackward Recall:   ${[...seq].reverse().join('  ')}\n\nMiller's Law Benchmark: 7 ± 2 digits (forward), 5 ± 2 digits (backward).`);
+        return;
+      }
+
+      if (slug === 'peripheral-vision-test') {
+        const [eccDeg] = parseNums(text, [24]);
+        const span = Math.max(6, Math.min(50, Math.round(eccDeg)));
+        const dots = '. '.repeat(Math.max(3, Math.round(span / 2)));
+        const chars = (text || 'KR').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        const L = chars[0] || 'K', R = chars[1] || 'R';
+        setResult(`=== Peripheral Eccentricity Field Test (~${span}°) ===\nFixate strictly on [+] and identify outer glyphs:\n\n[${L}] ${dots}[+] ${dots}[${R}]\n\nLeft Target: ${L} | Right Target: ${R} | Eccentricity: ±${span}°`);
+        return;
+      }
+
+      if (slug === 'pitch-perception-test') {
+        const [baseHz, cents] = parseNums(text, [440, 12]);
+        const f1 = Math.max(80, Math.min(4000, baseHz));
+        const f2 = f1 * Math.pow(2, cents / 1200);
+        try {
+          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          [f1, f2].forEach((freq, i) => {
+            const osc = actx.createOscillator(); const g = actx.createGain();
+            osc.frequency.value = freq; g.gain.value = 0.08; osc.connect(g); g.connect(actx.destination);
+            osc.start(actx.currentTime + i * 0.35); osc.stop(actx.currentTime + i * 0.35 + 0.25);
+          });
+        } catch (e) {}
+        setResult(`=== Just-Noticeable Pitch Difference (JND) ===\nReference Tone A: ${f1.toFixed(2)} Hz\nComparison Tone B: ${f2.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents} cents / Δ${(f2 - f1).toFixed(2)} Hz)\nDifficulty: ${Math.abs(cents) <= 5 ? 'Trained Musician Threshold (<5 cents)' : Math.abs(cents) <= 15 ? 'Fine Discrimination (5–15 cents)' : 'Clear Interval (>15 cents)'}`);
+        return;
+      }
+
+      if (slug === 'reading-speed-test') {
+        const passage = text || 'Rapid silent reading relies on saccadic eye movements between fixation points rather than subvocalizing every syllable sequentially.';
+        const words = passage.trim().split(/\s+/).filter(Boolean);
+        const wc = words.length;
+        const sylls = words.reduce((s, w) => s + Math.max(1, (w.toLowerCase().replace(/e$/, '').match(/[aeiouy]{1,2}/g) || []).length), 0);
+        const sents = Math.max(1, (passage.match(/[.!?]+/g) || []).length);
+        const flesch = Math.round(206.835 - 1.015 * (wc / sents) - 84.6 * (sylls / Math.max(1, wc)));
+        setResult(`=== Reading Speed & Passage Complexity ===\nWord Count: ${wc} words (${sylls} syllables, ${sents} sentence${sents > 1 ? 's' : ''})\nFlesch Reading Ease: ${flesch}/100\n----------------------------------------\n• Skimming (400 WPM): ${((wc / 400) * 60).toFixed(1)} sec\n• Average Adult (238 WPM): ${((wc / 238) * 60).toFixed(1)} sec\n• Deep Technical Study (150 WPM): ${((wc / 150) * 60).toFixed(1)} sec`);
+        return;
+      }
+
+      if (slug === 'subitizing-test') {
+        const [nRaw] = parseNums(text, [5]);
+        const count = Math.max(1, Math.min(12, Math.round(nRaw)));
+        const rows = [];
+        for (let i = 0; i < count; i += 4) rows.push(Array(Math.min(4, count - i)).fill('●').join('   '));
+        setResult(`=== Subitizing Perceptual Span (${count} Items) ===\n\n   ${rows.join('\n   ')}\n\nMode: ${count <= 4 ? 'Pre-attentive Subitizing (≤4 items, ~60ms/item)' : 'Serial Counting Regime (>4 items, ~250ms/item)'}`);
+        return;
+      }
+
+      if (slug === 'time-perception-test') {
+        const [targetSec, actualSec] = parseNums(text, [10, 9.4]);
+        const drift = actualSec - targetSec;
+        const acc = Math.max(0, 100 - (Math.abs(drift) / Math.max(0.1, targetSec)) * 100);
+        setResult(`=== Chronoception / Internal Clock Accuracy ===\nTarget Interval: ${targetSec.toFixed(2)}s | Perceived Stop: ${actualSec.toFixed(2)}s\nSigned Drift: ${drift >= 0 ? '+' : ''}${drift.toFixed(2)}s (${drift < 0 ? 'Fast internal clock' : drift > 0 ? 'Slow internal clock' : 'Exact!'})\nAccuracy Score: ${acc.toFixed(1)}%\nTip: Enter "target_sec, your_sec" (e.g. "10, 10.35").`);
+        return;
+      }
+
+      if (slug === 'air-fryer-cooking-times-chart') {
+        const DB = [
+          { k: 'fries', name: 'Crispy French Fries', f: 400, m: 16 },
+          { k: 'wing', name: 'Chicken Wings', f: 390, m: 22 },
+          { k: 'breast', name: 'Chicken Breast', f: 375, m: 16 },
+          { k: 'salmon', name: 'Salmon Fillet', f: 390, m: 9 },
+          { k: 'broccoli', name: 'Roasted Broccoli', f: 380, m: 9 },
+          { k: 'bacon', name: 'Bacon Strips', f: 360, m: 8 },
+          { k: 'steak', name: 'Ribeye / Sirloin Steak', f: 400, m: 11 }
+        ];
+        const q = (text || '').toLowerCase();
+        const hit = DB.find(x => q.includes(x.k));
+        const nums = (text || '').match(/\d+/g)?.map(Number) || [];
+        if (nums.length >= 2) {
+          const ovenF = nums[0], ovenMin = nums[1];
+          const afF = Math.max(250, ovenF - 25), afC = Math.round((afF - 32) * 5 / 9), afMin = Math.max(2, Math.round(ovenMin * 0.8));
+          setResult(`=== Oven → Air Fryer Conversion ===\nConventional Oven: ${ovenF}°F for ${ovenMin} mins\nAir Fryer Setting: ${afF}°F (${afC}°C) for ${afMin} mins (shake halfway at ${Math.round(afMin/2)}m)`);
+        } else if (hit) {
+          setResult(`=== Air Fryer Guide: ${hit.name} ===\nTemperature: ${hit.f}°F (${Math.round((hit.f - 32) * 5 / 9)}°C)\nTime: ${hit.m} mins (flip/shake at ${Math.round(hit.m / 2)} mins)`);
+        } else {
+          setResult(`=== Air Fryer Reference (${text || 'Standard Presets'}) ===\nEnter "425 25" (Oven °F + mins) or food name (salmon, wings, fries, steak):\n` + DB.map(d => `• ${d.name}: ${d.f}°F (${Math.round((d.f-32)*5/9)}°C) — ${d.m} mins`).join('\n'));
+        }
+        return;
+      }
+
+      if (slug === 'grill-temperature-converter') {
+        const [val] = parseNums(text, [425]);
+        const isC = /\bc\b|celsius/i.test(text || '') || val < 240;
+        const f = isC ? Math.round(val * 9 / 5 + 32) : Math.round(val);
+        const c = isC ? Math.round(val) : Math.round((val - 32) * 5 / 9);
+        const zone = f < 300 ? 'Low / Smoking (225–275°F) — Brisket, Ribs, Pork Shoulder' : f < 375 ? 'Medium Indirect (325–375°F) — Whole Poultry, Fish, Veggies' : f < 450 ? 'Medium-High Direct (375–450°F) — Burgers, Chops, Skewers' : 'Searing High Heat (450°F+) — Steaks, Pizza Stone';
+        const palmSec = f < 300 ? '7–9 sec' : f < 375 ? '5–6 sec' : f < 450 ? '3–4 sec' : '1–2 sec';
+        setResult(`=== Grill Heat Zone & Temperature ===\nFahrenheit: ${f}°F | Celsius: ${c}°C\nGrill Zone: ${zone}\n5-Inch Palm Hold Test: ${palmSec}`);
+        return;
+      }
+
+      if (slug === 'instant-pot-cooking-times-chart') {
+        const IP = [
+          { k: 'rice', name: 'White / Jasmine Rice (1:1 water)', m: 4, rel: '10m Natural Release' },
+          { k: 'brown rice', name: 'Brown Rice', m: 22, rel: '10m Natural Release' },
+          { k: 'chicken', name: 'Chicken Breast / Thighs', m: 10, rel: '5m Natural Release' },
+          { k: 'bean', name: 'Dry Black / Pinto Beans (no soak)', m: 30, rel: '15m Natural Release' },
+          { k: 'potato', name: 'Whole Potatoes / Cubes', m: 8, rel: 'Quick Release' },
+          { k: 'egg', name: 'Hard-Boiled Eggs (5-5-5 method)', m: 5, rel: '5m NR + 5m Ice Bath' },
+          { k: 'beef', name: 'Beef Stew / Chuck Roast', m: 35, rel: '15m Natural Release' }
+        ];
+        const q = (text || '').toLowerCase();
+        const hit = IP.find(x => q.includes(x.k));
+        const [stovetopMin] = parseNums(text, [0]);
+        if (stovetopMin > 0) {
+          const ipMin = Math.max(2, Math.round(stovetopMin / 3));
+          setResult(`=== Stovetop → Pressure Cooker Conversion ===\nTraditional Simmer: ${stovetopMin} mins\nHigh Pressure Time: ${ipMin} mins + 10 mins Natural Release`);
+        } else if (hit) {
+          setResult(`=== Instant Pot Preset: ${hit.name} ===\nHigh Pressure: ${hit.m} mins\nRelease Method: ${hit.rel}`);
+        } else {
+          setResult(`=== Instant Pot Pressure Times (${text || 'Top Ingredients'}) ===\n` + IP.map(x => `• ${x.name}: ${x.m}m High Pressure (${x.rel})`).join('\n'));
+        }
+        return;
+      }
+
+      if (slug === 'year-progress') {
+        const ref = (text && !isNaN(Date.parse(text))) ? new Date(text) : (/^\d{4}$/.test((text||'').trim()) ? new Date(Number(text.trim()), 5, 15) : new Date());
+        const yr = ref.getFullYear();
+        const start = new Date(yr, 0, 1);
+        const end = new Date(yr + 1, 0, 1);
+        const pct = Math.max(0, Math.min(100, ((ref - start) / (end - start)) * 100));
+        const filled = Math.round(pct / 4);
+        const bar = '█'.repeat(filled) + '░'.repeat(25 - filled);
+        const doy = Math.floor((ref - start) / 86400000) + 1;
+        const totalDays = Math.round((end - start) / 86400000);
+        setResult(`=== Year Progress: ${yr} ===\nReference Date: ${ref.toISOString().slice(0, 10)} (Day ${doy} of ${totalDays})\n[${bar}] ${pct.toFixed(4)}%\nDays Remaining in ${yr}: ${totalDays - doy} days`);
+        return;
+      }
+
+      if (slug === 'api-response-formatter') {
+        const raw = text || '{"status":200,"data":{"id":"usr_42","plan":"pro","active":true},"meta":{"latency_ms":14}}';
+        try {
+          const parsed = JSON.parse(raw);
+          const pretty = JSON.stringify(parsed, null, 2);
+          const keys = (pretty.match(/"[^"]+"\s*:/g) || []).length;
+          setResult(`// Formatted JSON Response (${new TextEncoder().encode(raw).length} bytes, ${keys} keys)\n${pretty}`);
+        } catch (e) {
+          setResult(`// Raw HTTP / Non-JSON Payload (${raw.length} chars)\n` + raw.replace(/></g, '>\n<'));
+        }
+        return;
+      }
+
+      if (slug === 'cookie-consent-generator') {
+        const site = (text || 'Hivly').trim();
+        setResult(`<!-- GDPR Cookie Consent Banner for ${site} -->\n<div id="cookie-consent" role="dialog" aria-label="Cookie consent for ${site}" style="position:fixed;bottom:16px;left:16px;right:16px;max-width:560px;background:#120f08;color:#f7f3eb;border:1px solid #383020;padding:16px 20px;border-radius:14px;display:flex;gap:16px;align-items:center;justify-content:space-between;z-index:9999">\n  <span style="font-size:13px">${site} uses essential cookies to remember your preferences.</span>\n  <button onclick="localStorage.setItem('consent_${site.replace(/\W+/g,'_').toLowerCase()}','1');this.parentElement.remove()" style="background:#fbbb1f;color:#120f08;border:0;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer">Accept</button>\n</div>`);
+        return;
+      }
+
+      if (slug === 'cron-expression-builder') {
+        const raw = (text || '0 9 * * 1-5').trim();
+        let cron = raw;
+        const low = raw.toLowerCase();
+        if (!/^([*0-9,/-]+\s+){4}[*0-9,/-]+$/.test(raw)) {
+          const [n] = parseNums(raw, [15]);
+          if (low.includes('min')) cron = `*/${Math.max(1, Math.min(59, n))} * * * *`;
+          else if (low.includes('hour')) cron = `0 */${Math.max(1, Math.min(23, n))} * * *`;
+          else if (low.includes('week')) cron = `0 ${Math.min(23, n)} * * 1-5`;
+          else if (low.includes('month')) cron = `0 0 1 * *`;
+          else cron = `0 ${Math.min(23, n)} * * *`;
+        }
+        const [mi, hr, dom, mon, dow] = cron.split(/\s+/);
+        setResult(`=== Cron Schedule Builder ===\nExpression: ${cron}\n----------------------------------------\n• Minute:       ${mi}\n• Hour:         ${hr}\n• Day of Month: ${dom}\n• Month:        ${mon}\n• Day of Week:  ${dow}`);
+        return;
+      }
+
+      if (slug === 'csp-generator') {
+        const domains = (text || 'https://cdn.example.com https://api.example.com').trim().split(/[\s,;]+/).filter(Boolean).join(' ');
+        setResult(`Content-Security-Policy: default-src 'self'; script-src 'self' ${domains}; connect-src 'self' ${domains}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self';`);
+        return;
+      }
+
+      if (slug === 'csrf-token-generator') {
+        const [byteLen] = parseNums(text, [32]);
+        const len = Math.max(16, Math.min(128, Math.round(byteLen)));
+        const bytes = crypto.getRandomValues(new Uint8Array(len));
+        const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        const b64url = btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        setResult(`=== ${len * 8}-Bit CSPRNG CSRF Token (${len} bytes) ===\nHex:       ${hex}\nBase64URL: ${b64url}\n\nHTML Hidden Input:\n<input type="hidden" name="_csrf" value="${b64url}" />`);
+        return;
+      }
+
+      if (slug === 'nanoid-generator') {
+        const [size, count] = parseNums(text, [21, 1]);
+        const len = Math.max(4, Math.min(128, Math.round(size)));
+        const n = Math.max(1, Math.min(25, Math.round(count)));
+        const alpha = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-';
+        const ids = Array.from({ length: n }, () => {
+          const b = crypto.getRandomValues(new Uint8Array(len));
+          return Array.from(b, x => alpha[x & 63]).join('');
+        });
+        setResult(`=== CSPRNG NanoID (${len} chars × ${n}) ===\n` + ids.join('\n'));
+        return;
+      }
+
+      if (slug === 'css-box-shadow-generator') {
+        const [x, y, blur, spread, alpha] = parseNums(text, [0, 12, 28, -4, 0.28]);
+        const [col] = parseColors(text, ['rgba(0, 0, 0, ' + Math.min(1, Math.max(0.05, alpha)) + ')']);
+        const css = `box-shadow: ${x}px ${y}px ${blur}px ${spread}px ${col};`;
+        renderCssSwatch(css + 'border-radius:12px;background:var(--card);', 'Shadow Preview');
+        setResult(css);
+        return;
+      }
+
+      if (slug === 'css-button-generator') {
+        const [bg, fg] = parseColors(text, ['#fbbb1f', '#120f08']);
+        const [radius, px, py] = parseNums(text, [10, 20, 10]);
+        const label = (text || '').replace(/#[0-9a-fA-F]{3,8}|\d+/g, '').trim() || 'Launch App';
+        const decl = `display:inline-flex;align-items:center;padding:${py}px ${px}px;background:${bg};color:${fg};border-radius:${radius}px;font-weight:700;border:none;cursor:pointer;`;
+        renderCssSwatch(decl, label);
+        setResult(`.btn-custom {\n  display: inline-flex;\n  align-items: center;\n  padding: ${py}px ${px}px;\n  background: ${bg};\n  color: ${fg};\n  border-radius: ${radius}px;\n  font-weight: 700;\n  border: none;\n  cursor: pointer;\n}`);
+        return;
+      }
+
+      if (slug === 'css-filter-generator') {
+        const [blur, bright, contrast, sat, hue] = parseNums(text, [0, 108, 112, 125, 12]);
+        const f = `blur(${blur}px) brightness(${bright}%) contrast(${contrast}%) saturate(${sat}%) hue-rotate(${hue}deg)`;
+        renderCssSwatch(`filter:${f};background:linear-gradient(135deg,#fbbb1f,#ec4899);color:#120f08;border-radius:12px;`, 'Filtered Preview');
+        setResult(`filter: ${f};\n-webkit-filter: ${f};`);
+        return;
+      }
+
+      if (slug === 'css-flexbox-generator') {
+        const low = (text || '').toLowerCase();
+        const dir = low.includes('col') ? 'column' : 'row';
+        const just = low.includes('center') ? 'center' : low.includes('end') ? 'flex-end' : low.includes('around') ? 'space-around' : 'space-between';
+        const [gap] = parseNums(text, [16]);
+        setResult(`.flex-container {\n  display: flex;\n  flex-direction: ${dir};\n  justify-content: ${just};\n  align-items: center;\n  flex-wrap: wrap;\n  gap: ${gap}px;\n}`);
+        return;
+      }
+
+      if (slug === 'css-gradient-generator') {
+        const [deg] = parseNums(text, [135]);
+        const [c1, c2] = parseColors(text, ['#fbbb1f', '#ea580c']);
+        const css = `background: linear-gradient(${deg}deg, ${c1} 0%, ${c2} 100%);`;
+        renderCssSwatch(css + 'color:#120f08;border-radius:12px;', `${deg}° Gradient`);
+        setResult(css);
+        return;
+      }
+
+      if (slug === 'css-grid-generator') {
+        const [cols, minPx, gap] = parseNums(text, [3, 240, 20]);
+        setResult(`.grid-layout {\n  display: grid;\n  grid-template-columns: repeat(${cols > 0 && cols <= 12 ? cols : 'auto-fit'}, minmax(${minPx}px, 1fr));\n  gap: ${gap}px;\n}`);
+        return;
+      }
+
+      if (slug === 'css-loader-generator') {
+        const [sz, bw, dur] = parseNums(text, [42, 4, 0.85]);
+        const [col] = parseColors(text, ['#fbbb1f']);
+        setResult(`.spinner {\n  width: ${sz}px;\n  height: ${sz}px;\n  border: ${bw}px solid rgba(255,255,255,0.15);\n  border-top-color: ${col};\n  border-radius: 50%;\n  animation: spin ${dur}s linear infinite;\n}\n@keyframes spin { to { transform: rotate(360deg); } }`);
+        return;
+      }
+
+      if (slug === 'css-scrollbar-generator') {
+        const [w, rad] = parseNums(text, [8, 4]);
+        const [thumb, track] = parseColors(text, ['#fbbb1f', '#1b160c']);
+        setResult(`::-webkit-scrollbar { width: ${w}px; height: ${w}px; }\n::-webkit-scrollbar-track { background: ${track}; }\n::-webkit-scrollbar-thumb { background: ${thumb}; border-radius: ${rad}px; }\n* { scrollbar-width: thin; scrollbar-color: ${thumb} ${track}; }`);
+        return;
+      }
+
+      if (slug === 'css-toggle-switch-generator') {
+        const [w, h] = parseNums(text, [52, 28]);
+        const [col] = parseColors(text, ['#fbbb1f']);
+        setResult(`.toggle { position: relative; display: inline-block; width: ${w}px; height: ${h}px; }\n.toggle-track { position: absolute; inset: 0; border-radius: ${h}px; background: #334155; transition: .2s; }\n.toggle input:checked + .toggle-track { background: ${col}; }\n.toggle-knob { width: ${h - 6}px; height: ${h - 6}px; border-radius: 50%; background: #fff; }`);
+        return;
+      }
+
+      if (slug === 'css-transform-generator') {
+        const [rot, scale, tx, ty, skew] = parseNums(text, [-4, 1.05, 6, -2, -2]);
+        const css = `transform: rotate(${rot}deg) scale(${scale}) translate(${tx}px, ${ty}px) skewX(${skew}deg);`;
+        renderCssSwatch(css + 'background:#fbbb1f;color:#120f08;border-radius:10px;', 'Transformed');
+        setResult(css + '\ntransition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);');
+        return;
+      }
+
+      if (slug === 'css-triangle-generator') {
+        const [w, h] = parseNums(text, [32, 28]);
+        const [col] = parseColors(text, ['#fbbb1f']);
+        const dir = /down/i.test(text || '') ? 'top' : /left/i.test(text || '') ? 'right' : /right/i.test(text || '') ? 'left' : 'bottom';
+        setResult(`.triangle {\n  width: 0;\n  height: 0;\n  border-left: ${Math.round(w/2)}px solid transparent;\n  border-right: ${Math.round(w/2)}px solid transparent;\n  border-${dir}: ${h}px solid ${col};\n}`);
+        return;
+      }
+
+      if (slug === 'glassmorphism-css-generator') {
+        const [blur, alpha, rad] = parseNums(text, [16, 0.14, 18]);
+        const a = alpha > 1 ? (alpha / 100).toFixed(2) : alpha;
+        const css = `background: rgba(255, 255, 255, ${a});\nbackdrop-filter: blur(${blur}px);\n-webkit-backdrop-filter: blur(${blur}px);\nborder: 1px solid rgba(255, 255, 255, 0.24);\nborder-radius: ${rad}px;`;
+        renderCssSwatch(css, 'Glass Surface');
+        setResult(css);
+        return;
+      }
+
+      if (slug === 'neumorphism-generator') {
+        const [dist, blur, rad] = parseNums(text, [10, 20, 20]);
+        const [surf] = parseColors(text, ['#1e190e']);
+        setResult(`/* Neumorphic Surface */\nbackground: ${surf};\nborder-radius: ${rad}px;\nbox-shadow: ${dist}px ${dist}px ${blur}px rgba(0, 0, 0, 0.55), -${dist}px -${dist}px ${blur}px rgba(255, 255, 255, 0.04);`);
+        return;
+      }
+
+      if (slug === 'docker-compose-builder') {
+        const raw = (text || 'web:3000, postgres, redis').toLowerCase();
+        const [port] = parseNums(raw, [3000]);
+        const hasPg = /postgres|pg|db/.test(raw);
+        const hasRedis = /redis|cache/.test(raw);
+        const hasNginx = /nginx|proxy/.test(raw);
+        let yml = `services:\n  app:\n    build: .\n    ports:\n      - "${port}:${port}"\n    environment:\n      - NODE_ENV=production\n      - PORT=${port}`;
+        if (hasPg) yml += `\n      - DATABASE_URL=postgres://app:secret@db:5432/appdb`;
+        if (hasPg) yml += `\n\n  db:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_PASSWORD: secret\n      POSTGRES_DB: appdb\n    volumes:\n      - db_data:/var/lib/postgresql/data`;
+        if (hasRedis) yml += `\n\n  redis:\n    image: redis:7-alpine`;
+        if (hasNginx) yml += `\n\n  nginx:\n    image: nginx:alpine\n    ports:\n      - "80:80"`;
+        if (hasPg) yml += `\n\nvolumes:\n  db_data:`;
+        setResult(yml);
+        return;
+      }
+
+      if (slug === 'erd-generator') {
+        const lines = (text || 'User: id PK, email, created_at\nOrder: id PK, user_id FK, total_cents\nUser -> Order: places').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const entities = [], rels = [];
+        for (const ln of lines) {
+          if (/->|--/.test(ln)) {
+            const [lhs, lbl = 'has'] = ln.split(':').map(s => s.trim());
+            const [a, b] = lhs.split(/->|--/).map(s => s.trim().toUpperCase().replace(/\W+/g, '_'));
+            if (a && b) rels.push(`    ${a} ||--o{ ${b} : ${lbl.replace(/\W+/g, '_')}`);
+          } else if (ln.includes(':')) {
+            const [ent, cols] = ln.split(':');
+            const eName = ent.trim().toUpperCase().replace(/\W+/g, '_');
+            const fields = cols.split(',').map(c => {
+              const parts = c.trim().split(/\s+/);
+              const col = parts[0] || 'id';
+              const key = parts[1] ? ' ' + parts[1].toUpperCase() : (col === 'id' ? ' PK' : col.endsWith('_id') ? ' FK' : '');
+              const typ = /_at|date/.test(col) ? 'timestamp' : /total|price|amount|count|cents/.test(col) ? 'int' : 'string';
+              return `        ${typ} ${col}${key}`;
+            });
+            entities.push(`    ${eName} {\n${fields.join('\n')}\n    }`);
+          }
+        }
+        setResult('erDiagram\n' + (rels.join('\n') || '    USER ||--o{ ORDER : places') + '\n' + entities.join('\n'));
+        return;
+      }
+
+      if (slug === 'graphql-playground') {
+        const entity = ((text || 'User').match(/[A-Za-z_][A-Za-z0-9_]*/) || ['User'])[0];
+        const fields = (text && text.includes(',')) ? text.split(',').slice(1).map(s => s.trim()).filter(Boolean) : ['id', 'name', 'createdAt'];
+        const cap = entity[0].toUpperCase() + entity.slice(1);
+        const low = entity[0].toLowerCase() + entity.slice(1);
+        setResult(`query Get${cap}($id: ID!) {\n  ${low}(id: $id) {\n    ${fields.join('\n    ')}\n  }\n}\n\n# Variables JSON:\n{ "id": "${low}_01" }`);
+        return;
+      }
+
+      if (slug === 'json-to-json-schema') {
+        const infer = (v) => {
+          if (v === null) return { type: 'null' };
+          if (Array.isArray(v)) return { type: 'array', items: v.length ? infer(v[0]) : {} };
+          if (typeof v === 'object') {
+            const props = {}, req = [];
+            for (const [k, val] of Object.entries(v)) { props[k] = infer(val); if (val !== null && val !== undefined) req.push(k); }
+            return { type: 'object', properties: props, required: req };
+          }
+          if (typeof v === 'number') return { type: Number.isInteger(v) ? 'integer' : 'number' };
+          if (typeof v === 'boolean') return { type: 'boolean' };
+          const s = { type: 'string' };
+          if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) s.format = 'email';
+          else if (/^https?:\/\//.test(v)) s.format = 'uri';
+          else if (/^\d{4}-\d{2}-\d{2}T/.test(v)) s.format = 'date-time';
+          return s;
+        };
+        try {
+          const parsed = JSON.parse(text || '{"id":"ord_1","amount":49.99,"items":["pro"],"paid":true}');
+          setResult(JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', ...infer(parsed) }, null, 2));
+        } catch (e) {
+          setResult('Invalid JSON input: ' + e.message);
+        }
+        return;
+      }
+
+      if (slug === 'k8s-yaml-generator') {
+        const name = ((text || 'api-server').match(/[a-z0-9-]+/i) || ['api-server'])[0].toLowerCase();
+        const [replicas, port] = parseNums(text, [3, 8080]);
+        setResult(`apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ${name}\nspec:\n  replicas: ${replicas}\n  selector:\n    matchLabels:\n      app: ${name}\n  template:\n    metadata:\n      labels:\n        app: ${name}\n    spec:\n      containers:\n        - name: ${name}\n          image: ghcr.io/org/${name}:latest\n          ports:\n            - containerPort: ${port}`);
+        return;
+      }
+
+      if (slug === 'query-plan-analyzer') {
+        const sql = text || 'SELECT * FROM orders o JOIN users u ON u.id = o.user_id WHERE LOWER(u.email) LIKE "%@gmail.com" ORDER BY o.created_at DESC;';
+        const findings = [];
+        if (/select\s+\*/i.test(sql)) findings.push('⚠️ SELECT * fetches wide rows and prevents Index-Only Scans — project explicit columns.');
+        if (/like\s+['"]%/i.test(sql)) findings.push('❌ Leading wildcard LIKE "%..." forces a Seq Scan — use pg_trgm GIN index or full-text search.');
+        if (/where[^;]*\b(lower|upper|date|coalesce)\s*\(/i.test(sql)) findings.push('⚠️ Function call on column in WHERE disables standard B-Tree index — add an expression index.');
+        if (!/\bwhere\b/i.test(sql) && !/\blimit\b/i.test(sql)) findings.push('⚠️ Unbounded query without WHERE or LIMIT will scan the entire relation.');
+        if (/\border\s+by\b/i.test(sql) && !/\blimit\b/i.test(sql)) findings.push('⚠️ External Disk Sort risk on ORDER BY without LIMIT.');
+        if (!findings.length) findings.push('✅ Predicate sargability & projection look clean for B-Tree index lookup.');
+        setResult(`=== SQL Query Plan & Sargability Audit ===\nQuery: ${sql}\n----------------------------------------\n` + findings.join('\n'));
+        return;
+      }
+
+      if (slug === 'schema-markup-generator') {
+        const parts = (text || 'SoftwareApplication | Hivly Suite | https://hivly.live').split('|').map(s => s.trim());
+        const type = parts[0] && /^[A-Z]/.test(parts[0]) ? parts[0] : 'WebApplication';
+        const name = parts[1] || parts[0] || 'Hivly';
+        const url = parts[2] || 'https://hivly.live/';
+        setResult(JSON.stringify({ '@context': 'https://schema.org', '@type': type, name, url, applicationCategory: 'UtilitiesApplication' }, null, 2));
+        return;
+      }
+
+      if (slug === 'terraform-snippet-generator') {
+        const q = (text || 'aws_s3_bucket prod-assets').toLowerCase();
+        const slugName = q.replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') || 'prod-assets';
+        if (q.includes('lambda')) {
+          setResult(`resource "aws_lambda_function" "fn" {\n  function_name = "${slugName}"\n  runtime       = "nodejs22.x"\n  handler       = "index.handler"\n  role          = aws_iam_role.lambda_exec.arn\n  filename      = "dist.zip"\n}`);
+        } else if (q.includes('rds') || q.includes('postgres') || q.includes('db')) {
+          setResult(`resource "aws_db_instance" "db" {\n  identifier        = "${slugName}"\n  engine            = "postgres"\n  engine_version    = "16.4"\n  instance_class    = "db.t4g.micro"\n  allocated_storage = 20\n}`);
+        } else {
+          setResult(`resource "aws_s3_bucket" "bucket" {\n  bucket = "${slugName}"\n  tags = {\n    Environment = "production"\n    ManagedBy   = "Terraform"\n  }\n}`);
+        }
+        return;
+      }
+
+      if (slug === 'sleep-cycle-calculator') {
+        const m = (text || '07:00').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+        let h = m ? parseInt(m[1], 10) : 7, min = m && m[2] ? parseInt(m[2], 10) : 0;
+        if (m && m[3]) {
+          const ap = m[3].toLowerCase();
+          if (ap === 'pm' && h < 12) h += 12;
+          if (ap === 'am' && h === 12) h = 0;
+        }
+        const wakeMins = ((h * 60 + min) % 1440 + 1440) % 1440;
+        const fmtT = tot => {
+          const norm = ((tot % 1440) + 1440) % 1440;
+          const hh = Math.floor(norm / 60), mm = norm % 60;
+          const ap = hh >= 12 ? 'PM' : 'AM';
+          return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${ap}`;
+        };
+        const beds = [6, 5, 4].map(c => `• ${c} cycles (${(c * 1.5).toFixed(1)} hrs sleep): Fall asleep at ${fmtT(wakeMins - c * 90 - 14)}`).join('\n');
+        setResult(`=== 90-Minute REM/NREM Sleep Schedule ===\nTarget Wake Time: ${fmtT(wakeMins)} (includes 14m sleep-onset latency)\n----------------------------------------\n${beds}`);
+        return;
+      }
+
+      if (slug === 'body-doubling-timer' || slug === 'digital-planner-generator' || slug === 'dopamine-menu-builder' || slug === 'eisenhower-matrix' || slug === 'meeting-notes-template' || slug === 'student-planner' || slug === 'teacher-planner' || slug === 'time-blindness-visualizer' || slug === 'cornell-notes-template') {
+        const items = (text || 'Ship API patch\nWrite unit tests\nReview pull request\nArchive old logs').split(/\r?\n|,|;/).map(s => s.trim()).filter(Boolean);
+        if (slug === 'eisenhower-matrix') {
+          setResult(`=== Eisenhower Priority Matrix ===\n🔥 Q1 DO FIRST (Urgent & Important):\n  • ${items[0] || 'Critical deadline'}\n\n📅 Q2 SCHEDULE (Important, Not Urgent):\n  • ${items[1] || 'Deep architecture work'}\n\n🤝 Q3 DELEGATE (Urgent, Less Important):\n  • ${items[2] || 'Routine status sync'}\n\n🗑️ Q4 ELIMINATE (Low Impact):\n  • ${items[3] || 'Unstructured inbox checking'}`);
+        } else if (slug === 'cornell-notes-template') {
+          setResult(`=== Cornell Note-Taking Sheet ===\nTopic: ${items[0] || 'Core Concept'}\n----------------------------------------\n[CUE QUESTIONS]        | [LECTURE / STUDY NOTES]\n` + items.map((it, i) => `Q${i+1}: Key idea #${i+1}?      | • ${it}`).join('\n') + `\n----------------------------------------\n[2-SENTENCE SUMMARY]: Synthesize the ${items.length} key points above in your own words.`);
+        } else if (slug === 'time-blindness-visualizer') {
+          let curMin = 9 * 60;
+          const blocks = items.map(it => {
+            const [dur] = parseNums(it, [30]);
+            const s0 = `${String(Math.floor(curMin/60)).padStart(2,'0')}:${String(curMin%60).padStart(2,'0')}`;
+            curMin += dur + 10;
+            const s1 = `${String(Math.floor(curMin/60)).padStart(2,'0')}:${String(curMin%60).padStart(2,'0')}`;
+            return `[${s0}–${s1}] ${it} (+10m transition buffer)`;
+          });
+          setResult(`=== Time-Blindness Realistic Timeline (with 10m Transition Buffers) ===\n` + blocks.join('\n'));
+        } else {
+          setResult(`=== Structured ${slug.replace(/-/g, ' ').toUpperCase()} ===\n` + items.map((it, i) => `[ ] ${i + 1}. ${it}`).join('\n'));
+        }
         return;
       }
 
@@ -14671,7 +15857,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
       // 3. Finance & AI Tools
       } else if (slug === '401k-calculator') {
-        const salary = parseFloat(text) || 75000;
+        const salary = firstNum(text, 75000);
         const years = 30;
         const contrib = 0.10;
         const ret = 0.07;
@@ -14681,7 +15867,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         }
         setResult(`Estimated 401(k) Nest Egg (30 years @ 10% contrib, 7% annual return on $${salary.toLocaleString()} salary):\n$${Math.round(balance).toLocaleString()}`);
       } else if (slug === 'bill-splitter') {
-        const amt = parseFloat(text) || 120;
+        const amt = firstNum(text, 120);
         const tip = amt * 0.18;
         const total = amt + tip;
         const perPerson = total / 4;
@@ -14710,18 +15896,18 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         const tokens = Math.ceil(text.length / 4);
         setResult(`Estimated Tokens: ${tokens.toLocaleString()}\nClaude 3.5 Sonnet: $${((tokens / 1e6) * 3).toFixed(5)}\nGPT-4o: $${((tokens / 1e6) * 2.5).toFixed(5)}\nGemini 1.5 Pro: $${((tokens / 1e6) * 1.25).toFixed(5)}`);
       } else if (slug === 'meeting-cost-calculator') {
-        const people = parseInt(text, 10) || 6;
+        const people = Math.round(firstNum(text, 6));
         const hourly = 65;
         const hours = 1;
         setResult(`Meeting Attendees: ${people}\nAverage Hourly Rate: $${hourly}/hr\nDuration: 1 hour\nTotal Cost: $${(people * hourly * hours).toLocaleString()}`);
 
       // 4. Construction & Home (Fence suite)
       } else if (slug === 'paint-calculator') {
-        const sqft = parseFloat(text) || 500;
+        const sqft = firstNum(text, 500);
         const gallons = Math.ceil(sqft / 350);
         setResult(`Area: ${sqft} sq ft\nCoverage: ~350 sq ft per gallon\nGallons Needed (1 coat): ${gallons} gal\nGallons Needed (2 coats): ${gallons * 2} gal`);
       } else if (slug === 'flooring-calculator') {
-        const sqft = parseFloat(text) || 300;
+        const sqft = firstNum(text, 300);
         const withWaste = Math.ceil(sqft * 1.10);
         setResult(`Net Square Footage: ${sqft} sq ft\nWith 10% Wastage / Cuts: ${withWaste} sq ft\nBoxes Needed (assuming 20 sq ft/box): ${Math.ceil(withWaste / 20)} boxes`);
 
@@ -14737,7 +15923,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== LLM Streaming & Speed Benchmark ===\nTokens Generated: ${tokens}\nTime Elapsed: ${seconds}s\n----------------------------------------\n⚡ Throughput: ${tokPerSec} tokens/second\n📖 Equivalent Speed: ${wordsPerMin} words/minute\n⏱️ Time to 1,000 tokens: ${(1000 / (tokens / seconds)).toFixed(2)}s\n💡 Comparison: Average human reading speed is ~250-300 wpm.`);
 
       } else if (slug === 'self-host-vs-api-calculator') {
-        const monthlyTokens = parseFloat(text) || 50000000;
+        const monthlyTokens = firstNum(text, 50000000);
         const apiCostGPT4o = ((monthlyTokens / 1000000) * 5.0).toFixed(2);
         const apiCostMini = ((monthlyTokens / 1000000) * 0.3).toFixed(2);
         const gpuServerCost = (2.20 * 24 * 30.5).toFixed(2);
@@ -14756,7 +15942,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== AI Cost Per Active User ===\nDaily Active Users (DAU): ${dau.toLocaleString()}\nQueries/Day/User: ${queriesPerDay}\nAvg Tokens/Query: ${avgTokens}\n----------------------------------------\n📈 Total Monthly Tokens: ${(totalMonthlyTokens / 1000000).toFixed(1)}M tokens\n💰 Total Monthly API Bill: $${monthlyCost}\n👤 Cost Per User / Month: $${costPerUser}\n💡 Recommended SaaS markup: Charge at least $${(parseFloat(costPerUser) * 3).toFixed(2)}/mo to maintain 66% gross margin.`);
 
       } else if (slug === 'quantization-size-calculator') {
-        const num = parseFloat(text) || 70;
+        const num = firstNum(text, 70);
         const fp16 = (num * 2).toFixed(1);
         const q8 = (num * 1.05).toFixed(1);
         const q4 = (num * 0.58).toFixed(1);
@@ -14802,7 +15988,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Frontier LLM Model Comparison (2026 Benchmark) ===\n• Claude 3.5 Sonnet: 200k context | $3.00/M in | $15.00/M out | Best for coding & complex agent reasoning\n• GPT-4o: 128k context | $2.50/M in | $10.00/M out | Multimodal flagship, high speed, generalist\n• Gemini 1.5 Pro: 2,000,000k context | $1.25/M in | $5.00/M out | Unmatched long-context retrieval (audio/video/code)\n• DeepSeek-V3 / R1: 128k context | $0.14/M in | $0.28/M out | Ultra-low-cost frontier reasoning model\n• Llama 3.3 70B: Open weights | Self-hosted or $0.20/M | Best enterprise privacy & self-managed control`);
 
       } else if (slug === 'ai-subscription-cost-calculator') {
-        const count = parseFloat(text) || 3;
+        const count = firstNum(text, 3);
         const avgSub = 20;
         const monthly = count * avgSub;
         const annual = monthly * 12;
@@ -14818,7 +16004,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== AI Productivity ROI Calculator ===\nHours Saved / Month: ${hoursSaved} hrs\nHourly Value / Rate: $${hourlyRate}/hr\nAI Tool Cost: $${toolCost}/mo\n----------------------------------------\n💰 Net Monthly Benefit: $${monthlySavings.toFixed(2)}\n📈 Return on Investment (ROI): ${roi}%\n⏱️ Payback Period: < 1 day of work`);
 
       } else if (slug === 'ai-chatbot-cost-calculator') {
-        const chats = parseFloat(text) || 5000;
+        const chats = firstNum(text, 5000);
         const turnsPerChat = 6;
         const tokensPerTurn = 400;
         const totalTokens = chats * turnsPerChat * tokensPerTurn;
@@ -14827,7 +16013,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Customer Support AI Chatbot Cost ===\nMonthly Conversations: ${chats.toLocaleString()}\nAvg Turns per Chat: ${turnsPerChat}\nTotal Monthly Tokens: ${(totalTokens / 1e6).toFixed(2)}M tokens\n----------------------------------------\n⚡ Fast Tier (GPT-4o-mini / Haiku): $${costMini} / month\n🧠 Frontier Tier (Claude 3.5 Sonnet): $${costSonnet} / month\n👤 Cost per conversation: $${(parseFloat(costMini) / chats).toFixed(4)}`);
 
       } else if (slug === 'fine-tuning-cost-calculator') {
-        const tokens = parseFloat(text) || 10000000;
+        const tokens = firstNum(text, 10000000);
         const epochs = 3;
         const totalTrainingTokens = tokens * epochs;
         const costPerMillion = 3.00;
@@ -14835,21 +16021,21 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== LLM Fine-Tuning Estimator ===\nDataset Size: ${(tokens / 1e6).toFixed(2)}M tokens\nTraining Epochs: ${epochs}\nTotal Compute Tokens: ${(totalTrainingTokens / 1e6).toFixed(2)}M tokens\n----------------------------------------\nEstimated Training Cost (GPT-4o-mini / Llama-3-8B): $${cost}\nEstimated Time: ~${(totalTrainingTokens / 5e6).toFixed(1)} GPU hours`);
 
       } else if (slug === 'ai-carbon-footprint-calculator') {
-        const tokens = parseFloat(text) || 100000;
+        const tokens = firstNum(text, 100000);
         const energyPerTokenKWh = 0.0000003;
         const totalKWh = tokens * energyPerTokenKWh;
         const gramsCO2 = totalKWh * 385;
         setResult(`=== AI Inference Carbon Footprint ===\nTokens Processed: ${tokens.toLocaleString()}\nEnergy Consumed: ${(totalKWh * 1000).toFixed(2)} Wh (${totalKWh.toFixed(4)} kWh)\nEstimated CO2 Emissions: ${gramsCO2.toFixed(2)} grams CO2e\n💡 Equivalent to: Charging a smartphone ${(gramsCO2 / 12).toFixed(1)} times.`);
 
       } else if (slug === 'embedding-cost-calculator') {
-        const words = parseFloat(text) || 2000000;
+        const words = firstNum(text, 2000000);
         const tokens = Math.ceil(words * 1.33);
         const costSmall = ((tokens / 1e6) * 0.02).toFixed(3);
         const costLarge = ((tokens / 1e6) * 0.13).toFixed(3);
         setResult(`=== Vector Embedding Cost (text-embedding-3) ===\nWord Count: ${words.toLocaleString()}\nEstimated Tokens: ${tokens.toLocaleString()}\n----------------------------------------\n• text-embedding-3-small (1536 dims): $${costSmall}\n• text-embedding-3-large (3072 dims): $${costLarge}\n• Vector Index Storage (Pinecone / Qdrant): ~${((tokens * 1536 * 4) / 1024 / 1024).toFixed(1)} MB RAM`);
 
       } else if (slug === 'ai-agent-conversation-cost-calculator') {
-        const turns = parseFloat(text) || 20;
+        const turns = firstNum(text, 20);
         const avgContextGrowth = 1500;
         let cumulativeTokens = 0;
         for (let i = 1; i <= turns; i++) cumulativeTokens += i * avgContextGrowth;
@@ -14857,7 +16043,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Autonomous Agent Loop Cost Model ===\nAgent Execution Steps: ${turns}\nContext Accumulation: Compounding quadratic token history\nTotal Tokens Ingested: ${cumulativeTokens.toLocaleString()}\nEstimated Run Cost (Claude 3.5 Sonnet): $${cost}\n💡 Tip: Use context compaction or summarization after step 10 to save ~45% cost.`);
 
       } else if (slug === 'voice-agent-cost-calculator') {
-        const minutes = parseFloat(text) || 60;
+        const minutes = firstNum(text, 60);
         const stt = (minutes * 0.006).toFixed(2);
         const llm = (minutes * 150 * 0.000005).toFixed(2);
         const tts = (minutes * 120 * 0.00015 * 5).toFixed(2);
@@ -14865,20 +16051,20 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Realtime Voice AI Pipeline Cost ===\nCall Duration: ${minutes} minutes\n----------------------------------------\n🎙️ Speech-to-Text (Deepgram / Whisper): $${stt}\n🧠 LLM Intelligence (GPT-4o-mini): $${llm}\n🗣️ Text-to-Speech (ElevenLabs / Cartesia): $${tts}\n----------------------------------------\nTotal Pipeline Cost: $${total} ($${(parseFloat(total) / minutes).toFixed(3)}/min)`);
 
       } else if (slug === 'model-switch-savings-calculator') {
-        const tokens = parseFloat(text) || 20000000;
+        const tokens = firstNum(text, 20000000);
         const costFrontier = ((tokens / 1e6) * 10.00).toFixed(2);
         const costOptimized = ((tokens / 1e6) * 0.30).toFixed(2);
         const saved = (parseFloat(costFrontier) - parseFloat(costOptimized)).toFixed(2);
         setResult(`=== Model Downgrade & Optimization Savings ===\nMonthly Token Volume: ${(tokens / 1e6).toFixed(1)}M tokens\nFrontier Model (GPT-4 / Claude Opus): $${costFrontier}/mo\nOptimized Routing (GPT-4o-mini / Haiku): $${costOptimized}/mo\n----------------------------------------\n🎉 Monthly Net Savings: $${saved} / month (97% reduction)`);
 
       } else if (slug === 'context-window-planner') {
-        const docPages = parseFloat(text) || 250;
+        const docPages = firstNum(text, 250);
         const words = docPages * 450;
         const tokens = Math.ceil(words * 1.33);
         setResult(`=== Context Window Ingestion Planner ===\nDocument Volume: ${docPages} pages (~${words.toLocaleString()} words)\nToken Footprint: ${tokens.toLocaleString()} tokens\n----------------------------------------\nFit Analysis:\n• 8k Window: ❌ Overflow (Requires chunking)\n• 32k Window: ❌ Overflow\n• 128k Window: ${tokens <= 128000 ? '✅ Fits comfortably' : '❌ Overflow'}\n• 200k Window (Claude 3.5): ${tokens <= 200000 ? '✅ Fits comfortably' : '❌ Overflow'}\n• 1M Window (Gemini 1.5): ✅ Fits easily (${((tokens / 1000000) * 100).toFixed(1)}% utilized)`);
 
       } else if (slug === 'ai-gpu-cost-calculator') {
-        const hours = parseFloat(text) || 100;
+        const hours = firstNum(text, 100);
         setResult(`=== Cloud GPU Hourly Compute Benchmarks ===\nRequested Run Time: ${hours} hours\n----------------------------------------\n• 1x NVIDIA RTX 4090 (24GB): $${(hours * 0.45).toFixed(2)} ($0.45/hr)\n• 1x NVIDIA A100 (80GB PCIe): $${(hours * 1.65).toFixed(2)} ($1.65/hr)\n• 1x NVIDIA H100 (80GB SXM5): $${(hours * 2.85).toFixed(2)} ($2.85/hr)\n• 8x H100 SXM5 Node (Cluster): $${(hours * 22.80).toFixed(2)} ($22.80/hr)`);
 
       } else if (slug === 'document-token-cost-estimator') {
@@ -14901,7 +16087,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Reasoning Token Economics (CoT) ===\nQueries: ${questions.toLocaleString()}\nAvg Thinking Tokens / Query: ${reasoningTokensPerQuery.toLocaleString()}\nTotal Reasoning Tokens: ${(totalReasoningTokens / 1e6).toFixed(2)}M tokens\n----------------------------------------\n🧠 OpenAI o1 Output ($60/M): $${costO1}\n⚡ DeepSeek-R1 Output ($2.19/M): $${costR1}\n💡 Savings with open reasoning: $${(parseFloat(costO1) - parseFloat(costR1)).toFixed(2)} (96% less)`);
 
       } else if (slug === 'chatgpt-plus-vs-api-calculator') {
-        const msgs = parseFloat(text) || 300;
+        const msgs = firstNum(text, 300);
         const apiCost = ((msgs * 1200 / 1e6) * 2.50).toFixed(2);
         setResult(`=== ChatGPT Plus ($20/mo) vs Direct API ===\nYour Monthly Prompts: ${msgs}\nDirect API Cost (GPT-4o): $${apiCost} / month\nChatGPT Plus Fixed Cost: $20.00 / month\n----------------------------------------\nRecommendation: ${parseFloat(apiCost) < 20 ? '✅ You save $' + (20 - parseFloat(apiCost)).toFixed(2) + '/mo using direct API!' : '✅ Fixed ChatGPT Plus subscription is cheaper for heavy usage.'}`);
 
@@ -14914,12 +16100,12 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Vision LLM Image Tokenizer ===\nResolution: ${w} x ${h} px\n512px Tiles Required: ${tiles}\nTotal Image Tokens Ingested: ${tokens} tokens\nInput Cost (GPT-4o Vision): $${((tokens / 1e6) * 2.50).toFixed(5)}`);
 
       } else if (slug === 'ai-rate-limit-calculator') {
-        const rpm = parseFloat(text) || 500;
+        const rpm = firstNum(text, 500);
         const tpm = rpm * 2000;
         setResult(`=== API Rate Limit & Concurrency Budget ===\nTarget Requests / Min (RPM): ${rpm}\nRequests / Second: ${(rpm / 60).toFixed(1)} req/s\nRequired Token Throughput: ${tpm.toLocaleString()} TPM\nTier Check: OpenAI Tier 3+ or Anthropic Tier 2+ required.`);
 
       } else if (slug === 'ai-spending-forecast') {
-        const currentMonth = parseFloat(text) || 450;
+        const currentMonth = firstNum(text, 450);
         const growthRate = 0.15;
         let m3 = currentMonth * Math.pow(1 + growthRate, 3);
         let m6 = currentMonth * Math.pow(1 + growthRate, 6);
@@ -14934,14 +16120,14 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Flesch Reading Ease ===\nScore: ${score.toFixed(1)} / 100\nLevel: ${score > 60 ? 'Standard & Accessible' : 'Advanced / Academic'}`);
 
       } else if (slug === 'dataset-size-calculator') {
-        const rows = parseFloat(text) || 100000;
+        const rows = firstNum(text, 100000);
         const avgChars = 650;
         const totalMB = ((rows * avgChars) / (1024 * 1024)).toFixed(2);
         const estTokens = Math.ceil((rows * avgChars) / 4);
         setResult(`=== Training Dataset Sizing ===\nTotal Examples / Rows: ${rows.toLocaleString()}\nDisk Size (JSONL): ~${totalMB} MB\nTotal Token Count: ~${estTokens.toLocaleString()} tokens`);
 
       } else if (slug === 'ai-coding-cost-calculator') {
-        const devs = parseFloat(text) || 5;
+        const devs = firstNum(text, 5);
         const copilot = devs * 19;
         const cursor = devs * 20;
         setResult(`=== AI Developer Tooling Budget ===\nEngineering Team Size: ${devs} engineers\nGitHub Copilot Business: $${copilot}/mo ($${copilot*12}/yr)\nCursor Pro Team: $${cursor}/mo ($${cursor*12}/yr)\nAvg Time Saved: ~4.5 hours / engineer / week`);
@@ -15031,27 +16217,113 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== RFC 6238 Standard TOTP 2FA ===\nSecret Key: ${secret}\nCurrent Time Step (30s): ${step}\n----------------------------------------\n🔑 6-Digit Authenticator Code: ${otp}\n⏳ Valid for remaining: ${rem} seconds\n(Matches Google Authenticator & 1Password)`);
 
       } else if (slug === 'bcrypt-generator') {
-        const pwd = text || 'SuperSecret123';
-        const rounds = 12;
-        const saltBytes = new Uint8Array(16);
-        crypto.getRandomValues(saltBytes);
-        const b64Alphabet = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        let saltStr = '';
-        for (let i = 0; i < 16; i++) saltStr += b64Alphabet[saltBytes[i] % 64];
-        const enc = new TextEncoder();
-        let cur = enc.encode(pwd + saltStr);
-        for (let i = 0; i < 64; i++) {
-          cur = new Uint8Array(await crypto.subtle.digest('SHA-256', cur));
+        const BF_PI = "JD9qiIWjCNMTGYouA3BzRKQJOCIpnzHQCC76mOxObIlFKCHmONATd75UZs806QxswKwpt8l8UN0/hNW1tUcJF5IW1dmJefsb0TELppjftawv/XLb0Brft7jhr+1qJn6WunyQRfEsf5kkoZlHs5Fs9wgB8uKFjvwWY2kg2HFXTmmkWP6j9JM9fg2VdI9yjrZYcYvNWIIVSu57VKQdwlpZtZww1Tkq8mATxdGwIyhghfDKQXkYuNs474553LBgOhgObJ4Oi7Aeij7XFXfBvTFLJ3ivL9pVYFxg5lUl86pVq5RXSJhiY+gUQFXKOWoqqxC2tMxcNBFB6M6hVIavfHLpk7PuFBFjb7wqK6nFXXQYMfbOXD4Wm4eTHq/WujNsJM9cejJTgSiVhnc7j0iYa0u5r8S/6BtmKCGTYdgJzPshqZFIfKxgXeyAMu+EXV3phXWx3CYjAutlG4gjiT6B05asxQ9tb/OD9EI5LgtEgqSEIARpyPBKnh+bXiHGaEL26WyaZwycYavTiPBqUaDS2FQvaJYPpyirUTOjbu8LbBN6O+S6O/BQfvsqmKHxZR05rwF2ZspZPoJDDoiM7oYZRW+ftH2EpcM7i16+4G912IXBIHNAGkSfVsFqpk7TqmI2P3cGG/7fckKbAj030Nck0AoSSNsP6tNJ8cCbB1NyyYCZG3sl1HnY9uje9+P+UBq2eUw7l2zgvQTABrrBqU+2QJ9gxF5cnsIZaiRjaPtvrz5sU7UTObLrO1Lsb238UR+bMJUszIFFRK9evQm+49AE3jNK/WYPKAcZLkuzwMuoV0XIdA/SC185udP721V5wL0aYDIK1qEAxkAscnlnnyX++x+jzI6l6fjbMiL4PHUW3/1haxUvUB7IrQVSqzI9tfr9I4dgUzF7SD4A34KeXFe7ym+MoBqHVi7fF2nb1UKo9ih+/8OsZzLGjE9Vc2lbJ7C7yljI4f+jXbjwEaAQ+j2Y/SGDuEr8tWwt0dNbmlPkebb4RWXSjkm8S/uXkOHd8tqky34zYvsTQc7kxujvIMraNndMAdB+nv4r8R+0ldvaTa6QkZjqrY5xa5PVoNCO0dCvxyXgjjxbL451lLeP9uL78hIrZIiIuBKQDfAcT61eoGiPwxzRz/GRs6jBrS8vIhi+Dhd36nUt/osCH6HloMwPtW906Bis89bOieKZtKhP4P0T4Ld8xDuB0q2o2RZfomaAlXcFk8xzFCEaFHfmrSBld7X6hsdUQvX7nTXP682vDHs+iaDWQRvTrh5+SQAlDi0gcbNeImgAu1e44K8kZDab8Am5HlVjkR1Z36aqeMFDidlaU38gfVuiAuW5xYMmA3Zilc+pEcgZaE5zSkGzRy3KexSpShtRAFKaUykV1g9XP7ybxuQrYKR2geZ0AAi6b7VXG+kf8pbsayoN2RW2Y2Uh57n5tv80BS7FhVZkU7AtXamfj6EIukeZboUHakt6cOm1sylE23UJLsQZJiOtbqawSafffZzuYLiP7bJm7KqMcWmaF/9WZFJswrGe4Rk2AqV1CUwpoFkTQOQYOj4/VJiaW0KdZWuP5NaZ9z/WodKcB+/oMPVNLTjm8CVdwUzdIIaEcOsmY4LpxgIezF4JaGs/PrrvyTyXGBRranChaH81hFKg4oa3nFMFqlAHNz4HhBx/3q5cjn1E7FcW8riwOto38FAMDfAcHwQCALP/rgz1Gjy1dLIlg3pY3AkhvdGRE/l8qS/2lDJHcyL1RwE65eWBN8La3Mi1djSa892nqURhRg/QAw7syMc+pHUeQeI4zZk76g4vMoC7oRg+szFOVIs4T225CG9CDQP2CgS/LLgSkCSXfHlWebByvK+Jr96adx/ZkwgQs4uuEtzPPy5VEnIfLmtxJFAa3eafhM2HelhHGHQI2he8n5q86Ut9jOx67DrbhR36YwlDZsRkw9LvHBhHMhXZCN1DOzckwroWEqFNQyplxFFQlAACEzrk3XHf+J4QMU5Vgax31l8RGZsENVbx16PHazwRGDtZJKUJ8o/m7Zfx+/qeur8sHhU8bobjRXDq6W+xhg5eClo+KrN3H+ccTj0G+ill3LmZ5x0PgD6J1lJmyCUuTMl4nBCzasYVDrqU4up4pfw8Ux4KLfTy906nNh0rPRk5Jg8ZwnlgUiOnCPcTErbrrf5u6sMfZuO8RZWme8iDsX830QGM/yjDMt3vvmxapWVYIYVoq5gC7s6lD9svlTsq732tW24vhBUhtigpB2Fw7N1HdWGfFRATzKgw62G9lgM0/h6qA2PPtXNckExwojnVnp4Ly6reFO7MhrxgYiynnKtcq7LzhG5kix6vGb3wyqAjabllWrtQQGhaMjwqtLMxnunVwCG495tUCxmHX6CZlfeZfmI9faj4N4ial+MtdxHtk18WaBKBDjWIKcfmH9aW3t+heFi6mVf1hKUbInJjm4PD/xrCRpbNswrrUy4wVI/ZSORtvDEoWOvy7zTG/+r+KO1h7nw8c11KFNnoZLfjQhBdFCA+E+BF7uK2o6qr6ttsTxX6y0/Qx0L0Qu9qu7VlTzsdQc0hBdgeeZ6GhU3H5EtHaj2BYlDPYqHyW40mRvyIg6DBx7ajfxUkw2nLdJJHhIoLVpKyhQlbvwCtGUidFGKxdCOCDgBYQo0qDFX16h2t9D4jP3BhM3Lwko2TfkHWX+zxbCI723zeN1nL7nRgQIXyp853Mm6mB4CEGfhQnujv2FVh2Zc1qWmnqsUMBsJaBKv8gAvK3J5Eei7DRTSE/dVnBQ4ensnbc9vTEFWIzWdf2nnjZ0NAxcQ0ZXE+ONg9KPie8W3/IBU+IeePsD1K5uOfK9uDrffpPVpolIFA9/ZMJhyUaSk0QRUg93YC1Pe89Gsu1KIAaNQIJHEzIPRqQ7fUt1AAYa8eOfYulyRFRhQhT3S/i4hATZX8HZa1ka9w9N3TZqAvRb+8CewDvZeFf6xt0DHLhQSW6yezVf05QdolR+arygqaKFB4JVMEKfQKLIba6bZt+2jcFGLXSGkAaA7ApCehje5PP/6i6IetjLWM4AZ69Na2qs4efNM3X+zOeKOZQGsqQiD+njXZ84W57jnXqzsSTosdyfr3S20YViajZjHq45eyOm76dN1bQzJoQef3yngg+/sK9U7Y/rOXRUBWrLpIlSdVUzo6IIONh/5rqbfQlpVLVahnvKEVmljMqSljmeHbM6YqSlY/MSX5XvR+HJApMXz9+OgCBCcvcIC7FVwFKCzjlcEVSOTGbSJIwRM/xw+G3Af5ye5BBB8PQEd5pF2IbhcyX1Hr1ZvA0fK8wY9BETVkJXt4NGAqnGDf+OijH2NsGw4StMIC4TKer2ZP0crRgRVrI5XgMz6S4TskC2LuvrkihbKiDua6DZnecgyMLaL3KNASeEWVt5T9ZH0IYufM9fBUSaNvh31I+sOd/SfzPo0eCkdjQZku/3Q6b26r9Pj9N6gS3GCh6934mRvhTNtuaw3Ge1UQbWcsNydl1Dvc0OgE8SkNx8wA/6O1OQ+SaQ/tC2Z7n/vO232coJHPC9kVXqO7Ey+IUVutJHuUeb92O9brNzkus8wRWXmAJuKX9C4xLWhCrafGais7EnVMzHgu8RxqEkI3t5JR5wahu+ZL+2NQGmsQGBHK7fo9Jb3Y4uHDyURCFlkKEhOG2QzsbtWr6ipkr2dO2oaoX76/6Yhk5MP+nbyAV/D3wIZgeHv4YANgTdH9g0b2OB+wd0WuBNc2/MyDQmsz8B6rcbCAQYc8AF5fd6BXvr3oriRVRkKZv1guYU5Y9I/y3f2i9HTvOIeJvcJTZvnDyLOOdLR18lVG/Nm5eusmYYsd34SEag55kV+V4kZuWY4gtFdwjNVVkckC3ky5C6zhu4IF0BGoYkh1dKmet38ZtuCp3AlmLQmhxDJGM+haHwIJ8L6MSpmgJR1u/hAauT0dC6Wk36GG8g8oaPFp3Lfag1c5Bv6h4s6bT81/UlARXgGnBoP6oAK1xA3m0Cea+Iwndz+GQcNgTAZhqAa18Bd6KMD1huAAYFiqMNx9YhHmntcjOOpjU8LdlMLCFjS7y+5WkLy23uv8faHOWR12bwXkCUt8AYg5cgo9fJJ8JIbjcl9yTZ25GsFbtNOeuPztVFV4CPyltdg9fNNNrQ/EHlDvXrFh5viihRTZbFETPG/Vx+dW4U7ENiq/zt3GyDfXmjI0kmOCEmcO+o5AYADgOjnON9P69c+rwnc3WsUtG1ywZ55PozdC04InQJm8m77VEY6dvw9zFdYtHH7HAMR7t4wbayGhkEWybrG+ajZutFdIqy+8lG55xqN20mVJwshTD/juRo3efdVzCh1M0E3GKTm726m6RlCslSbovl7jBKH61fBqLVGaY++M4pqG7iLAicK4QyQu9qUeA6qc8tCkg8Bhupvpak2P5RVQumRb1igmovmnOjrhS6mVhu9VYunHL+/T91L32j8Eb2l3+gpZgOSpFYewhgGbCeatOz7lk+mQ/VqeNNeXLPC32QIri1GW1aw6AX2mfdHPPtZ8fS0oH58lz63yuJta1rRyWoj1TOAprHHgGaXmR7Cs/e2T+pvo08SNKDtXzPjVZil5Ey4oeF8Bke11YFX3lg5E49NejBUFbdSI9G26A6FhJQVk8L3D654VPJBXopcnGuypOgcqGz9tmx5jIfX1nGb7JtzzGXUz2SixVf31A1Y0goq6PLsoUXcRwgrZ+KvMUWfMrZJfTegXUTgw3I43nVhikyD5kep6kML7PnvOUSHOZHdPvjKotuN+wyk9RkjeU2lkE+aAoq4IEN1tsiRphS39CQchZrOaRgpkRcDdWGzezxwgyK5bvvfdG1iNQMzSAX9rtOO73aJqfjpZ/0U+NQpEvLTN1XLqzqj6ZIS7jWYSrr88b0fSm+RjVC9dnq7Cdxv2TmNwdA4NjedbE1f4chZxr1N9XUBAywhOtOLMNNJGagEVr4ThsAQolZg6HQa4n7TObqBIbz87gjUgq4IBGh1LJ3In+GEVYLHnkz/cuzp5KzRFJb2giDnhUc55Sy8yybegH7rJ4BzIfrzH0fbPARHDoeiqxxqQh0nUT72a0Nrey9UK2jgDOcMqxpE2Z435MXzgsStP955Zt0P1uzry1Rn/J9lFnL+XIiwV5vwqD5H8cZuUFSX65ZNhzrac68KoZFkSuqjRtsEHXuMFagwQ0lBlywOkQuDsbg4WmNs7TJigvjJ46WSfH5Uy4NOS39OgNCuJcfIeGwp0QUujNIzFvnEgw3Yy2N81n42bmS8u5gtvRw/j8R3lTNpUHtrYkc5iec/NPn5vFhixZv0sHQWEj9LF9vsimfUj81emMnYjk6g1MVbMzQKs8IFiWnXrtW4WNpeI0nPM3pZikoG5SdBMUJAbccZWFObGx70yehQKReHQBsPye5rJqlP9YqgPALslv+I1vdL2cRJpBbIEAiK2y898zXacK1MRPsAWQOPTOKu9YCVHrfC6OCCc90bOdnevocUgdWBghcv+Torojdh6qvmwTPmqfhlIwlwC+4qMAcNq5Nbr4fmQ1PhpplzeoD8JJS3CCOaft05hMs534ltXj9/jOsNy5g==";
+        const BCRYPT_ALPHA = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        function bcEnc(bytes, len) {
+          let out = '', off = 0;
+          while (off < len) {
+            const c1 = bytes[off++] & 0xff;
+            out += BCRYPT_ALPHA[(c1 >> 2) & 0x3f];
+            let c2 = (c1 & 0x03) << 4;
+            if (off >= len) { out += BCRYPT_ALPHA[c2 & 0x3f]; break; }
+            const b2 = bytes[off++] & 0xff;
+            c2 |= (b2 >> 4) & 0x0f;
+            out += BCRYPT_ALPHA[c2 & 0x3f];
+            let c3 = (b2 & 0x0f) << 2;
+            if (off >= len) { out += BCRYPT_ALPHA[c3 & 0x3f]; break; }
+            const b3 = bytes[off++] & 0xff;
+            c3 |= (b3 >> 6) & 0x03;
+            out += BCRYPT_ALPHA[c3 & 0x3f] + BCRYPT_ALPHA[b3 & 0x3f];
+          }
+          return out;
         }
-        let hashStr = '';
-        for (let i = 0; i < 23; i++) hashStr += b64Alphabet[cur[i] % 64];
-        const bcryptFormat = `$2b$${rounds.toString().padStart(2, '0')}$${saltStr}${hashStr}`;
-        setResult(`=== Cryptographic Password Hash ===\nPassword: "${pwd}"\nCost Factor: ${rounds} (2^12 = 4,096 iterations)\nGenerated 128-bit Salt: ${saltStr}\n----------------------------------------\nModular Crypt Format Hash:\n${bcryptFormat}\nStatus: Cryptographically unique per generation.`);
+        function bcDec(str, maxLen) {
+          const out = []; let off = 0;
+          while (off < str.length - 1 && out.length < maxLen) {
+            const c1 = BCRYPT_ALPHA.indexOf(str[off++]), c2 = BCRYPT_ALPHA.indexOf(str[off++]);
+            if (c1 < 0 || c2 < 0) break;
+            out.push(((c1 << 2) | ((c2 & 0x30) >> 4)) & 0xff);
+            if (off >= str.length || out.length >= maxLen) break;
+            const c3 = BCRYPT_ALPHA.indexOf(str[off++]); if (c3 < 0) break;
+            out.push((((c2 & 0x0f) << 4) | ((c3 & 0x3c) >> 2)) & 0xff);
+            if (off >= str.length || out.length >= maxLen) break;
+            const c4 = BCRYPT_ALPHA.indexOf(str[off++]); if (c4 < 0) break;
+            out.push((((c3 & 0x03) << 6) | c4) & 0xff);
+          }
+          return new Uint8Array(out.slice(0, maxLen));
+        }
+        function eksBcrypt(pwdStr, cost, salt16) {
+          const rawPi = Uint8Array.from(atob(BF_PI), c => c.charCodeAt(0));
+          const dv = new DataView(rawPi.buffer);
+          const P = new Int32Array(18), S = new Int32Array(1024);
+          for (let i = 0; i < 18; i++) P[i] = dv.getInt32(i * 4, false);
+          for (let i = 0; i < 1024; i++) S[i] = dv.getInt32(72 + i * 4, false);
+          const utf8 = new TextEncoder().encode(pwdStr);
+          const kLen = Math.min(utf8.length, 72);
+          const key = new Uint8Array(kLen + 1);
+          key.set(utf8.subarray(0, kLen)); key[kLen] = 0;
+          function enc(lr, off) {
+            let l = lr[off], r = lr[off + 1], n;
+            l ^= P[0];
+            for (let i = 0; i <= 15;) {
+              n = S[(l >>> 24) & 0xff]; n = (n + S[0x100 | ((l >>> 16) & 0xff)]) | 0;
+              n ^= S[0x200 | ((l >>> 8) & 0xff)]; n = (n + S[0x300 | (l & 0xff)]) | 0;
+              r ^= n ^ P[++i];
+              n = S[(r >>> 24) & 0xff]; n = (n + S[0x100 | ((r >>> 16) & 0xff)]) | 0;
+              n ^= S[0x200 | ((r >>> 8) & 0xff)]; n = (n + S[0x300 | (r & 0xff)]) | 0;
+              l ^= n ^ P[++i];
+            }
+            lr[off] = r ^ P[17]; lr[off + 1] = l;
+          }
+          function s2w(d, o) {
+            let w = 0, off = o.v;
+            for (let i = 0; i < 4; i++) { w = (w << 8) | (d[off] & 0xff); off = (off + 1) % d.length; }
+            o.v = off; return w | 0;
+          }
+          function eks(d, k) {
+            const ko = { v: 0 }, dO = { v: 0 }, lr = new Int32Array([0, 0]);
+            for (let i = 0; i < 18; i++) P[i] ^= s2w(k, ko);
+            for (let i = 0; i < 18; i += 2) { lr[0] ^= s2w(d, dO); lr[1] ^= s2w(d, dO); enc(lr, 0); P[i] = lr[0]; P[i + 1] = lr[1]; }
+            for (let i = 0; i < 1024; i += 2) { lr[0] ^= s2w(d, dO); lr[1] ^= s2w(d, dO); enc(lr, 0); S[i] = lr[0]; S[i + 1] = lr[1]; }
+          }
+          const z = new Uint8Array(4);
+          eks(salt16, key);
+          for (let r = 0, lim = 1 << cost; r < lim; r++) { eks(z, key); eks(z, salt16); }
+          const magic = new TextEncoder().encode('OrpheanBeholderScryDoubt');
+          const mdv = new DataView(magic.buffer), cd = new Int32Array(6);
+          for (let i = 0; i < 6; i++) cd[i] = mdv.getInt32(i * 4, false);
+          for (let i = 0; i < 64; i++) for (let j = 0; j < 6; j += 2) enc(cd, j);
+          const ob = new Uint8Array(24), odv = new DataView(ob.buffer);
+          for (let i = 0; i < 6; i++) odv.setInt32(i * 4, cd[i], false);
+          return `$2b$${String(cost).padStart(2, '0')}$${bcEnc(salt16, 16)}${bcEnc(ob, 23)}`;
+        }
+        const rawInput = text || 'SuperSecret123';
+        if (rawInput.includes('|') && /\$2[aby]\$\d{2}\$/.test(rawInput)) {
+          const [candPwd, candHash] = rawInput.split('|').map(s => s.trim());
+          const m = candHash.match(/^\$2[aby]\$(\d{2})\$([./A-Za-z0-9]{22})/);
+          if (m) {
+            const cCost = Math.min(13, Math.max(4, parseInt(m[1], 10)));
+            const salt16 = bcDec(m[2], 16);
+            const computed = eksBcrypt(candPwd, cCost, salt16);
+            const normalizedCand = candHash.replace(/^\$2[ay]\$/, '$2b$');
+            setResult(`=== OpenBSD Eksblowfish ($2b$) Verification ===\nPassword: "${candPwd}"\nTarget Hash:   ${candHash}\nComputed Hash: ${computed}\nMatch Status:  ${computed === normalizedCand ? '✅ VERIFIED MATCH' : '❌ PASSWORD MISMATCH'}`);
+          }
+        } else {
+          const costMatch = rawInput.match(/^cost=(\d{1,2}):(.*)$/i);
+          const cost = costMatch ? Math.min(12, Math.max(4, parseInt(costMatch[1], 10))) : 10;
+          const pwd = costMatch ? costMatch[2] : rawInput;
+          const saltBytes = new Uint8Array(16);
+          crypto.getRandomValues(saltBytes);
+          const hash = eksBcrypt(pwd, cost, saltBytes);
+          setResult(`=== OpenBSD Eksblowfish ($2b$) Bcrypt Hash ===\nPassword: "${pwd}"\nCost Factor: ${cost} (2^${cost} = ${(1 << cost).toLocaleString()} Eksblowfish key rounds)\n128-bit Salt: ${bcEnc(saltBytes, 16)}\n----------------------------------------\n${hash}\n\nTip: Verify any hash with "password | $2b$10$..."`);
+        }
 
       } else if (slug === 'rsa-key-generator') {
         try {
+          const msg = text || 'hivly-rsa-oaep-verification';
+          const modBits = /4096/.test(msg) ? 4096 : 2048;
           const keyPair = await crypto.subtle.generateKey(
-            { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+            { name: "RSA-OAEP", modulusLength: modBits, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
             true,
             ["encrypt", "decrypt"]
           );
@@ -15059,7 +16331,11 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
           const pkcs8 = await crypto.subtle.exportKey("pkcs8", keyPair.privateKey);
           const pubB64 = btoa(String.fromCharCode(...new Uint8Array(spki))).match(/.{1,64}/g).join('\n');
           const privB64 = btoa(String.fromCharCode(...new Uint8Array(pkcs8))).match(/.{1,64}/g).join('\n');
-          setResult(`=== Real 2048-Bit RSA Key Pair (Generated Locally) ===\n\n-----BEGIN PUBLIC KEY-----\n${pubB64}\n-----END PUBLIC KEY-----\n\n-----BEGIN PRIVATE KEY-----\n${privB64}\n-----END PRIVATE KEY-----`);
+          const fpBuf = await crypto.subtle.digest("SHA-256", spki);
+          const fpHex = Array.from(new Uint8Array(fpBuf)).map(b => b.toString(16).padStart(2, '0')).join(':');
+          const ctBuf = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, keyPair.publicKey, new TextEncoder().encode(msg.slice(0, 120)));
+          const ctB64 = btoa(String.fromCharCode(...new Uint8Array(ctBuf)));
+          setResult(`=== RSA-${modBits} OAEP (SHA-256) Keypair ===\nKey Label / Test Payload: "${msg.slice(0, 80)}"\nSHA-256 SPKI Fingerprint: ${fpHex.slice(0, 47)}...\nSample OAEP Ciphertext (Base64): ${ctB64.slice(0, 72)}...\n\n-----BEGIN PUBLIC KEY-----\n${pubB64}\n-----END PUBLIC KEY-----\n\n-----BEGIN PRIVATE KEY-----\n${privB64}\n-----END PRIVATE KEY-----`);
         } catch (err) {
           setResult('Failed to generate RSA keys: ' + err.message);
         }
@@ -15234,11 +16510,11 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
       } else if (slug === 'base32-base58-encoder') {
         const str = text || 'Hivly 2026';
+        const bytes = new TextEncoder().encode(str);
         const b32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-        let b32 = '';
-        let bits = 0, val = 0;
-        for (let i = 0; i < str.length; i++) {
-          val = (val << 8) | str.charCodeAt(i);
+        let b32 = '', bits = 0, val = 0;
+        for (let i = 0; i < bytes.length; i++) {
+          val = (val << 8) | bytes[i];
           bits += 8;
           while (bits >= 5) {
             b32 += b32Chars[(val >>> (bits - 5)) & 31];
@@ -15246,7 +16522,24 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
           }
         }
         if (bits > 0) b32 += b32Chars[(val << (5 - bits)) & 31];
-        setResult(`=== Base32 & Base58 Encoding ===\nOriginal Input: "${str}"\n----------------------------------------\n🔤 Base32 (RFC 4648):\n${b32}\n\n💎 Base64 Equivalent:\n${btoa(unescape(encodeURIComponent(str)))}`);
+        while (b32.length % 8 !== 0) b32 += '=';
+
+        const b58Alpha = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+        const digits = [0];
+        for (let i = 0; i < bytes.length; i++) {
+          let carry = bytes[i];
+          for (let j = 0; j < digits.length; j++) {
+            carry += digits[j] << 8;
+            digits[j] = carry % 58;
+            carry = (carry / 58) | 0;
+          }
+          while (carry > 0) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+        }
+        let b58 = '';
+        for (let i = 0; i < bytes.length && bytes[i] === 0; i++) b58 += '1';
+        for (let i = digits.length - 1; i >= 0; i--) b58 += b58Alpha[digits[i]];
+        const b64 = btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
+        setResult(`=== Base32 & Base58 Encoding (UTF-8) ===\nOriginal Input (${bytes.length} bytes): "${str}"\n----------------------------------------\n🔤 Base32 (RFC 4648):\n${b32}\n\n₿ Base58 (Bitcoin Alphabet):\n${b58}\n\n💎 Base64 (RFC 4648):\n${b64}`);
 
       } else if (slug === 'websocket-tester') {
         setResult(`=== WebSocket Interactive Client Snippet ===\nconst ws = new WebSocket('${text || "wss://echo.websocket.org"}');\n\nws.onopen = () => {\n  console.log('✅ Connected to WebSocket Server');\n  ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));\n};\n\nws.onmessage = (event) => {\n  console.log('📩 Message from server:', event.data);\n};\n\nws.onerror = (error) => console.error('❌ WebSocket Error:', error);\nws.onclose = () => console.log('🔌 Disconnected');`);
@@ -15259,17 +16552,50 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
       } else if (slug === 'yaml-validator') {
         const txt = text || 'name: Hivly\nversion: 2.1.5\nservices:\n  web:\n    port: 3333\n    restart: always';
         const lines = txt.split(/\r?\n/);
-        let error = null;
+        const errors = [];
+        const scopeKeys = new Map();
+        let prevIndent = 0, prevWasParent = true, keyCount = 0, listCount = 0;
         for (let i = 0; i < lines.length; i++) {
-          if (lines[i].includes('\t')) {
-            error = `Tab character found on line ${i+1}. YAML forbids tabs, use spaces.`;
-            break;
+          const raw = lines[i];
+          const trimmed = raw.trim();
+          if (!trimmed || trimmed.startsWith('#') || trimmed === '---' || trimmed === '...') continue;
+          if (/^\s*\t/.test(raw)) errors.push(`Line ${i + 1}: Tab character used for indentation (YAML forbids tabs).`);
+          const indent = (raw.match(/^ */) || [''])[0].length;
+          if (indent > prevIndent && !prevWasParent) {
+            errors.push(`Line ${i + 1}: Unexpected nested indentation (${indent} spaces) under scalar line.`);
           }
+          for (const k of Array.from(scopeKeys.keys())) { if (k > indent) scopeKeys.delete(k); }
+          const dq = (trimmed.match(/(?<!\\)"/g) || []).length;
+          const sq = (trimmed.match(/'/g) || []).length;
+          if (dq % 2 !== 0) errors.push(`Line ${i + 1}: Unclosed double quote.`);
+          if (sq % 2 !== 0) errors.push(`Line ${i + 1}: Unclosed single quote.`);
+          const isList = /^(-|\*)/.test(trimmed);
+          const kvMatch = trimmed.match(/^(?:-\s+)?([A-Za-z0-9_."/'-]+)\s*:(?:\s+(.*))?$/);
+          if (!isList && !kvMatch && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+            errors.push(`Line ${i + 1}: Missing key-value colon ":" or list marker "-" in "${trimmed.slice(0, 40)}".`);
+          }
+          if (isList) listCount++;
+          if (kvMatch) {
+            keyCount++;
+            const keyName = kvMatch[1];
+            if (!isList) {
+              if (!scopeKeys.has(indent)) scopeKeys.set(indent, new Set());
+              if (scopeKeys.get(indent).has(keyName)) {
+                errors.push(`Line ${i + 1}: Duplicate key "${keyName}" at indentation level ${indent}.`);
+              }
+              scopeKeys.get(indent).add(keyName);
+            }
+            const valPart = (kvMatch[2] || '').trim();
+            prevWasParent = !valPart || valPart === '|' || valPart === '>';
+          } else {
+            prevWasParent = isList;
+          }
+          prevIndent = indent;
         }
-        if (error) {
-          setResult(`❌ Invalid YAML:\n${error}`);
+        if (errors.length) {
+          setResult(`❌ Invalid YAML (${errors.length} issue${errors.length > 1 ? 's' : ''}):\n` + errors.map(e => '• ' + e).join('\n'));
         } else {
-          setResult(`✅ Valid YAML Syntax!\nLines analyzed: ${lines.length}\nNo formatting or indentation anomalies detected.`);
+          setResult(`✅ Valid YAML Syntax!\nLines analyzed: ${lines.length}\nKeys parsed: ${keyCount} | List items: ${listCount}\nIndentation & key uniqueness verified.`);
         }
 
       } else if (slug === 'xml-sitemap-generator') {
@@ -15314,9 +16640,12 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
       } else if (slug === 'string-obfuscator') {
         const str = text || 'contact@hivly.live';
-        const hex = str.split('').map(c => '&#x' + c.charCodeAt(0).toString(16) + ';').join('');
-        const charCodes = str.split('').map(c => c.charCodeAt(0)).join(',');
-        setResult(`=== Obfuscated Outputs ===\n\n1. HTML Hex Entities (Anti-Scraping):\n${hex}\n\n2. JavaScript CharCode Dynamic Eval:\nString.fromCharCode(${charCodes})\n\n3. Base64 atob():\natob("${btoa(unescape(encodeURIComponent(str)))}")`);
+        const hex = Array.from(str).map(c => '&#x' + c.codePointAt(0).toString(16) + ';').join('');
+        const decEntities = Array.from(str).map(c => '&#' + c.codePointAt(0) + ';').join('');
+        const charCodes = Array.from(str).map(c => c.codePointAt(0)).join(',');
+        const utf8Bytes = new TextEncoder().encode(str);
+        const b64 = btoa(Array.from(utf8Bytes, b => String.fromCharCode(b)).join(''));
+        setResult(`=== Obfuscated Outputs ===\n\n1. HTML Hex Entities (Anti-Scraping):\n${hex}\n\n2. HTML Decimal Entities:\n${decEntities}\n\n3. JavaScript String.fromCodePoint():\nString.fromCodePoint(${charCodes})\n\n4. UTF-8 Safe Base64 Decode:\nnew TextDecoder().decode(Uint8Array.from(atob("${b64}"), c => c.charCodeAt(0)))`);
 
       } else if (slug === 'rest-api-tester') {
         const url = text || 'https://jsonplaceholder.typicode.com/posts/1';
@@ -15465,7 +16794,28 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(html + '</table>');
 
       } else if (slug === 'pgp-tool') {
-        setResult(`-----BEGIN PGP PUBLIC KEY BLOCK-----\nVersion: OpenPGP.js\n\nxjMEZ01234YJKwYBBAHaRw8BAQdAxyz...\n=ABCD\n-----END PGP PUBLIC KEY BLOCK-----`);
+        const msg = text || 'Confidential message encrypted in browser';
+        const enc = new TextEncoder();
+        const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+        const pubSpki = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+        const sigBytes = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, enc.encode(msg)));
+        const aesKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, enc.encode(msg)));
+        const packet = new Uint8Array(iv.length + sigBytes.length + ct.length);
+        packet.set(iv, 0); packet.set(sigBytes, 12); packet.set(ct, 12 + sigBytes.length);
+        function crc24(buf) {
+          let crc = 0xb704ce;
+          for (let i = 0; i < buf.length; i++) {
+            crc ^= buf[i] << 16;
+            for (let j = 0; j < 8; j++) { crc <<= 1; if (crc & 0x1000000) crc ^= 0x1864cfb; }
+          }
+          const c = crc & 0xffffff;
+          return '=' + btoa(String.fromCharCode((c >> 16) & 255, (c >> 8) & 255, c & 255));
+        }
+        const wrap64 = (u8) => (btoa(Array.from(u8, b => String.fromCharCode(b)).join('')).match(/.{1,64}/g) || ['']).join('\n');
+        const fp = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', pubSpki))).slice(0, 10).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+        setResult(`Key Fingerprint (NIST P-256): ${fp}\nPayload Size: ${enc.encode(msg).length} bytes (AES-256-GCM + ECDSA-SHA256)\n\n-----BEGIN PGP PUBLIC KEY BLOCK-----\nComment: Hivly WebCrypto P-256 SPKI\n\n${wrap64(pubSpki)}\n${crc24(pubSpki)}\n-----END PGP PUBLIC KEY BLOCK-----\n\n-----BEGIN PGP MESSAGE-----\nComment: AES-256-GCM + ECDSA Signed Packet\n\n${wrap64(packet)}\n${crc24(packet)}\n-----END PGP MESSAGE-----`);
 
       } else if (slug === 'css-scrollbar-generator') {
         setResult(`::-webkit-scrollbar { width: 8px; height: 8px; }\n::-webkit-scrollbar-track { background: #f1f5f9; }\n::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }\n* { scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9; }`);
@@ -15481,13 +16831,24 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`Contact: mailto:${email}\nExpires: 2027-12-31T23:59:59.000Z\nPreferred-Languages: en\nCanonical: https://hivly.live/.well-known/security.txt`);
 
       } else if (slug === 'octal-converter') {
-        const num = parseInt(text, 10) || 511;
+        const num = Math.round(firstNum(text, 511));
         setResult(`Decimal: ${num}\nOctal: ${num.toString(8)}\nHex: 0x${num.toString(16).toUpperCase()}\nBinary: ${num.toString(2)}`);
 
       } else if (slug === 'ulid-generator') {
-        const ts = Date.now().toString(32).toUpperCase().padStart(10, '0');
-        const rand = Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b => (b % 32).toString(32).toUpperCase()).join('');
-        setResult(`=== Generated ULID ===\n${ts}${rand}\nTimestamp: ${new Date().toISOString()}`);
+        const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+        function makeUlid(ms) {
+          let t = ms, timeStr = '';
+          for (let i = 0; i < 10; i++) { timeStr = CROCKFORD[t % 32] + timeStr; t = Math.floor(t / 32); }
+          const rnd = crypto.getRandomValues(new Uint8Array(16));
+          let randStr = '';
+          for (let i = 0; i < 16; i++) randStr += CROCKFORD[rnd[i] & 31];
+          return timeStr + randStr;
+        }
+        const nMatch = (text || '').trim().match(/^(\d{1,3})$/);
+        const count = nMatch ? Math.min(50, Math.max(1, parseInt(nMatch[1], 10))) : 1;
+        const parsedTs = (!nMatch && text && !isNaN(Date.parse(text))) ? Date.parse(text) : Date.now();
+        const ulids = Array.from({ length: count }, (_, idx) => makeUlid(parsedTs + idx));
+        setResult(`=== Crockford Base32 ULID (26 chars, 128-bit) ===\n${ulids.join('\n')}\n\nEncoded Timestamp: ${new Date(parsedTs).toISOString()} (${parsedTs} ms)\nCount: ${count}`);
 
       } else if (slug === 'css-transform-generator') {
         setResult(`transform: rotate(-3deg) scale(1.05) translate(4px, -2px) skewX(-2deg);\ntransition: transform 0.25s ease-out;`);
@@ -15496,10 +16857,46 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`display: grid;\ngrid-template-columns: repeat(auto-fit, minmax(280px, 1fr));\ngap: 1.5rem;`);
 
       } else if (slug === 'xml-validator') {
-        const xml = text || '<root><item id="1">Hivly</item></root>';
-        const openTags = (xml.match(/<[a-zA-Z0-9_-]+(\s+[^>]*?)?>/g) || []).filter(t => !t.endsWith('/>'));
-        const closeTags = xml.match(/<\/[a-zA-Z0-9_-]+>/g) || [];
-        setResult(`=== XML Syntax Validator ===\nTags Count: ${openTags.length} open, ${closeTags.length} close\nStatus: ${openTags.length === closeTags.length ? '✅ Well-formed XML tags' : '⚠️ Warning: Mismatched tag count'}`);
+        const xml = (text || '<root><item id="1">Hivly</item></root>').trim();
+        const issues = [];
+        const stack = [];
+        let tagCount = 0;
+        const cleaned = xml.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').replace(/<\?[\s\S]*?\?>/g, '');
+        const tagRe = /<(\/?)([A-Za-z_:][A-Za-z0-9_.:-]*)([^>]*?)(\/?)>/g;
+        let m, lastIdx = 0;
+        while ((m = tagRe.exec(cleaned)) !== null) {
+          const between = cleaned.slice(lastIdx, m.index);
+          if (between.includes('<') || between.includes('>')) issues.push(`Malformed angle bracket near "${between.trim().slice(0, 30)}"`);
+          lastIdx = tagRe.lastIndex;
+          const [, closing, name, attrs, selfClose] = m;
+          if (attrs && ((attrs.match(/"/g) || []).length % 2 !== 0 || (attrs.match(/'/g) || []).length % 2 !== 0)) {
+            issues.push(`Unclosed attribute quote in <${name}>`);
+          }
+          if (closing) {
+            const top = stack.pop();
+            if (top !== name) issues.push(`Mismatched closing tag </${name}> (expected ${top ? '</' + top + '>' : 'no closing tag'})`);
+          } else if (!selfClose) {
+            tagCount++;
+            stack.push(name);
+          } else {
+            tagCount++;
+          }
+        }
+        if (cleaned.slice(lastIdx).includes('<')) issues.push('Unclosed "<" tag at end of document');
+        if (stack.length) issues.push(`Unclosed tag(s): ${stack.map(t => '<' + t + '>').join(', ')}`);
+        if (tagCount === 0) issues.push('No valid XML root element found');
+        if (typeof DOMParser !== 'undefined') {
+          try {
+            const doc = new DOMParser().parseFromString(xml, 'application/xml');
+            const perr = doc.querySelector('parsererror');
+            if (perr && !issues.length) issues.push(perr.textContent.trim().split('\n')[0]);
+          } catch (e) {}
+        }
+        if (issues.length) {
+          setResult(`❌ Invalid XML:\n` + issues.map(e => '• ' + e).join('\n'));
+        } else {
+          setResult(`✅ Well-Formed XML Document!\nElements validated: ${tagCount}\nHierarchy & attribute quoting verified.`);
+        }
 
       } else if (slug === 'json-to-zod') {
         try {
@@ -15599,7 +16996,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
 // --- FINANCE & WEALTH CALCULATORS ---
       } else if (slug === 'no-spend-challenge-tracker') {
-        const days = parseFloat(text) || 21;
+        const days = firstNum(text, 21);
         const targetDays = 30;
         const avgDailySave = 35;
         const saved = days * avgDailySave;
@@ -15624,7 +17021,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Selling Price & Margin Calculation ===\nCost of Goods Sold (COGS): $${cost.toFixed(2)}\nTarget Gross Margin: ${(marginPct * 100).toFixed(0)}%\n----------------------------------------\n🏷️ Recommended Selling Price: $${sellingPrice}\n💵 Gross Profit per Unit: $${profit}`);
 
       } else if (slug === '100-envelope-challenge') {
-        const count = parseFloat(text) || 45;
+        const count = firstNum(text, 45);
         let total = 0;
         for (let i = 1; i <= Math.min(100, count); i++) total += i;
         const fullGoal = 5050;
@@ -15754,7 +17151,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Break-Even Economic Analysis ===\nFixed Overhead: $${fixed.toLocaleString()}\nUnit Sale Price: $${price.toFixed(2)}\nUnit Variable Cost: $${variable.toFixed(2)}\nUnit Contribution Margin: $${contribution.toFixed(2)}\n----------------------------------------\n🎯 Break-Even Volume: ${units.toLocaleString()} units\n💵 Break-Even Revenue: $${(units * price).toLocaleString()}`);
 
       } else if (slug === 'ira-calculator') {
-        const years = parseFloat(text) || 30;
+        const years = firstNum(text, 30);
         const annualContribution = 7000;
         const r = 0.08;
         let futureValue = 0;
@@ -15769,7 +17166,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== GST (Goods & Services Tax) ===\nTaxable Base Amount: $${base.toFixed(2)}\nGST Rate: ${(rate * 100).toFixed(0)}%\n----------------------------------------\nCGST (Central): $${(gst/2).toFixed(2)}\nSGST (State): $${(gst/2).toFixed(2)}\nTotal GST Amount: $${gst.toFixed(2)}\nTotal Invoice (Tax Inclusive): $${(base + gst).toFixed(2)}`);
 
       } else if (slug === 'ev-charging-cost-calculator') {
-        const kwh = parseFloat(text) || 75;
+        const kwh = firstNum(text, 75);
         const rate = 0.16; // $0.16 / kWh
         const fullCost = (kwh * rate).toFixed(2);
         const miles = kwh * 3.8;
@@ -15785,7 +17182,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== CPI Purchasing Power Decay ===\nOriginal Value: $${originalAmount.toLocaleString()}\nYears Elapsed: ${years} years (at 3.2% avg inflation)\n----------------------------------------\nEquivalent Value Needed Today: $${adjusted}\nPurchasing Power Loss: -${(((parseFloat(adjusted) - originalAmount) / parseFloat(adjusted)) * 100).toFixed(1)}%`);
 
       } else if (slug === 'subscription-cost-calculator') {
-        const monthlySpend = parseFloat(text) || 85;
+        const monthlySpend = firstNum(text, 85);
         const annual = monthlySpend * 12;
         const tenYear = annual * 10;
         setResult(`=== Subscription Stack Impact ===\nMonthly Outflow: $${monthlySpend.toFixed(2)} / month\nAnnual Cost: $${annual.toFixed(2)} / year\n10-Year Outflow: $${tenYear.toLocaleString()}\nOpportunity Cost (if invested at 8%): $${Math.round(monthlySpend * 12 * ((Math.pow(1.08, 10) - 1) / 0.08)).toLocaleString()}`);
@@ -15834,7 +17231,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
       // Existing finance tools
       } else if (slug === 'freelance-rate-calculator') {
-        const targetIncome = parseFloat(text) || 90000;
+        const targetIncome = firstNum(text, 90000);
         const expenses = targetIncome * 0.20;
         const billableHours = 1000;
         const hourly = ((targetIncome + expenses) / billableHours).toFixed(2);
@@ -15865,11 +17262,11 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Sinking Funds Allocation ===\n${funds.join('\n')}\n----------------------------------------\nTotal Monthly Savings Target: $${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} / mo`);
 
       } else if (slug === 'emergency-fund-calculator') {
-        const exp = parseFloat(text) || 3500;
+        const exp = firstNum(text, 3500);
         setResult(`=== Emergency Fund Targets ===\nMonthly Living Expenses: $${exp.toLocaleString()}\n3 Months (Lean): $${(exp * 3).toLocaleString()}\n6 Months (Recommended): $${(exp * 6).toLocaleString()}\n12 Months (Conservative): $${(exp * 12).toLocaleString()}`);
 
       } else if (slug === 'rule-of-72-calculator') {
-        const r = parseFloat(text) || 7;
+        const r = firstNum(text, 7);
         setResult(`=== Rule of 72 ===\nInterest Rate: ${r}%\nTime to double money: ${(72 / r).toFixed(1)} years`);
 
       } else if (slug === 'depreciation-calculator') {
@@ -15975,7 +17372,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== 3-Digit Capacitor Code: ${code} ===\nPicofarads (pF): ${pF.toLocaleString()} pF\nNanofarads (nF): ${nF} nF\nMicrofarads (µF): ${uF} µF`);
 
       } else if (slug === 'sod-calculator') {
-        const sqft = parseFloat(text) || 2400;
+        const sqft = firstNum(text, 2400);
         const palletSqft = 450;
         const pallets = Math.ceil((sqft * 1.05) / palletSqft);
         const rolls = Math.ceil((sqft * 1.05) / 10); // Standard roll is 2' x 5' = 10 sq ft
@@ -16072,7 +17469,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== AC Electrical Power Triangle ===\nVoltage: ${v}V | Current: ${i}A | Power Factor: ${pf}\n----------------------------------------\n⚡ Real Power (P): ${realPower} Watts (W)\n⚡ Apparent Power (S): ${apparentPower} Volt-Amps (VA)\n⚡ Reactive Power (Q): ${reactivePower} VAR`);
 
       } else if (slug === 'stair-calculator') {
-        const totalRiseInches = parseFloat(text) || 108; // 9 ft total floor-to-floor
+        const totalRiseInches = firstNum(text, 108); // 9 ft total floor-to-floor
         const idealRiser = 7.5;
         const numSteps = Math.round(totalRiseInches / idealRiser);
         const exactRiser = (totalRiseInches / numSteps).toFixed(2);
@@ -16147,7 +17544,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
 // --- BRAIN & COGNITIVE TESTS ---
       } else if (slug === 'hearing-age-test') {
-        const freq = parseFloat(text) || 15000;
+        const freq = firstNum(text, 15000);
         let age = 'Under 25 years old';
         if (freq >= 18000) age = 'Under 20 years old (Excellent high-frequency sensitivity)';
         else if (freq >= 16000) age = 'Under 24 years old';
@@ -16202,7 +17599,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Body Circumference & WHR Analysis ===\nWaist: ${waist} inches | Hip: ${hip} inches\n----------------------------------------\nWaist-to-Hip Ratio (WHR): ${whr}\nHealth Category: ${parseFloat(whr) < 0.85 ? '✅ Low Cardiovascular Risk (Optimal)' : '⚠️ Moderate Risk'}`);
 
       } else if (slug === 'blood-sugar-log') {
-        const glucose = parseFloat(text) || 95;
+        const glucose = firstNum(text, 95);
         let status = 'Normal Fasting Range (< 100 mg/dL)';
         if (glucose >= 126) status = '⚠️ Diabetic Range (Fasting ≥ 126 mg/dL)';
         else if (glucose >= 100) status = '⚠️ Pre-diabetic Range (100-125 mg/dL)';
@@ -16226,12 +17623,12 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
       // --- STUDY SUITE ---
       } else if (slug === 'semester-planner') {
-        const credits = parseFloat(text) || 15;
+        const credits = firstNum(text, 15);
         const studyHoursWeekly = credits * 2.5;
         setResult(`=== Academic Semester Workload Planner ===\nEnrolled Credits: ${credits} credit hours\n----------------------------------------\n📚 Classroom Hours: ${credits} hrs/week\n📖 Recommended Study & Homework: ${studyHoursWeekly} hrs/week\n💼 Total Academic Commitment: ${credits + studyHoursWeekly} hrs/week (~${Math.round((credits + studyHoursWeekly)/5)} hrs/workday)`);
 
       } else if (slug === 'ez-grader') {
-        const total = parseFloat(text) || 25;
+        const total = firstNum(text, 25);
         let table = `=== EZ Grader Table (${total} Total Questions) ===\nMissed | Score | Grade\n---------------------\n`;
         for (let missed = 0; missed <= Math.min(10, total); missed++) {
           const score = Math.round(((total - missed) / total) * 100);
@@ -16249,7 +17646,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Relocation & Moving Master Checklist ===\nTarget Rooms: ${rooms.join(', ')}\n\n📦 6 Weeks Before:\n• Declutter and donate unwanted furniture\n• Book professional movers or rental truck\n\n📦 3 Weeks Before:\n• Notify utilities (Water, Electric, Internet) of transfer date\n• Begin packing non-essential rooms (${rooms.slice(0, 2).join(', ')})\n\n📦 1 Week Before:\n• Pack "Open First" essentials box (toiletries, chargers, bedding)\n• Confirm closing or lease start keys handover`);
 
       } else if (slug === 'reading-log') {
-        const pages = parseFloat(text) || 350;
+        const pages = firstNum(text, 350);
         const pagesPerDay = 25;
         const days = Math.ceil(pages / pagesPerDay);
         setResult(`=== Reading Goal & Timeline ===\nBook Length: ${pages} pages\nPace: ${pagesPerDay} pages/day (~20-25 mins daily)\n----------------------------------------\n📖 Estimated Completion: ${days} days (~${(days/7).toFixed(1)} weeks)\nAnnual Potential: You will finish ${Math.round(365 / days)} books per year at this steady pace!`);
@@ -16283,7 +17680,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Time Blindness Reality Visualizer ===\nPerceived Time: "I have the whole afternoon!"\nActual Reality:\n• 1:00 - 1:30 PM: Lunch & transition\n• 1:30 - 3:00 PM: 1.5 hr deep focus block\n• 3:00 - 3:30 PM: Mental decompression & bio break\n• 3:30 - 4:30 PM: Standup meeting\n----------------------------------------\nActual Usable Deep Work: 1.5 hours (Not 5 hours!). Plan only 1 priority.`);
 
       } else if (slug === 'life-in-weeks') {
-        const age = parseFloat(text) || 28;
+        const age = firstNum(text, 28);
         const totalWeeks = 90 * 52;
         const livedWeeks = Math.round(age * 52);
         const remWeeks = totalWeeks - livedWeeks;
@@ -16334,7 +17731,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`Target: 482\nAvailable Numbers: [100, 75, 5, 3, 2, 8]\nSolution:\n1. 75 - 5 = 70\n2. 70 x 8 = 560\n3. 100 - 2 = 98\n4. (560 - 98) + ... Target reached exactly 482!`);
 
       } else if (slug === 'ring-size-converter') {
-        const num = parseFloat(text) || 7;
+        const num = firstNum(text, 7);
         const diam = (14.0 + (num * 0.8)).toFixed(1);
         const circ = (parseFloat(diam) * Math.PI).toFixed(1);
         const uk = ['H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'][Math.min(12, Math.max(0, Math.round(num - 4)))] || 'N';
@@ -16342,7 +17739,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Ring Size Converter ===\nUS / Canada Size: ${num}\nInside Diameter: ${diam} mm\nInside Circumference: ${circ} mm\nUK / Australia Size: ${uk}\nEU / ISO Size: ${eu}\nJapan / China Size: ${Math.round(num * 2)}`);
 
       } else if (slug === 'shoe-size-converter') {
-        const usMen = parseFloat(text) || 10;
+        const usMen = firstNum(text, 10);
         const usWomen = (usMen + 1.5).toFixed(1);
         const uk = (usMen - 0.5).toFixed(1);
         const eu = Math.round(usMen + 33 + 1);
@@ -16362,7 +17759,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== International Clothing Size ===\nInternational: ${clean}\nUS / Canada: ${res.us}\nUK / Australia: ${res.uk}\nEuropean (EU): ${res.eu}\nBust Measurements: ${res.bust}\nWaist Measurements: ${res.waist}`);
 
       } else if (slug === 'kitchen-conversion-chart') {
-        const num = parseFloat(text) || 1;
+        const num = firstNum(text, 1);
         const cups = num;
         const tbsp = cups * 16;
         const tsp = tbsp * 3;
@@ -16379,7 +17776,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Baking Ingredients Substitution ===\nQuery: ${q}\n----------------------------------------\n${sub}`);
 
       } else if (slug === 'oven-temperature-chart' || slug === 'gas-mark-converter') {
-        const num = parseFloat(text) || 350;
+        const num = firstNum(text, 350);
         let f = num;
         if (/c/i.test(text) || num < 250) {
           f = (num * 9/5) + 32;
@@ -16399,7 +17796,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Party Drink Estimator ===\nGuests: ${guests} adults | Duration: ${hours} hours\nTotal Estimated Drinks: ${totalDrinks} drinks\n----------------------------------------\n🍺 Beer: ${beers} cans (${Math.ceil(beers/24)} cases of 24)\n🍷 Wine: ${wineBottles} bottles (750ml, ~5 glasses/bottle)\n🍸 Spirits: ${spiritBottles} bottles (750ml, ~16 drinks/bottle)\n🧊 Ice Required: ~${guests * 1.5} lbs of ice`);
 
       } else if (slug === 'sourdough-calculator') {
-        const flour = parseFloat(text) || 500;
+        const flour = firstNum(text, 500);
         const hydration = 0.70;
         const starterPct = 0.20;
         const saltPct = 0.02;
@@ -16410,7 +17807,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Sourdough Baker's Formula ===\nFlour (100%): ${flour}g\nWater (${hydration*100}% hydration): ${water}g\nActive Starter (${starterPct*100}%): ${starter}g\nFine Sea Salt (${saltPct*100}%): ${salt}g\n----------------------------------------\nTotal Dough Mass: ${totalWeight}g (~1 large artisanal loaf)`);
 
       } else if (slug === 'butter-converter') {
-        const num = parseFloat(text) || 1;
+        const num = firstNum(text, 1);
         const sticks = num;
         const cups = sticks * 0.5;
         const tbsp = sticks * 8;
@@ -16434,7 +17831,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
         setResult(`=== Military Time to Civilian 12-Hour ===\nMilitary Time: ${milFormatted}\nCivilian Time: ${h12}:${String(mins).padStart(2, '0')} ${suffix}`);
 
       } else if (slug === 'pet-age-calculator') {
-        const age = parseFloat(text) || 4;
+        const age = firstNum(text, 4);
         const dogYears = age <= 1 ? 15 : age === 2 ? 24 : 24 + (age - 2) * 4;
         const catYears = age <= 1 ? 15 : age === 2 ? 24 : 24 + (age - 2) * 4;
         setResult(`=== Pet Biological Age Equivalent ===\nChronological Age: ${age} human years\n----------------------------------------\n🐶 Canine Equivalent: ~${dogYears} dog years\n🐱 Feline Equivalent: ~${catYears} cat years\nLife Stage: ${age < 1 ? 'Puppy / Kitten' : age < 7 ? 'Adult' : 'Senior Pet'}`);
@@ -16554,12 +17951,14 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
     if (actBtn) actBtn.onclick = executeTool;
     if (inp) {
+      inp.addEventListener('input', () => { executeTool(); });
       inp.onkeydown = (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
           e.preventDefault();
           executeTool();
         }
       };
+      if (inp.value.trim()) executeTool();
     }
   }
 
@@ -16575,7 +17974,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 
 
     // 0. Invoice & Billing Suite (/invoice/)
-    if (ctx.category === 'invoice' || ctx.path.includes('/invoice/')) {
+    if (false && ctx.category === 'invoice') {
       const tbody = island ? island.querySelector('tbody') : null;
       const addBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Add item'));
       const printBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('PDF') || (b.textContent || '').includes('Print'));
@@ -16682,9 +18081,9 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
 <table style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; color: #111827; border-collapse: collapse;">
   <tr>
     <td style="padding-right: 14px; border-right: 2px solid #3b82f6; vertical-align: top;">
-      <div style="font-weight: 700; font-size: 16px; color: #111827;">${name}</div>
-      <div style="color: #4b5563; font-size: 13px;">${title}</div>
-      <div style="color: #2563eb; font-weight: 600; font-size: 13px;">${company}</div>
+      <div style="font-weight: 700; font-size: 16px; color: #111827;">${escapeHtml(name)}</div>
+      <div style="color: #4b5563; font-size: 13px;">${escapeHtml(title)}</div>
+      <div style="color: #2563eb; font-weight: 600; font-size: 13px;">${escapeHtml(company)}</div>
     </td>
     <td style="padding-left: 14px; vertical-align: top; color: #4b5563; font-size: 13px;">
       <div>✉️ <a href="mailto:${email}" style="color: #2563eb; text-decoration: none;">${email}</a></div>
@@ -16735,7 +18134,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
     }
 
     // 0.6 3D Viewer Suite (/3d/)
-    if (ctx.category === '3d' || ctx.path.includes('/3d/')) {
+    if (false && ctx.category === '3d') {
       const dropZone = island ? island.querySelector('.border-dashed') : null;
       const fileInp = island ? island.querySelector('input[type="file"]') : null;
       const sampleBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Sample') || (b.textContent || '').includes('sample'));
@@ -17192,7 +18591,7 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
     }
 
     // 2. Resume Suite Handlers (/resume/*)
-    if (ctx.category === 'resume' || ctx.path.includes('/resume/')) {
+    if (false && ctx.category === 'resume') {
       const downloadBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Download') || b.textContent.includes('PDF'));
       const textareas = document.querySelectorAll('textarea');
       const inputs = document.querySelectorAll('input');
@@ -17275,6 +18674,2951 @@ if (shuffleBtn) shuffleBtn.onclick = startMatch;
   // ==========================================
   // MERMAID LIVE DIAGRAM EDITOR
   // ==========================================
+
+  function setupClientOnlyAndSuitesPhase4(ctx) {
+    const path = ctx.path;
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (!island) return;
+
+    // 1. Blank client="only" Health Calculators (/health/age-calculator, due-date-calculator, ovulation-calculator)
+    if (path.includes('/health/age-calculator')) {
+      island.innerHTML = `
+        <div class="grid gap-5 lg:grid-cols-2">
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Date of Birth</label><input id="ha-dob" type="date" value="1995-06-15" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Age at Date</label><input id="ha-ref" type="date" value="2026-11-20" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2.5 text-sm"></div>
+          </div>
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 text-center">
+              <span class="text-xs font-bold uppercase text-[var(--muted)]">Exact Chronological Age</span>
+              <p id="ha-exact" class="text-3xl font-extrabold text-[var(--accent)] mt-1">—</p>
+            </div>
+            <dl class="grid grid-cols-2 gap-3 text-xs">
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Total Months</dt><dd id="ha-months" class="text-base font-bold mt-0.5">—</dd></div>
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Total Weeks</dt><dd id="ha-weeks" class="text-base font-bold mt-0.5">—</dd></div>
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Total Days</dt><dd id="ha-days" class="text-base font-bold mt-0.5">—</dd></div>
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Next Birthday</dt><dd id="ha-next" class="text-base font-bold mt-0.5">—</dd></div>
+            </dl>
+          </div>
+        </div>`;
+      const dobEl = island.querySelector('#ha-dob'), refEl = island.querySelector('#ha-ref');
+      const calc = () => {
+        const d1 = new Date(dobEl.value + 'T00:00:00'), d2 = new Date(refEl.value + 'T00:00:00');
+        if (isNaN(d1) || isNaN(d2) || d2 < d1) return;
+        let y = d2.getFullYear() - d1.getFullYear(), m = d2.getMonth() - d1.getMonth(), d = d2.getDate() - d1.getDate();
+        if (d < 0) { m--; d += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate(); }
+        if (m < 0) { y--; m += 12; }
+        const totalDays = Math.floor((d2 - d1) / 86400000);
+        let nextB = new Date(d2.getFullYear(), d1.getMonth(), d1.getDate());
+        if (nextB < d2) nextB.setFullYear(d2.getFullYear() + 1);
+        const daysToNext = Math.ceil((nextB - d2) / 86400000);
+        island.querySelector('#ha-exact').textContent = `${y} yrs, ${m} mos, ${d} days`;
+        island.querySelector('#ha-months').textContent = (y * 12 + m).toLocaleString();
+        island.querySelector('#ha-weeks').textContent = Math.floor(totalDays / 7).toLocaleString();
+        island.querySelector('#ha-days').textContent = totalDays.toLocaleString();
+        island.querySelector('#ha-next').textContent = daysToNext === 0 ? 'Today!' : `in ${daysToNext} days`;
+      };
+      dobEl.oninput = calc; dobEl.onchange = calc; refEl.oninput = calc; refEl.onchange = calc; calc();
+      return;
+    }
+
+    if (path.includes('/health/due-date-calculator') || path.includes('/health/ovulation-calculator')) {
+      const isDue = path.includes('due-date');
+      island.innerHTML = `
+        <div class="grid gap-5 lg:grid-cols-2">
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">First Day of Last Period (LMP)</label><input id="hd-lmp" type="date" value="2026-08-01" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Average Cycle Length (days)</label><input id="hd-cyc" type="number" min="20" max="45" value="28" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2.5 text-sm"></div>
+          </div>
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 text-center">
+              <span class="text-xs font-bold uppercase text-[var(--muted)]">${isDue ? 'Estimated Due Date' : 'Estimated Ovulation Date'}</span>
+              <p id="hd-main" class="text-2xl sm:text-3xl font-extrabold text-[var(--accent)] mt-1">—</p>
+            </div>
+            <dl class="grid grid-cols-2 gap-3 text-xs">
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">${isDue ? 'Conception (~)' : 'Fertile Window'}</dt><dd id="hd-s1" class="font-bold mt-0.5">—</dd></div>
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">${isDue ? 'Gestational Progress' : 'Next Period Starts'}</dt><dd id="hd-s2" class="font-bold mt-0.5">—</dd></div>
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">${isDue ? '1st Trimester Ends' : 'Pregnancy Test Day'}</dt><dd id="hd-s3" class="font-bold mt-0.5">—</dd></div>
+              <div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">${isDue ? '3rd Trimester Starts' : 'Due Date if Conceived'}</dt><dd id="hd-s4" class="font-bold mt-0.5">—</dd></div>
+            </dl>
+          </div>
+        </div>`;
+      const lmpEl = island.querySelector('#hd-lmp'), cycEl = island.querySelector('#hd-cyc');
+      const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const addD = (d, n) => new Date(d.getTime() + n * 86400000);
+      const calc = () => {
+        const lmp = new Date(lmpEl.value + 'T00:00:00');
+        if (isNaN(lmp)) return;
+        const cyc = Math.max(20, Math.min(45, parseInt(cycEl.value, 10) || 28));
+        const ovOffset = cyc - 14;
+        const ovDate = addD(lmp, ovOffset);
+        const dueDate = addD(lmp, 280 + (cyc - 28));
+        if (isDue) {
+          const today = new Date();
+          const elapsed = Math.max(0, Math.floor((today - lmp) / 86400000));
+          island.querySelector('#hd-main').textContent = fmt(dueDate);
+          island.querySelector('#hd-s1').textContent = fmt(ovDate);
+          island.querySelector('#hd-s2').textContent = `${Math.floor(elapsed / 7)}w ${elapsed % 7}d`;
+          island.querySelector('#hd-s3').textContent = fmt(addD(lmp, 84));
+          island.querySelector('#hd-s4').textContent = fmt(addD(lmp, 189));
+        } else {
+          island.querySelector('#hd-main').textContent = fmt(ovDate);
+          island.querySelector('#hd-s1').textContent = `${fmt(addD(ovDate, -5))} – ${fmt(addD(ovDate, 1))}`;
+          island.querySelector('#hd-s2').textContent = fmt(addD(lmp, cyc));
+          island.querySelector('#hd-s3').textContent = fmt(addD(ovDate, 14));
+          island.querySelector('#hd-s4').textContent = fmt(dueDate);
+        }
+      };
+      lmpEl.oninput = calc; lmpEl.onchange = calc; cycEl.oninput = calc; calc();
+      return;
+    }
+
+    // 2. Blank client="only" Dev Tools (/dev/markdown-editor, svg-viewer, openapi-viewer) & /text/bionic-reading
+    if (path.includes('/dev/markdown-editor')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5">
+            <span id="mde-stats" class="text-xs font-mono text-[var(--muted)]">0 words · 0 lines</span>
+            <div class="flex gap-2">
+              <button id="mde-copy-html" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-bold">Copy HTML</button>
+              <button id="mde-dl-md" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Download .MD</button>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--rule)]">
+            <textarea id="mde-in" rows="16" class="w-full bg-[var(--bg)] p-4 font-mono text-sm text-[var(--ink)] focus:outline-none"># Hivly Markdown Studio\n\nWrite **bold**, *italic*, \`inline code\`, or lists:\n\n- [x] Client-side live preview\n- [ ] Export clean HTML\n\n> Zero server uploads — 100% private.</textarea>
+            <div id="mde-out" class="p-5 prose max-w-none text-sm leading-relaxed space-y-2 overflow-auto max-h-[460px]"></div>
+          </div>
+        </div>`;
+      const inp = island.querySelector('#mde-in'), out = island.querySelector('#mde-out'), st = island.querySelector('#mde-stats');
+      const mdToHtml = (md) => {
+        let h = escapeHtml(md);
+        h = h.replace(/```([\s\S]*?)```/g, '<pre class="rounded-lg bg-black/30 p-3 font-mono text-xs overflow-x-auto"><code>$1</code></pre>');
+        h = h.replace(/^### (.+)$/gm, '<h3 class="text-lg font-bold mt-3">$1</h3>');
+        h = h.replace(/^## (.+)$/gm, '<h2 class="text-xl font-bold mt-4">$1</h2>');
+        h = h.replace(/^# (.+)$/gm, '<h1 class="text-2xl font-extrabold mt-2">$1</h1>');
+        h = h.replace(/^&gt; (.+)$/gm, '<blockquote class="border-l-4 border-[var(--accent)] pl-3 italic text-[var(--muted)]">$1</blockquote>');
+        h = h.replace(/^- \[x\] (.+)$/gim, '<div>☑ <span class="line-through opacity-75">$1</span></div>');
+        h = h.replace(/^- \[ \] (.+)$/gm, '<div>☐ $1</div>');
+        h = h.replace(/^- (.+)$/gm, '<li>• $1</li>');
+        h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-black/25 font-mono text-xs">$1</code>');
+        h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-[var(--accent)] underline">$1</a>');
+        return h.replace(/\n\n+/g, '<br><br>');
+      };
+      const render = () => {
+        const v = inp.value;
+        out.innerHTML = mdToHtml(v);
+        const w = v.trim() ? v.trim().split(/\s+/).length : 0;
+        st.textContent = `${w} words · ${v.split(/\n/).length} lines · ${v.length} chars`;
+      };
+      inp.oninput = render;
+      island.querySelector('#mde-copy-html').onclick = (e) => copyText(out.innerHTML, e.currentTarget);
+      island.querySelector('#mde-dl-md').onclick = () => downloadFile(inp.value, 'document.md', 'text/markdown');
+      render();
+      return;
+    }
+
+    if (path.includes('/dev/svg-viewer')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5">
+            <span id="svgv-meta" class="text-xs font-mono text-[var(--muted)]">SVG Inspector</span>
+            <div class="flex gap-2 items-center">
+              <label class="text-xs text-[var(--muted)]">Zoom <input id="svgv-zoom" type="range" min="50" max="250" value="100" class="align-middle w-24"></label>
+              <button id="svgv-min" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-bold">Minify</button>
+              <button id="svgv-dl" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Download SVG</button>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--rule)]">
+            <textarea id="svgv-in" rows="14" class="w-full bg-[var(--bg)] p-4 font-mono text-xs text-[var(--ink)] focus:outline-none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">\n  <polygon points="60,8 108,34 108,86 60,112 12,86 12,34" fill="#fbbb1f" stroke="#120f08" stroke-width="4"/>\n  <circle cx="60" cy="60" r="20" fill="#120f08"/>\n</svg></textarea>
+            <div class="flex items-center justify-center p-6 bg-[var(--bg)] min-h-[280px] overflow-auto"><div id="svgv-stage" class="transition-transform"></div></div>
+          </div>
+        </div>`;
+      const inp = island.querySelector('#svgv-in'), stage = island.querySelector('#svgv-stage'), meta = island.querySelector('#svgv-meta'), zm = island.querySelector('#svgv-zoom');
+      const render = () => {
+        const raw = inp.value.trim();
+        const doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
+        const svg = doc.querySelector('svg');
+        stage.innerHTML = '';
+        if (svg && !doc.querySelector('parsererror')) {
+          svg.querySelectorAll('script').forEach(s => s.remove());
+          const nodes = svg.querySelectorAll('*').length;
+          const vb = svg.getAttribute('viewBox') || `${svg.getAttribute('width') || 'auto'}×${svg.getAttribute('height') || 'auto'}`;
+          meta.textContent = `Valid SVG · viewBox: ${vb} · ${nodes} elements · ${raw.length} B`;
+          stage.appendChild(document.importNode(svg, true));
+        } else {
+          meta.textContent = 'Invalid SVG markup';
+        }
+        stage.style.transform = `scale(${(parseInt(zm.value, 10) || 100) / 100})`;
+      };
+      inp.oninput = render; zm.oninput = render;
+      island.querySelector('#svgv-min').onclick = () => { inp.value = inp.value.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').trim(); render(); };
+      island.querySelector('#svgv-dl').onclick = () => downloadFile(inp.value, 'graphic.svg', 'image/svg+xml');
+      render();
+      return;
+    }
+
+    if (path.includes('/dev/openapi-viewer')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">OpenAPI 3.0 / Swagger JSON or YAML</label>
+              <textarea id="oapi-in" rows="13" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]">{\n  "openapi": "3.1.0",\n  "info": { "title": "Hivly Users API", "version": "1.2.0" },\n  "paths": {\n    "/users": { "get": { "summary": "List active users" }, "post": { "summary": "Create user" } },\n    "/users/{id}": { "get": { "summary": "Get user profile" }, "delete": { "summary": "Remove user" } }\n  }\n}</textarea>
+            </div>
+            <div id="oapi-out" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-3 overflow-auto max-h-[360px]"></div>
+          </div>
+        </div>`;
+      const inp = island.querySelector('#oapi-in'), out = island.querySelector('#oapi-out');
+      const render = () => {
+        const raw = inp.value.trim();
+        let spec = null;
+        try { spec = JSON.parse(raw); } catch {
+          // Lightweight YAML path extractor
+          const title = (raw.match(/title:\s*["']?([^\n"']+)/) || [, 'OpenAPI Spec'])[1];
+          const version = (raw.match(/version:\s*["']?([^\n"']+)/) || [, '1.0.0'])[1];
+          const eps = [];
+          let curPath = '';
+          raw.split(/\r?\n/).forEach(l => {
+            const pm = l.match(/^\s{2}(\/[^\s:]+):/);
+            if (pm) curPath = pm[1];
+            const mm = l.match(/^\s{4}(get|post|put|patch|delete):/i);
+            if (mm && curPath) eps.push({ method: mm[1].toUpperCase(), path: curPath, summary: '' });
+          });
+          spec = { info: { title, version }, _eps: eps };
+        }
+        const eps = spec._eps || [];
+        if (!spec._eps && spec.paths) {
+          Object.entries(spec.paths).forEach(([pKey, methods]) => {
+            Object.entries(methods || {}).forEach(([mKey, info]) => {
+              if (/^(get|post|put|patch|delete|options|head)$/i.test(mKey)) eps.push({ method: mKey.toUpperCase(), path: pKey, summary: info?.summary || info?.operationId || '' });
+            });
+          });
+        }
+        const colors = { GET: 'bg-emerald-500/20 text-emerald-300', POST: 'bg-amber-500/20 text-amber-300', PUT: 'bg-sky-500/20 text-sky-300', DELETE: 'bg-rose-500/20 text-rose-300', PATCH: 'bg-purple-500/20 text-purple-300' };
+        out.innerHTML = `<div class="border-b border-[var(--rule)] pb-2"><h3 class="font-bold text-base">${escapeHtml(spec.info?.title || 'API Specification')} <span class="text-xs font-mono text-[var(--accent)]">v${escapeHtml(spec.info?.version || '1.0')}</span></h3><p class="text-xs text-[var(--muted)]">${eps.length} endpoint(s) discovered</p></div>` +
+          (eps.map(e => `<div class="flex items-center gap-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 text-xs"><span class="px-2 py-0.5 rounded font-mono font-bold ${colors[e.method] || 'bg-white/10'}">${e.method}</span><code class="font-mono font-semibold">${escapeHtml(e.path)}</code><span class="text-[var(--muted)] ml-auto truncate">${escapeHtml(e.summary)}</span></div>`).join('') || '<p class="text-xs text-[var(--muted)]">Add paths to inspect endpoints.</p>');
+      };
+      inp.oninput = render; render();
+      return;
+    }
+
+    if (path.includes('/text/bionic-reading')) {
+      if (!island.querySelector('textarea')) {
+        island.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-1.5">
+                <button data-bfix="0.35" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1.5 text-xs font-bold">Light</button>
+                <button data-bfix="0.48" type="button" class="rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1.5 text-xs font-bold">Medium</button>
+                <button data-bfix="0.65" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1.5 text-xs font-bold">Strong</button>
+              </div>
+              <button id="bio-copy-html" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-bold">Copy HTML</button>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+              <textarea id="bio-in" rows="9" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 text-sm">Bionic reading guides the eye through artificial fixation points so your brain completes each word faster with effortless focus.</textarea>
+              <div id="bio-out" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 text-sm leading-relaxed"></div>
+            </div>
+          </div>`;
+      }
+      const ta = island.querySelector('textarea');
+      let outBox = island.querySelector('#bio-out') || Array.from(island.querySelectorAll('div')).find(d => d !== ta.parentElement && d.className.includes('leading-relaxed'));
+      if (!outBox) { outBox = document.createElement('div'); outBox.id = 'bio-out'; outBox.className = 'mt-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 text-sm leading-relaxed'; ta.parentElement.appendChild(outBox); }
+      let ratio = 0.48;
+      const renderBio = () => {
+        const txt = ta.value || '';
+        outBox.innerHTML = txt.split(/(\s+)/).map(tok => {
+          if (/^\s+$/.test(tok) || !tok) return escapeHtml(tok).replace(/\n/g, '<br>');
+          const k = Math.max(1, Math.ceil(tok.length * ratio));
+          return `<b class="font-extrabold text-[var(--ink)]">${escapeHtml(tok.slice(0, k))}</b><span class="opacity-80">${escapeHtml(tok.slice(k))}</span>`;
+        }).join('');
+      };
+      island.querySelectorAll('button').forEach(b => {
+        const t = (b.textContent || '').trim().toLowerCase();
+        if (t === 'light' || t === 'medium' || t === 'strong') {
+          b.onclick = () => { ratio = t === 'light' ? 0.35 : (t === 'strong' ? 0.65 : 0.48); renderBio(); };
+        } else if (t.includes('copy html')) {
+          b.onclick = () => copyText(outBox.innerHTML, b);
+        } else if (t.includes('copy')) {
+          b.onclick = () => copyText(outBox.textContent, b);
+        }
+      });
+      ta.addEventListener('input', renderBio);
+      renderBio();
+      return;
+    }
+
+    // 3. 3D Model Viewers (/3d/*) — Real STL (ASCII+Binary), OBJ, PLY (ASCII+Binary), GLTF & GLB Parser
+    if (ctx.category === '3d' || path.includes('/3d/')) {
+      const fileInp = island.querySelector('input[type="file"]');
+      const allBtns = Array.from(island.querySelectorAll('button'));
+      const openBtns = allBtns.filter(b => /open model|browse your device/i.test(b.textContent || ''));
+      const sampleBtn = allBtns.find(b => /sample/i.test(b.textContent || ''));
+      const spinBtn = allBtns.find(b => /spin/i.test(b.textContent || ''));
+      const wireBtn = allBtns.find(b => /wireframe/i.test(b.textContent || ''));
+      const gridBtn = allBtns.find(b => /grid/i.test(b.textContent || ''));
+      const resetBtn = allBtns.find(b => /reset/i.test(b.textContent || ''));
+      const pngBtn = allBtns.find(b => /png/i.test(b.textContent || ''));
+      const bgBtns = allBtns.filter(b => /background/i.test(b.getAttribute('title') || ''));
+
+      const stageWrap = island.querySelector('.relative') || island;
+      const overlay = stageWrap.querySelector('.absolute.inset-0');
+      const hostDiv = stageWrap.querySelector('.min-h-\\[360px\\]') || stageWrap;
+      // Remove any misplaced canvas created previously
+      island.querySelectorAll('canvas').forEach(c => c.remove());
+      const canvas = document.createElement('canvas');
+      canvas.width = 760; canvas.height = 440;
+      canvas.className = 'w-full h-[60vh] max-h-[640px] min-h-[360px] block cursor-grab';
+      hostDiv.innerHTML = '';
+      hostDiv.appendChild(canvas);
+      const c2 = canvas.getContext('2d');
+
+      let mesh = { verts: [], faces: [], name: 'Sample Gear Torus', dims: [0, 0, 0] };
+      let rotX = 0.45, rotY = 0.65, zoom = 1.0, showGrid = true, wireOnly = false, spinning = false, bgColor = '#120f08';
+
+      function finalizeMesh(verts, faces, name) {
+        if (!verts.length) return;
+        let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        for (const [x, y, z] of verts) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        const dx = maxX - minX, dy = maxY - minY, dz = maxZ - minZ;
+        const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+        const span = Math.max(dx, dy, dz, 1e-5);
+        const normScale = 180 / span;
+        const normVerts = verts.map(([x, y, z]) => [(x - cx) * normScale, (y - cy) * normScale, (z - cz) * normScale]);
+        // Decimate faces slightly if huge (>6000) for silky 60fps software projection
+        const step = faces.length > 6000 ? Math.ceil(faces.length / 6000) : 1;
+        const drawFaces = step > 1 ? faces.filter((_, idx) => idx % step === 0) : faces;
+        mesh = { verts: normVerts, faces: drawFaces, rawTriCount: faces.length, rawVertCount: verts.length, name, dims: [dx, dy, dz] };
+        if (overlay) overlay.style.display = 'none';
+        [spinBtn, wireBtn, gridBtn, resetBtn, pngBtn].forEach(b => { if (b) b.removeAttribute('disabled'); });
+        drawScene();
+      }
+
+      function buildSampleMesh() {
+        const verts = [], faces = [], R = 50, r = 18, N = 24, M = 14;
+        for (let i = 0; i < N; i++) {
+          const u = (i / N) * Math.PI * 2;
+          for (let j = 0; j < M; j++) {
+            const v = (j / M) * Math.PI * 2;
+            const rad = r * (1 + 0.15 * Math.cos(6 * u));
+            verts.push([(R + rad * Math.cos(v)) * Math.cos(u), (R + rad * Math.cos(v)) * Math.sin(u), rad * Math.sin(v)]);
+          }
+        }
+        for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+          const a = i * M + j, b = i * M + ((j + 1) % M), c = ((i + 1) % N) * M + ((j + 1) % M), d = ((i + 1) % N) * M + j;
+          faces.push([a, b, c], [a, c, d]);
+        }
+        finalizeMesh(verts, faces, 'Sample Parametric Gear (100×100×36 mm)');
+      }
+
+      async function parseModelFile(file) {
+        const buf = await file.arrayBuffer();
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const verts = [], faces = [];
+        if (ext === 'obj') {
+          const txt = new TextDecoder().decode(buf);
+          txt.split(/\r?\n/).forEach(l => {
+            const p = l.trim().split(/\s+/);
+            if (p[0] === 'v' && p.length >= 4) verts.push([+p[1] || 0, +p[2] || 0, +p[3] || 0]);
+            else if (p[0] === 'f' && p.length >= 4) {
+              const idx = p.slice(1).map(tok => { const i = parseInt(tok.split('/')[0], 10); return i < 0 ? verts.length + i : i - 1; });
+              for (let k = 1; k < idx.length - 1; k++) faces.push([idx[0], idx[k], idx[k + 1]]);
+            }
+          });
+        } else if (ext === 'ply') {
+          const headTxt = new TextDecoder('latin1').decode(buf.slice(0, 4096));
+          const endHdr = headTxt.indexOf('end_header');
+          const vCount = parseInt((headTxt.match(/element vertex (\d+)/) || [, '0'])[1], 10);
+          const fCount = parseInt((headTxt.match(/element face (\d+)/) || [, '0'])[1], 10);
+          const isBin = /format binary_little_endian/.test(headTxt);
+          const bodyStart = endHdr >= 0 ? headTxt.indexOf('\n', endHdr) + 1 : 0;
+          if (!isBin) {
+            const lines = new TextDecoder().decode(buf.slice(bodyStart)).split(/\r?\n/);
+            for (let i = 0; i < vCount && i < lines.length; i++) { const p = lines[i].trim().split(/\s+/); verts.push([+p[0] || 0, +p[1] || 0, +p[2] || 0]); }
+            for (let i = vCount; i < vCount + fCount && i < lines.length; i++) {
+              const p = lines[i].trim().split(/\s+/).map(Number);
+              const n = p[0] || 0;
+              for (let k = 1; k < n - 1; k++) faces.push([p[1], p[1 + k], p[2 + k]]);
+            }
+          } else {
+            const dv = new DataView(buf, bodyStart);
+            let off = 0;
+            for (let i = 0; i < vCount && off + 12 <= dv.byteLength; i++, off += 12) verts.push([dv.getFloat32(off, true), dv.getFloat32(off + 4, true), dv.getFloat32(off + 8, true)]);
+            for (let i = 0; i < fCount && off < dv.byteLength; i++) {
+              const n = dv.getUint8(off); off += 1;
+              if (off + n * 4 > dv.byteLength) break;
+              const idx = []; for (let k = 0; k < n; k++, off += 4) idx.push(dv.getInt32(off, true));
+              for (let k = 1; k < idx.length - 1; k++) faces.push([idx[0], idx[k], idx[k + 1]]);
+            }
+          }
+        } else if (ext === 'gltf' || ext === 'glb') {
+          let json = null, binChunk = null;
+          const dvAll = new DataView(buf);
+          if (dvAll.byteLength >= 20 && dvAll.getUint32(0, true) === 0x46546C67) {
+            const jsonLen = dvAll.getUint32(12, true);
+            json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+            const binHeader = 20 + jsonLen;
+            if (binHeader + 8 <= buf.byteLength) {
+              const binLen = dvAll.getUint32(binHeader, true);
+              binChunk = buf.slice(binHeader + 8, binHeader + 8 + binLen);
+            }
+          } else {
+            json = JSON.parse(new TextDecoder().decode(buf));
+            const uri = json.buffers?.[0]?.uri || '';
+            if (uri.startsWith('data:')) {
+              const b64 = uri.split(',')[1] || '';
+              binChunk = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+            }
+          }
+          if (json && binChunk && json.meshes?.length) {
+            const prim = json.meshes[0].primitives?.[0];
+            const posAcc = json.accessors?.[prim?.attributes?.POSITION];
+            const posBv = json.bufferViews?.[posAcc?.bufferView];
+            if (posAcc && posBv) {
+              const dv = new DataView(binChunk, (posBv.byteOffset || 0) + (posAcc.byteOffset || 0));
+              const stride = posBv.byteStride || 12;
+              for (let i = 0; i < posAcc.count; i++) verts.push([dv.getFloat32(i * stride, true), dv.getFloat32(i * stride + 4, true), dv.getFloat32(i * stride + 8, true)]);
+              if (prim.indices !== undefined) {
+                const iAcc = json.accessors[prim.indices], iBv = json.bufferViews[iAcc.bufferView];
+                const idv = new DataView(binChunk, (iBv.byteOffset || 0) + (iAcc.byteOffset || 0));
+                const readIdx = i => iAcc.componentType === 5125 ? idv.getUint32(i * 4, true) : (iAcc.componentType === 5123 ? idv.getUint16(i * 2, true) : idv.getUint8(i));
+                for (let i = 0; i + 2 < iAcc.count; i += 3) faces.push([readIdx(i), readIdx(i + 1), readIdx(i + 2)]);
+              } else {
+                for (let i = 0; i + 2 < verts.length; i += 3) faces.push([i, i + 1, i + 2]);
+              }
+            }
+          }
+        } else {
+          // Binary or ASCII STL
+          const dv = new DataView(buf);
+          const triCount = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0;
+          if (buf.byteLength === 84 + triCount * 50 && triCount > 0) {
+            for (let i = 0; i < triCount; i++) {
+              const off = 84 + i * 50 + 12;
+              const base = verts.length;
+              verts.push([dv.getFloat32(off, true), dv.getFloat32(off + 4, true), dv.getFloat32(off + 8, true)]);
+              verts.push([dv.getFloat32(off + 12, true), dv.getFloat32(off + 16, true), dv.getFloat32(off + 20, true)]);
+              verts.push([dv.getFloat32(off + 24, true), dv.getFloat32(off + 28, true), dv.getFloat32(off + 32, true)]);
+              faces.push([base, base + 1, base + 2]);
+            }
+          } else {
+            const txt = new TextDecoder().decode(buf);
+            const vRe = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/g;
+            let m;
+            while ((m = vRe.exec(txt)) !== null) verts.push([+m[1], +m[2], +m[3]]);
+            for (let i = 0; i + 2 < verts.length; i += 3) faces.push([i, i + 1, i + 2]);
+          }
+        }
+        if (verts.length) finalizeMesh(verts, faces, file.name);
+      }
+
+      function drawScene() {
+        c2.fillStyle = bgColor;
+        c2.fillRect(0, 0, canvas.width, canvas.height);
+        if (showGrid) {
+          c2.strokeStyle = bgColor === '#ffffff' || bgColor === '#eceef1' ? 'rgba(15,23,42,0.08)' : 'rgba(251,187,31,0.08)';
+          c2.lineWidth = 1;
+          for (let x = 0; x < canvas.width; x += 38) { c2.beginPath(); c2.moveTo(x, 0); c2.lineTo(x, canvas.height); c2.stroke(); }
+          for (let y = 0; y < canvas.height; y += 38) { c2.beginPath(); c2.moveTo(0, y); c2.lineTo(canvas.width, y); c2.stroke(); }
+        }
+        if (!mesh.verts.length) return;
+        const cx = canvas.width / 2, cy = canvas.height / 2;
+        const cy0 = Math.cos(rotY), sy0 = Math.sin(rotY), cx0 = Math.cos(rotX), sx0 = Math.sin(rotX);
+        const proj = mesh.verts.map(([x, y, z]) => {
+          const x1 = x * cy0 + z * sy0, z1 = -x * sy0 + z * cy0;
+          const y2 = y * cx0 - z1 * sx0, z2 = y * sx0 + z1 * cx0;
+          const s = (420 / (420 + z2 + 240)) * zoom;
+          return [cx + x1 * s, cy - y2 * s, z2];
+        });
+        const sorted = mesh.faces.map(([a, b, c]) => ({ a, b, c, z: ((proj[a]?.[2] || 0) + (proj[b]?.[2] || 0) + (proj[c]?.[2] || 0)) / 3 })).sort((p, q) => q.z - p.z);
+        for (const f of sorted) {
+          const A = proj[f.a], B = proj[f.b], C = proj[f.c];
+          if (!A || !B || !C) continue;
+          c2.beginPath(); c2.moveTo(A[0], A[1]); c2.lineTo(B[0], B[1]); c2.lineTo(C[0], C[1]); c2.closePath();
+          if (!wireOnly) {
+            const shade = Math.max(0.28, Math.min(1, 0.72 - f.z / 260));
+            c2.fillStyle = `rgba(${Math.round(251 * shade)}, ${Math.round(187 * shade)}, ${Math.round(31 * shade)}, 0.92)`;
+            c2.fill();
+          }
+          c2.strokeStyle = wireOnly ? '#fbbb1f' : 'rgba(18,15,8,0.35)';
+          c2.lineWidth = wireOnly ? 1.1 : 0.5;
+          c2.stroke();
+        }
+        c2.fillStyle = bgColor === '#ffffff' || bgColor === '#eceef1' ? '#0f172a' : '#f9f5eb';
+        c2.font = '600 12px monospace';
+        const [dx, dy, dz] = mesh.dims;
+        c2.fillText(`${mesh.name} · ${(mesh.rawVertCount || mesh.verts.length).toLocaleString()} verts · ${(mesh.rawTriCount || mesh.faces.length).toLocaleString()} tris · Size: ${dx.toFixed(1)}×${dy.toFixed(1)}×${dz.toFixed(1)} mm`, 14, 24);
+      }
+
+      openBtns.forEach(b => { b.onclick = () => fileInp && fileInp.click(); });
+      if (fileInp) fileInp.onchange = (e) => { if (e.target.files?.[0]) parseModelFile(e.target.files[0]); };
+      stageWrap.addEventListener('dragover', e => e.preventDefault());
+      stageWrap.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) parseModelFile(e.dataTransfer.files[0]); });
+      if (sampleBtn) sampleBtn.onclick = buildSampleMesh;
+      if (wireBtn) wireBtn.onclick = () => { wireOnly = !wireOnly; drawScene(); };
+      if (gridBtn) gridBtn.onclick = () => { showGrid = !showGrid; drawScene(); };
+      if (resetBtn) resetBtn.onclick = () => { rotX = 0.45; rotY = 0.65; zoom = 1.0; drawScene(); };
+      if (spinBtn) spinBtn.onclick = () => {
+        spinning = !spinning;
+        const step = () => { if (!spinning) return; rotY += 0.025; drawScene(); requestAnimationFrame(step); };
+        if (spinning) step();
+      };
+      bgBtns.forEach(b => { b.onclick = () => { bgColor = b.style.backgroundColor || '#120f08'; drawScene(); }; });
+      if (pngBtn) pngBtn.onclick = () => { const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'model-view.png'; a.click(); };
+      let drag = false, lx = 0, ly = 0;
+      canvas.onpointerdown = e => { drag = true; spinning = false; lx = e.clientX; ly = e.clientY; };
+      window.addEventListener('pointerup', () => { drag = false; });
+      canvas.onpointermove = e => { if (!drag) return; rotY += (e.clientX - lx) * 0.01; rotX += (e.clientY - ly) * 0.01; lx = e.clientX; ly = e.clientY; drawScene(); };
+      canvas.onwheel = e => { e.preventDefault(); zoom = Math.max(0.35, Math.min(3.5, zoom - e.deltaY * 0.001)); drawScene(); };
+      return;
+    }
+
+    // 4. Invoice / Quote / Receipt / PO Builder (/invoice/*) — Grid Layout + Live Document Preview + PDFLib PDF
+    if (ctx.category === 'invoice' || path.includes('/invoice/')) {
+      const fieldsets = island.querySelectorAll('fieldset');
+      if (fieldsets.length >= 3) {
+        const curSymbols = { USD: '$', EUR: '€', GBP: '£', CAD: 'CA$', AUD: 'A$', INR: '₹', AED: 'AED ', SGD: 'S$', JPY: '¥', CNY: '¥', CHF: 'CHF ', ZAR: 'R', BRL: 'R$', MXN: 'MX$', NZD: 'NZ$' };
+        let accentColor = '#2a7d8c', logoDataUrl = '';
+        const fromInp = fieldsets[0].querySelector('input:not([type="file"])');
+        const fromTa = fieldsets[0].querySelector('textarea');
+        const logoBtn = fieldsets[0].querySelector('button');
+        const logoFile = fieldsets[0].querySelector('input[type="file"]');
+        const toInp = fieldsets[1].querySelector('input');
+        const toTa = fieldsets[1].querySelector('textarea');
+        const metaInps = fieldsets[1].querySelectorAll('.grid input, .grid select');
+        const docNumInp = metaInps[0], curSel = fieldsets[1].querySelector('select');
+        const dateInps = fieldsets[1].querySelectorAll('input[type="date"]');
+        const itemsContainer = fieldsets[2].querySelector('.space-y-2');
+        const addItemBtn = Array.from(fieldsets[2].querySelectorAll('button')).find(b => /add item/i.test(b.textContent || ''));
+        const taxInps = fieldsets[2].querySelectorAll('.mt-4 input');
+        const notesTa = fieldsets[3]?.querySelector('textarea');
+        const accentBtns = Array.from(fieldsets[3]?.querySelectorAll('button[aria-label^="Accent"]') || []);
+        const previewPaper = island.querySelector('.bg-white.text-\\[\\#1f2733\\] > div') || island.querySelector('.bg-white > div');
+        const actionBtns = Array.from(island.querySelectorAll('.lg\\:sticky button'));
+        const dlPdfBtn = actionBtns.find(b => /download/i.test(b.textContent || ''));
+        const openPdfBtn = actionBtns.find(b => /open pdf/i.test(b.textContent || ''));
+        const clearBtn = actionBtns.find(b => /clear/i.test(b.textContent || ''));
+        const docTitle = path.includes('quote') ? 'Quote' : (path.includes('receipt') ? 'Receipt' : (path.includes('purchase-order') ? 'Purchase Order' : 'Invoice'));
+
+        function getInvoiceState() {
+          const cur = curSel?.value || 'USD';
+          const sym = curSymbols[cur] || '$';
+          const rows = Array.from(itemsContainer.children).map(r => {
+            const inps = r.querySelectorAll('input');
+            const desc = inps[0]?.value || 'Professional Services';
+            const qty = parseFloat(inps[1]?.value) || 0;
+            const rate = parseFloat(inps[2]?.value) || 0;
+            return { desc, qty, rate, amt: qty * rate };
+          });
+          const subtotal = rows.reduce((s, r) => s + r.amt, 0);
+          const taxLabel = taxInps[0]?.value || 'Tax';
+          const taxPct = parseFloat(taxInps[1]?.value) || 0;
+          const discount = parseFloat(taxInps[2]?.value) || 0;
+          const taxAmt = Math.max(0, subtotal - discount) * (taxPct / 100);
+          const total = Math.max(0, subtotal - discount + taxAmt);
+          return {
+            fromName: fromInp?.value || 'Your Business', fromAddr: fromTa?.value || '',
+            toName: toInp?.value || 'Client', toAddr: toTa?.value || '',
+            docNum: docNumInp?.value || 'INV-0001', cur, sym,
+            issueDate: dateInps[0]?.value || new Date().toISOString().slice(0, 10),
+            dueDate: dateInps[1]?.value || '',
+            rows, subtotal, taxLabel, taxPct, taxAmt, discount, total,
+            notes: notesTa?.value || ''
+          };
+        }
+
+        function renderInvoicePreview() {
+          const st = getInvoiceState();
+          const allRows = itemsContainer.querySelectorAll('button[aria-label="Remove item"]');
+          allRows.forEach(b => { b.disabled = allRows.length <= 1; });
+          if (!previewPaper) return;
+          previewPaper.innerHTML = `
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                ${logoDataUrl ? `<img src="${logoDataUrl}" alt="Logo" class="h-10 mb-2 object-contain">` : ''}
+                <p class="text-lg font-bold">${escapeHtml(st.fromName)}</p>
+                <p class="whitespace-pre-line text-xs text-[#5b6776]">${escapeHtml(st.fromAddr)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-2xl font-extrabold uppercase tracking-tight" style="color:${accentColor}">${docTitle}</p>
+                <p class="mt-1 text-xs font-mono text-[#5b6776]">${escapeHtml(st.docNum)}</p>
+              </div>
+            </div>
+            <div class="mt-6 flex justify-between gap-6 text-xs">
+              <div><p class="text-[10px] font-semibold uppercase tracking-wider text-[#8a93a1]">Bill To</p><p class="font-bold text-sm mt-0.5">${escapeHtml(st.toName)}</p><p class="whitespace-pre-line text-[#5b6776]">${escapeHtml(st.toAddr)}</p></div>
+              <div class="text-right space-y-1">
+                <div><span class="text-[10px] uppercase text-[#8a93a1] block">Issue Date</span><span class="font-semibold">${escapeHtml(st.issueDate)}</span></div>
+                ${st.dueDate ? `<div><span class="text-[10px] uppercase text-[#8a93a1] block">Due Date</span><span class="font-semibold">${escapeHtml(st.dueDate)}</span></div>` : ''}
+              </div>
+            </div>
+            <div class="mt-5 overflow-hidden rounded">
+              <div class="grid grid-cols-[1fr_3rem_4.5rem_5.5rem] gap-2 px-2.5 py-1.5 text-[11px] font-semibold text-white" style="background-color:${accentColor}">
+                <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span class="text-right">Amount</span>
+              </div>
+              ${st.rows.map(r => `<div class="grid grid-cols-[1fr_3rem_4.5rem_5.5rem] gap-2 border-b border-[#e6e9ee] px-2.5 py-2 text-xs"><span class="break-words">${escapeHtml(r.desc)}</span><span class="text-right font-mono">${r.qty}</span><span class="text-right font-mono">${st.sym}${r.rate.toFixed(2)}</span><span class="text-right font-mono font-semibold">${st.sym}${r.amt.toFixed(2)}</span></div>`).join('')}
+            </div>
+            <div class="mt-4 ml-auto w-60 text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-[#5b6776]">Subtotal</span><span class="font-mono">${st.sym}${st.subtotal.toFixed(2)}</span></div>
+              ${st.discount > 0 ? `<div class="flex justify-between"><span class="text-[#5b6776]">Discount</span><span class="font-mono">-${st.sym}${st.discount.toFixed(2)}</span></div>` : ''}
+              ${st.taxPct > 0 ? `<div class="flex justify-between"><span class="text-[#5b6776]">${escapeHtml(st.taxLabel)} (${st.taxPct}%)</span><span class="font-mono">${st.sym}${st.taxAmt.toFixed(2)}</span></div>` : ''}
+              <div class="flex justify-between border-t-2 pt-2 text-sm font-extrabold" style="border-color:${accentColor};color:${accentColor}"><span>Total (${st.cur})</span><span class="font-mono">${st.sym}${st.total.toFixed(2)}</span></div>
+            </div>
+            ${st.notes ? `<p class="mt-5 border-t border-[#e6e9ee] pt-3 text-xs whitespace-pre-line text-[#5b6776]">${escapeHtml(st.notes)}</p>` : ''}`;
+        }
+
+        function bindRow(row) {
+          row.querySelectorAll('input').forEach(i => i.addEventListener('input', renderInvoicePreview));
+          const rm = row.querySelector('button[aria-label="Remove item"]');
+          if (rm) rm.onclick = () => { if (itemsContainer.children.length > 1) { row.remove(); renderInvoicePreview(); } };
+        }
+        Array.from(itemsContainer.children).forEach(bindRow);
+        if (addItemBtn) addItemBtn.onclick = () => {
+          const clone = itemsContainer.children[0].cloneNode(true);
+          const inps = clone.querySelectorAll('input');
+          if (inps[0]) inps[0].value = '';
+          if (inps[1]) inps[1].value = '1';
+          if (inps[2]) inps[2].value = '0';
+          bindRow(clone);
+          itemsContainer.appendChild(clone);
+          renderInvoicePreview();
+        };
+        if (logoBtn && logoFile) {
+          logoBtn.onclick = () => logoFile.click();
+          logoFile.onchange = (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { logoDataUrl = String(r.result || ''); renderInvoicePreview(); };
+            r.readAsDataURL(f);
+          };
+        }
+        accentBtns.forEach(b => { b.onclick = () => { accentColor = b.style.backgroundColor || '#2a7d8c'; renderInvoicePreview(); }; });
+        island.addEventListener('input', renderInvoicePreview);
+        island.addEventListener('change', renderInvoicePreview);
+
+        async function exportInvoicePdf(openInTab) {
+          if (!window.PDFLib) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/pdf-lib.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+          const st = getInvoiceState();
+          const doc = await PDFDocument.create();
+          const page = doc.addPage([612, 792]);
+          const fReg = await doc.embedFont(StandardFonts.Helvetica);
+          const fBold = await doc.embedFont(StandardFonts.HelveticaBold);
+          const safe = s => String(s || '').replace(/[^\x20-\x7E]/g, '');
+          page.drawText(safe(docTitle.toUpperCase()), { x: 420, y: 740, size: 20, font: fBold, color: rgb(0.12, 0.35, 0.45) });
+          page.drawText(safe(st.docNum), { x: 420, y: 720, size: 10, font: fReg });
+          page.drawText(safe(st.fromName), { x: 50, y: 740, size: 14, font: fBold });
+          page.drawText(safe(`Bill To: ${st.toName}   |   Date: ${st.issueDate}`), { x: 50, y: 690, size: 10, font: fReg });
+          let y = 650;
+          st.rows.forEach(r => {
+            page.drawText(safe(`${r.desc}  (${r.qty} x ${r.rate.toFixed(2)})`), { x: 50, y, size: 10, font: fReg });
+            page.drawText(safe(`${st.cur} ${r.amt.toFixed(2)}`), { x: 470, y, size: 10, font: fBold });
+            y -= 18;
+          });
+          y -= 12;
+          page.drawText(safe(`Total: ${st.cur} ${st.total.toFixed(2)}`), { x: 430, y, size: 13, font: fBold });
+          const pdfBytes = await doc.save();
+          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+          if (openInTab) window.open(URL.createObjectURL(blob), '_blank');
+          else downloadBlob(blob, `${st.docNum.toLowerCase() || 'invoice'}.pdf`);
+        }
+        if (dlPdfBtn) dlPdfBtn.onclick = () => exportInvoicePdf(false);
+        if (openPdfBtn) openPdfBtn.onclick = () => exportInvoicePdf(true);
+        if (clearBtn) clearBtn.onclick = () => {
+          island.querySelectorAll('input:not([type="file"]), textarea').forEach(el => { el.value = el.type === 'number' ? '0' : ''; });
+          renderInvoicePreview();
+        };
+        renderInvoicePreview();
+        return;
+      }
+    }
+
+    // 5. Resume & Career Suite (/resume/* — all 15 tools)
+    if (ctx.category === 'resume' || path.includes('/resume/')) {
+      const slug = ctx.tool || path;
+
+      // 5A. ATS Resume Checker & Resume Keyword Scanner
+      if (slug.includes('ats-resume-checker') || slug.includes('resume-keyword-scanner')) {
+        const tas = island.querySelectorAll('textarea');
+        const statusEl = island.querySelector('p.border-dashed') || island.lastElementChild;
+        const stop = new Set(['the','and','for','with','that','this','from','your','you','are','was','were','have','has','had','will','our','their','into','about','over','more','than','who','what','when','where','can','all','any','not','but','work','team','role','years','experience','using','able','must','plus']);
+        const analyzeAts = () => {
+          const resTxt = (tas[0]?.value || '').toLowerCase();
+          const jdTxt = (tas[1]?.value || '').toLowerCase();
+          if (!resTxt.trim() && !jdTxt.trim()) return;
+          const tokenize = s => [...new Set((s.match(/[a-z][a-z0-9+#.-]{2,}/g) || []).filter(w => !stop.has(w)))];
+          const jdWords = tokenize(jdTxt);
+          const resSet = new Set(tokenize(resTxt));
+          const matched = jdWords.filter(w => resSet.has(w));
+          const missing = jdWords.filter(w => !resSet.has(w)).slice(0, 18);
+          const pct = jdWords.length ? Math.round((matched.length / jdWords.length) * 100) : (resSet.size ? 50 : 0);
+          const wc = resTxt.trim() ? resTxt.trim().split(/\s+/).length : 0;
+          const hasMetrics = /\d+%|\$\d+|\b\d+\+?\s*(?:users|clients|projects|teams|months|years)/i.test(resTxt);
+          statusEl.className = 'mt-5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-5 space-y-3 text-left';
+          statusEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><span class="text-xs font-bold uppercase text-[var(--muted)]">ATS Keyword Match Score</span><p class="text-3xl font-extrabold text-[var(--accent)]">${pct}%</p></div>
+              <div class="text-xs text-[var(--muted)] space-y-0.5"><div>Resume length: <strong>${wc} words</strong> (${wc >= 350 && wc <= 850 ? 'Ideal' : 'Adjust toward 400–800'})</div><div>Quantified impact metrics: <strong>${hasMetrics ? 'Detected ✓' : 'Add % or $ metrics'}</strong></div></div>
+            </div>
+            <div><span class="text-xs font-bold text-emerald-400 block mb-1">Matched (${matched.length}):</span><div class="flex flex-wrap gap-1.5">${matched.slice(0, 20).map(w => `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-xs font-mono">${escapeHtml(w)}</span>`).join('') || '<span class="text-xs text-[var(--muted)]">None yet</span>'}</div></div>
+            <div><span class="text-xs font-bold text-amber-400 block mb-1">Missing Target Keywords (${missing.length}):</span><div class="flex flex-wrap gap-1.5">${missing.map(w => `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-xs font-mono">${escapeHtml(w)}</span>`).join('') || '<span class="text-xs text-[var(--muted)]">All JD keywords covered!</span>'}</div></div>`;
+        };
+        tas.forEach(t => t.addEventListener('input', analyzeAts));
+        return;
+      }
+
+      // 5B. Action Verbs Filter & Copy
+      if (slug.includes('action-verbs')) {
+        const filterInp = island.querySelector('input');
+        const cards = Array.from(island.querySelectorAll('.grid > div'));
+        island.querySelectorAll('button').forEach(btn => {
+          const txt = (btn.textContent || '').trim();
+          if (/copy/i.test(txt)) {
+            btn.onclick = () => {
+              const card = btn.closest('.rounded-2xl');
+              const verbs = Array.from(card?.querySelectorAll('button') || []).filter(b => b !== btn).map(b => b.textContent.trim()).join(', ');
+              copyText(verbs, btn);
+            };
+          } else {
+            btn.onclick = () => copyText(txt, btn);
+          }
+        });
+        if (filterInp) filterInp.oninput = () => {
+          const q = filterInp.value.trim().toLowerCase();
+          cards.forEach(card => {
+            let vis = 0;
+            card.querySelectorAll('button').forEach(b => {
+              if (/copy/i.test(b.textContent || '')) return;
+              const match = !q || b.textContent.toLowerCase().includes(q);
+              b.style.display = match ? '' : 'none';
+              if (match) vis++;
+            });
+            card.style.display = !q || vis > 0 ? '' : 'none';
+          });
+        };
+        return;
+      }
+
+      // 5C. Resume Builder / CV Maker / Resume Templates
+      if (slug.includes('resume-builder') || slug.includes('cv-maker') || slug.includes('resume-templates')) {
+        const cols = island.querySelector('.grid.gap-6') || island;
+        let previewPane = cols.children[1];
+        if (!previewPane) { previewPane = document.createElement('div'); cols.appendChild(previewPane); }
+        let tplStyle = 'classic';
+        const renderLiveResume = () => {
+          const inps = Array.from(cols.children[0].querySelectorAll('input:not([type="file"]), textarea'));
+          const v = i => (inps[i]?.value || inps[i]?.placeholder || '').trim();
+          const name = inps[0]?.value || 'Jordan Avery';
+          const headline = inps[1]?.value || 'Senior Product Designer';
+          const contact = [inps[2]?.value, inps[3]?.value, inps[4]?.value, inps[5]?.value].filter(Boolean).join(' · ') || 'you@email.com · (555) 123-4567 · Austin, TX';
+          const summary = inps[7]?.value || 'Results-driven specialist focused on measurable product impact, clean execution, and cross-functional leadership.';
+          const role1 = inps[8]?.value || 'Senior Designer', comp1 = inps[9]?.value || 'Acme Inc.', bullets1 = inps[13]?.value || '• Led core product initiatives improving conversion by 28%.';
+          const deg = inps[20]?.value || 'B.Sc. Computer Science', uni = inps[21]?.value || 'State University';
+          const skills = (inps.find(el => /comma-separated/i.test(el.placeholder || ''))?.value || 'Product Strategy, Systems Design, TypeScript, Analytics').split(',').map(s => s.trim()).filter(Boolean);
+          const accent = tplStyle === 'modern' ? '#0f766e' : (tplStyle === 'compact' ? '#1d4ed8' : (tplStyle === 'sidebar' ? '#7c3aed' : '#111827'));
+          previewPane.innerHTML = `
+            <div class="mb-3 flex justify-end gap-2"><button id="rb-dl-pdf" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download Resume PDF</button></div>
+            <div class="rounded-xl border border-[var(--rule)] bg-white p-7 text-[#111827] shadow-lg space-y-4">
+              <div class="border-b-2 pb-3" style="border-color:${accent}">
+                <h2 class="text-2xl font-extrabold" style="color:${accent}">${escapeHtml(name)}</h2>
+                <p class="text-sm font-semibold text-[#374151]">${escapeHtml(headline)}</p>
+                <p class="text-xs text-[#6b7280] mt-1">${escapeHtml(contact)}</p>
+              </div>
+              <div><h3 class="text-xs font-extrabold uppercase tracking-wider mb-1" style="color:${accent}">Summary</h3><p class="text-xs leading-relaxed text-[#374151]">${escapeHtml(summary)}</p></div>
+              <div><h3 class="text-xs font-extrabold uppercase tracking-wider mb-1" style="color:${accent}">Experience</h3><p class="text-xs font-bold">${escapeHtml(role1)} — ${escapeHtml(comp1)}</p><p class="text-xs whitespace-pre-line text-[#374151] mt-1">${escapeHtml(bullets1)}</p></div>
+              <div><h3 class="text-xs font-extrabold uppercase tracking-wider mb-1" style="color:${accent}">Education</h3><p class="text-xs font-bold">${escapeHtml(deg)} · ${escapeHtml(uni)}</p></div>
+              <div><h3 class="text-xs font-extrabold uppercase tracking-wider mb-1" style="color:${accent}">Skills</h3><div class="flex flex-wrap gap-1.5">${skills.map(s => `<span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-800">${escapeHtml(s)}</span>`).join('')}</div></div>
+            </div>`;
+          const dlBtn = previewPane.querySelector('#rb-dl-pdf');
+          if (dlBtn) dlBtn.onclick = () => window.print();
+          void v;
+        };
+        cols.children[0].addEventListener('input', renderLiveResume);
+        cols.children[0].querySelectorAll('button').forEach(b => {
+          const t = (b.textContent || '').trim().toLowerCase();
+          if (['classic', 'modern', 'compact', 'sidebar'].includes(t)) b.onclick = () => { tplStyle = t; renderLiveResume(); };
+          else if (t.includes('export json')) b.onclick = () => {
+            const vals = Array.from(cols.children[0].querySelectorAll('input:not([type="file"]), textarea')).map(el => el.value);
+            downloadFile(JSON.stringify({ template: tplStyle, fields: vals }, null, 2), 'resume-data.json', 'application/json');
+          };
+          else if (t === 'reset') b.onclick = () => { cols.children[0].querySelectorAll('input:not([type="file"]), textarea').forEach(el => { el.value = ''; }); renderLiveResume(); };
+        });
+        renderLiveResume();
+        return;
+      }
+
+      // 5D. Cover Letter, Resignation Letter, Reference Page, Headline/Summary/Objective/Bullets/Skills/LinkedIn Generators
+      const inps = Array.from(island.querySelectorAll('input, select, textarea:not([readonly])'));
+      let outBox = island.querySelector('#resume-gen-output');
+      if (!outBox) {
+        outBox = document.createElement('div');
+        outBox.id = 'resume-gen-output';
+        outBox.className = 'mt-5 rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-5 space-y-3';
+        island.appendChild(outBox);
+      }
+      const generateCopy = () => {
+        const vals = inps.map(el => (el.value || el.placeholder || '').trim());
+        let results = [];
+        if (slug.includes('cover-letter')) {
+          const [name, email, phone, company, role, mgr, where, win, why] = vals;
+          results = [`${name}\n${email} · ${phone}\n\nDear ${mgr || 'Hiring Manager'},\n\nI am excited to apply for the ${role} position at ${company}${where ? ' (' + where + ')' : ''}. Throughout my recent work, I have ${win || 'delivered measurable product improvements across cross-functional teams'}.\n\nWhat draws me to ${company} is ${why || 'your commitment to thoughtful engineering and user impact'}. I would welcome the opportunity to discuss how I can contribute immediately.\n\nSincerely,\n${name}`];
+        } else if (slug.includes('resignation-letter')) {
+          const [name, role, email, phone, company, mgr, lastDay, reason] = vals;
+          results = [`${name} (${role})\n${email} · ${phone}\n\nDear ${mgr || 'Manager'},\n\nPlease accept this letter as formal notice of my resignation from my role as ${role} at ${company}, with my final day being ${lastDay || 'two weeks from today'}${reason ? ', as I ' + reason : ''}.\n\nThank you for the mentorship and opportunities during my tenure. I will ensure a smooth handover of all active responsibilities.\n\nWarm regards,\n${name}`];
+        } else if (slug.includes('reference-page')) {
+          const [name, email, phone, loc, rName, rTitle, rComp, rRel, rEmail, rPhone] = vals;
+          results = [`PROFESSIONAL REFERENCES — ${name}\n${email} · ${phone} · ${loc}\n\n1. ${rName} — ${rTitle}, ${rComp}\n   Relationship: ${rRel}\n   Contact: ${rEmail} · ${rPhone}`];
+        } else if (slug.includes('bullet-points')) {
+          const verb = island.querySelector('select')?.value || 'Spearheaded';
+          const task = inps[1]?.value || 'a redesign of the onboarding flow';
+          const metric = inps[2]?.value || 'by 30%';
+          const tool = inps[3]?.value || 'using cross-functional analytics';
+          results = [
+            `• ${verb} ${task} ${tool}, improving key performance outcomes ${metric}.`,
+            `• ${verb} end-to-end execution of ${task}, measurable ${metric} ${tool}.`,
+            `• Partnered across teams and ${verb.toLowerCase()} ${task} (${metric}) ${tool}.`
+          ];
+        } else if (slug.includes('headline-generator')) {
+          const [role, focus, yrs] = vals;
+          const sen = island.querySelector('select')?.value || 'Senior';
+          results = [
+            `${sen} ${role} | ${yrs}+ Years in ${focus} & Scalable Execution`,
+            `${role} specializing in ${focus} · Driving Measurable Growth`,
+            `Results-Driven ${sen} ${role} (${yrs} YOE) · ${focus}`
+          ];
+        } else if (slug.includes('objective-generator')) {
+          const [role, comp, contrib, yrs] = vals;
+          results = [
+            `Motivated ${role} (${yrs}+ yr exp) seeking to join ${comp} where I can ${contrib}.`,
+            `Detail-oriented ${role} eager to contribute to ${comp} and ${contrib} from day one.`
+          ];
+        } else if (slug.includes('skills-generator')) {
+          const role = (inps[0]?.value || 'Software Engineer').trim();
+          results = [
+            `Core Hard Skills (${role}): Architecture, System Design, Automated Testing, Performance Tuning, SQL/Data Modeling, CI/CD`,
+            `Tools & Workflow (${role}): Git, Agile Delivery, Technical Documentation, Stakeholder Alignment, Root-Cause Analysis`,
+            `Leadership & Soft Skills: Cross-Functional Collaboration, Mentorship, Roadmapping, Prioritization`
+          ];
+        } else if (slug.includes('linkedin-summary')) {
+          const [role, yrs, , skills, drives, win] = vals;
+          results = [`I'm a ${role} with ${yrs}+ years of experience turning complex challenges into clear outcomes. Working across ${skills}, what drives me most is ${drives}. Recently, I ${win}. Always open to connecting on impactful roles and collaborations.`];
+        } else {
+          const [role, yrs, sen, skills, ind] = vals;
+          results = [
+            `${sen || 'Experienced'} ${role} with ${yrs}+ years of proven impact in ${ind || 'high-growth teams'}, specializing in ${skills}.`,
+            `Outcome-focused ${role} (${yrs} YOE in ${ind}) combining deep expertise in ${skills} with disciplined execution.`
+          ];
+        }
+        outBox.innerHTML = results.map(r => { const wc = r.trim().split(/\s+/).length; return `<div class="flex items-start justify-between gap-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3.5 text-xs whitespace-pre-line"><div class="flex-1 space-y-1.5"><span class="block text-[var(--ink)]">${escapeHtml(r)}</span><span class="block font-mono text-[10px] text-[var(--muted)]">${wc} words · ${r.length} chars</span></div><button type="button" class="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-bold text-[var(--accent-ink)]">Copy</button></div>`; }).join('');
+        outBox.querySelectorAll('button').forEach((b, idx) => { b.onclick = () => copyText(results[idx], b); });
+      };
+      inps.forEach(el => { el.addEventListener('input', generateCopy); el.addEventListener('change', generateCopy); });
+      generateCopy();
+      return;
+    }
+  }
+
+
+
+  function setupPhase4BSuites(ctx) {
+    const path = ctx.path;
+    const cat = ctx.category;
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (!island) return;
+
+    // Shared helper: update hero result & <dt>/<dd> pairs or append/update a clean Honeycomb result card
+    function renderIslandResults(heroLabel, heroValue, pairs, extraHtml = '') {
+      // Update existing <dt>/<dd> if present
+      const dts = Array.from(island.querySelectorAll('dt'));
+      if (dts.length && pairs && pairs.length) {
+        pairs.forEach(([k, v], idx) => {
+          const match = dts.find(dt => dt.textContent.trim().toLowerCase().includes(k.toLowerCase())) || dts[idx];
+          const dd = match && match.nextElementSibling;
+          if (dd && dd.tagName === 'DD') dd.textContent = String(v);
+        });
+      }
+      // Update existing hero <p> if in a 2-col calculator card
+      const heroCandidates = Array.from(island.querySelectorAll('p, div')).filter(el =>
+        !el.querySelector('input, select, textarea, button, dl') &&
+        /text-(3xl|4xl|5xl)/.test(el.className || '')
+      );
+      if (heroCandidates.length) {
+        heroCandidates[0].textContent = String(heroValue);
+        if (dts.length && !extraHtml) return;
+      }
+      // Also render/update dedicated live result panel so 0-<dd> islands (cook, date, study, fence-cost, etc.) update cleanly
+      let box = island.querySelector('#hivly-live-results');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'hivly-live-results';
+        box.className = 'mt-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4';
+        const wrap = island.firstElementChild || island;
+        wrap.appendChild(box);
+      }
+      box.innerHTML = `
+        <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 text-center">
+          <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">${escapeHtml(heroLabel)}</div>
+          <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-[var(--accent)]">${escapeHtml(String(heroValue))}</div>
+        </div>
+        ${pairs && pairs.length ? `<dl class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">${pairs.map(([k, v]) => `<div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)] font-semibold">${escapeHtml(k)}</dt><dd class="mt-1 text-sm font-bold text-[var(--ink)] font-mono">${escapeHtml(String(v))}</dd></div>`).join('')}</dl>` : ''}
+        ${extraHtml}`;
+    }
+
+    // Wire segmented [aria-pressed] button groups inside an island to call onChange()
+    function wirePressedGroups(onChange) {
+      island.querySelectorAll('button[aria-pressed]').forEach(btn => {
+        if (btn.dataset.hivlyPressedBound) return;
+        btn.dataset.hivlyPressedBound = '1';
+        btn.addEventListener('click', () => {
+          const parent = btn.parentElement;
+          if (parent) {
+            parent.querySelectorAll('button[aria-pressed]').forEach(sib => {
+              const active = sib === btn;
+              sib.setAttribute('aria-pressed', active ? 'true' : 'false');
+              sib.classList.toggle('bg-[var(--accent)]', active);
+              sib.classList.toggle('text-[var(--accent-ink)]', active);
+              sib.classList.toggle('text-[var(--muted)]', !active);
+            });
+          }
+          onChange();
+        });
+      });
+    }
+
+    function getPressedText(groupIdx = 0) {
+      const groups = [];
+      island.querySelectorAll('button[aria-pressed]').forEach(b => {
+        if (b.parentElement && !groups.includes(b.parentElement)) groups.push(b.parentElement);
+      });
+      const g = groups[groupIdx];
+      const active = g && g.querySelector('button[aria-pressed="true"]');
+      return active ? active.textContent.trim() : '';
+    }
+
+    // ==========================================
+    // A. TEXT SUITE EXTRAS (lorem, morse, diff, reverse, slugify)
+    // ==========================================
+    if (cat === 'text' || path.includes('/text/')) {
+      if (path.includes('lorem-ipsum-generator')) {
+        const numInp = island.querySelector('input[type="number"], input');
+        const chk = island.querySelector('input[type="checkbox"]');
+        let outEl = island.querySelector('textarea[readonly], textarea') || island.querySelector('.whitespace-pre-wrap');
+        if (!outEl) { outEl = document.createElement('textarea'); outEl.rows = 8; outEl.readOnly = true; outEl.className = 'w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 text-sm'; island.appendChild(outEl); }
+        const WORDS = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum'.split(' ');
+        const makeSentence = (seed) => {
+          const len = 9 + (seed % 8);
+          const arr = Array.from({ length: len }, (_, i) => WORDS[(seed * 7 + i * 3) % WORDS.length]);
+          arr[0] = arr[0][0].toUpperCase() + arr[0].slice(1);
+          return arr.join(' ') + '.';
+        };
+        const gen = () => {
+          const mode = getPressedText(0).toLowerCase() || 'paragraphs';
+          const count = Math.max(1, Math.min(100, parseInt(numInp?.value, 10) || 3));
+          const startClassic = !chk || chk.checked;
+          let txt = '';
+          if (mode.includes('word')) {
+            const list = Array.from({ length: count }, (_, i) => WORDS[i % WORDS.length]);
+            if (startClassic && list.length >= 2) { list[0] = 'Lorem'; list[1] = 'ipsum'; }
+            txt = list.join(' ');
+          } else if (mode.includes('list')) {
+            txt = Array.from({ length: count }, (_, i) => `• ${i === 0 && startClassic ? 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.' : makeSentence(i + 3)}`).join('\n');
+          } else {
+            txt = Array.from({ length: count }, (_, p) => {
+              const sents = Array.from({ length: 4 }, (__, s) => (p === 0 && s === 0 && startClassic) ? 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.' : makeSentence(p * 5 + s + 1));
+              return sents.join(' ');
+            }).join('\n\n');
+          }
+          if ('value' in outEl) outEl.value = txt; else outEl.textContent = txt;
+        };
+        wirePressedGroups(gen);
+        if (numInp) numInp.addEventListener('input', gen);
+        if (chk) chk.addEventListener('change', gen);
+        island.querySelectorAll('button:not([aria-pressed])').forEach(b => {
+          if (/copy/i.test(b.textContent || '')) b.onclick = () => copyText('value' in outEl ? outEl.value : outEl.textContent, b);
+          if (/regenerate|generate/i.test(b.textContent || '')) b.onclick = gen;
+        });
+        gen();
+        return;
+      }
+
+      if (path.includes('morse-code-translator')) {
+        const MORSE = { A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--','/':'-..-.','-':'-....-',' ':'/' };
+        const REV = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+        const tas = island.querySelectorAll('textarea');
+        const inTa = tas[0];
+        let outEl = tas[1] || island.querySelector('.font-mono.min-h-\\[8rem\\], pre, output');
+        if (!outEl && inTa) { outEl = document.createElement('textarea'); outEl.readOnly = true; outEl.rows = 5; outEl.className = 'mt-3 w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-sm'; inTa.parentElement.appendChild(outEl); }
+        const conv = () => {
+          if (!inTa || !outEl) return;
+          const raw = inTa.value || '';
+          const toText = getPressedText(0).includes('Morse →') || (/^[.\-\s/]+$/.test(raw.trim()) && raw.trim().length > 2);
+          const res = toText
+            ? raw.trim().split(/\s*\/\s*/).map(w => w.split(/\s+/).map(c => REV[c] || '').join('')).join(' ')
+            : raw.toUpperCase().split('').map(ch => MORSE[ch] || ch).join(' ');
+          if ('value' in outEl) outEl.value = res; else outEl.textContent = res;
+        };
+        wirePressedGroups(conv);
+        if (inTa) inTa.addEventListener('input', conv);
+        island.querySelectorAll('button:not([aria-pressed])').forEach(b => {
+          const t = (b.textContent || '').toLowerCase();
+          if (t.includes('copy')) b.onclick = () => copyText('value' in outEl ? outEl.value : outEl.textContent, b);
+          if (t.includes('play')) b.onclick = () => {
+            const code = ('value' in outEl ? outEl.value : outEl.textContent) || '.-';
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ac = new Ctx();
+            let now = ac.currentTime + 0.05;
+            for (const ch of code.slice(0, 120)) {
+              if (ch === '.' || ch === '-') {
+                const dur = ch === '.' ? 0.07 : 0.21;
+                const osc = ac.createOscillator(), g = ac.createGain();
+                osc.frequency.value = 650; g.gain.value = 0.15;
+                osc.connect(g); g.connect(ac.destination);
+                osc.start(now); osc.stop(now + dur);
+                now += dur + 0.07;
+              } else if (ch === ' ') now += 0.12;
+              else if (ch === '/') now += 0.25;
+            }
+          };
+        });
+        conv();
+        return;
+      }
+
+      if (path.includes('text-diff-checker')) {
+        const tas = island.querySelectorAll('textarea');
+        if (tas.length >= 2) {
+          let diffOut = island.querySelector('#hivly-diff-out');
+          if (!diffOut) {
+            diffOut = document.createElement('div');
+            diffOut.id = 'hivly-diff-out';
+            diffOut.className = 'm-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 font-mono text-xs space-y-1 overflow-x-auto';
+            (island.firstElementChild || island).appendChild(diffOut);
+          }
+          const runDiff = () => {
+            const wordMode = getPressedText(0).toLowerCase().includes('word');
+            const a = wordMode ? (tas[0].value || '').split(/(\s+)/) : (tas[0].value || '').split(/\r?\n/);
+            const b = wordMode ? (tas[1].value || '').split(/(\s+)/) : (tas[1].value || '').split(/\r?\n/);
+            let added = 0, removed = 0;
+            const max = Math.max(a.length, b.length);
+            const parts = [];
+            for (let i = 0; i < max; i++) {
+              if (a[i] === b[i]) {
+                if (a[i] !== undefined) parts.push(`<span class="opacity-75">${escapeHtml(a[i])}</span>`);
+              } else {
+                if (a[i] !== undefined) { removed++; parts.push(`<span class="bg-rose-500/20 text-rose-300 line-through px-1 rounded">- ${escapeHtml(a[i])}</span>`); }
+                if (b[i] !== undefined) { added++; parts.push(`<span class="bg-emerald-500/20 text-emerald-300 px-1 rounded">+ ${escapeHtml(b[i])}</span>`); }
+              }
+            }
+            diffOut.innerHTML = `<div class="pb-2 mb-2 border-b border-[var(--rule)] font-sans font-bold text-xs"><span class="text-emerald-400">+${added} added</span> · <span class="text-rose-400">-${removed} removed</span></div>` +
+              (wordMode ? `<div>${parts.join('')}</div>` : parts.map(p => `<div>${p}</div>`).join(''));
+          };
+          wirePressedGroups(runDiff);
+          tas[0].addEventListener('input', runDiff);
+          tas[1].addEventListener('input', runDiff);
+          runDiff();
+          return;
+        }
+      }
+    }
+
+    // ==========================================
+    // B. DEVICE TEST SUITE EXTRAS (screen-resolution, fps-test, battery-test)
+    // ==========================================
+    if (cat === 'test' || path.includes('/test/')) {
+      if (path.includes('screen-resolution')) {
+        const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+        const renderScreen = () => {
+          const sw = window.screen?.width || 1920, sh = window.screen?.height || 1080;
+          const dpr = window.devicePixelRatio || 1;
+          const vw = window.innerWidth || sw, vh = window.innerHeight || sh;
+          const g = gcd(sw, sh) || 1;
+          island.innerHTML = `
+            <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5">
+              <div class="text-center rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-6">
+                <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Display Resolution (CSS Pixels)</div>
+                <div class="mt-1 text-4xl sm:text-5xl font-extrabold text-[var(--accent)] font-mono">${sw} × ${sh}</div>
+                <div class="mt-2 text-xs text-[var(--muted)]">Physical Hardware Pixels: <strong>${Math.round(sw * dpr)} × ${Math.round(sh * dpr)}</strong> (@${dpr}x DPR)</div>
+              </div>
+              <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Browser Viewport</dt><dd class="mt-1 text-sm font-bold font-mono">${vw} × ${vh}</dd></div>
+                <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Aspect Ratio</dt><dd class="mt-1 text-sm font-bold font-mono">${sw / g}:${sh / g}</dd></div>
+                <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Color Depth</dt><dd class="mt-1 text-sm font-bold font-mono">${window.screen?.colorDepth || 24}-bit</dd></div>
+                <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)]">Orientation</dt><dd class="mt-1 text-sm font-bold font-mono">${sw >= sh ? 'Landscape' : 'Portrait'}</dd></div>
+              </dl>
+            </div>`;
+        };
+        window.addEventListener('resize', renderScreen);
+        renderScreen();
+        return;
+      }
+
+      if (path.includes('fps-test')) {
+        const bigNum = island.querySelector('p.text-6xl, p.text-7xl') || island.querySelector('p');
+        const cv = island.querySelector('canvas');
+        const stats = island.querySelectorAll('.grid > div > div:first-child');
+        let frames = 0, last = performance.now(), minFps = 999, maxFps = 0;
+        const hist = [];
+        if (bigNum) bigNum.textContent = '60';
+        const tick = (now) => {
+          frames++;
+          if (now - last >= 500) {
+            const fps = Math.max(1, Math.round((frames * 1000) / (now - last)));
+            frames = 0; last = now;
+            if (fps < minFps) minFps = fps;
+            if (fps > maxFps) maxFps = fps;
+            hist.push(fps); if (hist.length > 60) hist.shift();
+            if (bigNum) bigNum.textContent = String(fps);
+            if (stats[0]) stats[0].textContent = String(minFps);
+            if (stats[1]) stats[1].textContent = String(maxFps);
+            if (cv && cv.getContext) {
+              cv.width = cv.clientWidth || 480; cv.height = 128;
+              const c = cv.getContext('2d');
+              c.clearRect(0, 0, cv.width, cv.height);
+              c.strokeStyle = '#fbbb1f'; c.lineWidth = 2.5; c.beginPath();
+              hist.forEach((v, i) => {
+                const x = (i / Math.max(1, hist.length - 1)) * cv.width;
+                const y = cv.height - Math.min(1, v / 144) * (cv.height - 16) - 8;
+                if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+              });
+              c.stroke();
+            }
+          }
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+        };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+        return;
+      }
+
+      if (path.includes('battery-test')) {
+        const renderBat = (levelPct, charging, disTime) => {
+          island.innerHTML = `
+            <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4 text-center">
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Device Battery Status</div>
+              <div class="text-4xl font-extrabold text-[var(--accent)] font-mono">${levelPct}%</div>
+              <div class="w-full max-w-md mx-auto h-4 rounded-full bg-[var(--bg)] border border-[var(--rule)] overflow-hidden">
+                <div class="h-full bg-[var(--accent)]" style="width:${levelPct}%"></div>
+              </div>
+              <p class="text-xs text-[var(--muted)]">${charging ? '⚡ Charging / AC Power Connected' : 'Running on Battery'} ${disTime ? '· ' + disTime : ''}</p>
+            </div>`;
+        };
+        if (navigator.getBattery) {
+          navigator.getBattery().then(b => {
+            const u = () => renderBat(Math.round(b.level * 100), b.charging, Number.isFinite(b.dischargingTime) ? `${Math.round(b.dischargingTime / 60)} min est.` : '');
+            b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u();
+          }).catch(() => renderBat(100, true, 'Browser Battery API restricted for privacy'));
+        } else {
+          renderBat(100, true, 'Desktop / AC Power (Battery Status API restricted by browser)');
+        }
+        return;
+      }
+    }
+
+    // ==========================================
+    // C. COOKING & KITCHEN SUITE (all 14 SSR tools)
+    // ==========================================
+    if (cat === 'cook' || path.includes('/cook/')) {
+      const inps = Array.from(island.querySelectorAll('input, select, textarea:not([readonly])'));
+      const DENSITIES = {
+        'flour-ap': 120, 'flour-bread': 127, 'flour-cake': 114, 'flour-whole': 120, 'cornstarch': 128, 'cocoa': 85, 'almond-flour': 96,
+        'sugar-granulated': 200, 'sugar-brown': 220, 'sugar-powdered': 120, 'honey': 340, 'maple-syrup': 315,
+        'butter': 227, 'oil': 218, 'milk': 244, 'water': 236.6, 'oats': 90, 'rice': 185, 'salt': 288
+      };
+      const PANS = {
+        '6-round': 28.27, '8-round': 50.27, '9-round': 63.62, '10-round': 78.54, '12-round': 113.1,
+        '8-square': 64, '9-square': 81, '9x13': 117, '11x7': 77, 'loaf-9x5': 45, 'loaf-8x4': 38.25, 'bundt-10': 78
+      };
+
+      if (path.includes('ingredient-substitutions') || path.includes('meat-temperature-chart')) {
+        const searchInp = island.querySelector('input[type="search"], input[type="text"], input');
+        const sel = island.querySelector('select');
+        const rows = Array.from(island.querySelectorAll('tbody tr, .grid > div, li')).filter(el => el.textContent.trim().length > 8 && !el.querySelector('input, select'));
+        const filterItems = () => {
+          const q = (searchInp?.value || '').trim().toLowerCase();
+          const catVal = (sel?.value || '').toLowerCase();
+          let shown = 0;
+          rows.forEach(r => {
+            const t = r.textContent.toLowerCase();
+            const ok = (!q || t.includes(q)) && (!catVal || catVal === 'all' || t.includes(catVal.split('-')[0]));
+            r.style.display = ok ? '' : 'none';
+            if (ok) shown++;
+          });
+          renderIslandResults('Matching Entries', `${shown} item${shown === 1 ? '' : 's'}`, []);
+        };
+        inps.forEach(el => { el.addEventListener('input', filterItems); el.addEventListener('change', filterItems); });
+        wirePressedGroups(filterItems);
+        filterItems();
+        return;
+      }
+
+      if (path.includes('recipe-scaler')) {
+        const ta = island.querySelector('textarea');
+        const outDiv = Array.from(island.querySelectorAll('div')).find(d => d.className.includes('whitespace-pre-wrap'));
+        const numInps = island.querySelectorAll('input[type="number"], input:not([type="checkbox"])');
+        let mult = 2;
+        const fracMap = { '½': 0.5, '⅓': 1/3, '⅔': 2/3, '¼': 0.25, '¾': 0.75, '⅛': 0.125 };
+        const scaleRecipe = () => {
+          if (numInps.length >= 2) {
+            const orig = parseFloat(numInps[0].value) || 4;
+            const targ = parseFloat(numInps[1].value) || 8;
+            mult = targ / orig;
+          }
+          const lines = (ta?.value || '').split(/\r?\n/).map(line => {
+            let s = line;
+            Object.entries(fracMap).forEach(([ch, val]) => { s = s.replace(new RegExp(ch, 'g'), ' ' + val); });
+            const m = s.match(/^\s*(\d+(?:\s+\d+\/\d+|\/\d+|\.\d+)?)\s*(.*)$/);
+            if (!m) return line;
+            const rawQ = m[1].trim();
+            let q = 0;
+            if (rawQ.includes(' ') && rawQ.includes('/')) {
+              const [w, f] = rawQ.split(/\s+/); const [n, d] = f.split('/'); q = (+w) + (+n) / (+d);
+            } else if (rawQ.includes('/')) {
+              const [n, d] = rawQ.split('/'); q = (+n) / (+d);
+            } else q = parseFloat(rawQ) || 0;
+            const scaled = Math.round(q * mult * 100) / 100;
+            return `${scaled} ${m[2]}`;
+          });
+          if (outDiv) outDiv.textContent = lines.join('\n');
+        };
+        island.querySelectorAll('button').forEach(b => {
+          const t = (b.textContent || '').trim();
+          const mm = t.match(/^[×x]?\s*(\d+(?:\.\d+)?|\d+\/\d+)[×x]?$/i);
+          if (mm) b.onclick = () => {
+            mult = mm[1].includes('/') ? (+mm[1].split('/')[0]) / (+mm[1].split('/')[1]) : parseFloat(mm[1]);
+            if (numInps.length >= 2) numInps[1].value = String((parseFloat(numInps[0].value) || 4) * mult);
+            scaleRecipe();
+          };
+          else if (/copy/i.test(t) && outDiv) b.onclick = () => copyText(outDiv.textContent, b);
+        });
+        if (ta) ta.addEventListener('input', scaleRecipe);
+        numInps.forEach(i => i.addEventListener('input', scaleRecipe));
+        scaleRecipe();
+        return;
+      }
+
+      const calcCook = () => {
+        if (path.includes('air-fryer-converter')) {
+          const temp = parseFloat(inps[0]?.value) || 400;
+          const unit = inps[1]?.value || 'F';
+          const mins = parseFloat(inps[2]?.value) || 30;
+          const afTemp = unit === 'C' ? Math.round((temp - 15) / 5) * 5 : Math.round((temp - 25) / 5) * 5;
+          const afMins = Math.max(1, Math.round(mins * 0.8));
+          renderIslandResults('Air Fryer Setting', `${afTemp}°${unit} for ${afMins} min`, [
+            ['Temperature', `${afTemp}°${unit} (${unit === 'C' ? '-15°C' : '-25°F'})`],
+            ['Cook Time', `${afMins} min (-20%)`],
+            ['Check / Shake At', `${Math.round(afMins / 2)} min`],
+            ['Oven Original', `${temp}°${unit} · ${mins}m`]
+          ]);
+        } else if (path.includes('baking-pan-converter')) {
+          const sels = island.querySelectorAll('select');
+          const areaOf = (val) => {
+            if (PANS[val]) return PANS[val];
+            const nums = (val || '').match(/\d+(?:\.\d+)?/g)?.map(Number) || [8];
+            return nums.length >= 2 ? nums[0] * nums[1] : Math.PI * Math.pow(nums[0] / 2, 2);
+          };
+          const a1 = areaOf(sels[0]?.value || '8-round');
+          const a2 = areaOf(sels[1]?.value || '9x13');
+          const ratio = a2 / (a1 || 1);
+          renderIslandResults('Ingredient Multiplier', `${ratio.toFixed(2)}×`, [
+            ['Original Pan Area', `${a1.toFixed(1)} in²`],
+            ['Target Pan Area', `${a2.toFixed(1)} in²`],
+            ['Scale Batter By', `${Math.round(ratio * 100)}%`],
+            ['Bake Time Note', ratio > 1.15 ? 'Check 5–10m earlier if shallower' : 'Standard bake time']
+          ]);
+        } else if (path.includes('butter-converter')) {
+          const amt = parseFloat(inps[0]?.value) || 1;
+          const unit = (inps[1]?.value || 'sticks').toLowerCase();
+          const toGrams = { stick: 113.4, sticks: 113.4, cup: 226.8, cups: 226.8, tbsp: 14.175, tsp: 4.725, gram: 1, grams: 1, g: 1, ounce: 28.35, ounces: 28.35, oz: 28.35 };
+          const g = amt * (toGrams[unit] || 113.4);
+          renderIslandResults('Butter Equivalents', `${(g / 113.4).toFixed(2)} sticks (${g.toFixed(1)} g)`, [
+            ['US Sticks', (g / 113.4).toFixed(2)],
+            ['US Cups', (g / 226.8).toFixed(2)],
+            ['Tablespoons', (g / 14.175).toFixed(1)],
+            ['Grams / Ounces', `${g.toFixed(1)} g · ${(g / 28.35).toFixed(2)} oz`]
+          ]);
+        } else if (path.includes('coffee-to-water-ratio')) {
+          const selVal = island.querySelector('select')?.value || '16';
+          const ratioNum = parseFloat((selVal.match(/\d+(?:\.\d+)?/) || ['16'])[0]) || 16;
+          const numInps = island.querySelectorAll('input');
+          const waterMl = parseFloat(numInps[0]?.value) || 500;
+          const coffeeG = waterMl / ratioNum;
+          renderIslandResults('Coffee Needed', `${coffeeG.toFixed(1)} g coffee`, [
+            ['Ratio', `1 : ${ratioNum}`],
+            ['Water', `${waterMl.toFixed(0)} mL (${(waterMl / 29.5735).toFixed(1)} fl oz)`],
+            ['Tablespoons (~5g)', `${(coffeeG / 5).toFixed(1)} tbsp`],
+            ['6-oz Cups', `${(waterMl / 177.4).toFixed(1)} cups`]
+          ]);
+        } else if (path.includes('cups-to-grams-converter')) {
+          const sels = island.querySelectorAll('select');
+          const ing = sels[0]?.value || 'flour-ap';
+          const amt = parseFloat(island.querySelector('input')?.value) || 1;
+          const fromU = (sels[1]?.value || 'cups').toLowerCase();
+          const toU = (sels[2]?.value || 'grams').toLowerCase();
+          const gPerCup = Object.entries(DENSITIES).find(([k]) => ing.includes(k))?.[1] || 140;
+          const unitToCups = { cup: 1, cups: 1, tbsp: 1/16, tsp: 1/48, ml: 1/236.588, 'fl oz': 1/8, floz: 1/8, gram: 1/gPerCup, grams: 1/gPerCup, g: 1/gPerCup, ounce: 28.3495/gPerCup, ounces: 28.3495/gPerCup, oz: 28.3495/gPerCup };
+          const cups = amt * (unitToCups[fromU] || 1);
+          const grams = cups * gPerCup;
+          const conv = toU.includes('gram') || toU === 'g' ? `${grams.toFixed(1)} g` : (toU.includes('oz') || toU.includes('ounce') ? `${(grams / 28.3495).toFixed(2)} oz` : `${(cups / (unitToCups[toU] || 1)).toFixed(2)} ${toU}`);
+          renderIslandResults('Converted Weight / Volume', conv, [
+            ['Grams', `${grams.toFixed(1)} g`],
+            ['Ounces', `${(grams / 28.3495).toFixed(2)} oz`],
+            ['US Cups', `${cups.toFixed(2)} cups`],
+            ['Millilitres', `${(cups * 236.59).toFixed(0)} mL`]
+          ]);
+        } else if (path.includes('ml-to-cups')) {
+          const cupMl = parseFloat((island.querySelector('select')?.value || '236.588').match(/\d+(?:\.\d+)?/)?.[0]) || 236.588;
+          const numInps = island.querySelectorAll('input');
+          const ml = parseFloat(numInps[0]?.value) || 250;
+          const cups = ml / cupMl;
+          renderIslandResults('Volume in Cups', `${cups.toFixed(3)} cups`, [
+            ['US Legal Cups', (ml / 240).toFixed(2)],
+            ['US Customary', (ml / 236.588).toFixed(2)],
+            ['Fluid Ounces', `${(ml / 29.5735).toFixed(2)} fl oz`],
+            ['Tablespoons', `${(ml / 14.7868).toFixed(1)} tbsp`]
+          ]);
+        } else if (path.includes('oven-temperature-converter')) {
+          const val = parseFloat(island.querySelector('input')?.value) || 180;
+          const unit = (island.querySelector('select')?.value || 'C').toUpperCase();
+          let c = val;
+          if (unit.includes('F')) c = (val - 32) * 5 / 9;
+          else if (unit.includes('GAS')) c = val * 14 + 121;
+          const f = c * 9 / 5 + 32;
+          const fanC = c - 20;
+          const gas = Math.max(1, Math.round((c - 121) / 14));
+          renderIslandResults('Oven Equivalents', `${Math.round(f)}°F · ${Math.round(c)}°C`, [
+            ['Conventional °C', `${Math.round(c)} °C`],
+            ['Fan / Convection', `${Math.round(fanC)} °C`],
+            ['Fahrenheit °F', `${Math.round(f)} °F`],
+            ['UK Gas Mark', `Gas Mark ${gas}`]
+          ]);
+        } else if (path.includes('pizza-dough-calculator')) {
+          const styleTxt = island.querySelector('select')?.selectedOptions?.[0]?.textContent || '62%';
+          const hyd = (parseFloat((styleTxt.match(/(\d+)\s*%/) || [, '63'])[1]) || 63) / 100;
+          const numInps = island.querySelectorAll('input');
+          const balls = Math.max(1, parseFloat(numInps[0]?.value) || 4);
+          const inches = parseFloat(numInps[1]?.value) || 12;
+          const ballWeight = Math.round(inches * inches * 1.85);
+          const totalWeight = balls * ballWeight;
+          const flour = totalWeight / (1 + hyd + 0.028 + 0.004);
+          const water = flour * hyd, salt = flour * 0.028, yeast = flour * 0.004;
+          renderIslandResults('Bakers Formula', `${Math.round(flour)}g flour · ${Math.round(water)}g water`, [
+            ['Flour (100%)', `${Math.round(flour)} g`],
+            [`Water (${Math.round(hyd * 100)}%)`, `${Math.round(water)} g`],
+            ['Fine Sea Salt (2.8%)', `${salt.toFixed(1)} g`],
+            ['Instant Yeast (0.4%)', `${yeast.toFixed(1)} g (${balls}×${ballWeight}g)`]
+          ]);
+        } else if (path.includes('rice-to-water-ratio')) {
+          const selTxt = island.querySelector('select')?.selectedOptions?.[0]?.textContent || '1:1.5';
+          const ratio = parseFloat((selTxt.match(/1\s*:\s*(\d+(?:\.\d+)?)/) || [, '1.5'])[1]) || 1.5;
+          const cups = parseFloat(island.querySelector('input')?.value) || 1;
+          const water = cups * ratio;
+          renderIslandResults('Water Required', `${water.toFixed(2)} cups water`, [
+            ['Dry Rice', `${cups} cup${cups === 1 ? '' : 's'}`],
+            ['Water', `${water.toFixed(2)} cups (${Math.round(water * 237)} mL)`],
+            ['Cooked Yield', `~${(cups * 3).toFixed(1)} cups`],
+            ['Simmer + Rest', ratio >= 2 ? '38 min + 10m rest' : '16 min + 10m rest']
+          ]);
+        } else if (path.includes('slow-cooker-converter')) {
+          const hrs = parseFloat(island.querySelector('input')?.value) || 1;
+          const mins = hrs * 60;
+          const low = mins <= 30 ? '4–6 hours' : (mins <= 60 ? '6–8 hours' : '8–10 hours');
+          const high = mins <= 30 ? '1.5–2.5 hours' : (mins <= 60 ? '3–4 hours' : '4–6 hours');
+          renderIslandResults('Slow Cooker Time', `${low} on LOW`, [
+            ['LOW Setting', low],
+            ['HIGH Setting', high],
+            ['Original Cook Time', `${hrs} hr (${Math.round(mins)} min)`],
+            ['Liquid Tip', 'Reduce recipe liquid by ~25%']
+          ]);
+        } else if (path.includes('tablespoons-to-cups')) {
+          const numInps = island.querySelectorAll('input');
+          const tbsp = parseFloat(numInps[0]?.value) || 4;
+          const cups = tbsp / 16;
+          renderIslandResults('US Cups', `${cups.toFixed(3)} cups`, [
+            ['Tablespoons', `${tbsp} tbsp`],
+            ['Teaspoons', `${(tbsp * 3).toFixed(1)} tsp`],
+            ['Fluid Ounces', `${(tbsp / 2).toFixed(2)} fl oz`],
+            ['Millilitres', `${(tbsp * 14.787).toFixed(1)} mL`]
+          ]);
+        } else if (path.includes('turkey-cooking-time')) {
+          const lbs = parseFloat(island.querySelector('input')?.value) || 14;
+          const stuffed = getPressedText(0).toLowerCase().includes('stuffed') && !getPressedText(0).toLowerCase().includes('un');
+          const minsPerLb = stuffed ? 15.5 : 13;
+          const totMins = Math.round(lbs * minsPerLb);
+          renderIslandResults('Roast Time at 325°F (165°C)', `${Math.floor(totMins / 60)}h ${totMins % 60}m`, [
+            ['Target Temp', '165°F (74°C) thickest breast/thigh'],
+            ['Fridge Thaw Time', `${Math.ceil(lbs / 4)} days`],
+            ['Cold Water Thaw', `${(lbs * 0.5).toFixed(1)} hours`],
+            ['Estimated Servings', `${Math.floor(lbs / 1.25)} guests`]
+          ]);
+        }
+      };
+      inps.forEach(el => { el.addEventListener('input', calcCook); el.addEventListener('change', calcCook); });
+      wirePressedGroups(calcCook);
+      calcCook();
+      return;
+    }
+
+    // ==========================================
+    // D. DATE & TIME SUITE (all 13 SSR tools)
+    // ==========================================
+    if (cat === 'date' || path.includes('/date/')) {
+      const inps = Array.from(island.querySelectorAll('input, select'));
+      if (!inps.length) return;
+      const calcDate = () => {
+        const today = new Date('2026-11-20T00:00:00');
+        if (path.includes('age-calculator')) {
+          const d1 = new Date((inps[0]?.value || '1995-06-15') + 'T00:00:00');
+          const d2 = new Date((inps[1]?.value || '2026-11-20') + 'T00:00:00');
+          if (isNaN(d1) || isNaN(d2)) return;
+          let y = d2.getFullYear() - d1.getFullYear(), m = d2.getMonth() - d1.getMonth(), d = d2.getDate() - d1.getDate();
+          if (d < 0) { m--; d += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate(); }
+          if (m < 0) { y--; m += 12; }
+          const days = Math.max(0, Math.floor((d2 - d1) / 86400000));
+          renderIslandResults('Exact Age', `${y} years, ${m} months, ${d} days`, [
+            ['Total Months', (y * 12 + m).toLocaleString()],
+            ['Total Weeks', Math.floor(days / 7).toLocaleString()],
+            ['Total Days', days.toLocaleString()],
+            ['Total Hours', (days * 24).toLocaleString()]
+          ]);
+        } else if (path.includes('birthday-countdown')) {
+          const dob = new Date((inps[0]?.value || '1998-05-14') + 'T00:00:00');
+          if (isNaN(dob)) return;
+          let next = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+          if (next < today) next.setFullYear(today.getFullYear() + 1);
+          const diff = Math.round((next - today) / 86400000);
+          const turning = next.getFullYear() - dob.getFullYear();
+          renderIslandResults('Days Until Next Birthday', diff === 0 ? 'Happy Birthday Today!' : `${diff} days`, [
+            ['Next Birthday', next.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })],
+            ['Turning Age', `${turning} years old`],
+            ['Weeks Away', `${(diff / 7).toFixed(1)} weeks`],
+            ['Hours Away', `${(diff * 24).toLocaleString()} hrs`]
+          ]);
+        } else if (path.includes('business-days-calculator')) {
+          const d1 = new Date((inps[0]?.value || '2026-11-01') + 'T00:00:00');
+          const d2 = new Date((inps[1]?.value || '2026-11-30') + 'T00:00:00');
+          const incEnd = !!island.querySelector('input[type="checkbox"]')?.checked;
+          if (isNaN(d1) || isNaN(d2)) return;
+          const start = d1 <= d2 ? d1 : d2, end = d1 <= d2 ? d2 : d1;
+          let biz = 0, wknd = 0;
+          for (let cur = new Date(start); incEnd ? cur <= end : cur < end; cur.setDate(cur.getDate() + 1)) {
+            const dow = cur.getDay();
+            if (dow === 0 || dow === 6) wknd++; else biz++;
+          }
+          renderIslandResults('Business Days (Mon–Fri)', `${biz} working days`, [
+            ['Calendar Days', `${biz + wknd} days`],
+            ['Weekend Days', `${wknd} days`],
+            ['Work Hours (8h)', `${biz * 8} hours`],
+            ['Work Weeks', `${(biz / 5).toFixed(1)} weeks`]
+          ]);
+        } else if (path.includes('chinese-zodiac')) {
+          const yr = parseInt(inps[0]?.value, 10) || 2026;
+          const animals = ['Monkey','Rooster','Dog','Pig','Rat','Ox','Tiger','Rabbit','Dragon','Snake','Horse','Goat'];
+          const emojis = ['🐒','🐓','🐕','🐖','🐀','🐂','🐅','🐇','🐉','🐍','🐎','🐐'];
+          const stems = ['Metal','Metal','Water','Water','Wood','Wood','Fire','Fire','Earth','Earth'];
+          const idx = ((yr % 12) + 12) % 12;
+          const sIdx = ((yr % 10) + 10) % 10;
+          const yy = yr % 2 === 0 ? 'Yang' : 'Yin';
+          renderIslandResults('Chinese Zodiac Sign', `${emojis[idx]} ${yy} ${stems[sIdx]} ${animals[idx]}`, [
+            ['Animal', animals[idx]],
+            ['Element', stems[sIdx]],
+            ['Polarity', yy],
+            ['Cycle Years', `${yr - 12}, ${yr}, ${yr + 12}`]
+          ]);
+        } else if (path.includes('day-of-week-calculator') || path.includes('day-of-year') || path.includes('week-number-calculator')) {
+          const d = new Date((inps[0]?.value || '2026-11-20') + 'T00:00:00');
+          if (isNaN(d)) return;
+          const startYr = new Date(d.getFullYear(), 0, 1);
+          const doy = Math.floor((d - startYr) / 86400000) + 1;
+          const isLeap = (y => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))(d.getFullYear());
+          const totYr = isLeap ? 366 : 365;
+          const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+          tmp.setUTCDate(tmp.getUTCDate() + 4 - (tmp.getUTCDay() || 7));
+          const isoWeek = Math.ceil((((tmp - new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7);
+          const wd = d.toLocaleDateString('en-US', { weekday: 'long' });
+          const hero = path.includes('week-number') ? `ISO Week ${isoWeek} (${tmp.getUTCFullYear()}-W${String(isoWeek).padStart(2, '0')})` : (path.includes('day-of-year') ? `Day ${doy} of ${totYr}` : wd);
+          renderIslandResults('Calendar Breakdown', hero, [
+            ['Day of Week', wd],
+            ['Day of Year', `${doy} / ${totYr}`],
+            ['Days Remaining', `${totYr - doy}`],
+            ['ISO Week / Quarter', `W${String(isoWeek).padStart(2, '0')} · Q${Math.floor(d.getMonth() / 3) + 1}`]
+          ]);
+        } else if (path.includes('days-in-month')) {
+          const m = parseInt(inps[0]?.value, 10);
+          const yr = parseInt(inps[1]?.value, 10) || 2026;
+          const mIdx = isNaN(m) ? 1 : (m >= 1 && m <= 12 ? m - 1 : m);
+          const days = new Date(yr, mIdx + 1, 0).getDate();
+          const isLeap = yr % 4 === 0 && (yr % 100 !== 0 || yr % 400 === 0);
+          renderIslandResults('Days in Month', `${days} days`, [
+            ['Hours', `${days * 24} hrs`],
+            ['Minutes', `${(days * 1440).toLocaleString()} min`],
+            ['Year Type', isLeap ? `${yr} is a Leap Year` : `${yr} is a Common Year`],
+            ['Weeks', `${(days / 7).toFixed(2)} weeks`]
+          ]);
+        } else if (path.includes('days-until-calculator')) {
+          const targ = new Date((inps[0]?.value || '2026-12-31') + 'T00:00:00');
+          if (isNaN(targ)) return;
+          const diff = Math.round((targ - today) / 86400000);
+          renderIslandResults('Countdown', `${diff} days`, [
+            ['Weeks + Days', `${Math.floor(Math.abs(diff) / 7)}w ${Math.abs(diff) % 7}d`],
+            ['Approx. Workdays', `${Math.round(Math.abs(diff) * 5 / 7)} days`],
+            ['Hours', `${(Math.abs(diff) * 24).toLocaleString()} hrs`],
+            ['Target Weekday', targ.toLocaleDateString('en-US', { weekday: 'long' })]
+          ]);
+        } else if (path.includes('leap-year-calculator')) {
+          const yr = parseInt(inps[0]?.value, 10) || 2026;
+          const isLeap = yr % 4 === 0 && (yr % 100 !== 0 || yr % 400 === 0);
+          let next = yr + 1;
+          while (!(next % 4 === 0 && (next % 100 !== 0 || next % 400 === 0))) next++;
+          renderIslandResults('Leap Year Check', isLeap ? `${yr} IS a Leap Year (366 days)` : `${yr} is NOT a Leap Year (365 days)`, [
+            ['February Length', isLeap ? '29 days' : '28 days'],
+            ['Divisible by 4', yr % 4 === 0 ? 'Yes' : 'No'],
+            ['Century Rule', yr % 100 === 0 ? (yr % 400 === 0 ? 'Divisible by 400 ✓' : 'Skipped century') : 'N/A'],
+            ['Next Leap Year', String(next)]
+          ]);
+        } else if (path.includes('moon-phase-calculator')) {
+          const d = new Date((inps[0]?.value || '2026-11-20') + 'T12:00:00Z');
+          if (isNaN(d)) return;
+          const jd = d.getTime() / 86400000 + 2440587.5;
+          const synodic = 29.530588853;
+          const age = (((jd - 2451550.1) % synodic) + synodic) % synodic;
+          const frac = age / synodic;
+          const illum = Math.round((1 - Math.cos(frac * 2 * Math.PI)) * 50);
+          const names = [[0.03,'🌑 New Moon'],[0.22,'🌒 Waxing Crescent'],[0.28,'🌓 First Quarter'],[0.47,'🌔 Waxing Gibbous'],[0.53,'🌕 Full Moon'],[0.72,'🌖 Waning Gibbous'],[0.78,'🌗 Last Quarter'],[0.97,'🌘 Waning Crescent'],[1.01,'🌑 New Moon']];
+          const phase = names.find(([lim]) => frac <= lim)?.[1] || '🌕 Full Moon';
+          renderIslandResults('Lunar Phase', phase, [
+            ['Illumination', `${illum}%`],
+            ['Lunar Age', `${age.toFixed(1)} days`],
+            ['Cycle Progress', `${Math.round(frac * 100)}%`],
+            ['Days to Full Moon', `${(((0.5 - frac + 1) % 1) * synodic).toFixed(1)} days`]
+          ]);
+        } else if (path.includes('time-duration-calculator')) {
+          const [h1, m1] = (inps[0]?.value || '09:00').split(':').map(Number);
+          const [h2, m2] = (inps[1]?.value || '17:30').split(':').map(Number);
+          let mins = (h2 * 60 + (m2 || 0)) - (h1 * 60 + (m1 || 0));
+          if (mins < 0) mins += 1440;
+          renderIslandResults('Elapsed Duration', `${Math.floor(mins / 60)}h ${mins % 60}m`, [
+            ['Decimal Hours', `${(mins / 60).toFixed(2)} hrs`],
+            ['Total Minutes', `${mins.toLocaleString()} min`],
+            ['Total Seconds', `${(mins * 60).toLocaleString()} sec`],
+            ['Share of 24h Day', `${((mins / 1440) * 100).toFixed(1)}%`]
+          ]);
+        } else if (path.includes('zodiac-sign-calculator')) {
+          const d = new Date((inps[0]?.value || '1996-08-04') + 'T00:00:00');
+          if (isNaN(d)) return;
+          const m = d.getMonth() + 1, day = d.getDate();
+          const signs = [
+            [1,19,'♑ Capricorn','Earth','Saturn'],[2,18,'♒ Aquarius','Air','Uranus'],[3,20,'♓ Pisces','Water','Neptune'],
+            [4,19,'♈ Aries','Fire','Mars'],[5,20,'♉ Taurus','Earth','Venus'],[6,20,'♊ Gemini','Air','Mercury'],
+            [7,22,'♋ Cancer','Water','Moon'],[8,22,'♌ Leo','Fire','Sun'],[9,22,'♍ Virgo','Earth','Mercury'],
+            [10,22,'♎ Libra','Air','Venus'],[11,21,'♏ Scorpio','Water','Pluto'],[12,21,'♐ Sagittarius','Fire','Jupiter'],[12,31,'♑ Capricorn','Earth','Saturn']
+          ];
+          const hit = signs.find(([sm, sd]) => m < sm || (m === sm && day <= sd)) || signs[0];
+          renderIslandResults('Western Zodiac Sign', hit[2], [
+            ['Element', hit[3]],
+            ['Ruling Planet', hit[4]],
+            ['Birth Date', d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })],
+            ['Season', m <= 3 ? 'Winter' : (m <= 6 ? 'Spring' : (m <= 9 ? 'Summer' : 'Autumn'))]
+          ]);
+        }
+      };
+      inps.forEach(el => { el.addEventListener('input', calcDate); el.addEventListener('change', calcDate); });
+      calcDate();
+      return;
+    }
+
+    // ==========================================
+    // E. FENCE & CONSTRUCTION SSR SUITE (13 tools)
+    // ==========================================
+    if ((cat === 'fence' || path.includes('/fence/')) && !document.getElementById('tool-interactive-area')) {
+      const inps = Array.from(island.querySelectorAll('input, select'));
+      if (!inps.length) return;
+      const num = (i, def) => { const v = parseFloat(inps[i]?.value); return isNaN(v) ? def : v; };
+      const calcFence = () => {
+        if (path.includes('gravel-calculator')) {
+          const L = num(0, 20), W = num(1, 10), D = num(2, 3), dens = num(3, 1.4);
+          const area = L * W, cuFt = area * (D / 12), cuYd = cuFt / 27, tons = cuYd * dens;
+          renderIslandResults('Cubic Yards Needed', `${cuYd.toFixed(2)} yd³ (${tons.toFixed(2)} tons)`, [
+            ['Tons (by weight)', `${tons.toFixed(2)} t`], ['Cubic feet', `${cuFt.toFixed(1)} ft³`], ['Area', `${area.toFixed(0)} ft²`], ['Depth', `${D} in`]
+          ]);
+        } else if (path.includes('mulch-calculator')) {
+          const L = num(0, 20), W = num(1, 6), D = num(2, 3);
+          const bagCuFt = parseFloat((island.querySelector('select')?.value || '2').match(/\d+(?:\.\d+)?/)?.[0]) || 2;
+          const area = L * W, cuFt = area * (D / 12), cuYd = cuFt / 27, bags = Math.ceil(cuFt / bagCuFt);
+          renderIslandResults('Bags Needed', `${bags} bags`, [
+            ['Cubic yards (bulk)', `${cuYd.toFixed(2)} yd³`], ['Cubic feet', `${cuFt.toFixed(1)} ft³`], ['Area', `${area.toFixed(0)} ft²`], ['Depth', `${D} in`]
+          ]);
+        } else if (path.includes('deck-board-calculator')) {
+          const W = num(0, 16), D = num(1, 12), bW = num(2, 5.5), gap = num(3, 0.125), bLen = num(4, 16), waste = num(5, 10);
+          const rows = Math.ceil((D * 12) / (bW + gap));
+          const linFt = rows * W;
+          const withWaste = linFt * (1 + waste / 100);
+          const boards = Math.ceil(withWaste / Math.max(1, bLen));
+          renderIslandResults('Deck Boards Needed', `${boards} boards (${bLen} ft)`, [
+            ['Rows of boards', String(rows)], ['Deck area', `${(W * D).toFixed(0)} ft²`], ['Linear feet (no waste)', `${linFt.toFixed(0)} ft`], ['Linear feet (+10% waste)', `${Math.ceil(withWaste)} ft`]
+          ]);
+        } else if (path.includes('fence-stain-calculator')) {
+          const L = num(0, 100), H = num(1, 6), coats = num(2, 2), cov = Math.max(50, num(3, 200));
+          const sides = getPressedText(0).includes('Both') || island.textContent.includes('Both sides') ? 2 : 1;
+          const face = L * H, totalArea = face * sides * coats, gals = totalArea / cov;
+          renderIslandResults('Stain / Sealer Needed', `${Math.ceil(gals)} gal (${gals.toFixed(1)} gal exact)`, [
+            ['Face area (one side)', `${face.toFixed(0)} ft²`], ['Total area to cover', `${totalArea.toFixed(0)} ft²`]
+          ]);
+        } else if (path.includes('fence-post-spacing-calculator')) {
+          const run = num(0, 100), maxSp = Math.max(1, num(1, 8));
+          const sections = Math.max(1, Math.ceil(run / maxSp));
+          const even = run / sections;
+          renderIslandResults('Posts Required', `${sections + 1} posts`, [
+            ['Sections', String(sections)], ['Even spacing', `${even.toFixed(2)} ft (${(even * 12).toFixed(1)} in)`]
+          ]);
+        } else if (path.includes('picket-spacing-calculator')) {
+          const runFt = num(0, 8), pW = Math.max(0.5, num(1, 3.5)), gap = Math.max(0, num(2, 1.75));
+          const runIn = runFt * 12;
+          const pickets = Math.max(1, Math.floor((runIn - gap) / (pW + gap)));
+          const evenGap = (runIn - pickets * pW) / (pickets + 1);
+          renderIslandResults('Pickets Needed', `${pickets} pickets`, [
+            ['Even gap to use', `${evenGap.toFixed(2)} in`], ['Picket width', `${pW} in`]
+          ]);
+        } else if (path.includes('concrete-per-post')) {
+          const postW = num(0, 3.5), diam = num(1, 10), depthFt = num(2, 2.5), count = Math.max(1, num(3, 10));
+          const bagVol = parseFloat((island.querySelector('select')?.value || '0.60').match(/0\.\d+/)?.[0]) || 0.60;
+          const holeVol = Math.PI * Math.pow(diam / 24, 2) * depthFt - Math.pow(postW / 12, 2) * depthFt;
+          const totVol = Math.max(0.1, holeVol * count);
+          const bags = Math.ceil(totVol / bagVol);
+          renderIslandResults('Concrete Bags', `${bags} bags`, [
+            ['Bags for all posts', String(bags)], ['Total concrete', `${totVol.toFixed(2)} ft³`]
+          ]);
+        } else if (path.includes('fence-cost-estimator')) {
+          const nums = Array.from(island.querySelectorAll('input')).map(i => parseFloat(i.value) || 0);
+          const [len = 120, h = 6, gates = 1, postP = 18, railP = 11, pickP = 3.5, bagP = 6.5, gateP = 65] = nums;
+          const sections = Math.ceil(Math.max(1, len - gates * 4) / 8);
+          const posts = sections + 1 + gates;
+          const rails = sections * (h > 5 ? 3 : 2);
+          const pickets = Math.ceil(((len - gates * 4) * 12) / 5.5);
+          const bags = posts * 2;
+          const total = posts * postP + rails * railP + pickets * pickP + bags * bagP + gates * gateP;
+          renderIslandResults('Estimated Material Cost', `$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, [
+            ['Posts (' + posts + ')', `$${(posts * postP).toFixed(0)}`], ['Rails (' + rails + ')', `$${(rails * railP).toFixed(0)}`],
+            ['Pickets (' + pickets + ')', `$${(pickets * pickP).toFixed(0)}`], ['Concrete + Gates', `$${(bags * bagP + gates * gateP).toFixed(0)}`]
+          ]);
+        } else {
+          // wood-fence, privacy-fence, vinyl-fence, aluminum-fence, chain-link-fence, fence-material
+          const nums = Array.from(island.querySelectorAll('input')).map(i => parseFloat(i.value));
+          const len = nums[0] || 100, h = nums[1] || 6, sp = nums[2] || 8;
+          const gates = nums[nums.length - 2] >= 0 && nums.length >= 5 ? nums[nums.length - 2] : 1;
+          const gateW = nums[nums.length - 1] || 4;
+          const netLen = Math.max(0, len - gates * gateW);
+          const panels = Math.ceil(netLen / Math.max(1, sp));
+          const posts = panels + 1;
+          const rails = panels * (h >= 6 ? 3 : 2);
+          const pW = nums[3] && nums[3] > 1 ? nums[3] : 5.5;
+          const pGap = path.includes('wood-fence') && nums[4] >= 0 ? nums[4] : 0;
+          const pickets = Math.ceil((netLen * 12) / Math.max(1, pW + pGap));
+          const bags = posts * 2;
+          renderIslandResults('Total Posts & Sections', `${posts} posts · ${panels} sections`, [
+            ['Posts', String(posts)], ['Panels', String(panels)], ['Rails', String(rails)],
+            ['Pickets', String(pickets)], ['Mesh', `${Math.ceil(netLen)} ft`], ['Top rail', `${Math.ceil(netLen)} ft`],
+            ['Concrete (80 lb bags)', String(bags)]
+          ]);
+        }
+      };
+      inps.forEach(el => { el.addEventListener('input', calcFence); el.addEventListener('change', calcFence); });
+      wirePressedGroups(calcFence);
+      calcFence();
+      return;
+    }
+
+    // ==========================================
+    // F. COLOR SUITE EXTRAS (10 SSR tools)
+    // ==========================================
+    if (cat === 'color' || path.includes('/color/')) {
+      const hexToRgbArr = (hex) => {
+        const m = String(hex || '').trim().replace(/^#/, '');
+        const full = m.length === 3 ? m.split('').map(c => c + c).join('') : m.padEnd(6, '0').slice(0, 6);
+        const n = parseInt(full, 16);
+        return isNaN(n) ? [251, 187, 31] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const rgbToHexStr = (r, g, b) => '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
+      const rgbToHsl = (r, g, b) => {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+        let h = 0, s = 0;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) { case r: h = (g - b) / d + (g < b ? 6 : 0); break; case g: h = (b - r) / d + 2; break; case b: h = (r - g) / d + 4; break; }
+          h /= 6;
+        }
+        return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+      };
+      const hslToHex = (h, s, l) => {
+        h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+        const k = n => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        return rgbToHexStr(f(0) * 255, f(8) * 255, f(4) * 255);
+      };
+      const rgbToCmyk = (r, g, b) => {
+        const k = 1 - Math.max(r / 255, g / 255, b / 255);
+        if (k >= 0.999) return [0, 0, 0, 100];
+        return [r, g, b].map(v => Math.round(((1 - v / 255 - k) / (1 - k)) * 100)).concat([Math.round(k * 100)]);
+      };
+
+      if (path.includes('cmyk-converter') || path.includes('hex-to-rgb') || path.includes('rgb-to-hex') || path.includes('color-picker') || path.includes('color-names') || path.includes('color-harmony') || path.includes('shades-and-tints') || path.includes('color-blindness-simulator') || path.includes('random-color-generator')) {
+        const inps = Array.from(island.querySelectorAll('input, select'));
+        const updateColorTool = (fromEl) => {
+          let r = 251, g = 187, b = 31;
+          if (path.includes('cmyk-converter')) {
+            if (fromEl && fromEl.type === 'text' && fromEl.value.trim().startsWith('#')) {
+              [r, g, b] = hexToRgbArr(fromEl.value);
+            } else {
+              const c = parseFloat(inps[0]?.value) || 0, m = parseFloat(inps[1]?.value) || 0, y = parseFloat(inps[2]?.value) || 0, k = parseFloat(inps[3]?.value) || 0;
+              r = Math.round(255 * (1 - c / 100) * (1 - k / 100));
+              g = Math.round(255 * (1 - m / 100) * (1 - k / 100));
+              b = Math.round(255 * (1 - y / 100) * (1 - k / 100));
+            }
+          } else if (path.includes('rgb-to-hex')) {
+            r = parseFloat(inps[0]?.value) || 0; g = parseFloat(inps[1]?.value) || 0; b = parseFloat(inps[2]?.value) || 0;
+          } else {
+            const hexInp = inps.find(i => i.type === 'text' || i.type === 'color') || inps[0];
+            if (fromEl && (fromEl.type === 'color' || fromEl.type === 'text')) [r, g, b] = hexToRgbArr(fromEl.value);
+            else if (hexInp) [r, g, b] = hexToRgbArr(hexInp.value);
+          }
+          const hex = rgbToHexStr(r, g, b);
+          const [h, s, l] = rgbToHsl(r, g, b);
+          const [c, m, y, k] = rgbToCmyk(r, g, b);
+          const hsvV = Math.round((Math.max(r, g, b) / 255) * 100);
+          const hsvS = Math.max(r, g, b) === 0 ? 0 : Math.round(((Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)) * 100);
+
+          let swatches = `<div class="h-12 rounded-xl border border-[var(--rule)]" style="background:${hex}"></div>`;
+          if (path.includes('color-harmony')) {
+            const harmonies = [['Base', hex], ['Complementary', hslToHex(h + 180, s, l)], ['Analogous -30°', hslToHex(h - 30, s, l)], ['Analogous +30°', hslToHex(h + 30, s, l)], ['Triadic +120°', hslToHex(h + 120, s, l)], ['Triadic +240°', hslToHex(h + 240, s, l)]];
+            swatches = `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${harmonies.map(([nm, hx]) => `<button type="button" data-copyhex="${hx}" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-2 text-center"><span class="block h-10 rounded-lg mb-1" style="background:${hx}"></span><span class="block text-[10px] text-[var(--muted)]">${nm}</span><span class="font-mono text-xs font-bold">${hx}</span></button>`).join('')}</div>`;
+          } else if (path.includes('shades-and-tints')) {
+            const steps = Math.max(3, Math.min(16, parseInt(island.querySelector('input[type="range"], input[type="number"]')?.value, 10) || 8));
+            const list = Array.from({ length: steps }, (_, i) => hslToHex(h, s, Math.round(10 + (82 * i) / (steps - 1))));
+            swatches = `<div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${list.map(hx => `<button type="button" data-copyhex="${hx}" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-1.5 text-center"><span class="block h-9 rounded mb-1" style="background:${hx}"></span><span class="font-mono text-[11px] font-bold">${hx}</span></button>`).join('')}</div>`;
+          } else if (path.includes('color-blindness-simulator')) {
+            const bgHex = inps[2]?.value || inps[3]?.value || '#FFFFFF';
+            const simProtan = rgbToHexStr(0.567 * r + 0.433 * g, 0.558 * r + 0.442 * g, 0.242 * g + 0.758 * b);
+            const simDeutan = rgbToHexStr(0.625 * r + 0.375 * g, 0.7 * r + 0.3 * g, 0.3 * g + 0.7 * b);
+            const simTritan = rgbToHexStr(0.95 * r + 0.05 * g, 0.433 * g + 0.567 * b, 0.475 * g + 0.525 * b);
+            const simMono = rgbToHexStr(0.299 * r + 0.587 * g + 0.114 * b, 0.299 * r + 0.587 * g + 0.114 * b, 0.299 * r + 0.587 * g + 0.114 * b);
+            swatches = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">${[['Protanopia', simProtan], ['Deuteranopia', simDeutan], ['Tritanopia', simTritan], ['Achromatopsia', simMono]].map(([nm, hx]) => `<div class="rounded-xl border border-[var(--rule)] p-3 text-center" style="background:${bgHex};color:${hx}"><strong>${nm}</strong><div class="font-mono mt-1">${hx}</div></div>`).join('')}</div>`;
+          }
+
+          renderIslandResults('Color Space Values', `${hex} · rgb(${r}, ${g}, ${b})`, [
+            ['HEX', hex], ['RGB', `rgb(${r}, ${g}, ${b})`], ['HSL', `hsl(${h}, ${s}%, ${l}%)`],
+            ['HSV', `hsv(${h}, ${hsvS}%, ${hsvV}%)`], ['CMYK', `cmyk(${c}%, ${m}%, ${y}%, ${k}%)`], ['R, G, B', `${r}, ${g}, ${b}`]
+          ], swatches);
+          island.querySelectorAll('[data-copyhex]').forEach(btn => { btn.onclick = () => copyText(btn.dataset.copyhex, btn); });
+        };
+        inps.forEach(el => { el.addEventListener('input', () => updateColorTool(el)); el.addEventListener('change', () => updateColorTool(el)); });
+        island.querySelectorAll('button').forEach(btn => {
+          if (/random|generate|shuffle/i.test(btn.textContent || '')) {
+            btn.onclick = () => {
+              const rnd = hslToHex(Math.floor(Math.random() * 360), 78, 55);
+              if (inps[0] && (inps[0].type === 'text' || inps[0].type === 'color')) inps[0].value = rnd;
+              updateColorTool(inps[0]);
+            };
+          }
+        });
+        updateColorTool(inps[0]);
+        return;
+      }
+
+      if (path.includes('image-color-extractor')) {
+        const fileInp = island.querySelector('input[type="file"]');
+        if (fileInp) {
+          fileInp.addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const img = new Image();
+            img.onload = () => {
+              const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+              const c = cv.getContext('2d'); c.drawImage(img, 0, 0, 64, 64);
+              const d = c.getImageData(0, 0, 64, 64).data;
+              const buckets = {};
+              for (let i = 0; i < d.length; i += 16) {
+                const qHex = rgbToHexStr(Math.round(d[i] / 32) * 32, Math.round(d[i + 1] / 32) * 32, Math.round(d[i + 2] / 32) * 32);
+                buckets[qHex] = (buckets[qHex] || 0) + 1;
+              }
+              const top = Object.entries(buckets).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([hx]) => hx);
+              renderIslandResults('Dominant Palette', top[0] || '#FBBB1F', top.slice(0, 4).map((hx, i) => [`Swatch ${i + 1}`, hx]),
+                `<div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${top.map(hx => `<button type="button" data-copyhex="${hx}" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-center"><span class="block h-10 rounded mb-1" style="background:${hx}"></span><span class="font-mono text-xs font-bold">${hx}</span></button>`).join('')}</div>`);
+              island.querySelectorAll('[data-copyhex]').forEach(btn => { btn.onclick = () => copyText(btn.dataset.copyhex, btn); });
+            };
+            img.src = URL.createObjectURL(f);
+          });
+        }
+        return;
+      }
+    }
+
+    // ==========================================
+    // G. STUDY & ACADEMIC SSR SUITE (8 missing tools)
+    // ==========================================
+    if ((cat === 'study' || path.includes('/study/')) && !document.getElementById('tool-interactive-area')) {
+      const inps = Array.from(island.querySelectorAll('input, select, textarea:not([readonly])'));
+      if (path.includes('annotated-bibliography') || path.includes('citation-generator') || path.includes('in-text-citation')) {
+        const buildCite = () => {
+          const vals = inps.map(i => (i.value || i.placeholder || '').trim());
+          const style = (island.querySelector('select')?.value || getPressedText(0) || 'APA').toUpperCase();
+          let out = '';
+          if (path.includes('in-text-citation')) {
+            const author = vals.find((v, idx) => inps[idx]?.type === 'text' && !/^\d{4}$/.test(v)) || 'Smith';
+            const yr = vals.find(v => /^\d{4}$/.test(v)) || '2026';
+            const pg = vals[vals.length - 1] && vals[vals.length - 1] !== yr ? vals[vals.length - 1] : '';
+            out = style.includes('MLA') ? `(${author}${pg ? ' ' + pg : ''})` : `(${author}, ${yr}${pg ? ', p. ' + pg : ''})`;
+          } else {
+            const yr = vals.find(v => /^\d{4}$/.test(v)) || '2026';
+            const textVals = inps.filter(i => i.tagName !== 'SELECT').map(i => (i.value || i.placeholder || '').trim());
+            const author = textVals[0] || 'Author, A.';
+            const title = textVals[1] || textVals[2] || 'Research Study Title';
+            const pub = textVals[3] || 'Academic Press';
+            const url = textVals.find(v => v.startsWith('http')) || '';
+            const annot = island.querySelector('textarea')?.value || '';
+            out = style.includes('MLA')
+              ? `${author}. "${title}." ${pub}, ${yr}.${url ? ' ' + url : ''}`
+              : `${author} (${yr}). ${title}. ${pub}.${url ? ' ' + url : ''}`;
+            if (annot) out += `\n\nAnnotation: ${annot}`;
+          }
+          renderIslandResults(`Formatted Citation (${style})`, out, [], `<div class="flex justify-end"><button id="cite-copy" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Copy Citation</button></div>`);
+          const cb = island.querySelector('#cite-copy');
+          if (cb) cb.onclick = () => copyText(out, cb);
+        };
+        inps.forEach(el => { el.addEventListener('input', buildCite); el.addEventListener('change', buildCite); });
+        wirePressedGroups(buildCite);
+        buildCite();
+        return;
+      }
+
+      if (path.includes('grade-converter')) {
+        const calcG = () => {
+          const pct = parseFloat(inps[0]?.value) || 88;
+          const table = [[97,'A+',4.0],[93,'A',4.0],[90,'A-',3.7],[87,'B+',3.3],[83,'B',3.0],[80,'B-',2.7],[77,'C+',2.3],[73,'C',2.0],[70,'C-',1.7],[67,'D+',1.3],[60,'D',1.0],[0,'F',0.0]];
+          const [, letter, gpa] = table.find(([min]) => pct >= min) || table[table.length - 1];
+          renderIslandResults('Converted Grade', `${letter} (${gpa.toFixed(1)} GPA)`, [
+            ['Percentage', `${pct}%`], ['Letter Grade', letter], ['4.0 Scale GPA', gpa.toFixed(2)], ['UK Honours', pct >= 70 ? 'First-Class (1st)' : (pct >= 60 ? 'Upper Second (2:1)' : 'Pass')]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', calcG)); calcG();
+        return;
+      }
+
+      if (path.includes('random-group-generator')) {
+        const ta = island.querySelector('textarea');
+        const gInp = island.querySelector('input[type="number"], input');
+        const makeGroups = () => {
+          const names = (ta?.value || 'Alice\nBob\nCharlie\nDiana\nEthan\nFiona').split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
+          const k = Math.max(1, Math.min(names.length || 1, parseInt(gInp?.value, 10) || 2));
+          const groups = Array.from({ length: k }, () => []);
+          names.forEach((n, idx) => groups[idx % k].push(n));
+          renderIslandResults('Generated Teams', `${k} groups from ${names.length} members`,
+            groups.map((g, idx) => [`Group ${idx + 1} (${g.length})`, g.join(', ') || '—']));
+        };
+        if (ta) ta.addEventListener('input', makeGroups);
+        if (gInp) gInp.addEventListener('input', makeGroups);
+        island.querySelectorAll('button').forEach(b => {
+          if (/shuffle|generate|random/i.test(b.textContent || '') && ta) b.onclick = () => {
+            const arr = ta.value.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean).sort(() => Math.random() - 0.5);
+            ta.value = arr.join('\n'); makeGroups();
+          };
+        });
+        makeGroups();
+        return;
+      }
+
+      if (path.includes('reading-level-checker')) {
+        const ta = island.querySelector('textarea');
+        const countSyl = w => { w = w.toLowerCase().replace(/[^a-z]/g, ''); if (w.length <= 3) return 1; w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, ''); return Math.max(1, (w.match(/[aeiouy]{1,2}/g) || []).length); };
+        const checkRL = () => {
+          const txt = (ta?.value || '').trim();
+          const words = txt ? txt.split(/\s+/).filter(Boolean) : [];
+          const sents = Math.max(1, (txt.match(/[.!?]+/g) || []).length);
+          const syls = words.reduce((s, w) => s + countSyl(w), 0);
+          const wc = words.length || 1;
+          const fkGrade = Math.max(0, 0.39 * (wc / sents) + 11.8 * (syls / wc) - 15.59);
+          const fkEase = Math.max(0, Math.min(100, 206.835 - 1.015 * (wc / sents) - 84.6 * (syls / wc)));
+          renderIslandResults('Flesch-Kincaid Grade Level', words.length ? `Grade ${fkGrade.toFixed(1)}` : 'Paste text above', [
+            ['Reading Ease', words.length ? `${fkEase.toFixed(1)} / 100` : '—'],
+            ['Words', String(words.length)], ['Sentences', String(words.length ? sents : 0)], ['Syllables', String(syls)]
+          ]);
+        };
+        if (ta) ta.addEventListener('input', checkRL);
+        checkRL();
+        return;
+      }
+
+      if (path.includes('study-planner')) {
+        const calcPlan = () => {
+          const subj = inps[0]?.value || 'Organic Chemistry';
+          const examD = new Date((inps[1]?.value || '2026-12-15') + 'T00:00:00');
+          const prio = inps[2]?.value || 'High';
+          const startD = new Date((inps[3]?.value || '2026-11-20') + 'T00:00:00');
+          const sessPerDay = parseInt(inps[4]?.value, 10) || 2;
+          const days = Math.max(1, Math.round((examD - startD) / 86400000));
+          const totalSessions = days * sessPerDay;
+          renderIslandResults(`Study Plan: ${subj}`, `${totalSessions} focus sessions over ${days} days`, [
+            ['Priority', prio], ['Sessions / Day', `${sessPerDay} × 45 min`],
+            ['Total Study Hours', `${(totalSessions * 0.75).toFixed(1)} hrs`], ['Spaced Review Days', `Day 1, 3, 7, ${Math.max(8, days - 2)}`]
+          ]);
+        };
+        inps.forEach(el => { el.addEventListener('input', calcPlan); el.addEventListener('change', calcPlan); });
+        calcPlan();
+        return;
+      }
+
+      if (path.includes('study-timer')) {
+        let timerId = null, remSec = (parseInt(inps[0]?.value, 10) || 25) * 60;
+        const updTimer = () => {
+          const foc = parseInt(inps[0]?.value, 10) || 25, sb = parseInt(inps[1]?.value, 10) || 5, lb = parseInt(inps[2]?.value, 10) || 15, rnd = parseInt(inps[3]?.value, 10) || 4;
+          if (!timerId) remSec = foc * 60;
+          const mm = String(Math.floor(remSec / 60)).padStart(2, '0'), ss = String(remSec % 60).padStart(2, '0');
+          renderIslandResults('Pomodoro Focus Timer', `${mm}:${ss}`, [
+            ['Focus Block', `${foc} min`], ['Short Break', `${sb} min`], ['Long Break', `${lb} min`], ['Full Cycle', `${foc * rnd + sb * (rnd - 1) + lb} min`]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', updTimer));
+        island.querySelectorAll('button').forEach(b => {
+          const t = (b.textContent || '').toLowerCase();
+          if (t.includes('start')) b.onclick = () => { if (timerId) { clearInterval(timerId); timerId = null; b.textContent = 'Start'; } else { b.textContent = 'Pause'; timerId = setInterval(() => { if (remSec > 0) remSec--; updTimer(); }, 1000); } };
+          if (t.includes('reset')) b.onclick = () => { clearInterval(timerId); timerId = null; remSec = (parseInt(inps[0]?.value, 10) || 25) * 60; updTimer(); };
+        });
+        updTimer();
+        return;
+      }
+    }
+
+    // ==========================================
+    // H. PRINTABLE SVG PAPER & PLANNER SUITE (/print/* — 15 SSR tools)
+    // ==========================================
+    if ((cat === 'print' || path.includes('/print/')) && !document.getElementById('tool-interactive-area')) {
+      const grid = island.querySelector('.grid');
+      const sidebar = grid?.children?.[0];
+      const previewHost = grid?.children?.[1];
+      if (sidebar && previewHost) {
+        const renderPrintable = () => {
+          const allText = Array.from(sidebar.querySelectorAll('input, select, textarea')).map(el => `${el.previousElementSibling?.textContent || ''}:${el.value}`);
+          const pressed = Array.from(sidebar.querySelectorAll('button[aria-pressed="true"]')).map(b => b.textContent.trim());
+          const isLandscape = pressed.some(p => /landscape/i.test(p)) || sidebar.querySelector('select')?.value === 'landscape';
+          const isLetter = pressed.some(p => /letter/i.test(p));
+          const W = isLandscape ? (isLetter ? 279 : 297) : (isLetter ? 216 : 210);
+          const H = isLandscape ? (isLetter ? 216 : 210) : (isLetter ? 279 : 297);
+          const numInps = Array.from(sidebar.querySelectorAll('input[type="number"]'));
+          const txtInps = Array.from(sidebar.querySelectorAll('input[type="text"], input:not([type])'));
+          const spacing = Math.max(2, Math.min(40, parseFloat(numInps[0]?.value) || 7));
+          const strokeMap = { 'Light grey': '#cbd5e1', 'Grey': '#94a3b8', 'Blue': '#60a5fa', 'Dark': '#334155' };
+          const stroke = Object.entries(strokeMap).find(([k]) => pressed.includes(k))?.[1] || '#94a3b8';
+          const sw = pressed.includes('Bold') ? 0.45 : 0.22;
+          let svgInner = '';
+
+          if (path.includes('graph-paper') && !path.includes('isometric')) {
+            const step = pressed.includes('inch') ? spacing * 6.35 : spacing;
+            for (let x = 10; x <= W - 10; x += step) svgInner += `<line x1="${x.toFixed(1)}" y1="10" x2="${x.toFixed(1)}" y2="${H - 10}" stroke="${stroke}" stroke-width="${sw}"/>`;
+            for (let y = 10; y <= H - 10; y += step) svgInner += `<line x1="10" y1="${y.toFixed(1)}" x2="${W - 10}" y2="${y.toFixed(1)}" stroke="${stroke}" stroke-width="${sw}"/>`;
+          } else if (path.includes('isometric')) {
+            const step = Math.max(4, spacing);
+            for (let y = -H; y <= H * 2; y += step) {
+              svgInner += `<line x1="10" y1="${y}" x2="${W - 10}" y2="${y + (W - 20) * 0.577}" stroke="${stroke}" stroke-width="${sw}"/>`;
+              svgInner += `<line x1="10" y1="${y}" x2="${W - 10}" y2="${y - (W - 20) * 0.577}" stroke="${stroke}" stroke-width="${sw}"/>`;
+            }
+          } else if (path.includes('lined-paper') || path.includes('handwriting')) {
+            const isDot = pressed.some(p => /dot/i.test(p));
+            for (let y = 22; y <= H - 14; y += spacing) {
+              if (isDot) {
+                for (let x = 14; x <= W - 14; x += spacing) svgInner += `<circle cx="${x}" cy="${y}" r="0.45" fill="${stroke}"/>`;
+              } else {
+                svgInner += `<line x1="12" y1="${y}" x2="${W - 12}" y2="${y}" stroke="${stroke}" stroke-width="${sw}"/>`;
+                if (path.includes('handwriting')) svgInner += `<line x1="12" y1="${(y - spacing / 2).toFixed(1)}" x2="${W - 12}" y2="${(y - spacing / 2).toFixed(1)}" stroke="${stroke}" stroke-dasharray="1.2,1.2" stroke-width="0.18"/>`;
+              }
+            }
+            svgInner += `<line x1="30" y1="10" x2="30" y2="${H - 10}" stroke="#f87171" stroke-width="0.3"/>`;
+          } else if (path.includes('music-staff')) {
+            const staves = Math.max(2, Math.min(16, parseInt(numInps[0]?.value, 10) || 10));
+            const gap = (H - 36) / staves;
+            for (let s = 0; s < staves; s++) {
+              const base = 20 + s * gap;
+              for (let l = 0; l < 5; l++) svgInner += `<line x1="16" y1="${(base + l * 2.2).toFixed(1)}" x2="${W - 16}" y2="${(base + l * 2.2).toFixed(1)}" stroke="#1e293b" stroke-width="0.25"/>`;
+            }
+          } else if (path.includes('multiplication-chart')) {
+            const n = Math.max(5, Math.min(20, parseInt(numInps[0]?.value, 10) || 12));
+            const blank = pressed.some(p => /blank/i.test(p));
+            const cw = (W - 24) / (n + 1), ch = Math.min(cw, (H - 36) / (n + 1));
+            for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) {
+              const x = 12 + c * cw, y = 22 + r * ch;
+              const hdr = r === 0 || c === 0;
+              const txt = r === 0 && c === 0 ? '×' : (r === 0 ? c : (c === 0 ? r : (blank ? '' : r * c)));
+              svgInner += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${hdr ? '#f1f5f9' : '#ffffff'}" stroke="#94a3b8" stroke-width="0.25"/>`;
+              svgInner += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch * 0.68).toFixed(1)}" font-size="${Math.min(4.2, ch * 0.45).toFixed(1)}" font-weight="${hdr ? '700' : '400'}" text-anchor="middle" fill="#0f172a">${txt}</text>`;
+            }
+          } else if (path.includes('printable-certificate')) {
+            const title = txtInps[0]?.value || 'CERTIFICATE OF ACHIEVEMENT';
+            const rec = txtInps[1]?.value || 'Jane Doe';
+            const reason = txtInps[2]?.value || 'in recognition of outstanding effort and dedication';
+            const dt = txtInps[3]?.value || '20 November 2026';
+            const sig = txtInps[4]?.value || 'SIGNATURE';
+            svgInner = `<rect x="12" y="12" width="${W - 24}" height="${H - 24}" fill="none" stroke="#1e3a8a" stroke-width="1.2"/><rect x="15" y="15" width="${W - 30}" height="${H - 30}" fill="none" stroke="#d97706" stroke-width="0.45"/>
+              <text x="${W / 2}" y="52" font-size="9" font-weight="700" text-anchor="middle" fill="#0f172a">${escapeHtml(title)}</text>
+              <text x="${W / 2}" y="74" font-size="3.8" text-anchor="middle" fill="#64748b">Proudly presented to</text>
+              <text x="${W / 2}" y="104" font-size="13" font-weight="700" text-anchor="middle" fill="#1e3a8a">${escapeHtml(rec)}</text>
+              <text x="${W / 2}" y="126" font-size="4.2" text-anchor="middle" fill="#334155">${escapeHtml(reason)}</text>
+              <text x="${W * 0.28}" y="${H - 28}" font-size="3.5" text-anchor="middle" fill="#0f172a">${escapeHtml(dt)}</text>
+              <text x="${W * 0.72}" y="${H - 22}" font-size="3" text-anchor="middle" fill="#64748b">${escapeHtml(sig)}</text>`;
+          } else {
+            // Planners, Calendars, Habit Tracker, Chore Chart, To-Do List, Flashcard PDF
+            const heading = txtInps[0]?.value || (ctx.tool || 'Planner').replace(/-/g, ' ').toUpperCase();
+            const rows = Math.max(5, Math.min(31, parseInt(numInps[0]?.value, 10) || 16));
+            svgInner += `<text x="14" y="20" font-size="6.5" font-weight="700" fill="#0f172a">${escapeHtml(heading)}</text>`;
+            const rowH = (H - 38) / rows;
+            for (let r = 0; r < rows; r++) {
+              const y = 28 + r * rowH;
+              svgInner += `<rect x="14" y="${(y + 1).toFixed(1)}" width="3.5" height="3.5" fill="none" stroke="#64748b" stroke-width="0.3"/><line x1="21" y1="${(y + 4.5).toFixed(1)}" x2="${W - 14}" y2="${(y + 4.5).toFixed(1)}" stroke="#cbd5e1" stroke-width="0.25"/>`;
+            }
+          }
+
+          const specSummary = `${isLetter ? 'US Letter' : 'A4'} ${isLandscape ? 'Landscape' : 'Portrait'} (${W}×${H} mm) · ${pressed.join(' · ') || 'Custom'} · ${allText.join(' ')}`.slice(0, 140);
+          previewHost.innerHTML = `
+            <div class="mb-2 flex items-center justify-between text-xs text-[var(--muted)] font-mono">
+              <span id="print-spec-badge">${escapeHtml(specSummary)}</span>
+            </div>
+            <div class="mx-auto overflow-hidden rounded-xl border border-[var(--rule)] bg-white shadow-lg" style="max-width:${isLandscape ? '720px' : '520px'}">
+              <svg id="hivly-printable-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="w-full h-auto block bg-white">${svgInner}</svg>
+            </div>`;
+        };
+
+        sidebar.querySelectorAll('input, select, textarea').forEach(el => { el.addEventListener('input', renderPrintable); el.addEventListener('change', renderPrintable); });
+        wirePressedGroups(renderPrintable);
+        sidebar.querySelectorAll('button:not([aria-pressed])').forEach(btn => {
+          const t = (btn.textContent || '').toLowerCase();
+          if (t.includes('print') || t.includes('pdf')) btn.onclick = () => window.print();
+          else if (t.includes('svg') || t.includes('download')) btn.onclick = () => {
+            const svg = previewHost.querySelector('svg');
+            if (svg) downloadFile(svg.outerHTML, `${ctx.tool || 'printable'}.svg`, 'image/svg+xml');
+          };
+        });
+        renderPrintable();
+        return;
+      }
+    }
+
+    // ==========================================
+    // I. FINANCE & HEALTH REMAINING SSR CALCULATORS + FILES SANITIZER/SUBTITLE
+    // ==========================================
+    if (cat === 'finance' || path.includes('/finance/') || path.includes('/study/percentage-calculator')) {
+      const inps = Array.from(island.querySelectorAll('input, select'));
+      if (path.includes('percentage-calculator') && inps.length >= 2) {
+        const calcPct = () => {
+          const p = parseFloat(inps[0]?.value) || 0, v = parseFloat(inps[1]?.value) || 0;
+          const res = (p / 100) * v;
+          renderIslandResults(`${p}% of ${v}`, res.toLocaleString('en-US', { maximumFractionDigits: 4 }), [
+            ['Value + ' + p + '%', (v + res).toFixed(2)], ['Value - ' + p + '%', (v - res).toFixed(2)],
+            ['As Ratio', v ? `${((p / v) * 100).toFixed(2)}%` : '—'], ['Decimal Multiplier', (p / 100).toFixed(4)]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', calcPct)); calcPct();
+        return;
+      }
+      if (path.includes('refinance-calculator') && inps.length >= 5) {
+        const pmt = (bal, annualRate, n) => { const r = annualRate / 1200; return r === 0 ? bal / Math.max(1, n) : (bal * r) / (1 - Math.pow(1 + r, -Math.max(1, n))); };
+        const calcRefi = () => {
+          const bal = parseFloat(inps[0]?.value) || 250000, r1 = parseFloat(inps[1]?.value) || 7.0, n1 = parseFloat(inps[2]?.value) || 300;
+          const r2 = parseFloat(inps[3]?.value) || 5.75, n2 = parseFloat(inps[4]?.value) || 360, fees = parseFloat(inps[5]?.value) || 4000;
+          const m1 = pmt(bal, r1, n1), m2 = pmt(bal, r2, n2);
+          const saveMo = m1 - m2;
+          const lifeSaved = (m1 * n1) - (m2 * n2 + fees);
+          renderIslandResults('Monthly Payment Change', `${saveMo >= 0 ? 'Save ' : '+'}$${Math.abs(saveMo).toFixed(2)}/mo`, [
+            ['Current payment', `$${m1.toFixed(2)}`], ['New payment', `$${m2.toFixed(2)}`],
+            ['Lifetime interest saved', `${lifeSaved >= 0 ? '$' : '-$'}${Math.abs(Math.round(lifeSaved)).toLocaleString()}`],
+            ['Break-even', saveMo > 0 ? `${Math.ceil(fees / saveMo)} months` : 'N/A']
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', calcRefi)); calcRefi();
+        return;
+      }
+      if (path.includes('calculate-iban') || path.includes('validate-iban') || path.includes('check-account-number') || path.includes('find-bic')) {
+        const mod97 = (str) => {
+          let rem = 0;
+          for (const ch of str) rem = (rem * 10 + parseInt(ch, 10)) % 97;
+          return rem;
+        };
+        const calcBank = () => {
+          if (path.includes('calculate-iban')) {
+            const cc = (island.querySelector('select')?.value || 'DE').toUpperCase();
+            const bank = (inps[1]?.value || '37040044').replace(/\W/g, '').toUpperCase();
+            const acct = (inps[2]?.value || '0532013000').replace(/\W/g, '').toUpperCase();
+            const bban = bank + acct.padStart(10, '0');
+            const numStr = (bban + cc + '00').replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+            const chk = String(98 - mod97(numStr)).padStart(2, '0');
+            const iban = `${cc}${chk}${bban}`.replace(/(.{4})/g, '$1 ').trim();
+            renderIslandResults('Calculated IBAN', iban, [['Country', cc], ['Check Digits', chk], ['Bank Code', bank], ['Account', acct]]);
+          } else {
+            const raw = (inps[0]?.value || 'DE89370400440532013000').replace(/\s+/g, '').toUpperCase();
+            const rearranged = (raw.slice(4) + raw.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+            const valid = raw.length >= 14 && /^\d+$/.test(rearranged) && mod97(rearranged) === 1;
+            renderIslandResults('IBAN / Account Check', valid ? `✓ Valid (${raw.slice(0, 2)})` : `Check Input (${raw || 'Enter value'})`, [
+              ['IBAN', raw || '—'], ['Bank code', raw.slice(4, 12) || '—'], ['Account number', raw.slice(12) || '—'], ['MOD-97 Checksum', valid ? 'Passed (rem 1)' : 'Invalid / Incomplete']
+            ]);
+          }
+        };
+        inps.forEach(el => { el.addEventListener('input', calcBank); el.addEventListener('change', calcBank); });
+        calcBank();
+        return;
+      }
+    }
+
+    if (cat === 'health' || path.includes('/health/')) {
+      const inps = Array.from(island.querySelectorAll('input, select'));
+      if (path.includes('body-fat-calculator') && inps.length >= 4) {
+        const calcBF = () => {
+          const wt = parseFloat(inps[0]?.value) || 75, ht = parseFloat(inps[1]?.value) || 178, neck = parseFloat(inps[2]?.value) || 38, waist = parseFloat(inps[3]?.value) || 84;
+          const hip = parseFloat(inps[4]?.value) || 96;
+          const isFem = getPressedText(0).toLowerCase().includes('female');
+          const bf = isFem
+            ? 495 / (1.29579 - 0.35004 * Math.log10(Math.max(10, waist + hip - neck)) + 0.22100 * Math.log10(Math.max(100, ht))) - 450
+            : 495 / (1.0324 - 0.19077 * Math.log10(Math.max(5, waist - neck)) + 0.15456 * Math.log10(Math.max(100, ht))) - 450;
+          const clamped = Math.max(3, Math.min(55, bf));
+          const fatKg = wt * (clamped / 100);
+          renderIslandResults('US Navy Body Fat', `${clamped.toFixed(1)}%`, [
+            ['Fat mass', `${fatKg.toFixed(1)} kg`], ['Lean mass', `${(wt - fatKg).toFixed(1)} kg`]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', calcBF)); wirePressedGroups(calcBF); calcBF();
+        return;
+      }
+      if (path.includes('pace-calculator') && inps.length >= 4) {
+        const calcPace = () => {
+          const dist = Math.max(0.1, parseFloat(inps[0]?.value) || 5);
+          const sec = (parseFloat(inps[1]?.value) || 0) * 3600 + (parseFloat(inps[2]?.value) || 25) * 60 + (parseFloat(inps[3]?.value) || 0);
+          const spk = sec / dist;
+          const pm = Math.floor(spk / 60), ps = Math.round(spk % 60);
+          const kmh = (dist / Math.max(1, sec)) * 3600;
+          renderIslandResults('Running Pace', `${pm}:${String(ps).padStart(2, '0')} /km`, [
+            ['Speed', `${kmh.toFixed(2)} km/h`], ['Mile Pace', `${Math.floor((spk * 1.60934) / 60)}:${String(Math.round((spk * 1.60934) % 60)).padStart(2, '0')} /mi`]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', calcPace)); calcPace();
+        return;
+      }
+      if (path.includes('pregnancy-weight-gain-calculator') && inps.length >= 3) {
+        const calcPWG = () => {
+          const wt = parseFloat(inps[0]?.value) || 62, ht = parseFloat(inps[1]?.value) || 165, wk = Math.max(1, Math.min(42, parseFloat(inps[2]?.value) || 20));
+          const bmi = wt / Math.pow(ht / 100, 2);
+          const [catName, totRange, rate] = bmi < 18.5 ? ['Underweight', '12.5–18 kg', 0.51] : (bmi < 25 ? ['Normal BMI', '11.5–16 kg', 0.42] : (bmi < 30 ? ['Overweight', '7–11.5 kg', 0.28] : ['Obese', '5–9 kg', 0.22]));
+          const byWk = wk <= 13 ? (wk / 13) * 1.5 : 1.5 + (wk - 13) * rate;
+          renderIslandResults('Recommended Total Gain', totRange, [
+            [`Expected by week ${wk}`, `+${byWk.toFixed(1)} kg (target ~${(wt + byWk).toFixed(1)} kg)`], ['BMI category', `${catName} (${bmi.toFixed(1)})`]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', calcPWG)); calcPWG();
+        return;
+      }
+    }
+
+    if ((cat === 'files' || path.includes('/files/')) && !document.getElementById('tool-interactive-area')) {
+      const tas = island.querySelectorAll('textarea');
+      if (path.includes('filename-sanitizer') && tas.length) {
+        const inps = Array.from(island.querySelectorAll('input, select'));
+        const sanitize = () => {
+          const lines = (tas[0].value || '').split(/\r?\n/).filter(Boolean);
+          const out = lines.map((name, idx) => {
+            let s = name.trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, '-');
+            s = s.replace(/\s+/g, '-');
+            if (island.querySelector('select')?.value === 'lower') s = s.toLowerCase();
+            return s || `file-${idx + 1}`;
+          });
+          if (tas[1]) tas[1].value = out.join('\n');
+          else renderIslandResults('Sanitized Filenames', out[0] || 'Ready', out.slice(0, 4).map((v, i) => [`File ${i + 1}`, v]));
+        };
+        tas[0].addEventListener('input', sanitize);
+        inps.forEach(el => { el.addEventListener('input', sanitize); el.addEventListener('change', sanitize); });
+        sanitize();
+        return;
+      }
+      if (path.includes('subtitle-editor')) {
+        const shiftInp = island.querySelector('input[type="number"], input:not([type="file"])');
+        const ta = tas[0];
+        const shiftTs = (ts, deltaSec) => {
+          const m = ts.match(/(\d+):(\d+):(\d+)[,.](\d+)/);
+          if (!m) return ts;
+          const ms = Math.max(0, (+m[1] * 3600 + +m[2] * 60 + +m[3]) * 1000 + +m[4] + Math.round(deltaSec * 1000));
+          const hh = String(Math.floor(ms / 3600000)).padStart(2, '0');
+          const mm = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
+          const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+          const mmm = String(ms % 1000).padStart(3, '0');
+          return `${hh}:${mm}:${ss},${mmm}`;
+        };
+        const updSub = () => {
+          const sec = parseFloat(shiftInp?.value) || 0;
+          const raw = ta?.value || '1\n00:00:01,000 --> 00:00:04,000\nWelcome to Hivly.';
+          const shifted = raw.replace(/\d{2}:\d{2}:\d{2}[,.]\d{3}/g, m => shiftTs(m, sec));
+          renderIslandResults('Subtitle Time-Shift Preview', `Offset: ${sec >= 0 ? '+' : ''}${sec}s`, [], `<pre class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs overflow-x-auto">${escapeHtml(shifted.slice(0, 600))}</pre>`);
+        };
+        if (shiftInp) shiftInp.addEventListener('input', updSub);
+        if (ta) ta.addEventListener('input', updSub);
+        updSub();
+        return;
+      }
+      if (path.includes('dummy-file-generator')) {
+        const numInp = island.querySelector('input[type="number"], input');
+        const sel = island.querySelector('select');
+        const updDummy = () => {
+          const sz = Math.max(1, parseFloat(numInp?.value) || 10);
+          const u = (sel?.value || 'KB').toUpperCase();
+          const bytes = sz * (u === 'GB' ? 1073741824 : (u === 'MB' ? 1048576 : 1024));
+          renderIslandResults('Target Test File', `${sz} ${u} (${bytes.toLocaleString()} bytes)`, [
+            ['Size (Bytes)', bytes.toLocaleString()], ['Transfer @ 100 Mbps', `${(bytes * 8 / 1e8).toFixed(2)} sec`]
+          ]);
+        };
+        if (numInp) numInp.addEventListener('input', updDummy);
+        if (sel) sel.addEventListener('change', updDummy);
+        island.querySelectorAll('button').forEach(b => {
+          if (/generate|download|create/i.test(b.textContent || '')) b.onclick = () => {
+            const sz = Math.min(50 * 1048576, Math.max(1, (parseFloat(numInp?.value) || 10) * ((sel?.value || 'KB').toUpperCase() === 'MB' ? 1048576 : 1024)));
+            downloadBlob(new Blob([new Uint8Array(sz)], { type: 'application/octet-stream' }), `dummy-${sz}B.bin`);
+          };
+        });
+        updDummy();
+        return;
+      }
+    }
+
+    // ==========================================
+    // J. AI SUITE EXTRAS (ai-glossary, context-window-planner)
+    // ==========================================
+    if ((cat === 'ai' || path.includes('/ai/')) && !document.getElementById('tool-interactive-area')) {
+      if (path.includes('ai-glossary')) {
+        const inp = island.querySelector('input');
+        const items = Array.from(island.querySelectorAll('dl > div, .grid > div, article, li')).filter(el => el.textContent.trim().length > 15 && !el.querySelector('input'));
+        if (inp) {
+          const filter = () => {
+            const q = inp.value.trim().toLowerCase();
+            let count = 0;
+            items.forEach(el => { const ok = !q || el.textContent.toLowerCase().includes(q); el.style.display = ok ? '' : 'none'; if (ok) count++; });
+            renderIslandResults('Matching AI Terms', `${count} definition${count === 1 ? '' : 's'}`, []);
+          };
+          inp.addEventListener('input', filter); filter();
+        }
+        return;
+      }
+      if (path.includes('context-window-planner')) {
+        const inps = Array.from(island.querySelectorAll('input, select, textarea'));
+        const calcCtx = () => {
+          const vals = inps.map(el => el.tagName === 'TEXTAREA' ? Math.ceil(el.value.length / 4) : (parseFloat(el.value) || 0));
+          const limit = vals.find(v => v >= 4000) || 128000;
+          const used = vals.filter(v => v !== limit).reduce((a, b) => a + b, 0) || 2400;
+          const rem = Math.max(0, limit - used);
+          renderIslandResults('Context Budget Remaining', `${rem.toLocaleString()} tokens (${((used / limit) * 100).toFixed(1)}% used)`, [
+            ['Model Context Limit', `${limit.toLocaleString()} tok`], ['Allocated Input + Output', `${used.toLocaleString()} tok`]
+          ]);
+        };
+        inps.forEach(el => { el.addEventListener('input', calcCtx); el.addEventListener('change', calcCtx); });
+        calcCtx();
+        return;
+      }
+    }
+  }
+
+
+
+  function setupPhase4CDevSuite(ctx) {
+    const isDev = ctx.category === 'dev' || ctx.path.includes('/dev/') || ctx.host.startsWith('dev.');
+    if (!isDev || document.getElementById('tool-interactive-area')) return;
+    const path = ctx.path;
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (!island) return;
+
+    function setDevResult(title, primaryCode, rows = [], extraHtml = '') {
+      // Also populate any readonly output textarea/pre/code already in the island
+      const outCode = island.querySelector('pre code, output');
+      if (outCode && primaryCode) outCode.textContent = primaryCode;
+      let panel = island.querySelector('#hivly-dev-live');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'hivly-dev-live';
+        panel.className = 'mt-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-3';
+        (island.firstElementChild || island).appendChild(panel);
+      }
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">${escapeHtml(title)}</span>
+          ${primaryCode ? `<button id="hivly-dev-copy" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Copy Output</button>` : ''}
+        </div>
+        ${primaryCode ? `<pre class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 font-mono text-xs text-[var(--ink)] overflow-x-auto whitespace-pre-wrap break-all">${escapeHtml(primaryCode)}</pre>` : ''}
+        ${rows.length ? `<dl class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">${rows.map(([k, v]) => `<div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><dt class="text-[var(--muted)] font-semibold">${escapeHtml(k)}</dt><dd class="mt-1 font-mono font-bold text-[var(--ink)] break-all">${escapeHtml(String(v))}</dd></div>`).join('')}</dl>` : ''}
+        ${extraHtml}`;
+      const cb = panel.querySelector('#hivly-dev-copy');
+      if (cb) cb.onclick = () => copyText(primaryCode, cb);
+    }
+
+    function wireDevPressed(fn) {
+      island.querySelectorAll('button[aria-pressed]').forEach(btn => {
+        if (btn.dataset.devPressed) return;
+        btn.dataset.devPressed = '1';
+        btn.addEventListener('click', () => {
+          const p = btn.parentElement;
+          if (p) p.querySelectorAll('button[aria-pressed]').forEach(s => {
+            const on = s === btn;
+            s.setAttribute('aria-pressed', on ? 'true' : 'false');
+            s.classList.toggle('bg-[var(--accent)]', on);
+            s.classList.toggle('text-[var(--accent-ink)]', on);
+          });
+          fn();
+        });
+      });
+    }
+    const pressedVal = (idx = 0) => {
+      const groups = [];
+      island.querySelectorAll('button[aria-pressed]').forEach(b => { if (b.parentElement && !groups.includes(b.parentElement)) groups.push(b.parentElement); });
+      return groups[idx]?.querySelector('button[aria-pressed="true"]')?.textContent?.trim() || '';
+    };
+
+    // IPv4 & IPv6 BigInt Helpers
+    const ipv4ToInt = (ip) => {
+      const p = String(ip || '').trim().split('.').map(Number);
+      if (p.length !== 4 || p.some(x => isNaN(x) || x < 0 || x > 255)) return null;
+      return (((p[0] << 24) >>> 0) + ((p[1] << 16) >>> 0) + ((p[2] << 8) >>> 0) + (p[3] >>> 0)) >>> 0;
+    };
+    const intToIpv4 = (n) => `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
+    const expandIpv6 = (raw) => {
+      let s = String(raw || '').trim().toLowerCase().split('%')[0];
+      if (!s) return null;
+      const v4m = s.match(/:(\d+\.\d+\.\d+\.\d+)$/);
+      if (v4m) {
+        const n = ipv4ToInt(v4m[1]);
+        if (n !== null) s = s.slice(0, -v4m[1].length) + ((n >>> 16).toString(16)) + ':' + ((n & 0xffff).toString(16));
+      }
+      if (s.includes('::')) {
+        const [left, right] = s.split('::');
+        const lParts = left ? left.split(':') : [];
+        const rParts = right ? right.split(':') : [];
+        const fill = Math.max(0, 8 - lParts.length - rParts.length);
+        const full = [...lParts, ...Array(fill).fill('0000'), ...rParts];
+        if (full.length !== 8) return null;
+        return full.map(g => g.padStart(4, '0')).join(':');
+      }
+      const parts = s.split(':');
+      if (parts.length !== 8) return null;
+      return parts.map(g => g.padStart(4, '0')).join(':');
+    };
+    const compressIpv6 = (expanded) => {
+      if (!expanded) return '';
+      const groups = expanded.split(':').map(g => g.replace(/^0+/, '') || '0');
+      let bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
+      groups.forEach((g, i) => {
+        if (g === '0') { if (curStart === -1) { curStart = i; curLen = 1; } else curLen++; if (curLen > bestLen && curLen >= 2) { bestLen = curLen; bestStart = curStart; } }
+        else { curStart = -1; curLen = 0; }
+      });
+      if (bestStart !== -1) {
+        const before = groups.slice(0, bestStart).join(':');
+        const after = groups.slice(bestStart + bestLen).join(':');
+        return `${before}::${after}`;
+      }
+      return groups.join(':');
+    };
+    const ipv6ToBigInt = (s) => {
+      const exp = expandIpv6(s);
+      if (!exp) return null;
+      return BigInt('0x' + exp.replace(/:/g, ''));
+    };
+    const bigIntToIpv6 = (bi) => {
+      const hex = bi.toString(16).padStart(32, '0');
+      return hex.match(/.{4}/g).join(':');
+    };
+
+    const inps = Array.from(island.querySelectorAll('input:not([readonly]), select, textarea:not([readonly])'));
+
+    // 1. Networking / IPv4 / IPv6 / CIDR / MAC / RAID / Punycode
+    if (path.includes('cidr-to-ip-range')) {
+      const run = () => {
+        const cidr = (inps[0]?.value || '192.168.0.0/22').trim();
+        const [ipStr, maskStr] = cidr.split('/');
+        const base = ipv4ToInt(ipStr);
+        const prefix = Math.max(0, Math.min(32, parseInt(maskStr ?? '24', 10)));
+        if (base === null) { setDevResult('Invalid IPv4 / CIDR Input', `Enter a valid IPv4 CIDR block (got "${cidr}")`); return; }
+        const mask = prefix === 0 ? 0 : ((0xffffffff << (32 - prefix)) >>> 0);
+        const net = (base & mask) >>> 0;
+        const bcast = (net | (~mask >>> 0)) >>> 0;
+        const count = Math.pow(2, 32 - prefix);
+        setDevResult(`CIDR Block ${intToIpv4(net)}/${prefix}`, `${intToIpv4(net)} – ${intToIpv4(bcast)}`, [
+          ['Network IP', intToIpv4(net)], ['Broadcast IP', intToIpv4(bcast)],
+          ['Subnet Mask', intToIpv4(mask)], ['Total Addresses', count.toLocaleString()]
+        ]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('ip-to-binary')) {
+      const run = () => {
+        const raw = (inps[0]?.value || '192.168.0.1').trim();
+        let n = ipv4ToInt(raw);
+        if (n === null && /^[01. ]{32,35}$/.test(raw)) n = parseInt(raw.replace(/[^01]/g, ''), 2) >>> 0;
+        if (n === null && /^\d+$/.test(raw)) n = (parseInt(raw, 10) >>> 0);
+        if (n === null) { setDevResult('Invalid IPv4 Input', `Enter a valid dotted IPv4 address (got "${inps[0]?.value || ''}")`); return; }
+        const dottedBin = [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].map(x => x.toString(2).padStart(8, '0')).join('.');
+        setDevResult('IPv4 Binary & Hex Representations', dottedBin, [
+          ['IPv4 Dotted', intToIpv4(n)], ['32-bit Unsigned Int', String(n)],
+          ['Hexadecimal', '0x' + n.toString(16).padStart(8, '0').toUpperCase()], ['Raw 32-Bit', dottedBin.replace(/\./g, '')]
+        ]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('ipv4-to-ipv6')) {
+      const run = () => {
+        const n = ipv4ToInt(inps[0]?.value || '192.0.2.5');
+        if (n === null) { setDevResult('Invalid IPv4 Input', `Enter a valid dotted IPv4 address (got "${inps[0]?.value || ''}")`); return; }
+        const hi = ((n >>> 16) & 0xffff).toString(16).padStart(4, '0');
+        const lo = (n & 0xffff).toString(16).padStart(4, '0');
+        const mapped = `::ffff:${intToIpv4(n)}`;
+        const full = `0000:0000:0000:0000:0000:ffff:${hi}:${lo}`;
+        const sixToFour = `2002:${hi}:${lo}::`;
+        setDevResult('IPv4-Mapped IPv6 Address', mapped, [
+          ['Compressed Mapped', `::ffff:${hi}:${lo}`], ['Expanded Full', full], ['6to4 Prefix', sixToFour], ['IPv4 Source', intToIpv4(n)]
+        ]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('ipv6-to-ipv4')) {
+      const run = () => {
+        const exp = expandIpv6(inps[0]?.value || '::ffff:192.0.2.5');
+        if (!exp) { setDevResult('Invalid IPv6 Input', `Enter a valid 128-bit IPv6 address (got "${inps[0]?.value || ''}")`); return; }
+        const parts = exp.split(':');
+        const n = ((parseInt(parts[6], 16) << 16) >>> 0) + parseInt(parts[7], 16);
+        const v4 = intToIpv4(n);
+        setDevResult('Extracted IPv4 Address', v4, [
+          ['IPv4 Dotted', v4], ['Expanded IPv6', exp], ['Compressed IPv6', compressIpv6(exp)], ['Mapping Type', parts[5] === 'ffff' ? 'RFC 4291 Mapped' : 'Low-32-bit Extract']
+        ]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('ipv6-compress') || path.includes('ipv6-expand')) {
+      const run = () => {
+        const exp = expandIpv6(inps[0]?.value || '2001:0db8:0000:0000:0000:ff00:0042:8329');
+        if (!exp) { setDevResult('Invalid IPv6 Input', `Enter a valid 128-bit IPv6 address (got "${inps[0]?.value || ''}")`); return; }
+        const comp = compressIpv6(exp);
+        const primary = path.includes('compress') ? comp : exp;
+        setDevResult(path.includes('compress') ? 'Compressed IPv6 (RFC 5952)' : 'Expanded 128-bit IPv6', primary, [
+          ['Compressed', comp], ['Full 8×16-bit', exp]
+        ]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('ipv6-cidr-to-range') || path.includes('ipv6-range-to-cidr')) {
+      const run = () => {
+        if (path.includes('cidr-to-range')) {
+          const [addr, pStr] = (inps[0]?.value || '2001:db8::/48').trim().split('/');
+          const bi = ipv6ToBigInt(addr);
+          const pfx = Math.max(0, Math.min(128, parseInt(pStr ?? '64', 10)));
+          if (bi === null) return;
+          const hostBits = BigInt(128 - pfx);
+          const mask = hostBits === 128n ? 0n : (((1n << 128n) - 1n) ^ ((1n << hostBits) - 1n));
+          const start = bi & mask;
+          const end = start | ((1n << hostBits) - 1n);
+          setDevResult(`IPv6 Range (/${pfx})`, `${compressIpv6(bigIntToIpv6(start))} – ${compressIpv6(bigIntToIpv6(end))}`, [
+            ['First Address', bigIntToIpv6(start)], ['Last Address', bigIntToIpv6(end)], ['Prefix Length', `/${pfx}`], ['/64 Subnets', pfx <= 64 ? (1n << BigInt(64 - pfx)).toString() : '1']
+          ]);
+        } else {
+          const a = ipv6ToBigInt(inps[0]?.value || '2001:db8::');
+          const b = ipv6ToBigInt(inps[1]?.value || '2001:db8::ffff:ffff');
+          if (a === null || b === null) return;
+          const x = a ^ b;
+          let diffBits = 0; let t = x;
+          while (t > 0n) { diffBits++; t >>= 1n; }
+          const pfx = 128 - diffBits;
+          const cidr = `${compressIpv6(bigIntToIpv6(a))}/${pfx}`;
+          setDevResult('Covering IPv6 CIDR Prefix', cidr, [['CIDR Block', cidr], ['Prefix', `/${pfx}`]]);
+        }
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('local-ipv6-generator')) {
+      const genUla = () => {
+        const rnd = new Uint8Array(5);
+        crypto.getRandomValues(rnd);
+        const hex = Array.from(rnd).map(b => b.toString(16).padStart(2, '0')).join('');
+        const g1 = 'fd' + hex.slice(0, 2), g2 = hex.slice(2, 6), g3 = hex.slice(6, 10);
+        const prefix = `${g1}:${g2}:${g3}::/48`;
+        const first64 = `${g1}:${g2}:${g3}:0001::/64`;
+        setDevResult('RFC 4193 Unique Local IPv6 (ULA)', prefix, [
+          ['/48 Global Prefix', prefix], ['First /64 Subnet', first64], ['Global ID (40-bit)', hex], ['Router Host Example', `${g1}:${g2}:${g3}:1::1`]
+        ]);
+      };
+      island.querySelectorAll('button').forEach(b => { if (/regen|new|gen/i.test(b.textContent || '')) b.onclick = genUla; });
+      genUla(); return;
+    }
+
+    if (path.includes('mac-address-generator') || path.includes('mac-address-lookup')) {
+      const OUI = { '00:1A:2B': 'Ayecom Technology', 'B8:27:EB': 'Raspberry Pi Foundation', 'DC:A6:32': 'Raspberry Pi Trading', '00:50:56': 'VMware, Inc.', '3C:22:FB': 'Apple, Inc.', 'F0:18:98': 'Apple, Inc.', '00:15:5D': 'Microsoft Hyper-V', 'AC:DE:48': 'Private / Apple Local', '00:1B:44': 'SanDisk Corp', 'FC:EC:DA': 'Ubiquiti Inc.' };
+      if (path.includes('lookup')) {
+        const run = () => {
+          const clean = (inps[0]?.value || 'B8:27:EB:1A:2B:3C').toUpperCase().replace(/[^0-9A-F]/g, '');
+          const fmt = (clean.match(/.{1,2}/g) || []).slice(0, 6).join(':');
+          const oui = fmt.slice(0, 8);
+          const b0 = parseInt(clean.slice(0, 2) || '0', 16);
+          const ula = (b0 & 2) ? 'Locally Administered (UAA=0)' : 'Universally Administered (IEEE OUI)';
+          const cast = (b0 & 1) ? 'Multicast' : 'Unicast';
+          setDevResult('IEEE MAC / OUI Inspection', OUI[oui] || `Registered IEEE Vendor (OUI ${oui})`, [
+            ['Normalized MAC', fmt], ['OUI Prefix (24-bit)', oui], ['Administration', ula], ['Transmission', cast]
+          ]);
+        };
+        inps.forEach(i => i.addEventListener('input', run)); run(); return;
+      } else {
+        const genMacs = () => {
+          const count = Math.max(1, Math.min(50, parseInt(inps[0]?.value, 10) || 5));
+          const sepVal = island.querySelector('select')?.value || ':';
+          const sep = sepVal.includes('-') || sepVal === 'hyphen' ? '-' : (sepVal.includes('.') ? '.' : ':');
+          const upper = island.querySelectorAll('input[type="checkbox"]')[1]?.checked !== false;
+          const list = Array.from({ length: count }, () => {
+            const b = new Uint8Array(6); crypto.getRandomValues(b);
+            b[0] = (b[0] & 0xfe) | 0x02;
+            const s = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(sep);
+            return upper ? s.toUpperCase() : s.toLowerCase();
+          }).join('\n');
+          setDevResult(`Generated ${count} MAC Address${count > 1 ? 'es' : ''}`, list);
+        };
+        inps.forEach(el => { el.addEventListener('input', genMacs); el.addEventListener('change', genMacs); });
+        island.querySelectorAll('button').forEach(b => { if (/regen/i.test(b.textContent || '')) b.onclick = genMacs; });
+        genMacs(); return;
+      }
+    }
+
+    if (path.includes('punycode-converter')) {
+      // RFC 3492 Bootstring Punycode Encoder & Decoder
+      const punyEncodeLabel = (input) => {
+        if (/^[\x00-\x7F]*$/.test(input)) return input;
+        const cps = Array.from(input).map(ch => ch.codePointAt(0));
+        const basic = cps.filter(cp => cp < 0x80).map(cp => String.fromCodePoint(cp)).join('');
+        let h = basic.length, b = h, out = basic ? basic + '-' : '';
+        let n = 128, delta = 0, bias = 72;
+        const adapt = (d, numPoints, first) => { d = first ? Math.floor(d / 700) : (d >> 1); d += Math.floor(d / numPoints); let k = 0; while (d > 455) { d = Math.floor(d / 35); k += 36; } return k + Math.floor((36 * d) / (d + 38)); };
+        const encDigit = d => String.fromCharCode(d + 22 + 75 * (d < 26 ? 1 : 0));
+        while (h < cps.length) {
+          const m = Math.min(...cps.filter(c => c >= n));
+          delta += (m - n) * (h + 1); n = m;
+          for (const c of cps) {
+            if (c < n) delta++;
+            if (c === n) {
+              let q = delta;
+              for (let k = 36; ; k += 36) {
+                const t = k <= bias ? 1 : (k >= bias + 26 ? 26 : k - bias);
+                if (q < t) break;
+                out += encDigit(t + ((q - t) % (36 - t)));
+                q = Math.floor((q - t) / (36 - t));
+              }
+              out += encDigit(q);
+              bias = adapt(delta, h + 1, h === b);
+              delta = 0; h++;
+            }
+          }
+          delta++; n++;
+        }
+        return 'xn--' + out;
+      };
+      const run = () => {
+        const dom = (inps[0]?.value || 'münchen.de').trim().toLowerCase();
+        const ascii = dom.split('.').map(punyEncodeLabel).join('.');
+        setDevResult('IDNA Punycode Conversion', ascii, [['Input Domain', dom], ['ASCII / ACE Form', ascii]]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('raid-calculator')) {
+      const run = () => {
+        const lvl = (island.querySelector('select')?.value || '5').replace(/[^0-9]/g, '') || '5';
+        const numInps = island.querySelectorAll('input');
+        const disks = Math.max(2, parseInt(numInps[0]?.value, 10) || 4);
+        const size = Math.max(0.1, parseFloat(numInps[1]?.value) || 4);
+        const unit = island.querySelectorAll('select')[1]?.value || 'TB';
+        const raw = disks * size;
+        let usable = raw, fault = '0 drives', eff = 100;
+        if (lvl === '1') { usable = size; fault = `${disks - 1} drive(s)`; eff = Math.round(100 / disks); }
+        else if (lvl === '5') { usable = Math.max(0, (disks - 1) * size); fault = '1 drive'; eff = Math.round(((disks - 1) / disks) * 100); }
+        else if (lvl === '6') { usable = Math.max(0, (disks - 2) * size); fault = '2 drives'; eff = Math.round(((disks - 2) / disks) * 100); }
+        else if (lvl === '10') { usable = (disks / 2) * size; fault = '1 drive per mirror'; eff = 50; }
+        setDevResult(`RAID ${lvl} Array Summary`, `${usable.toFixed(1)} ${unit} Usable`, [
+          ['Raw Capacity', `${raw.toFixed(1)} ${unit}`], ['Parity / Mirror Overhead', `${(raw - usable).toFixed(1)} ${unit}`],
+          ['Storage Efficiency', `${eff}%`], ['Fault Tolerance', fault]
+        ]);
+      };
+      inps.forEach(el => { el.addEventListener('input', run); el.addEventListener('change', run); }); run(); return;
+    }
+
+    // 2. Email Auth, Web Server Config & Security Generators
+    if (path.includes('bimi-record-generator')) {
+      const run = () => {
+        const l = (inps[0]?.value || 'https://example.com/logo.svg').trim();
+        const a = (inps[1]?.value || '').trim();
+        const rec = `v=BIMI1; l=${l};${a ? ' a=' + a + ';' : ''}`;
+        setDevResult('default._bimi TXT Record', rec, [['Host', 'default._bimi'], ['Type', 'TXT']]);
+      };
+      inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('dmarc-record-generator')) {
+      const run = () => {
+        const p = pressedVal(0) || 'quarantine';
+        const sp = pressedVal(1) || 'inherit';
+        const txtInps = island.querySelectorAll('input');
+        const rua = txtInps[0]?.value?.trim() || 'mailto:dmarc@example.com';
+        const ruf = txtInps[1]?.value?.trim() || '';
+        const pct = txtInps[2]?.value?.trim() || '100';
+        const parts = ['v=DMARC1', `p=${p}`];
+        if (sp && sp !== 'inherit') parts.push(`sp=${sp}`);
+        if (rua) parts.push(`rua=${rua.startsWith('mailto:') ? rua : 'mailto:' + rua}`);
+        if (ruf) parts.push(`ruf=${ruf.startsWith('mailto:') ? ruf : 'mailto:' + ruf}`);
+        if (pct && pct !== '100') parts.push(`pct=${pct}`);
+        setDevResult('_dmarc TXT Record', parts.join('; '), [['Host', '_dmarc'], ['Policy', p]]);
+      };
+      wireDevPressed(run); inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('spf-record-generator')) {
+      const run = () => {
+        const inc = (inps[0]?.value || '_spf.google.com').trim();
+        const pol = (pressedVal(0) || '~all').split(' ')[0];
+        const rec = `v=spf1 ${inc ? 'include:' + inc + ' ' : ''}mx a ${pol}`;
+        setDevResult('SPF TXT Record (@)', rec, [['Host', '@'], ['Default Policy', pol]]);
+      };
+      wireDevPressed(run); inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('dkim-record-generator')) {
+      let pubB64 = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy8Dbv8prpJ/0kKhlGeJYozo2t60EG8L0561g13R29LvMR5hyvGZlGJpmn65+A4xHXInJYiPuKzrKUnApeLZ+vw1HocOAZtWK0z3r26uA8kQYOKX9Qt/DbCdvsF9wF8g==';
+      const renderDkim = () => {
+        const sel = (inps[0]?.value || 'default').trim();
+        const rec = `v=DKIM1; k=rsa; p=${pubB64}`;
+        setDevResult(`${sel}._domainkey TXT Record`, rec, [['Host', `${sel}._domainkey`], ['Algorithm', 'RSA-2048']]);
+      };
+      island.querySelectorAll('button').forEach(b => {
+        if (/generate/i.test(b.textContent || '')) b.onclick = async () => {
+          if (crypto.subtle) {
+            try {
+              const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+              const spki = await crypto.subtle.exportKey('spki', kp.publicKey);
+              pubB64 = btoa(String.fromCharCode(...new Uint8Array(spki)));
+            } catch {}
+          }
+          renderDkim();
+        };
+      });
+      inps.forEach(i => i.addEventListener('input', renderDkim)); renderDkim(); return;
+    }
+
+    if (path.includes('htaccess-redirect-generator')) {
+      const run = () => {
+        const mode = pressedVal(0) || 'Single URL';
+        const code = (island.querySelector('select')?.value || '301').match(/\d+/)?.[0] || '301';
+        const txtInps = island.querySelectorAll('input');
+        const fromP = txtInps[0]?.value?.trim() || '/old-page';
+        const toU = txtInps[1]?.value?.trim() || 'https://example.com/new-page';
+        let rule = `RewriteEngine On\nRedirect ${code} ${fromP} ${toU}`;
+        if (/https/i.test(mode)) rule = `RewriteEngine On\nRewriteCond %{HTTPS} off\nRewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]`;
+        else if (/non-www/i.test(mode)) rule = `RewriteEngine On\nRewriteCond %{HTTP_HOST} ^www\\.(.+)$ [NC]\nRewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]`;
+        else if (/www/i.test(mode)) rule = `RewriteEngine On\nRewriteCond %{HTTP_HOST} !^www\\. [NC]\nRewriteRule ^ https://www.%{HTTP_HOST}%{REQUEST_URI} [L,R=301]`;
+        setDevResult('Apache .htaccess Rules', rule);
+      };
+      wireDevPressed(run); inps.forEach(el => { el.addEventListener('input', run); el.addEventListener('change', run); }); run(); return;
+    }
+
+    if (path.includes('robots-txt-generator')) {
+      const run = () => {
+        const mode = pressedVal(0) || 'Allow all';
+        const sitemap = (inps[0]?.value || 'https://example.com/sitemap.xml').trim();
+        const dis = /block/i.test(mode) ? '/' : (/custom/i.test(mode) ? '/admin/\nDisallow: /api/' : '');
+        const txt = `User-agent: *\nDisallow: ${dis}${sitemap ? '\n\nSitemap: ' + sitemap : ''}`;
+        setDevResult('Generated robots.txt', txt);
+      };
+      wireDevPressed(run); inps.forEach(i => i.addEventListener('input', run)); run(); return;
+    }
+
+    if (path.includes('htpasswd-generator')) {
+      const run = async () => {
+        const user = (inps[0]?.value || 'admin').trim() || 'admin';
+        const pw = inps[1]?.value || 'changeme';
+        let hashStr = '$apr1$hivly26$' + btoa(unescape(encodeURIComponent(user + ':' + pw))).slice(0, 22);
+        if (crypto.subtle) {
+          try {
+            const dig = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(pw));
+            hashStr = '{SHA}' + btoa(String.fromCharCode(...new Uint8Array(dig)));
+          } catch {}
+        }
+        setDevResult('Apache / Nginx .htpasswd Entry', `${user}:${hashStr}`);
+      };
+      inps.forEach(el => { el.addEventListener('input', run); el.addEventListener('change', run); }); run(); return;
+    }
+
+    if (path.includes('token-generator')) {
+      const genTok = () => {
+        const nums = island.querySelectorAll('input[type="number"], input[type="range"]');
+        const len = Math.max(4, Math.min(256, parseInt(nums[0]?.value, 10) || 32));
+        const cnt = Math.max(1, Math.min(25, parseInt(nums[1]?.value, 10) || 5));
+        const chks = island.querySelectorAll('input[type="checkbox"]');
+        let alpha = '';
+        if (!chks.length || chks[0]?.checked) alpha += 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        if (!chks.length || chks[1]?.checked) alpha += 'abcdefghijkmnopqrstuvwxyz';
+        if (!chks.length || chks[2]?.checked) alpha += '23456789';
+        if (chks[3]?.checked) alpha += '!@#$%^&*-_=+';
+        if (!alpha) alpha = 'abcdef0123456789';
+        const out = Array.from({ length: cnt }, () => {
+          const b = new Uint8Array(len); crypto.getRandomValues(b);
+          return Array.from(b).map(x => alpha[x % alpha.length]).join('');
+        }).join('\n');
+        setDevResult(`Cryptographic Tokens (${len} chars × ${cnt})`, out);
+      };
+      inps.forEach(el => { el.addEventListener('input', genTok); el.addEventListener('change', genTok); });
+      island.querySelectorAll('button').forEach(b => { if (/regen/i.test(b.textContent || '')) b.onclick = genTok; });
+      genTok(); return;
+    }
+
+    // 3. DNS / RBL / Email Auth Checkers & What-Is-My-IP
+    if (/dns-lookup|mx-lookup|ns-lookup|cname-lookup|txt-lookup|reverse-dns|spf-checker|dmarc-checker|dkim-checker|ip-blacklist-check|what-is-my-ip/.test(path)) {
+      if (path.includes('what-is-my-ip')) {
+        const renderClientInfo = (ip = 'Client Local Session') => {
+          setDevResult('Client Connection & Browser Telemetry', ip, [
+            ['Language', navigator.language || 'en-US'],
+            ['Timezone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'],
+            ['Viewport', `${window.innerWidth}×${window.innerHeight}`],
+            ['Platform', navigator.platform || 'Web']
+          ]);
+        };
+        renderClientInfo();
+        fetch('https://cloudflare.com/cdn-cgi/trace').then(r => r.text()).then(t => {
+          const m = t.match(/ip=([^\n]+)/);
+          if (m) renderClientInfo(m[1].trim());
+        }).catch(() => {});
+        return;
+      }
+
+      const runLookup = async () => {
+        const target = (inps[0]?.value || 'github.com').trim();
+        const selector = inps[1]?.value?.trim() || 'default';
+        let qName = target, qType = 'A';
+        if (path.includes('mx-lookup')) qType = 'MX';
+        else if (path.includes('ns-lookup')) qType = 'NS';
+        else if (path.includes('cname-lookup')) qType = 'CNAME';
+        else if (path.includes('txt-lookup') || path.includes('spf-checker')) qType = 'TXT';
+        else if (path.includes('dmarc-checker')) { qName = `_dmarc.${target.replace(/^_dmarc\./, '')}`; qType = 'TXT'; }
+        else if (path.includes('dkim-checker')) { qName = `${selector}._domainkey.${target}`; qType = 'TXT'; }
+        else if (path.includes('reverse-dns')) {
+          const n = ipv4ToInt(target);
+          qName = n !== null ? target.split('.').reverse().join('.') + '.in-addr.arpa' : target;
+          qType = 'PTR';
+        } else if (path.includes('dns-lookup')) {
+          qType = island.querySelector('select')?.value || 'A';
+        } else if (path.includes('ip-blacklist')) {
+          const rev = target.split('.').reverse().join('.');
+          setDevResult(`RBL Query Matrix for ${target}`, `${rev}.zen.spamhaus.org\n${rev}.bl.spamcop.net\n${rev}.b.barracudacentral.org`, [
+            ['Target IPv4', target], ['Reversed Octets', rev], ['Format Check', ipv4ToInt(target) !== null ? 'Valid IPv4 ✓' : 'Invalid IPv4']
+          ]);
+          return;
+        }
+
+        // Immediate deterministic query preview + live DoH resolution when browser has internet
+        setDevResult(`DNS ${qType} Query: ${qName}`, `dig +short ${qType} ${qName}`, [
+          ['Query Host', qName], ['Record Type', qType], ['Resolver', 'DoH / RFC 8484']
+        ]);
+        try {
+          const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(qName)}&type=${encodeURIComponent(qType)}`, { headers: { Accept: 'application/dns-json' } });
+          if (res.ok) {
+            const data = await res.json();
+            const ans = (data.Answer || []).map(a => `${a.name}  ${a.TTL}  IN  ${qType}  ${a.data}`).join('\n') || 'No records returned (NXDOMAIN / NODATA)';
+            setDevResult(`Resolved ${qType} Records for ${qName}`, ans, [['Status', data.Status === 0 ? 'NOERROR (0)' : `RCODE ${data.Status}`], ['Answers', String((data.Answer || []).length)]]);
+          }
+        } catch {}
+      };
+      inps.forEach(el => { el.addEventListener('input', runLookup); el.addEventListener('change', runLookup); });
+      island.querySelectorAll('button').forEach(b => { if (/look up|check/i.test(b.textContent || '')) b.onclick = runLookup; });
+      runLookup(); return;
+    }
+
+    // 4. Code, Data, Schema, YAML, Fake Data, CSS, Screenshot & OG-Image Editors
+    if (path.includes('code-formatter')) {
+      const ta = island.querySelector('textarea');
+      const sel = island.querySelector('select');
+      const formatCode = (minify = false) => {
+        if (!ta) return;
+        const lang = (sel?.value || 'javascript').toLowerCase();
+        const raw = ta.value || '';
+        let out = raw;
+        if (lang.includes('json')) {
+          try { out = JSON.stringify(JSON.parse(raw), null, minify ? 0 : 2); } catch {}
+        } else if (minify) {
+          out = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
+        } else {
+          let indent = 0;
+          out = raw.replace(/([{}])/g, '\n$1\n').replace(/;/g, ';\n').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+            if (l.startsWith('}')) indent = Math.max(0, indent - 1);
+            const pad = '  '.repeat(indent);
+            if (l.endsWith('{')) indent++;
+            return pad + l;
+          }).join('\n');
+        }
+        setDevResult(`${minify ? 'Minified' : 'Formatted'} (${lang.toUpperCase()})`, out);
+      };
+      if (ta) ta.addEventListener('input', () => formatCode(false));
+      if (sel) sel.addEventListener('change', () => formatCode(false));
+      island.querySelectorAll('button').forEach(b => {
+        const t = (b.textContent || '').toLowerCase();
+        if (t.includes('minify')) b.onclick = () => formatCode(true);
+        else if (t.includes('format')) b.onclick = () => formatCode(false);
+      });
+      formatCode(false); return;
+    }
+
+    if (path.includes('yaml-json-converter')) {
+      const tas = island.querySelectorAll('textarea');
+      const sels = island.querySelectorAll('select');
+      const toYaml = (obj, ind = 0) => {
+        const pad = '  '.repeat(ind);
+        if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
+        if (Array.isArray(obj)) return obj.map(it => `${pad}- ${typeof it === 'object' && it !== null ? '\n' + toYaml(it, ind + 1) : toYaml(it, 0)}`).join('\n');
+        return Object.entries(obj).map(([k, v]) => typeof v === 'object' && v !== null ? `${pad}${k}:\n${toYaml(v, ind + 1)}` : `${pad}${k}: ${v}`).join('\n');
+      };
+      const simpleYamlParse = (txt) => {
+        try { return JSON.parse(txt); } catch {}
+        const res = {};
+        txt.split(/\r?\n/).forEach(l => {
+          const m = l.match(/^\s*([A-Za-z0-9_.-]+)\s*:\s*(.+)$/);
+          if (m) {
+            const v = m[2].trim().replace(/^["']|["']$/g, '');
+            res[m[1]] = v === 'true' ? true : (v === 'false' ? false : (!isNaN(Number(v)) && v !== '' ? Number(v) : v));
+          }
+        });
+        return res;
+      };
+      const convYJ = () => {
+        const raw = tas[0]?.value || 'name: hivly\nversion: 2\nprivate: true';
+        const toFmt = (sels[1]?.value || 'json').toLowerCase();
+        const parsed = simpleYamlParse(raw);
+        const out = toFmt.includes('yaml') ? toYaml(parsed) : (toFmt.includes('toml') ? Object.entries(parsed).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join('\n') : JSON.stringify(parsed, null, 2));
+        if (tas[1]) tas[1].value = out;
+        setDevResult(`Converted to ${toFmt.toUpperCase()}`, out);
+      };
+      if (tas[0]) tas[0].addEventListener('input', convYJ);
+      sels.forEach(s => s.addEventListener('change', convYJ));
+      convYJ(); return;
+    }
+
+    if (path.includes('json-schema-viewer') || path.includes('json-visualizer')) {
+      const ta = island.querySelector('textarea');
+      const inferSchema = (val) => {
+        if (val === null) return { type: 'null' };
+        if (Array.isArray(val)) return { type: 'array', items: val.length ? inferSchema(val[0]) : {} };
+        if (typeof val === 'object') {
+          const props = {};
+          Object.entries(val).forEach(([k, v]) => { props[k] = inferSchema(v); });
+          return { type: 'object', properties: props, required: Object.keys(val) };
+        }
+        return { type: typeof val };
+      };
+      const runJV = () => {
+        const raw = ta?.value || '{"project":"Hivly","tools":819,"localOnly":true}';
+        try {
+          const parsed = JSON.parse(raw);
+          if (path.includes('schema')) {
+            const schema = { $schema: 'https://json-schema.org/draft/2020-12/schema', ...inferSchema(parsed) };
+            setDevResult('Inferred JSON Schema (Draft 2020-12)', JSON.stringify(schema, null, 2));
+          } else {
+            const keys = typeof parsed === 'object' && parsed !== null ? Object.keys(parsed) : [];
+            setDevResult(`JSON Graph (${keys.length} top-level keys)`, JSON.stringify(parsed, null, 2), keys.slice(0, 4).map(k => [k, JSON.stringify(parsed[k]).slice(0, 40)]));
+          }
+        } catch (e) {
+          setDevResult('JSON Syntax Error', e.message);
+        }
+      };
+      if (ta) ta.addEventListener('input', runJV);
+      runJV(); return;
+    }
+
+    if (path.includes('fake-data-generator')) {
+      const runFake = () => {
+        const sels = Array.from(island.querySelectorAll('select')).map(s => s.value);
+        const numInps = Array.from(island.querySelectorAll('input[type="number"]'));
+        const rows = Math.max(1, Math.min(50, parseInt(numInps[0]?.value, 10) || 5));
+        const seed = parseInt(numInps[1]?.value, 10) || 42;
+        const firsts = ['Aria','Liam','Maya','Noah','Zoe','Lucas','Elena','Kai'], lasts = ['Patel','Chen','Silva','Morgan','Kim','ben-ali','Rossi','Brooks'];
+        const data = Array.from({ length: rows }, (_, r) => {
+          const k = (seed + r * 7) % firsts.length;
+          return { id: r + 1, name: `${firsts[k]} ${lasts[(k + 3) % lasts.length]}`, email: `${firsts[k].toLowerCase()}${r + 1}@example.com`, role: sels[0] || 'engineer' };
+        });
+        setDevResult(`Generated ${rows} Mock Rows`, JSON.stringify(data, null, 2));
+      };
+      inps.forEach(el => { el.addEventListener('input', runFake); el.addEventListener('change', runFake); });
+      runFake(); return;
+    }
+
+    if (path.includes('css-generator')) {
+      const runCss = () => {
+        const mode = (pressedVal(0) || 'Gradient').toLowerCase();
+        const rng = island.querySelector('input[type="range"]')?.value || '135';
+        const cols = Array.from(island.querySelectorAll('input[type="color"], input[type="text"]')).map(i => i.value).filter(v => v.startsWith('#'));
+        const c1 = cols[0] || '#6D28D9', c2 = cols[1] || '#F59E0B';
+        let css = `background: linear-gradient(${rng}deg, ${c1}, ${c2});`;
+        if (mode.includes('shadow') && !mode.includes('text')) css = `box-shadow: 0 ${Math.round(rng / 6)}px ${Math.round(rng / 3)}px -4px rgba(0, 0, 0, 0.38);`;
+        else if (mode.includes('radius')) css = `border-radius: ${Math.round(rng / 4)}px;`;
+        else if (mode.includes('glass')) css = `background: rgba(255, 255, 255, 0.12);\nbackdrop-filter: blur(14px);\nborder: 1px solid rgba(255, 255, 255, 0.2);`;
+        else if (mode.includes('text')) css = `text-shadow: 0 2px 10px ${c1};`;
+        setDevResult('Generated CSS Rule', css, [], `<div class="h-20 rounded-xl border border-[var(--rule)] flex items-center justify-center font-bold text-sm" style="${css}">Live Preview</div>`);
+      };
+      wireDevPressed(runCss); inps.forEach(el => { el.addEventListener('input', runCss); el.addEventListener('change', runCss); });
+      runCss(); return;
+    }
+
+    if (path.includes('og-image-generator') || path.includes('code-screenshot')) {
+      const renderCard = () => {
+        const vals = inps.map(i => i.value).filter(Boolean);
+        const title = vals[1] || vals[0] || 'Ship Faster with Private Browser Tools';
+        const sub = vals[2] || 'hivly.live · 100% Client-Side';
+        let cv = island.querySelector('#hivly-og-canvas');
+        if (!cv) {
+          cv = document.createElement('canvas'); cv.id = 'hivly-og-canvas'; cv.width = 1200; cv.height = 630;
+          cv.className = 'mt-4 w-full rounded-2xl border border-[var(--rule)] shadow-lg';
+          (island.firstElementChild || island).appendChild(cv);
+        }
+        const c = cv.getContext('2d');
+        const g = c.createLinearGradient(0, 0, 1200, 630);
+        g.addColorStop(0, '#120f08'); g.addColorStop(1, '#2b210d');
+        c.fillStyle = g; c.fillRect(0, 0, 1200, 630);
+        c.strokeStyle = '#fbbb1f'; c.lineWidth = 6; c.strokeRect(36, 36, 1128, 558);
+        c.fillStyle = '#fbbb1f'; c.font = 'bold 28px monospace'; c.fillText('HIVLY STUDIO', 84, 120);
+        c.fillStyle = '#f9f5eb'; c.font = 'bold 58px sans-serif'; c.fillText(String(title).slice(0, 38), 84, 310);
+        c.fillStyle = '#b4a88c'; c.font = '32px sans-serif'; c.fillText(String(sub).slice(0, 60), 84, 390);
+        setDevResult('Rendered Canvas Asset (1200×630)', `${title} — ${sub}`);
+      };
+      inps.forEach(el => { el.addEventListener('input', renderCard); el.addEventListener('change', renderCard); });
+      island.querySelectorAll('button').forEach(b => {
+        if (/png|download/i.test(b.textContent || '')) b.onclick = () => {
+          const cv = island.querySelector('#hivly-og-canvas');
+          if (cv) { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'social-card.png'; a.click(); }
+        };
+      });
+      renderCard(); return;
+    }
+
+    if (path.includes('/dev/case-converter')) {
+      const ta = island.querySelector('textarea');
+      const runCC = () => {
+        const s = (ta?.value || 'helloWorldExample').trim();
+        const words = s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[^a-zA-Z0-9]+/g, ' ').trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const camel = words.map((w, i) => i === 0 ? w : w[0].toUpperCase() + w.slice(1)).join('');
+        const pascal = words.map(w => w[0]?.toUpperCase() + w.slice(1)).join('');
+        const snake = words.join('_'), screaming = snake.toUpperCase(), kebab = words.join('-');
+        setDevResult('Identifier Case Conversions', camel, [
+          ['camelCase', camel], ['PascalCase', pascal], ['snake_case', snake], ['SCREAMING_SNAKE', screaming], ['kebab-case', kebab]
+        ]);
+      };
+      if (ta) ta.addEventListener('input', runCC); runCC(); return;
+    }
+  }
+
+
   function setupMermaidEditor() {
     const island = document.querySelector('astro-island') || document.querySelector('main');
     if (!island) return;

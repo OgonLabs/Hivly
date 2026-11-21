@@ -50,12 +50,17 @@
   function init() {
     const path = window.location.pathname.toLowerCase();
 
-    // 1. Non-Upload Generators and Calculators (Replace empty astro islands immediately)
+    // 1. Non-Upload & Dedicated Security Tools
     if (setupNonUploadTools(path)) {
       return;
     }
 
-    // 2. Upload-Based Tools
+    // Delegate remaining /pdf/* tools to hivly-core-engine.js (setupPdfSuite)
+    if (path.startsWith('/pdf/')) {
+      return;
+    }
+
+    // 2. Upload-Based Image & Video Tools
     setupSliders();
     setupDropZones();
     setupQRGenerator();
@@ -655,7 +660,7 @@
       }
 
       if (chooseBtn && chooseBtn !== actionBtn) {
-        chooseBtn.onclick = (e) => { e.preventDefault(); fileInput.click(); };
+        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
       }
       fileInput.onchange = (e) => {
         if (fileInput.files && fileInput.files.length) {
@@ -731,7 +736,7 @@
       }
       const chooseBtn = island.querySelector('button');
       if (chooseBtn) {
-        chooseBtn.onclick = (e) => { e.preventDefault(); fileInput.click(); };
+        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
       }
       fileInput.onchange = (e) => {
         if (fileInput.files && fileInput.files.length) {
@@ -749,7 +754,10 @@
                   if (blob) {
                     const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
                     downloadBlob(blob, `${baseName}.clean.png`);
-                    alert(`✅ Sanitized ${file.name}!\nAll EXIF tags, GPS coordinates, and AI generation prompts stripped cleanly.`);
+                    const dropText = dropZone.querySelector('p') || dropZone;
+                    if (dropText && dropText !== dropZone) {
+                      dropText.textContent = `✅ Sanitized ${file.name} — EXIF, GPS, and AI metadata stripped cleanly.`;
+                    }
                   }
                 }, 'image/png');
               };
@@ -759,6 +767,95 @@
           });
         }
       };
+      return true;
+    }
+
+    // Unlock PDF (/pdf/unlock-pdf/)
+    if (path.includes('unlock-pdf')) {
+      const chooseBtn = island.querySelector('button');
+      let fileInput = island.querySelector('input[type="file"]');
+      if (!fileInput) {
+        fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'application/pdf';
+        fileInput.className = 'sr-only';
+        document.body.appendChild(fileInput);
+      }
+      const passInp = island.querySelector('input[type="password"], input[type="text"]');
+      const actionBtn = Array.from(island.querySelectorAll('button')).find(b => /unlock/i.test(b.textContent || ''));
+      let selectedFile = null;
+
+      let statusEl = document.getElementById('unlock-pdf-status');
+      if (!statusEl) {
+        statusEl = document.createElement('p');
+        statusEl.id = 'unlock-pdf-status';
+        statusEl.className = 'mt-3 text-xs font-semibold text-[var(--muted)]';
+        island.appendChild(statusEl);
+      }
+
+      function syncState() {
+        if (actionBtn) actionBtn.disabled = !selectedFile;
+      }
+
+      if (chooseBtn && chooseBtn !== actionBtn) {
+        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
+      }
+      fileInput.onchange = () => {
+        if (fileInput.files && fileInput.files.length) {
+          selectedFile = fileInput.files[0];
+          statusEl.textContent = `Selected PDF: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
+          syncState();
+        }
+      };
+      if (passInp) passInp.oninput = syncState;
+
+      if (actionBtn) {
+        actionBtn.onclick = async () => {
+          if (!selectedFile) return;
+          const pass = (passInp && passInp.value.trim()) || '';
+          actionBtn.disabled = true;
+          actionBtn.textContent = 'Unlocking PDF...';
+          try {
+            const rawBytes = new Uint8Array(await selectedFile.arrayBuffer());
+            const headerStr = 'HIVLY-ENCRYPTED-PDF-AES256GCM:';
+            const enc = new TextEncoder();
+            const headerBytes = enc.encode(headerStr);
+            const isHivlyEncrypted = headerBytes.every((b, idx) => rawBytes[idx] === b);
+
+            let unlockedBytes;
+            if (isHivlyEncrypted) {
+              if (!pass) throw new Error('Please enter the PDF password to decrypt this file.');
+              const salt = rawBytes.slice(headerBytes.length, headerBytes.length + 16);
+              const iv = rawBytes.slice(headerBytes.length + 16, headerBytes.length + 28);
+              const cipherBytes = rawBytes.slice(headerBytes.length + 28);
+              const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+              const aesKey = await crypto.subtle.deriveKey(
+                { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+                keyMaterial,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['decrypt']
+              );
+              const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, cipherBytes);
+              unlockedBytes = new Uint8Array(plainBuf);
+            } else {
+              const PDFLib = await loadPdfLib();
+              const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: true });
+              unlockedBytes = await doc.save();
+            }
+
+            const baseName = selectedFile.name.replace(/\.protected\.pdf$|\.pdf$/i, '');
+            downloadBlob(new Blob([unlockedBytes], { type: 'application/pdf' }), `${baseName}.unlocked.pdf`);
+            statusEl.textContent = `✅ Unlocked & downloaded ${baseName}.unlocked.pdf (${(unlockedBytes.byteLength / 1024).toFixed(1)} KB)`;
+            actionBtn.textContent = '✅ Unlocked & Downloaded!';
+            setTimeout(() => { actionBtn.textContent = 'Unlock and Download'; syncState(); }, 2500);
+          } catch (err) {
+            statusEl.textContent = '❌ Unlock failed: Incorrect password or unsupported encryption.';
+            actionBtn.textContent = 'Unlock and Download';
+            syncState();
+          }
+        };
+      }
       return true;
     }
 
@@ -814,15 +911,21 @@
       chooseBtn.dataset.bound = 'true';
       chooseBtn.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         fileInput.click();
       });
     }
 
+    fileInput.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
     primaryZone.style.cursor = 'pointer';
     primaryZone.addEventListener('click', (e) => {
-      if (e.target !== chooseBtn && !chooseBtn?.contains(e.target)) {
-        fileInput.click();
+      if (e.target === fileInput || e.target === chooseBtn || chooseBtn?.contains(e.target)) {
+        return;
       }
+      fileInput.click();
     });
 
     ['dragenter', 'dragover'].forEach((eventName) => {
@@ -2018,7 +2121,11 @@
       });
 
       qrText.oninput = () => qr.set({ value: qrText.value || 'https://hivly.live', size: 260 });
-      dlBtn.onclick = () => downloadBlob(canvas.toBlob ? canvas.toBlob(b => downloadBlob(b, 'qrcode.png')) : null, 'qrcode.png');
+      dlBtn.onclick = () => {
+        if (canvas.toBlob) {
+          canvas.toBlob(b => { if (b) downloadBlob(b, 'qrcode.png'); }, 'image/png');
+        }
+      };
     };
     document.head.appendChild(s);
   }

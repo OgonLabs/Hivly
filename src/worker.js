@@ -1,9 +1,21 @@
 // Cloudflare Worker for Hivly (Supports Root & Multi-Subdomain Routing)
 const TOOL_MAP = {
   "100-envelope-challenge": "finance",
+  "174hz-solfeggio-tone": "resonance",
   "2048": "game",
+  "285hz-solfeggio-tone": "resonance",
+  "396hz-solfeggio-tone": "resonance",
   "3d-model-viewer": "3d",
+  "4-7-8-breathing-timer": "resonance",
   "401k-calculator": "finance",
+  "417hz-solfeggio-tone": "resonance",
+  "432hz-tone-generator": "resonance",
+  "440hz-a4-tuning-fork": "resonance",
+  "528hz-tone-generator": "resonance",
+  "639hz-solfeggio-tone": "resonance",
+  "741hz-solfeggio-tone": "resonance",
+  "852hz-solfeggio-tone": "resonance",
+  "963hz-solfeggio-tone": "resonance",
   "ac-power-calculator": "fence",
   "action-verbs": "resume",
   "add-line-numbers": "text",
@@ -11,6 +23,7 @@ const TOOL_MAP = {
   "add-prefix-suffix": "text",
   "add-subtract-days": "date",
   "add-text-to-photo": "image",
+  "adhd-focus-modulation": "resonance",
   "age-calculator": "date",
   "ai-agent-conversation-cost-calculator": "ai",
   "ai-carbon-footprint-calculator": "ai",
@@ -36,7 +49,9 @@ const TOOL_MAP = {
   "air-fryer-converter": "cook",
   "air-fryer-cooking-times-chart": "cook",
   "alarm-clock": "time",
+  "alpha-waves-relaxation": "resonance",
   "aluminum-fence-calculator": "fence",
+  "ambient-drone-pad": "resonance",
   "angle-converter": "convert",
   "animated-webp-maker": "image",
   "annotated-bibliography": "study",
@@ -71,10 +86,12 @@ const TOOL_MAP = {
   "battery-test": "test",
   "bcrypt-generator": "dev",
   "best-time-to-post-calculator": "tools",
+  "beta-waves-focus": "resonance",
   "bill-payment-tracker": "finance",
   "bill-splitter": "finance",
   "bimi-record-generator": "dev",
   "binary-translator": "text",
+  "binaural-beats-generator": "resonance",
   "bingo-card-generator": "play",
   "bionic-reading": "text",
   "bip39-generator": "dev",
@@ -82,6 +99,7 @@ const TOOL_MAP = {
   "block-puzzle": "game",
   "blood-pressure-log": "health",
   "blood-sugar-log": "health",
+  "blue-violet-noise-generator": "resonance",
   "blur-face": "image",
   "bmi-calculator": "health",
   "bmr-calculator": "health",
@@ -90,9 +108,15 @@ const TOOL_MAP = {
   "body-measurement-tracker": "health",
   "bold-text-generator": "font",
   "bomb-timer": "time",
+  "box-breathing-4-4-4-4": "resonance",
   "brain-age-test": "brain",
+  "brand-color-palette-generator": "brand",
+  "brand-font-pairing-studio": "brand",
+  "brand-name-generator": "brand",
+  "brand-voice-style-guide": "brand",
   "break-even-calculator": "finance",
   "brick-calculator": "fence",
+  "brown-noise-generator": "resonance",
   "browser-fingerprint-checker": "tools",
   "bubble-text-generator": "font",
   "bulk-qr-code-generator": "qr",
@@ -129,7 +153,9 @@ const TOOL_MAP = {
   "cname-lookup": "dev",
   "code-formatter": "dev",
   "code-screenshot": "dev",
+  "coffee-shop-murmur": "resonance",
   "coffee-to-water-ratio": "cook",
+  "coherent-breathing-5-5": "resonance",
   "coin-flip": "play",
   "color-blender": "color",
   "color-blindness-simulator": "color",
@@ -163,6 +189,7 @@ const TOOL_MAP = {
   "countdown-timer": "date",
   "cover-letter-generator": "resume",
   "cpi-inflation-calculator": "finance",
+  "crackling-fireplace-sound": "resonance",
   "creator-earnings-calculator": "tools",
   "credit-card-payoff-calculator": "finance",
   "credit-card-validator": "finance",
@@ -217,6 +244,7 @@ const TOOL_MAP = {
   "decision-matrix": "tools",
   "deck-board-calculator": "fence",
   "delete-pages": "pdf",
+  "delta-waves-sleep": "resonance",
   "depreciation-calculator": "finance",
   "device-mockup-generator": "tools",
   "diagram-maker": "draw",
@@ -236,13 +264,13 @@ const TOOL_MAP = {
   "docker-run-to-compose": "dev",
   "document-token-cost-estimator": "ai",
   "dog-pregnancy-calculator": "health",
+  "domain-availability-checker": "brand",
   "dopamine-menu-builder": "print",
   "double-click-test": "test",
   "down-payment-calculator": "finance",
   "drawing-board": "draw",
   "drum-machine": "play",
   "drywall-calculator": "fence",
-  "dti-calculator": "finance",
   "dual-n-back": "brain",
   "due-date-calculator": "health",
   "dummy-file-generator": "files",
@@ -307,9 +335,11 @@ const TOOL_MAP = {
   "fps-test": "test",
   "fraction-calculator": "math",
   "freelance-rate-calculator": "finance",
+  "frequency-sweep-chirp": "resonance",
   "fuel-economy-converter": "convert",
   "fundraising-thermometer": "finance",
   "gamepad-tester": "test",
+  "gamma-waves-cognition": "resonance",
   "gantt-chart-maker": "tools",
   "gas-mark-converter": "cook",
   "gif-maker": "image",
@@ -327,6 +357,8 @@ const TOOL_MAP = {
   "graph-paper": "print",
   "graphql-playground": "dev",
   "gravel-calculator": "fence",
+  "green-noise-generator": "resonance",
+  "grey-noise-generator": "resonance",
   "grill-temperature-converter": "cook",
   "group-expense-splitter": "tools",
   "gst-calculator": "finance",
@@ -386,6 +418,7 @@ const TOOL_MAP = {
   "ipv6-to-ipv4": "dev",
   "ira-calculator": "finance",
   "islamic-mortgage-calculator": "finance",
+  "isochronic-tones-generator": "resonance",
   "isometric-graph-paper": "print",
   "italic-text-generator": "font",
   "json-formatter": "dev",
@@ -462,9 +495,11 @@ const TOOL_MAP = {
   "military-time-converter": "date",
   "mind-map-maker": "draw",
   "minesweeper": "game",
+  "minimal-logo-mark-maker": "brand",
   "ml-to-cups": "cook",
   "mobile-wallpaper-generator": "image",
   "model-switch-savings-calculator": "ai",
+  "monaural-beats-generator": "resonance",
   "monitor-test": "test",
   "mono-to-stereo": "audio",
   "monthly-planner": "print",
@@ -493,6 +528,7 @@ const TOOL_MAP = {
   "number-to-words-converter": "convert",
   "numeronym-generator": "font",
   "obj-viewer": "3d",
+  "ocean-waves-generator": "resonance",
   "octal-converter": "dev",
   "og-image-generator": "dev",
   "ohms-law-calculator": "fence",
@@ -524,6 +560,7 @@ const TOOL_MAP = {
   "phone-number-parser": "dev",
   "phone-qr": "qr",
   "picket-spacing-calculator": "fence",
+  "pink-noise-generator": "resonance",
   "pitch-perception-test": "brain",
   "pitch-shifter": "audio",
   "pizza-dough-calculator": "cook",
@@ -547,6 +584,7 @@ const TOOL_MAP = {
   "protein-intake-calculator": "health",
   "punycode-converter": "dev",
   "purchase-order-generator": "invoice",
+  "pure-tone-generator": "resonance",
   "qr-code-generator": "dev",
   "qr-code-scanner": "qr",
   "qr-with-logo": "qr",
@@ -556,6 +594,7 @@ const TOOL_MAP = {
   "quote-generator": "invoice",
   "quote-image-maker": "tools",
   "raid-calculator": "dev",
+  "rain-sound-generator": "resonance",
   "random-color-generator": "color",
   "random-group-generator": "study",
   "random-list-shuffler": "play",
@@ -630,6 +669,7 @@ const TOOL_MAP = {
   "savings-goal-calculator": "finance",
   "schema-markup-generator": "dev",
   "schulte-table": "brain",
+  "schumann-resonance-7-83hz": "resonance",
   "scientific-calculator": "math",
   "scientific-notation-converter": "math",
   "screen-recorder": "tools",
@@ -648,6 +688,7 @@ const TOOL_MAP = {
   "signature-generator": "signature",
   "silence-remover": "audio",
   "simon": "brain",
+  "singing-bowl-synthesizer": "resonance",
   "sinking-funds-tracker": "finance",
   "sleep-cycle-calculator": "health",
   "sleep-timer": "time",
@@ -656,6 +697,7 @@ const TOOL_MAP = {
   "small-caps-generator": "font",
   "sms-qr": "qr",
   "snake": "game",
+  "social-handle-checker": "brand",
   "social-image-resizer": "image",
   "social-media-link-analyzer": "tools",
   "social-media-link-extractor": "tools",
@@ -699,6 +741,7 @@ const TOOL_MAP = {
   "sweat-rate-calculator": "health",
   "tabata-timer": "time",
   "tablespoons-to-cups": "cook",
+  "tagline-slogan-generator": "brand",
   "target-heart-rate-calculator": "health",
   "task-breakdown-tool": "print",
   "tdee-calculator": "health",
@@ -713,7 +756,9 @@ const TOOL_MAP = {
   "text-to-handwriting": "tools",
   "text-to-nato-alphabet": "text",
   "text-to-speech": "tools",
+  "theta-waves-meditation": "resonance",
   "thread-splitter": "tools",
+  "thunderstorm-ambience": "resonance",
   "tic-tac-toe": "game",
   "tier-list-maker": "tools",
   "tile-calculator": "fence",
@@ -781,8 +826,10 @@ const TOOL_MAP = {
   "what-generation-am-i": "play",
   "what-is-my-ip": "dev",
   "whatsapp-link-generator": "qr",
+  "white-noise-generator": "resonance",
   "whiteboard": "draw",
   "wifi-qr-code": "qr",
+  "wind-trees-ambience": "resonance",
   "wingdings-translator": "font",
   "wire-gauge-calculator": "fence",
   "wireframe-tool": "draw",
@@ -813,7 +860,7 @@ const TOOL_MAP = {
   "zip-extractor": "files",
   "zodiac-sign-calculator": "date"
 };
-const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "color", "contact", "convert", "cook", "date", "dev", "draw", "excel", "fence", "files", "finance", "font", "game", "health", "image", "invoice", "math", "pdf", "play", "print", "privacy", "proof", "qr", "resonance", "resume", "signature", "study", "terms", "test", "text", "time", "tools", "video"]);
+const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "color", "contact", "convert", "cook", "css", "date", "dev", "draw", "excel", "fence", "files", "finance", "font", "game", "health", "image", "invoice", "math", "pdf", "play", "print", "privacy", "proof", "qr", "resonance", "resume", "signature", "study", "terms", "test", "text", "time", "tools", "video"]);
 
 function withSecurityHeaders(response) {
   if (!response) return response;
@@ -845,13 +892,19 @@ export default {
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
 
+    // 0. Contact endpoint & CORS preflight
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
+    }
+    if (pathname === '/api/contact' && request.method === 'POST') {
+      const payload = await request.json().catch(() => ({}));
+      if (!payload.website && (!payload.name || !payload.email || !payload.message)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Please fill in your name, email and message.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+    }
+
     // 1. Inbound Subdomain Consolidation: 301 redirect any subdomain to single domain hivly.live
-    if (pathname === '/finance/investment-calculator' || pathname === '/finance/investment-calculator/') {
-      return Response.redirect('https://hivly.live/finance/investment-return-calculator/', 301);
-    }
-    if (pathname === '/excel/csv-to-json' || pathname === '/excel/csv-to-json/') {
-      return Response.redirect('https://hivly.live/excel/excel-to-json/', 301);
-    }
     if (hostname.endsWith('.hivly.live')) {
       const prefix = hostname.slice(0, -'.hivly.live'.length);
       const parts = prefix.split('.');
@@ -888,11 +941,14 @@ export default {
     }
 
     // 2b. Aliases & legacy tool mappings
-    if (pathname === '/finance/investment-calculator' || pathname === '/finance/investment-calculator/' || pathname === '/investment-calculator' || pathname === '/investment-calculator/') {
-      return Response.redirect('https://hivly.live/finance/investment-return-calculator/', 301);
+    if (pathname === '/investment-calculator' || pathname === '/investment-calculator/') {
+      return Response.redirect('https://hivly.live/finance/investment-calculator/', 301);
     }
-    if (pathname === '/excel/csv-to-json' || pathname === '/excel/csv-to-json/' || pathname === '/csv-to-json' || pathname === '/csv-to-json/') {
-      return Response.redirect('https://hivly.live/excel/excel-to-json/', 301);
+    if (pathname === '/csv-to-json' || pathname === '/csv-to-json/') {
+      return Response.redirect('https://hivly.live/excel/csv-to-json/', 301);
+    }
+    if (pathname === '/dti-calculator' || pathname === '/dti-calculator/' || pathname === '/finance/dti-calculator' || pathname === '/finance/dti-calculator/') {
+      return Response.redirect('https://hivly.live/finance/debt-to-income-calculator/', 301);
     }
 
     // 3. Editorial legacy redirects
@@ -911,6 +967,7 @@ export default {
       pathname.startsWith('/js/') ||
       pathname.startsWith('/assets/') ||
       pathname.startsWith('/images/') ||
+      pathname.endsWith('.css') ||
       pathname.endsWith('.png') ||
       pathname.endsWith('.ico') ||
       pathname.endsWith('.svg') ||

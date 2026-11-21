@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
-    <loc>https://hivly.live/sitemaps/root.xml</loc>
+    <loc>https://hivly.live/sitemaps/3d.xml</loc>
   </sitemap>
   <sitemap>
-    <loc>https://hivly.live/sitemaps/3d.xml</loc>
+    <loc>https://hivly.live/sitemaps/ai.xml</loc>
   </sitemap>
   <sitemap>
     <loc>https://hivly.live/sitemaps/audio.xml</loc>
   </sitemap>
   <sitemap>
     <loc>https://hivly.live/sitemaps/brain.xml</loc>
+  </sitemap>
+  <sitemap>
+    <loc>https://hivly.live/sitemaps/brand.xml</loc>
   </sitemap>
   <sitemap>
     <loc>https://hivly.live/sitemaps/color.xml</loc>
@@ -20,6 +23,9 @@
   </sitemap>
   <sitemap>
     <loc>https://hivly.live/sitemaps/cook.xml</loc>
+  </sitemap>
+  <sitemap>
+    <loc>https://hivly.live/sitemaps/css.xml</loc>
   </sitemap>
   <sitemap>
     <loc>https://hivly.live/sitemaps/date.xml</loc>
@@ -73,7 +79,13 @@
     <loc>https://hivly.live/sitemaps/qr.xml</loc>
   </sitemap>
   <sitemap>
+    <loc>https://hivly.live/sitemaps/resonance.xml</loc>
+  </sitemap>
+  <sitemap>
     <loc>https://hivly.live/sitemaps/resume.xml</loc>
+  </sitemap>
+  <sitemap>
+    <loc>https://hivly.live/sitemaps/root.xml</loc>
   </sitemap>
   <sitemap>
     <loc>https://hivly.live/sitemaps/signature.xml</loc>

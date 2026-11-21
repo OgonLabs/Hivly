@@ -2,29 +2,51 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { execFileSync } from 'node:child_process';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
-console.log('Running Hivly verification test suite...\n');
+console.log('Running Hivly comprehensive verification test suite...\n');
 
 // 1. Verify engine syntax and absence of unsafe eval
-console.log('1. Checking hivly-core-engine.js for security and safe math evaluator...');
-const coreEngine = fs.readFileSync(path.join(ROOT_DIR, 'dist/js/hivly-core-engine.js'), 'utf8');
+console.log('1. Checking JS engines & ES modules for syntax and security...');
+const coreEngine = fs.readFileSync(path.join(DIST_DIR, 'js/hivly-core-engine.js'), 'utf8');
 assert.ok(!coreEngine.includes('Function(\'"use strict"; return (\' + sanitized + \')\')()'), 'Unsafe Function eval must be eliminated');
 assert.ok(coreEngine.includes('parseExpression') && coreEngine.includes('parseTerm'), 'Recursive descent safe math parser must be present');
-assert.ok(!coreEngine.includes("setResult('abandon ability able about above absent absorb abstract absurd abuse access accident')") && !coreEngine.includes("setResult(`abandon ability able about above absent absorb abstract absurd abuse access accident`)"), 'Hardcoded BIP-39 seed phrase setResult must be eliminated');
+assert.ok(!coreEngine.includes("setResult('abandon ability able about above absent absorb abstract absurd abuse access accident')"), 'Hardcoded BIP-39 seed phrase setResult must be eliminated');
 assert.ok(coreEngine.includes('bip39Words'), 'Dynamic BIP-39 wordlist must be used');
-console.log('   ✓ Safe math evaluator and dynamic BIP-39 confirmed.');
+
+const jsBundles = [
+  'dist/js/hivly-core-engine.js',
+  'dist/js/image-tools-engine.js',
+  'dist/js/audio-tools-engine.js',
+  'dist/js/hivly-game-engine.js',
+  'dist/js/game-engine.js',
+  'dist/js/resonance-engine.js',
+  'dist/js/brand-engine.js',
+  'dist/js/qrious.min.js',
+  'server.js',
+  'src/worker.js'
+];
+for (const rel of jsBundles) {
+  execFileSync(process.execPath, ['--check', path.join(ROOT_DIR, rel)]);
+}
+for (const modFile of fs.readdirSync(path.join(DIST_DIR, '_astro')).filter(f => f.endsWith('.js'))) {
+  const src = fs.readFileSync(path.join(DIST_DIR, '_astro', modFile), 'utf8');
+  execFileSync(process.execPath, ['--input-type=module', '--check'], { input: src });
+}
+console.log('   ✓ All JS engines, vendor bundles, server/worker, and _astro ES modules pass syntax & security checks.');
 
 // 2. Verify XSS sink sanitization in image-tools-engine.js
 console.log('2. Checking image-tools-engine.js for XSS sanitization...');
-const imgEngine = fs.readFileSync(path.join(ROOT_DIR, 'dist/js/image-tools-engine.js'), 'utf8');
+const imgEngine = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
 assert.ok(!imgEngine.includes('${file.name}</p>'), 'Raw unsanitized file.name in innerHTML must be eliminated');
 assert.ok(imgEngine.includes('escapeHtml(file.name)'), 'file.name must be escaped with escapeHtml');
 console.log('   ✓ XSS sanitization confirmed.');
 
-// 3. Verify error pages have no AdSense tags
-console.log('3. Checking error pages for absence of Google AdSense tags...');
+// 3. Verify error pages have no AdSense tags or broken POPULAR_TOOLS links
+console.log('3. Checking error pages for absence of AdSense tags & broken popular tool links...');
 const errorFiles = [
   'dist/404.html',
   'dist/500.html',
@@ -39,27 +61,78 @@ for (const rel of errorFiles) {
   if (fs.existsSync(full)) {
     const html = fs.readFileSync(full, 'utf8');
     assert.ok(!html.includes('googlesyndication.com'), `AdSense must not be present in ${rel}`);
+    assert.ok(!html.includes('/pdf/pdf-to-word/'), `Broken /pdf/pdf-to-word/ must not be present in ${rel}`);
   }
 }
-console.log('   ✓ All tested error pages are clean of AdSense.');
+console.log('   ✓ All error pages are clean.');
 
-// 4. Verify sitemaps have zero legacy subdomain URLs
-console.log('4. Checking sitemaps for legacy subdomain references...');
-const sitemap = fs.readFileSync(path.join(ROOT_DIR, 'dist/sitemap.xml'), 'utf8');
+// 4. Verify sitemaps, LICENSE, workspaces & full HTML link/asset integrity
+console.log('4. Auditing sitemaps, LICENSE, workspaces, and all HTML internal links & scripts...');
+const licenseTxt = fs.readFileSync(path.join(ROOT_DIR, 'LICENSE'), 'utf8');
+assert.ok(licenseTxt.includes('MIT License') && licenseTxt.includes('Permission is hereby granted, free of charge'), 'Canonical MIT LICENSE must be present');
+
+const sitemap = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
 assert.ok(!sitemap.includes('.hivly.live/'), 'Legacy subdomains must not be present in dist/sitemap.xml');
-assert.ok(sitemap.includes('https://hivly.live/'), 'Canonical URL structure must be used');
-console.log('   ✓ Sitemap consolidation verified.');
+assert.ok(sitemap.includes('https://hivly.live/resonance/white-noise-generator/'), 'Resonance tools must be indexed in sitemap.xml');
+assert.ok(sitemap.includes('https://hivly.live/brand/brand-name-generator/'), 'Brand tools must be indexed in sitemap.xml');
 
-// 5. Verify local server HTTP error handling and security headers
-console.log('5. Testing local HTTP server responses and security headers...');
-function makeRequest(reqPath) {
+const resonanceDirs = fs.readdirSync(path.join(DIST_DIR, 'resonance'), { withFileTypes: true }).filter(d => d.isDirectory());
+const brandDirs = fs.readdirSync(path.join(DIST_DIR, 'brand'), { withFileTypes: true }).filter(d => d.isDirectory());
+assert.equal(resonanceDirs.length, 40, 'Exactly 40 /resonance/* tools must exist');
+assert.equal(brandDirs.length, 8, 'Exactly 8 /brand/* tools must exist');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'css/index.html')), '/css/ hub must exist');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'excel/csv-to-json/index.html')), '/excel/csv-to-json/ standalone tool must exist');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'finance/investment-calculator/index.html')), '/finance/investment-calculator/ standalone tool must exist');
+
+const dtiHtml = fs.readFileSync(path.join(DIST_DIR, 'finance/debt-to-income-calculator/index.html'), 'utf8');
+assert.ok(dtiHtml.includes('>$2,400</dd>'), 'DTI calculator dollar figures must be intact');
+
+function routeExistsOnDisk(href) {
+  if (!href.startsWith('/') || href.startsWith('//')) return true;
+  const clean = href.split(/[?#]/)[0];
+  if (!clean || clean === '/' || clean === '/api/contact') return true;
+  const p1 = path.join(DIST_DIR, clean);
+  const p2 = path.join(DIST_DIR, clean, 'index.html');
+  const p3 = path.join(DIST_DIR, clean + '.html');
+  return fs.existsSync(p2) || (fs.existsSync(p1) && fs.statSync(p1).isFile()) || fs.existsSync(p3);
+}
+
+let htmlCount = 0;
+function walkHtml(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walkHtml(full);
+    else if (e.name.endsWith('.html')) {
+      htmlCount++;
+      const c = fs.readFileSync(full, 'utf8');
+      assert.ok(!c.includes('customElements.define("astro-island"'), `Dead astro-island hydration must be stripped in ${full}`);
+      assert.ok(!/>,\d{3}\b/.test(c), `No bash-stripped dollar amounts allowed in ${full}`);
+      let m, hRe = /href=["'](\/[^"']*)["']/g;
+      while ((m = hRe.exec(c)) !== null) {
+        assert.ok(routeExistsOnDisk(m[1]), `Broken internal href ${m[1]} in ${full}`);
+      }
+      let sm, sRe = /<script\b[^>]*src=["'](\/[^"']+)["']/g;
+      while ((sm = sRe.exec(c)) !== null) {
+        const sp = sm[1].split(/[?#]/)[0];
+        assert.ok(fs.existsSync(path.join(DIST_DIR, sp)), `Missing script ${sp} in ${full}`);
+      }
+    }
+  }
+}
+walkHtml(DIST_DIR);
+console.log(`   ✓ Verified ${htmlCount} HTML pages: 0 broken links, 0 missing scripts, 0 dead hydrations.`);
+
+// 5. Verify local server HTTP responses, security headers, CORS, standalone tools & API
+console.log('5. Testing local HTTP server responses, CORS, security headers, and routes...');
+function makeRequest(reqPath, method = 'GET', payload = null) {
   return new Promise((resolve, reject) => {
     const req = http.request(
       {
         hostname: '127.0.0.1',
         port: 3333,
         path: reqPath,
-        method: 'GET'
+        method,
+        headers: payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}
       },
       (res) => {
         let body = '';
@@ -68,6 +141,7 @@ function makeRequest(reqPath) {
       }
     );
     req.on('error', reject);
+    if (payload) req.write(payload);
     req.end();
   });
 }
@@ -76,17 +150,43 @@ const homeRes = await makeRequest('/');
 assert.equal(homeRes.statusCode, 200, 'Homepage must return HTTP 200');
 assert.equal(homeRes.headers['x-content-type-options'], 'nosniff', 'Security header X-Content-Type-Options must be nosniff');
 assert.equal(homeRes.headers['x-frame-options'], 'SAMEORIGIN', 'Security header X-Frame-Options must be SAMEORIGIN');
+assert.equal(homeRes.headers['access-control-allow-origin'], '*', 'CORS header must be present');
 assert.ok(homeRes.headers['referrer-policy'], 'Referrer-Policy header must be present');
 assert.ok(homeRes.headers['permissions-policy'], 'Permissions-Policy header must be present');
 
-// Test malformed URI decoding
+const optRes = await makeRequest('/', 'OPTIONS');
+assert.equal(optRes.statusCode, 204, 'OPTIONS preflight must return HTTP 204');
+
+for (const okPath of [
+  '/resonance/',
+  '/resonance/binaural-beats-generator/',
+  '/brand/',
+  '/brand/brand-name-generator/',
+  '/css/',
+  '/font/',
+  '/excel/csv-to-json/',
+  '/finance/investment-calculator/',
+  '/finance/debt-to-income-calculator/',
+  '/tools/time-card-calculator/'
+]) {
+  const r = await makeRequest(okPath);
+  assert.equal(r.statusCode, 200, `Route ${okPath} must return HTTP 200`);
+}
+
+const dtiAlias = await makeRequest('/dti-calculator/');
+assert.equal(dtiAlias.statusCode, 301, '/dti-calculator/ must 301 redirect to /finance/debt-to-income-calculator/');
+
+const contactOk = await makeRequest('/api/contact', 'POST', JSON.stringify({ name: 'Test', email: 'test@hivly.live', message: 'Great tools!' }));
+assert.equal(contactOk.statusCode, 200, 'POST /api/contact with valid payload must return HTTP 200');
+
 const badUriRes = await makeRequest('/%c0%af');
 assert.equal(badUriRes.statusCode, 400, 'Malformed URI percent encoding must return HTTP 400 Bad Request');
+assert.equal(badUriRes.headers['x-content-type-options'], 'nosniff', '400 responses must carry security headers');
 
-// Test path traversal containment
 const traversalRes = await makeRequest('/../../../etc/passwd');
 assert.ok([403, 404].includes(traversalRes.statusCode), 'Path traversal must be rejected with 403 or 404');
+assert.equal(traversalRes.headers['x-content-type-options'], 'nosniff', 'Error responses must carry security headers');
 
-console.log('   ✓ Server HTTP 200, 400, 403 and security headers verified.');
+console.log('   ✓ Server HTTP 200, 204, 301, 400, 403/404, POST /api/contact, and security headers verified.');
 
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

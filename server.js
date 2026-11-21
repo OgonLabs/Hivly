@@ -80,15 +80,63 @@ function getToolIndex(toolName) {
   return routeCache.get(toolName);
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()'
+};
+
+function withSecurityHeaders(extra = {}) {
+  return { ...SECURITY_HEADERS, ...extra };
+}
+
 const server = http.createServer((req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, withSecurityHeaders({
+      'Allow': 'GET, HEAD, OPTIONS',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Range'
+    }));
+    res.end();
+    return;
+  }
+
+  // Route /api/contact (Lightweight local/stateless contact acknowledgement)
+  const reqCleanPath = (req.url || '/').split('?')[0];
+  if (reqCleanPath === '/api/contact' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { if (body.length < 16384) body += chunk; });
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body || '{}');
+        if (data.website) {
+          res.writeHead(200, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+          return res.end(JSON.stringify({ ok: true }));
+        }
+        if (!data.name || !data.email || !data.message) {
+          res.writeHead(400, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+          return res.end(JSON.stringify({ ok: false, error: 'Please fill in your name, email and message.' }));
+        }
+        res.writeHead(200, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+        res.end(JSON.stringify({ ok: true }));
+      } catch {
+        res.writeHead(400, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+        res.end(JSON.stringify({ ok: false, error: 'Invalid JSON payload.' }));
+      }
+    });
+    return;
+  }
+
   // Only handle GET and HEAD
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     const custom405 = path.join(DIST_DIR, 'error', '405', 'index.html');
     if (fs.existsSync(custom405)) {
-      res.writeHead(405, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(405, withSecurityHeaders({ 'Content-Type': 'text/html; charset=utf-8', 'Allow': 'GET, HEAD, OPTIONS' }));
       return fs.createReadStream(custom405).pipe(res);
     }
-    res.writeHead(405, { 'Content-Type': 'text/plain' });
+    res.writeHead(405, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD, OPTIONS' }));
     res.end('Method Not Allowed');
     return;
   }
@@ -103,7 +151,7 @@ const server = http.createServer((req, res) => {
       const sub = parts[0];
       const cleanPath = req.url.split('?')[0].replace(/^\/+|\/+$/g, '');
       const target = cleanPath.startsWith(sub + '/') ? '/' + cleanPath + '/' : '/' + sub + '/' + (cleanPath ? cleanPath + '/' : '');
-      res.writeHead(301, { 'Location': 'https://hivly.live' + target });
+      res.writeHead(301, withSecurityHeaders({ 'Location': 'https://hivly.live' + target }));
       res.end();
       return;
     }
@@ -118,7 +166,7 @@ const server = http.createServer((req, res) => {
     const errorFilePath = path.join(DIST_DIR, 'error', codeNum, 'index.html');
     const urlObj = new URL(req.url, 'http://localhost');
     if (urlObj.searchParams.get('status') === 'real' && fs.existsSync(errorFilePath)) {
-      res.writeHead(parseInt(codeNum, 10), { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(parseInt(codeNum, 10), withSecurityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
       return fs.createReadStream(errorFilePath).pipe(res);
     }
   }
@@ -131,17 +179,14 @@ const server = http.createServer((req, res) => {
     }
   }
 
+  // Legacy DTI slug alias
+  if (cleanUrl === '/dti-calculator' || cleanUrl === '/dti-calculator/' || cleanUrl === '/finance/dti-calculator' || cleanUrl === '/finance/dti-calculator/') {
+    res.writeHead(301, withSecurityHeaders({ Location: '/finance/debt-to-income-calculator/' }));
+    res.end();
+    return;
+  }
+
   // Route /sitemap.xml (Single Comprehensive Sitemap)
-  if (cleanUrl === '/finance/investment-calculator' || cleanUrl === '/finance/investment-calculator/') {
-    res.writeHead(301, { Location: '/finance/investment-return-calculator/' });
-    res.end();
-    return;
-  }
-  if (cleanUrl === '/excel/csv-to-json' || cleanUrl === '/excel/csv-to-json/') {
-    res.writeHead(301, { Location: '/excel/excel-to-json/' });
-    res.end();
-    return;
-  }
   if (cleanUrl === '/sitemap.xml' || cleanUrl === '/sitemap-all.xml') {
     const rootSitemap = path.join(DIST_DIR, 'sitemap.xml');
     if (fs.existsSync(rootSitemap)) {
@@ -151,12 +196,12 @@ const server = http.createServer((req, res) => {
 
   let filePath = getSafePath(req.url);
   if (filePath === null) {
-    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.writeHead(400, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }));
     res.end('Bad Request: Malformed URI');
     return;
   }
   if (filePath === false) {
-    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.writeHead(403, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }));
     res.end('Forbidden');
     return;
   }
@@ -180,10 +225,11 @@ const server = http.createServer((req, res) => {
 
       // Missing _astro dynamic imports return stub ES module to avoid console/hydration errors
       if (cleanPath.startsWith('_astro/') && cleanPath.endsWith('.js')) {
-        res.writeHead(200, {
+        res.writeHead(200, withSecurityHeaders({
           'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'no-cache, no-store'
-        });
+          'Cache-Control': 'no-cache, no-store',
+          'Access-Control-Allow-Origin': '*'
+        }));
         res.end('export default function() { return function() {}; }; export const client = {};');
         return;
       }
@@ -196,7 +242,7 @@ const server = http.createServer((req, res) => {
 
       // Redirect deleted editorial sections to homepage
       if (/^(?:guides|blog|recipes|author)(?:\/.*)?$/i.test(cleanPath)) {
-        res.writeHead(302, { 'Location': '/' });
+        res.writeHead(302, withSecurityHeaders({ 'Location': '/' }));
         res.end();
         return;
       }
@@ -207,13 +253,13 @@ const server = http.createServer((req, res) => {
         if (candidate && fs.existsSync(candidate)) {
           const rel = path.relative(DIST_DIR, candidate);
           const cat = rel.split(path.sep)[0];
-          res.writeHead(301, { 'Location': '/' + cat + '/' + parts[0] + '/' });
+          res.writeHead(301, withSecurityHeaders({ 'Location': '/' + cat + '/' + parts[0] + '/' }));
           res.end();
           return;
         }
       } else if (parts.length === 2 && parts[0] === 'ai') {
         // Fallback for missing AI sub-tools to /ai/ hub page
-        res.writeHead(302, { 'Location': '/ai/' });
+        res.writeHead(302, withSecurityHeaders({ 'Location': '/ai/' }));
         res.end();
         return;
       }
@@ -221,11 +267,11 @@ const server = http.createServer((req, res) => {
       // Check 404 page
       const custom404 = path.join(DIST_DIR, '404.html');
       if (fs.existsSync(custom404)) {
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(404, withSecurityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
         return fs.createReadStream(custom404).pipe(res);
       }
 
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.writeHead(404, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }));
       res.end('404 Not Found');
       return;
     }
@@ -237,10 +283,10 @@ const server = http.createServer((req, res) => {
       }
       const custom404 = path.join(DIST_DIR, '404.html');
       if (fs.existsSync(custom404)) {
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(404, withSecurityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
         return fs.createReadStream(custom404).pipe(res);
       }
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.writeHead(404, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }));
       res.end('Directory Index Not Found');
       return;
     }
@@ -253,13 +299,10 @@ function serveFile(targetPath, req, res) {
   const ext = path.extname(targetPath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-  const headers = {
+  const headers = withSecurityHeaders({
     'Content-Type': contentType,
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'SAMEORIGIN',
-    'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()'
-  };
+    'Access-Control-Allow-Origin': '*'
+  });
 
   // Cache headers
   if (targetPath.includes('/_astro/')) {
@@ -285,10 +328,10 @@ function serveFile(targetPath, req, res) {
   } catch (err) {
     const custom500 = path.join(DIST_DIR, '500.html');
     if (fs.existsSync(custom500)) {
-      res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(500, withSecurityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
       return fs.createReadStream(custom500).pipe(res);
     }
-    res.writeHead(500, { 'Content-Type': 'text/plain' });
+    res.writeHead(500, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }));
     res.end('Internal Server Error');
   }
 }

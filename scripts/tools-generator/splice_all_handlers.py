@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Splice all updated, cryptographically verified, and dynamic tool handlers
-into /root/hivly/dist/js/hivly-core-engine.js.
+into dist/js/hivly-core-engine.js.
 Uses relative paths from __file__.
 """
 import os
