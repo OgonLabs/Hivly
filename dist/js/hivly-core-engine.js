@@ -328,6 +328,35 @@
     downloadBlob(blob, filename);
   }
 
+  // Vector print helper using isolated hidden iframe for document fidelity
+  function printStyledDocument(sheetEl, title = 'Document') {
+    if (!sheetEl) return window.print();
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><title>${escapeHtml(title)}</title>
+    <style>
+      @page { size: A4; margin: 0; }
+      body { margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #0f172a; }
+      * { box-sizing: border-box; }
+      svg { max-width: 100%; height: auto; }
+    </style></head><body>${sheetEl.outerHTML || sheetEl.innerHTML}</body></html>`);
+    doc.close();
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      setTimeout(() => iframe.remove(), 1500);
+    }, 300);
+  }
+  window.printStyledDocument = printStyledDocument;
+
   // Safe setter that NEVER overwrites heading elements and completely prevents NaN / Infinity leaks
   function setSafeText(el, val, fallback) {
     if (!el || el.matches('h1, h2, h3, h4, h5, h6')) return;
@@ -22662,7 +22691,8 @@
       const dlBtn = Array.from(island ? island.querySelectorAll('button') : []).find(b => (b.textContent || '').includes('Download PDF') || (b.textContent || '').includes('Print'));
       if (dlBtn) {
         dlBtn.onclick = () => {
-          window.print();
+          const mount = island.querySelector('[data-paper-sheet]') || island.querySelector('svg')?.parentElement || island;
+          printStyledDocument(mount, ctx.tool || 'Print Template');
         };
       }
     }
@@ -27133,7 +27163,7 @@
 
         const exportPrintablePdf = async () => {
           const svg = previewHost.querySelector('svg');
-          if (!svg) return window.print();
+          if (!svg) return printStyledDocument(previewHost.querySelector('[data-paper-sheet]') || previewHost, ctx.tool || 'Printable Document');
           try {
             if (!window.PDFLib) {
               await new Promise((res, rej) => {
@@ -27178,7 +27208,7 @@
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 5000);
           } catch {
-            window.print();
+            printStyledDocument(previewHost.querySelector('[data-paper-sheet]') || previewHost, ctx.tool || 'Printable Document');
           }
         };
 
@@ -27187,7 +27217,10 @@
         sidebar.querySelectorAll('button:not([aria-pressed])').forEach(btn => {
           const t = (btn.textContent || '').toLowerCase();
           if (t.includes('pdf')) btn.onclick = exportPrintablePdf;
-          else if (t.includes('print')) btn.onclick = () => window.print();
+          else if (t.includes('print')) btn.onclick = () => {
+            const mount = previewHost.querySelector('[data-paper-sheet]') || previewHost;
+            printStyledDocument(mount, ctx.tool || 'Printable Document');
+          };
           else if (t.includes('svg') || t.includes('download')) btn.onclick = () => {
             const svg = previewHost.querySelector('svg');
             if (svg) downloadFile(svg.outerHTML, `${ctx.tool || 'printable'}.svg`, 'image/svg+xml');
