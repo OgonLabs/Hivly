@@ -1288,31 +1288,58 @@
     // 7. Prime Factorization
     if (ctx.path.includes('prime-factor')) {
       const inp = island.querySelector('input');
-      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
-      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+      const heroCard = island.querySelector('[class*="border-[var(--accent)]"], .rounded-2xl.border.p-6, .text-center');
+      const heroTitle = heroCard?.firstElementChild;
+      const heroVal = heroCard?.querySelector('.text-3xl, .text-4xl') || heroCard?.children[1];
+      const treeOl = island.querySelector('ol');
 
       function calcPrimes() {
         let n = parseInt(inp?.value || '60', 10);
         if (isNaN(n) || n < 2) {
-          if (hero) hero.textContent = 'Enter an integer ≥ 2';
+          if (heroTitle) heroTitle.textContent = 'Prime factorization';
+          if (heroVal) heroVal.innerHTML = 'Enter an integer ≥ 2<div class="mt-2 text-sm text-[var(--muted)]">Please enter a whole number 2 or greater</div>';
+          if (treeOl) treeOl.innerHTML = '<li class="text-[var(--muted)] text-xs">Enter a number 2 or greater to see factor tree</li>';
           return;
         }
         const original = n;
         const factors = {};
-        for (let d = 2; d * d <= n; d++) {
-          while (n % d === 0) {
+        const steps = [];
+        let curr = n;
+        for (let d = 2; d * d <= curr; d++) {
+          while (curr % d === 0) {
             factors[d] = (factors[d] || 0) + 1;
-            n /= d;
+            steps.push({ num: curr, factor: d, rem: curr / d });
+            curr = curr / d;
           }
         }
-        if (n > 1) factors[n] = (factors[n] || 0) + 1;
+        if (curr > 1) {
+          factors[curr] = (factors[curr] || 0) + 1;
+          steps.push({ num: curr, factor: curr, rem: 1 });
+        }
 
+        const isPrime = Object.keys(factors).length === 1 && factors[original] === 1;
         const supMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
         const expr = Object.entries(factors).map(([p, cnt]) => cnt > 1 ? `${p}${cnt.toString().split('').map(c => supMap[c] || c).join('')}` : p).join(' × ');
         const flatList = Object.entries(factors).flatMap(([p, cnt]) => Array(cnt).fill(p)).join(' × ');
 
-        if (hero) hero.textContent = expr;
-        if (sub) sub.textContent = `${original} = ${flatList}`;
+        if (heroTitle) {
+          heroTitle.textContent = `Prime factorization of ${original}${isPrime ? ' (Prime number)' : ''}`;
+        }
+        if (heroVal) {
+          heroVal.innerHTML = `${expr}<div class="mt-2 text-sm text-[var(--muted)]">${original} = ${flatList}</div>`;
+        }
+
+        if (treeOl) {
+          treeOl.innerHTML = steps.map((s, idx) => `
+            <li class="flex items-center gap-2" style="padding-left:${idx * 1.25}rem">
+              <span class="text-[var(--muted)]">${s.num}</span>
+              <span class="text-[var(--muted)]">=</span>
+              <span class="font-bold text-[var(--accent-deep)]">${s.factor}</span>
+              <span class="text-[var(--muted)]">×</span>
+              <span class="text-[var(--ink)]">${s.rem}</span>
+            </li>
+          `).join('');
+        }
       }
       if (inp) inp.addEventListener('input', calcPrimes);
       calcPrimes();
@@ -1322,36 +1349,69 @@
     // 8. Quadratic Formula
     if (ctx.path.includes('quadratic')) {
       const inps = island.querySelectorAll('input');
-      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums, .break-words');
-      const discCard = Array.from(island.querySelectorAll('div, dl div')).find(d => (d.textContent || '').includes('Discriminant'));
+      const heroCard = island.querySelector('[class*="border-[var(--accent)]"], .rounded-2xl.border.p-6, .text-center');
+      const heroTitle = heroCard?.firstElementChild;
+      const heroVal = heroCard?.querySelector('.text-3xl, .text-4xl') || heroCard?.children[1];
+      const statCards = Array.from(island.querySelectorAll('.grid.grid-cols-2 > div, .grid.sm\\:grid-cols-3 > div'));
+      const bottomNote = island.querySelector('p.text-sm:last-child');
 
       function calcQuadFormula() {
-        const a = safeNum(inps[0]?.value, 1);
-        const b = safeNum(inps[1]?.value, -5);
-        const c = safeNum(inps[2]?.value, 6);
+        if (inps.length < 3) return;
+        const a = safeNum(inps[0].value, 1);
+        const b = safeNum(inps[1].value, -5);
+        const c = safeNum(inps[2].value, 6);
+
+        const bStr = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+        const cStr = c >= 0 ? `+ ${c}` : `- ${Math.abs(c)}`;
+        if (heroTitle) {
+          heroTitle.textContent = `Roots of ${a}x² ${bStr}x ${cStr} = 0`;
+        }
 
         if (a === 0) {
-          if (hero) hero.textContent = 'a cannot be 0';
+          if (heroVal) heroVal.innerHTML = '<span class="break-words text-rose-500">a cannot be 0 (linear equation)</span><div class="mt-2 text-sm text-[var(--muted)]">Linear root: x = ' + (b !== 0 ? (-c / b).toFixed(3) : 'Undefined') + '</div>';
+          if (statCards[0]) statCards[0].querySelector('.font-mono').textContent = '—';
+          if (statCards[1]) statCards[1].querySelector('.font-mono').textContent = 'Linear';
+          if (statCards[2]) statCards[2].querySelector('.font-mono').textContent = '—';
+          if (bottomNote) bottomNote.textContent = 'Quadratic coefficient a cannot be zero.';
           return;
         }
 
         const D = (b * b) - (4 * a * c);
-        if (discCard) {
-          const dVal = discCard.querySelector('.font-bold, dd');
-          if (dVal) dVal.textContent = D.toString();
+        const axis = (-b / (2 * a));
+
+        if (statCards[0]) {
+          const el = statCards[0].querySelector('.font-mono');
+          if (el) el.textContent = Number(D.toFixed(3)).toString();
+        }
+        if (statCards[1]) {
+          const el = statCards[1].querySelector('.font-mono');
+          if (el) el.textContent = D > 0 ? 'Two real' : D === 0 ? 'One real' : 'Two complex';
+        }
+        if (statCards[2]) {
+          const el = statCards[2].querySelector('.font-mono');
+          if (el) el.textContent = Number(axis.toFixed(3)).toString();
         }
 
         if (D > 0) {
           const x1 = (-b + Math.sqrt(D)) / (2 * a);
           const x2 = (-b - Math.sqrt(D)) / (2 * a);
-          if (hero) hero.textContent = `x = ${Number(x1.toFixed(3))},  x = ${Number(x2.toFixed(3))}`;
+          if (heroVal) {
+            heroVal.innerHTML = `<span class="break-words">x = ${Number(x1.toFixed(3))},  ${Number(x2.toFixed(3))}</span><div class="mt-2 text-sm text-[var(--muted)]">x = (−b ± √(b² − 4ac)) ÷ 2a = (−(${b}) ± √(${Number(D.toFixed(3))})) ÷ ${2 * a}</div>`;
+          }
+          if (bottomNote) bottomNote.textContent = 'Two distinct real roots.';
         } else if (D === 0) {
           const x = -b / (2 * a);
-          if (hero) hero.textContent = `x = ${Number(x.toFixed(3))}`;
+          if (heroVal) {
+            heroVal.innerHTML = `<span class="break-words">x = ${Number(x.toFixed(3))}</span><div class="mt-2 text-sm text-[var(--muted)]">x = −b ÷ 2a = −(${b}) ÷ ${2 * a}</div>`;
+          }
+          if (bottomNote) bottomNote.textContent = 'One repeated real root.';
         } else {
-          const real = (-b / (2 * a)).toFixed(2);
-          const imag = (Math.sqrt(-D) / (2 * a)).toFixed(2);
-          if (hero) hero.textContent = `x = ${real} ± ${imag}i`;
+          const real = (-b / (2 * a)).toFixed(3);
+          const imag = (Math.sqrt(-D) / (2 * a)).toFixed(3);
+          if (heroVal) {
+            heroVal.innerHTML = `<span class="break-words">x = ${Number(real)} ± ${Number(imag)}i</span><div class="mt-2 text-sm text-[var(--muted)]">x = (−b ± i√(4ac − b²)) ÷ 2a = (−(${b}) ± i√(${Number((-D).toFixed(3))})) ÷ ${2 * a}</div>`;
+          }
+          if (bottomNote) bottomNote.textContent = 'Two complex conjugate roots (parabola does not cross x-axis).';
         }
       }
       inps.forEach(i => i.addEventListener('input', calcQuadFormula));
@@ -1396,8 +1456,9 @@
     // 10. Combination & Permutation
     if (ctx.path.includes('combination') || ctx.path.includes('permutation')) {
       const inps = island.querySelectorAll('input');
-      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
-      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+      const heroCard = island.querySelector('[class*="border-[var(--accent)]"], .rounded-2xl.border.p-6, .text-center');
+      const heroTitle = heroCard?.firstElementChild;
+      const heroVal = heroCard?.querySelector('.text-3xl, .text-4xl') || heroCard?.children[1];
       const permBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('nPr') || (b.textContent || '').includes('Permutation'));
       const combBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('nCr') || (b.textContent || '').includes('Combination'));
       let isPerm = false;
@@ -1416,12 +1477,21 @@
         let res = 1;
         if (isPerm) {
           res = fact(n) / fact(n - r);
-          if (hero) hero.textContent = res.toLocaleString();
-          if (sub) sub.textContent = `nPr = ${n}! ÷ (${n} − ${r})! = ${res.toLocaleString()}`;
+          if (heroTitle) heroTitle.textContent = `${n}P${r} — permutations (order matters)`;
+          if (heroVal) heroVal.innerHTML = `${res.toLocaleString()}<div class="mt-2 text-sm text-[var(--muted)]">nPr = n! ÷ (n − r)! = ${n}! ÷ (${n - r})!</div>`;
         } else {
           res = fact(n) / (fact(r) * fact(n - r));
-          if (hero) hero.textContent = res.toLocaleString();
-          if (sub) sub.textContent = `nCr = ${n}! ÷ (${r}! × (${n} − ${r})!) = ${res.toLocaleString()}`;
+          if (heroTitle) heroTitle.textContent = `${n}C${r} — combinations (order ignored)`;
+          if (heroVal) heroVal.innerHTML = `${res.toLocaleString()}<div class="mt-2 text-sm text-[var(--muted)]">nCr = n! ÷ (r! × (n − r)!) = ${n}! ÷ (${r}! × ${n - r}!)</div>`;
+        }
+
+        if (combBtn && permBtn) {
+          combBtn.className = !isPerm
+            ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]'
+            : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          permBtn.className = isPerm
+            ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]'
+            : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
         }
       }
 
@@ -1438,23 +1508,53 @@
     // 11. Scientific Notation Converter
     if (ctx.path.includes('scientific-notation')) {
       const inp = island.querySelector('input');
-      const hero = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
-      const sub = island.querySelector('.mt-2.text-sm, p.text-sm');
+      const heroCard = island.querySelector('[class*="border-[var(--accent)]"], .rounded-2xl.border.p-6, .text-center');
+      const heroTitle = heroCard?.firstElementChild;
+      const heroVal = heroCard?.querySelector('.text-3xl, .text-4xl') || heroCard?.children[1];
+      const toSciBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('scientific'));
+      const toDecBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('decimal'));
+      let mode = 'toSci';
 
       function calcSciNotation() {
-        const val = parseFloat(inp?.value || '12345');
-        if (isNaN(val) || !hero) return;
-        const sci = val.toExponential();
-        const [coef, exp] = sci.split('e');
-        const supExp = exp.replace('+', '').split('').map(c => ({'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'}[c] || c)).join('');
-        hero.textContent = `${Number(parseFloat(coef).toFixed(4))} × 10${supExp}`;
-        if (sub) sub.textContent = `Also written as ${sci}`;
+        const val = (inp?.value || '450000').trim();
+        if (!val) return;
+        const supMap = { '-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+
+        if (mode === 'toSci') {
+          const num = parseFloat(val);
+          if (isNaN(num)) return;
+          const sci = num.toExponential();
+          const [coef, exp] = sci.split('e');
+          const cleanExp = exp.replace('+', '');
+          const supExp = cleanExp.split('').map(c => supMap[c] || c).join('');
+          if (heroTitle) heroTitle.textContent = `Scientific notation for ${val}`;
+          if (heroVal) heroVal.innerHTML = `${Number(parseFloat(coef).toFixed(4))} × 10${supExp}<div class="mt-2 text-sm text-[var(--muted)]">Standard engineering format: ${sci}</div>`;
+        } else {
+          const num = Number(val);
+          if (heroTitle) heroTitle.textContent = `Decimal equivalent for ${val}`;
+          if (heroVal) heroVal.innerHTML = `${isNaN(num) ? 'Invalid' : num.toLocaleString('en-US', { maximumFractionDigits: 10 })}<div class="mt-2 text-sm text-[var(--muted)]">Expanded decimal representation</div>`;
+        }
       }
+
+      if (toSciBtn && toDecBtn) {
+        toSciBtn.onclick = () => {
+          mode = 'toSci';
+          toSciBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          toDecBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          calcSciNotation();
+        };
+        toDecBtn.onclick = () => {
+          mode = 'toDec';
+          toDecBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          toSciBtn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          calcSciNotation();
+        };
+      }
+
       if (inp) inp.addEventListener('input', calcSciNotation);
       calcSciNotation();
       return;
     }
-
 
     // Fraction Calculator
     if (ctx.path.includes('fraction')) {
@@ -1495,36 +1595,6 @@
 
       inputs.forEach(i => i.addEventListener('input', calcFraction));
       calcFraction();
-    }
-
-    // Quadratic Formula
-    if (ctx.path.includes('quadratic')) {
-      const inputs = island.querySelectorAll('input[type="number"]');
-      const resDisplay = island.querySelector('.text-2xl.font-bold, .text-3xl.font-bold, .tabular-nums');
-      if (inputs.length >= 3 && resDisplay) {
-        function calcQuad() {
-          const a = parseFloat(inputs[0].value) || 1;
-          const b = parseFloat(inputs[1].value) || 0;
-          const c = parseFloat(inputs[2].value) || 0;
-          const disc = b * b - 4 * a * c;
-
-          if (disc > 0) {
-            const x1 = (-b + Math.sqrt(disc)) / (2 * a);
-            const x2 = (-b - Math.sqrt(disc)) / (2 * a);
-            setSafeText(resDisplay, `x₁ = ${x1.toFixed(3)}, x₂ = ${x2.toFixed(3)}`);
-          } else if (disc === 0) {
-            const x = -b / (2 * a);
-            setSafeText(resDisplay, `x = ${x.toFixed(3)} (one real root)`);
-          } else {
-            const real = (-b / (2 * a)).toFixed(3);
-            const imag = (Math.sqrt(-disc) / (2 * a)).toFixed(3);
-            setSafeText(resDisplay, `${real} ± ${imag}i (complex roots)`);
-          }
-        }
-        inputs.forEach(i => i.addEventListener('input', calcQuad));
-        calcQuad();
-      }
-      return;
     }
 
     // 14. Scientific Calculator (/math/scientific-calculator/)
@@ -2558,6 +2628,1348 @@
     calculate();
   }
 
+
+  // ------------------------------------------
+  // 5B. FINANCE SUITE DEDICATED OVERHAULS (16 Tools)
+  // Replaces generic fallback textareas with rich interactive calculators
+  // ------------------------------------------
+  function setupFinanceGenericOverhauls(ctx) {
+    const area = document.getElementById('tool-interactive-area');
+    if (!area) return false;
+
+    const island = area.closest('astro-island');
+    const slug = (island && island.getAttribute('data-tool')) || ctx.tool || '';
+    const path = ctx.path || '';
+
+    const fmt = (v, s = '$') => {
+      const r = Math.round(v);
+      return r < 0 ? `-${s}${Math.abs(r).toLocaleString()}` : `${s}${r.toLocaleString()}`;
+    };
+    const fmtDec = (v, s = '$', d = 2) => {
+      const isNeg = v < 0;
+      const str = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+      return isNeg ? `-${s}${str}` : `${s}${str}`;
+    };
+
+    // 1. Bill Splitter
+    if (slug === 'bill-splitter' || path.includes('bill-splitter')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Total Per Person</p>
+            <div id="bs-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$35.40</div>
+            <p id="bs-sub" class="text-xs text-[var(--ink-soft)] mt-1">Includes $5.40 tip each (18% tip on $120.00)</p>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Bill Per Person</span>
+                <span id="bs-bill-per-person" class="text-sm font-bold text-[var(--ink)] font-mono">$30.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Tip Per Person</span>
+                <span id="bs-tip-per-person" class="text-sm font-bold text-amber-500 font-mono">$5.40</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Total Tip</span>
+                <span id="bs-total-tip" class="text-sm font-bold text-[var(--ink)] font-mono">$21.60</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Total Bill + Tip</span>
+                <span id="bs-total-bill" class="text-sm font-bold text-[var(--ink)] font-mono">$141.60</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Bill Amount ($)</label>
+              <input type="number" id="bs-amount" value="120" min="0" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-2">Tip Percentage</label>
+                <div class="flex flex-wrap gap-1.5" id="bs-tip-btns">
+                  <button type="button" data-tip="0" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">0%</button>
+                  <button type="button" data-tip="10" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">10%</button>
+                  <button type="button" data-tip="15" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">15%</button>
+                  <button type="button" data-tip="18" class="rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] px-2.5 py-1 text-xs font-semibold cursor-pointer">18%</button>
+                  <button type="button" data-tip="20" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">20%</button>
+                  <button type="button" data-tip="25" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">25%</button>
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                  <span class="text-xs text-[var(--muted)]">Custom Tip %:</span>
+                  <input type="number" id="bs-tip" value="18" min="0" max="100" class="w-20 px-2 py-1 text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Number of People</label>
+              <div class="flex items-center gap-2">
+                <button type="button" id="bs-dec" class="w-9 h-9 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">-</button>
+                <input type="number" id="bs-people" value="4" min="1" max="100" class="w-24 text-center py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono font-bold focus:outline-none" />
+                <button type="button" id="bs-inc" class="w-9 h-9 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">+</button>
+              </div>
+              <div class="pt-2">
+                <label class="flex items-center gap-2 cursor-pointer text-xs text-[var(--ink)]">
+                  <input type="checkbox" id="bs-round" class="rounded border-[var(--rule)] cursor-pointer" />
+                  <span>Round up per person to nearest dollar</span>
+                </label>
+              </div>
+              <div class="pt-3">
+                <button type="button" id="bs-copy" class="rounded-xl px-4 py-2 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 shadow-sm transition-all active:scale-95 cursor-pointer">
+                  Copy Bill Summary
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const amtInp = document.getElementById('bs-amount');
+      const tipInp = document.getElementById('bs-tip');
+      const pplInp = document.getElementById('bs-people');
+      const roundCb = document.getElementById('bs-round');
+
+      function calc() {
+        const amt = Math.max(0, parseFloat(amtInp.value) || 0);
+        const tipPct = Math.max(0, parseFloat(tipInp.value) || 0);
+        const ppl = Math.max(1, parseInt(pplInp.value, 10) || 1);
+        const round = roundCb.checked;
+
+        const tipTotal = amt * (tipPct / 100);
+        const billTotal = amt + tipTotal;
+        let perPerson = billTotal / ppl;
+        if (round) perPerson = Math.ceil(perPerson);
+
+        const billPerPerson = amt / ppl;
+        const tipPerPerson = tipTotal / ppl;
+
+        document.getElementById('bs-hero').textContent = fmtDec(perPerson);
+        document.getElementById('bs-sub').textContent = `Includes ${fmtDec(tipPerPerson)} tip each (${tipPct}% tip on ${fmtDec(amt)})`;
+        document.getElementById('bs-bill-per-person').textContent = fmtDec(billPerPerson);
+        document.getElementById('bs-tip-per-person').textContent = fmtDec(tipPerPerson);
+        document.getElementById('bs-total-tip').textContent = fmtDec(tipTotal);
+        document.getElementById('bs-total-bill').textContent = fmtDec(billTotal);
+      }
+
+      [amtInp, tipInp, pplInp, roundCb].forEach(el => {
+        el.addEventListener('input', calc);
+        el.addEventListener('change', calc);
+      });
+
+      document.querySelectorAll('#bs-tip-btns button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          tipInp.value = btn.getAttribute('data-tip');
+          document.querySelectorAll('#bs-tip-btns button').forEach(b => {
+            b.className = b === btn
+              ? 'rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] px-2.5 py-1 text-xs font-semibold cursor-pointer'
+              : 'rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer';
+          });
+          calc();
+        });
+      });
+
+      document.getElementById('bs-dec').addEventListener('click', () => {
+        pplInp.value = Math.max(1, (parseInt(pplInp.value, 10) || 1) - 1);
+        calc();
+      });
+      document.getElementById('bs-inc').addEventListener('click', () => {
+        pplInp.value = (parseInt(pplInp.value, 10) || 1) + 1;
+        calc();
+      });
+
+      document.getElementById('bs-copy').addEventListener('click', () => {
+        const t = `=== BILL SPLIT SUMMARY ===\nBill: ${document.getElementById('bs-total-bill').textContent}\nTip: ${document.getElementById('bs-total-tip').textContent}\nPeople: ${pplInp.value}\nTotal Per Person: ${document.getElementById('bs-hero').textContent}`;
+        copyText(t, document.getElementById('bs-copy'));
+      });
+
+      calc();
+      return true;
+    }
+
+    // 2. Break-Even Calculator
+    if (slug === 'break-even-calculator' || path.includes('break-even')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Break-Even Units Required</p>
+            <div id="be-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">500 Units</div>
+            <p id="be-sub" class="text-xs text-[var(--ink-soft)] mt-1">Requires $25,000 in sales revenue to cover all costs</p>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Break-Even Revenue</span>
+                <span id="be-revenue" class="text-sm font-bold text-[var(--ink)] font-mono">$25,000</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Contribution / Unit</span>
+                <span id="be-contrib-unit" class="text-sm font-bold text-emerald-600 font-mono">$30.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Contribution Ratio</span>
+                <span id="be-contrib-ratio" class="text-sm font-bold text-[var(--ink)] font-mono">60.0%</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Variable Cost Ratio</span>
+                <span id="be-var-ratio" class="text-sm font-bold text-[var(--ink)] font-mono">40.0%</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Total Fixed Costs ($)</label>
+              <input type="number" id="be-fixed" value="15000" min="0" step="500" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <span class="text-[11px] text-[var(--muted)] block">Rent, salaries, software, overhead</span>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Price Per Unit ($)</label>
+              <input type="number" id="be-price" value="50" min="0.01" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <span class="text-[11px] text-[var(--muted)] block">Selling price to customer</span>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Variable Cost Per Unit ($)</label>
+              <input type="number" id="be-varcost" value="20" min="0" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <span class="text-[11px] text-[var(--muted)] block">Materials, shipping, direct labor</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const fInp = document.getElementById('be-fixed');
+      const pInp = document.getElementById('be-price');
+      const vInp = document.getElementById('be-varcost');
+
+      function calcBE() {
+        const fixed = Math.max(0, parseFloat(fInp.value) || 0);
+        const price = Math.max(0.01, parseFloat(pInp.value) || 0.01);
+        const vcost = Math.max(0, parseFloat(vInp.value) || 0);
+
+        const cm = price - vcost;
+        if (cm <= 0) {
+          document.getElementById('be-hero').textContent = 'Cannot Break Even';
+          document.getElementById('be-sub').textContent = 'Variable cost per unit meets or exceeds selling price';
+          return;
+        }
+
+        const units = Math.ceil(fixed / cm);
+        const revenue = units * price;
+        const cmRatio = (cm / price) * 100;
+        const vcRatio = (vcost / price) * 100;
+
+        document.getElementById('be-hero').textContent = `${units.toLocaleString()} Units`;
+        document.getElementById('be-sub').textContent = `Requires ${fmt(revenue)} in sales revenue to cover all costs`;
+        document.getElementById('be-revenue').textContent = fmt(revenue);
+        document.getElementById('be-contrib-unit').textContent = fmtDec(cm);
+        document.getElementById('be-contrib-ratio').textContent = `${cmRatio.toFixed(1)}%`;
+        document.getElementById('be-var-ratio').textContent = `${vcRatio.toFixed(1)}%`;
+      }
+
+      [fInp, pInp, vInp].forEach(i => i.addEventListener('input', calcBE));
+      calcBE();
+      return true;
+    }
+
+    // 3. ROI Calculator
+    if (slug === 'roi-calculator' || path.includes('roi-calculator')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Total Return on Investment (ROI)</p>
+            <div id="roi-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">+65.0%</div>
+            <p id="roi-sub" class="text-xs text-[var(--ink-soft)] mt-1">Annualized CAGR: 18.2% per year over 3 years</p>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Net Profit</span>
+                <span id="roi-profit" class="text-sm font-bold text-emerald-600 font-mono">+$6,500</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Annualized Return</span>
+                <span id="roi-cagr" class="text-sm font-bold text-[var(--ink)] font-mono">18.2% / yr</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Multiple</span>
+                <span id="roi-mult" class="text-sm font-bold text-[var(--ink)] font-mono">1.65x</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Final Value</span>
+                <span id="roi-final" class="text-sm font-bold text-[var(--ink)] font-mono">$16,500</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Initial Investment ($)</label>
+              <input type="number" id="roi-inp-init" value="10000" min="0" step="500" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Final Value / Returned ($)</label>
+              <input type="number" id="roi-inp-end" value="16500" min="0" step="500" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Investment Length (Years)</label>
+              <input type="number" id="roi-inp-years" value="3" min="0.1" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const initInp = document.getElementById('roi-inp-init');
+      const endInp = document.getElementById('roi-inp-end');
+      const yrInp = document.getElementById('roi-inp-years');
+
+      function calcROI() {
+        const init = Math.max(0.01, parseFloat(initInp.value) || 0.01);
+        const end = Math.max(0, parseFloat(endInp.value) || 0);
+        const yrs = Math.max(0.01, parseFloat(yrInp.value) || 1);
+
+        const profit = end - init;
+        const roi = (profit / init) * 100;
+        const mult = end / init;
+        const cagr = (Math.pow(mult, 1 / yrs) - 1) * 100;
+
+        document.getElementById('roi-hero').textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+        document.getElementById('roi-hero').className = roi >= 0
+          ? 'text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono'
+          : 'text-4xl sm:text-5xl font-extrabold text-rose-600 dark:text-rose-400 py-1 font-mono';
+
+        document.getElementById('roi-sub').textContent = `Annualized CAGR: ${cagr.toFixed(1)}% per year over ${yrs} years`;
+        document.getElementById('roi-profit').textContent = `${profit >= 0 ? '+' : ''}${fmt(profit)}`;
+        document.getElementById('roi-cagr').textContent = `${cagr.toFixed(1)}% / yr`;
+        document.getElementById('roi-mult').textContent = `${mult.toFixed(2)}x`;
+        document.getElementById('roi-final').textContent = fmt(end);
+      }
+
+      [initInp, endInp, yrInp].forEach(i => i.addEventListener('input', calcROI));
+      calcROI();
+      return true;
+    }
+
+    // 4. Rule of 72 Calculator
+    if (slug === 'rule-of-72-calculator' || path.includes('rule-of-72')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Time to Double Your Money</p>
+            <div id="r72-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">9.0 Years</div>
+            <p id="r72-sub" class="text-xs text-[var(--ink-soft)] mt-1">At 8.0% annual compound return, $10,000 doubles to $20,000</p>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Rule of 72 Estimate</span>
+                <span id="r72-est" class="text-sm font-bold text-[var(--ink)] font-mono">9.0 yrs</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Exact Compound Time</span>
+                <span id="r72-exact" class="text-sm font-bold text-emerald-600 font-mono">9.01 yrs</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Quadruple (4x) Time</span>
+                <span id="r72-4x" class="text-sm font-bold text-[var(--ink)] font-mono">18.0 yrs</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">8x Growth Time</span>
+                <span id="r72-8x" class="text-sm font-bold text-[var(--ink)] font-mono">27.0 yrs</span>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Annual Interest Rate (%)</label>
+            <input type="number" id="r72-rate" value="8" min="0.1" max="100" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            <div class="flex flex-wrap gap-1.5 pt-2">
+              <span class="text-xs text-[var(--muted)] mr-1">Common benchmarks:</span>
+              <button type="button" data-rate="4" class="r72-quick rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--ink)] cursor-pointer">4% (Bonds)</button>
+              <button type="button" data-rate="7" class="r72-quick rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--ink)] cursor-pointer">7% (Real Stocks)</button>
+              <button type="button" data-rate="10" class="r72-quick rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--ink)] cursor-pointer">10% (S&P 500)</button>
+              <button type="button" data-rate="15" class="r72-quick rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--ink)] cursor-pointer">15% (Growth)</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const rateInp = document.getElementById('r72-rate');
+      function calcR72() {
+        const rate = Math.max(0.1, parseFloat(rateInp.value) || 0.1);
+        const yrs72 = 72 / rate;
+        const exactYrs = Math.log(2) / Math.log(1 + rate / 100);
+
+        document.getElementById('r72-hero').textContent = `${yrs72.toFixed(1)} Years`;
+        document.getElementById('r72-sub').textContent = `At ${rate.toFixed(1)}% annual compound return, $10,000 doubles to $20,000`;
+        document.getElementById('r72-est').textContent = `${yrs72.toFixed(1)} yrs`;
+        document.getElementById('r72-exact').textContent = `${exactYrs.toFixed(2)} yrs`;
+        document.getElementById('r72-4x').textContent = `${(yrs72 * 2).toFixed(1)} yrs`;
+        document.getElementById('r72-8x').textContent = `${(yrs72 * 3).toFixed(1)} yrs`;
+      }
+
+      rateInp.addEventListener('input', calcR72);
+      document.querySelectorAll('.r72-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rateInp.value = btn.getAttribute('data-rate');
+          calcR72();
+        });
+      });
+      calcR72();
+      return true;
+    }
+
+    // 5. VAT & GST Calculator
+    if (slug === 'vat-calculator' || slug === 'gst-calculator' || path.includes('vat-calculator') || path.includes('gst-calculator')) {
+      const isGST = slug.includes('gst') || path.includes('gst');
+      const taxName = isGST ? 'GST' : 'VAT';
+      const defRate = isGST ? 18 : 20;
+
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Final Amount (Gross)</p>
+            <div id="tax-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$120.00</div>
+            <p id="tax-sub" class="text-xs text-[var(--ink-soft)] mt-1">Includes $20.00 ${taxName} at ${defRate}%</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Net (Excl. Tax)</span>
+                <span id="tax-net" class="text-sm font-bold text-[var(--ink)] font-mono">$100.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">${taxName} Amount</span>
+                <span id="tax-amt" class="text-sm font-bold text-amber-500 font-mono">$20.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Gross (Total)</span>
+                <span id="tax-gross" class="text-sm font-bold text-emerald-600 font-mono">$120.00</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Operation Mode</label>
+                <div class="inline-flex rounded-lg border border-[var(--rule)] p-0.5 bg-[var(--bg)]">
+                  <button type="button" id="tax-mode-add" class="rounded-md px-3 py-1 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] cursor-pointer">Add ${taxName}</button>
+                  <button type="button" id="tax-mode-sub" class="rounded-md px-3 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer">Remove ${taxName}</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Base Amount ($)</label>
+                <input type="number" id="tax-inp-amount" value="100" min="0" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">${taxName} Rate (%)</label>
+              <div class="flex flex-wrap gap-1.5" id="tax-quick-rates">
+                <button type="button" data-rate="5" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">5%</button>
+                <button type="button" data-rate="12" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">12%</button>
+                <button type="button" data-rate="${defRate}" class="rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] px-2.5 py-1 text-xs font-semibold cursor-pointer">${defRate}%</button>
+                <button type="button" data-rate="25" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer">25%</button>
+              </div>
+              <input type="number" id="tax-inp-rate" value="${defRate}" min="0" max="100" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      let isAdd = true;
+      const amtInp = document.getElementById('tax-inp-amount');
+      const rateInp = document.getElementById('tax-inp-rate');
+      const addBtn = document.getElementById('tax-mode-add');
+      const subBtn = document.getElementById('tax-mode-sub');
+
+      function calcTax() {
+        const amt = Math.max(0, parseFloat(amtInp.value) || 0);
+        const rate = Math.max(0, parseFloat(rateInp.value) || 0);
+
+        let net = 0, taxAmt = 0, gross = 0;
+        if (isAdd) {
+          net = amt;
+          taxAmt = amt * (rate / 100);
+          gross = net + taxAmt;
+        } else {
+          gross = amt;
+          net = gross / (1 + rate / 100);
+          taxAmt = gross - net;
+        }
+
+        document.getElementById('tax-hero').textContent = fmtDec(isAdd ? gross : net);
+        document.getElementById('tax-sub').textContent = `${isAdd ? 'Gross Total' : 'Net Total'} (${fmtDec(taxAmt)} ${taxName} at ${rate}%)`;
+        document.getElementById('tax-net').textContent = fmtDec(net);
+        document.getElementById('tax-amt').textContent = fmtDec(taxAmt);
+        document.getElementById('tax-gross').textContent = fmtDec(gross);
+      }
+
+      addBtn.onclick = () => {
+        isAdd = true;
+        addBtn.className = 'rounded-md px-3 py-1 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] cursor-pointer';
+        subBtn.className = 'rounded-md px-3 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer';
+        calcTax();
+      };
+      subBtn.onclick = () => {
+        isAdd = false;
+        subBtn.className = 'rounded-md px-3 py-1 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] cursor-pointer';
+        addBtn.className = 'rounded-md px-3 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer';
+        calcTax();
+      };
+
+      document.querySelectorAll('#tax-quick-rates button').forEach(b => {
+        b.onclick = () => {
+          rateInp.value = b.getAttribute('data-rate');
+          document.querySelectorAll('#tax-quick-rates button').forEach(x => {
+            x.className = x === b
+              ? 'rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] px-2.5 py-1 text-xs font-semibold cursor-pointer'
+              : 'rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] cursor-pointer';
+          });
+          calcTax();
+        };
+      });
+
+      amtInp.addEventListener('input', calcTax);
+      rateInp.addEventListener('input', calcTax);
+      calcTax();
+      return true;
+    }
+
+    // 6. Margin & Markup Calculator
+    if (slug === 'margin-calculator' || slug === 'markup-calculator' || path.includes('margin-calculator') || path.includes('markup-calculator')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Gross Profit Margin</p>
+            <div id="mm-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">40.0%</div>
+            <p id="mm-sub" class="text-xs text-[var(--ink-soft)] mt-1">Markup is 66.7% on cost ($40.00 profit)</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Gross Profit</span>
+                <span id="mm-profit" class="text-sm font-bold text-emerald-600 font-mono">$40.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Markup Percentage</span>
+                <span id="mm-markup" class="text-sm font-bold text-amber-500 font-mono">66.7%</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Revenue</span>
+                <span id="mm-revenue" class="text-sm font-bold text-[var(--ink)] font-mono">$100.00</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Cost of Goods ($)</label>
+              <input type="number" id="mm-cost" value="60" min="0" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Selling Price / Revenue ($)</label>
+              <input type="number" id="mm-price" value="100" min="0.01" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const cInp = document.getElementById('mm-cost');
+      const pInp = document.getElementById('mm-price');
+
+      function calcMM() {
+        const cost = Math.max(0, parseFloat(cInp.value) || 0);
+        const price = Math.max(0.01, parseFloat(pInp.value) || 0.01);
+
+        const profit = price - cost;
+        const margin = (profit / price) * 100;
+        const markup = cost > 0 ? (profit / cost) * 100 : 100;
+
+        document.getElementById('mm-hero').textContent = `${margin.toFixed(1)}%`;
+        document.getElementById('mm-sub').textContent = `Markup is ${markup.toFixed(1)}% on cost (${fmtDec(profit)} profit)`;
+        document.getElementById('mm-profit').textContent = fmtDec(profit);
+        document.getElementById('mm-markup').textContent = `${markup.toFixed(1)}%`;
+        document.getElementById('mm-revenue').textContent = fmtDec(price);
+      }
+
+      [cInp, pInp].forEach(i => i.addEventListener('input', calcMM));
+      calcMM();
+      return true;
+    }
+
+    // 7. Commission Calculator
+    if (slug === 'commission-calculator' || path.includes('commission-calculator')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Total Gross Earnings</p>
+            <div id="comm-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$9,000</div>
+            <p id="comm-sub" class="text-xs text-[var(--ink-soft)] mt-1">Includes $6,000 commission (8% on $75,000 sales) + $3,000 base</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Commission</span>
+                <span id="comm-amt" class="text-sm font-bold text-emerald-600 font-mono">$6,000</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Base Salary</span>
+                <span id="comm-base-disp" class="text-sm font-bold text-[var(--ink)] font-mono">$3,000</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Total Sales</span>
+                <span id="comm-sales-disp" class="text-sm font-bold text-[var(--ink)] font-mono">$75,000</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Total Sales Volume ($)</label>
+              <input type="number" id="comm-sales" value="75000" min="0" step="1000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Commission Rate (%)</label>
+              <input type="number" id="comm-rate" value="8" min="0" max="100" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Base Salary ($)</label>
+              <input type="number" id="comm-base" value="3000" min="0" step="250" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sInp = document.getElementById('comm-sales');
+      const rInp = document.getElementById('comm-rate');
+      const bInp = document.getElementById('comm-base');
+
+      function calcComm() {
+        const sales = Math.max(0, parseFloat(sInp.value) || 0);
+        const rate = Math.max(0, parseFloat(rInp.value) || 0);
+        const base = Math.max(0, parseFloat(bInp.value) || 0);
+
+        const comm = sales * (rate / 100);
+        const total = base + comm;
+
+        document.getElementById('comm-hero').textContent = fmt(total);
+        document.getElementById('comm-sub').textContent = `Includes ${fmt(comm)} commission (${rate}% on ${fmt(sales)}) + ${fmt(base)} base`;
+        document.getElementById('comm-amt').textContent = fmt(comm);
+        document.getElementById('comm-base-disp').textContent = fmt(base);
+        document.getElementById('comm-sales-disp').textContent = fmt(sales);
+      }
+
+      [sInp, rInp, bInp].forEach(i => i.addEventListener('input', calcComm));
+      calcComm();
+      return true;
+    }
+
+    // 8. EV Charging Cost Calculator
+    if (slug === 'ev-charging-cost-calculator' || path.includes('ev-charging')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Charging Session Cost</p>
+            <div id="ev-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$7.20</div>
+            <p id="ev-sub" class="text-xs text-[var(--ink-soft)] mt-1">45.0 kWh added (20% → 80% on 75 kWh battery)</p>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Energy Added</span>
+                <span id="ev-energy" class="text-sm font-bold text-[var(--ink)] font-mono">45.0 kWh</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Cost / 100 Miles</span>
+                <span id="ev-per100" class="text-sm font-bold text-emerald-600 font-mono">$4.57</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Gas Equivalent Cost</span>
+                <span id="ev-gas-cost" class="text-sm font-bold text-rose-500 font-mono">$19.69</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Savings This Session</span>
+                <span id="ev-savings" class="text-sm font-bold text-emerald-600 font-mono">$12.49</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Battery Capacity (kWh)</label>
+              <input type="number" id="ev-battery" value="75" min="10" max="250" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] pt-2">Electricity Rate ($/kWh)</label>
+              <input type="number" id="ev-rate" value="0.16" min="0.01" step="0.01" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Start Level (%)</label>
+                  <input type="number" id="ev-start" value="20" min="0" max="100" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Target Level (%)</label>
+                  <input type="number" id="ev-target" value="80" min="0" max="100" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+              </div>
+              <div class="pt-2 text-xs text-[var(--muted)]">
+                Assumes standard 3.5 miles/kWh efficiency and $3.50/gal gasoline benchmark at 28 MPG.
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const bInp = document.getElementById('ev-battery');
+      const rInp = document.getElementById('ev-rate');
+      const sInp = document.getElementById('ev-start');
+      const tInp = document.getElementById('ev-target');
+
+      function calcEV() {
+        const bat = Math.max(1, parseFloat(bInp.value) || 75);
+        const rate = Math.max(0.01, parseFloat(rInp.value) || 0.16);
+        const start = Math.min(100, Math.max(0, parseFloat(sInp.value) || 0));
+        const target = Math.min(100, Math.max(start, parseFloat(tInp.value) || 80));
+
+        const pctDiff = (target - start) / 100;
+        const energy = bat * pctDiff;
+        const cost = energy * rate;
+        const milesAdded = energy * 3.5;
+        const per100 = (100 / 3.5) * rate;
+        const gasCost = (milesAdded / 28) * 3.50;
+        const savings = Math.max(0, gasCost - cost);
+
+        document.getElementById('ev-hero').textContent = fmtDec(cost);
+        document.getElementById('ev-sub').textContent = `${energy.toFixed(1)} kWh added (${start}% → ${target}% on ${bat} kWh battery)`;
+        document.getElementById('ev-energy').textContent = `${energy.toFixed(1)} kWh`;
+        document.getElementById('ev-per100').textContent = fmtDec(per100);
+        document.getElementById('ev-gas-cost').textContent = fmtDec(gasCost);
+        document.getElementById('ev-savings').textContent = fmtDec(savings);
+      }
+
+      [bInp, rInp, sInp, tInp].forEach(i => i.addEventListener('input', calcEV));
+      calcEV();
+      return true;
+    }
+
+    // 9. Freelance Rate Calculator
+    if (slug === 'freelance-rate-calculator' || path.includes('freelance-rate')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Required Hourly Rate</p>
+            <div id="fl-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$95.83 / hr</div>
+            <p id="fl-sub" class="text-xs text-[var(--ink-soft)] mt-1">Based on 1,200 billable hours/yr to net $90,000 take-home</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Day Rate (8 Hours)</span>
+                <span id="fl-day" class="text-sm font-bold text-emerald-600 font-mono">$766.67</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Monthly Target</span>
+                <span id="fl-mo" class="text-sm font-bold text-[var(--ink)] font-mono">$9,583</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Gross Annual Target</span>
+                <span id="fl-gross" class="text-sm font-bold text-[var(--ink)] font-mono">$115,000</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Target Annual Take-Home ($)</label>
+              <input type="number" id="fl-income" value="90000" min="0" step="5000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] pt-2">Annual Business Expenses & Taxes ($)</label>
+              <input type="number" id="fl-expenses" value="25000" min="0" step="1000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Billable Hours / Week</label>
+              <input type="number" id="fl-hours" value="25" min="1" max="60" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] pt-2">Weeks Vacation / Off Per Year</label>
+              <input type="number" id="fl-vacation" value="4" min="0" max="25" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const incInp = document.getElementById('fl-income');
+      const expInp = document.getElementById('fl-expenses');
+      const hrsInp = document.getElementById('fl-hours');
+      const vacInp = document.getElementById('fl-vacation');
+
+      function calcFL() {
+        const income = Math.max(0, parseFloat(incInp.value) || 0);
+        const expenses = Math.max(0, parseFloat(expInp.value) || 0);
+        const hrsWeek = Math.max(1, parseFloat(hrsInp.value) || 1);
+        const vacWeeks = Math.min(50, Math.max(0, parseFloat(vacInp.value) || 0));
+
+        const workingWeeks = Math.max(1, 52 - vacWeeks);
+        const totalBillableHours = workingWeeks * hrsWeek;
+        const targetGross = income + expenses;
+        const hourlyRate = targetGross / totalBillableHours;
+        const dayRate = hourlyRate * 8;
+        const monthlyTarget = targetGross / 12;
+
+        document.getElementById('fl-hero').textContent = `${fmtDec(hourlyRate)} / hr`;
+        document.getElementById('fl-sub').textContent = `Based on ${totalBillableHours.toLocaleString()} billable hours/yr to net ${fmt(income)} take-home`;
+        document.getElementById('fl-day').textContent = fmtDec(dayRate);
+        document.getElementById('fl-mo').textContent = fmt(monthlyTarget);
+        document.getElementById('fl-gross').textContent = fmt(targetGross);
+      }
+
+      [incInp, expInp, hrsInp, vacInp].forEach(i => i.addEventListener('input', calcFL));
+      calcFL();
+      return true;
+    }
+
+    // 10. Pay Raise Calculator
+    if (slug === 'pay-raise-calculator' || path.includes('pay-raise')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">New Annual Salary</p>
+            <div id="pr-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$70,200 / yr</div>
+            <p id="pr-sub" class="text-xs text-[var(--ink-soft)] mt-1">+$5,200 / year (+8.0% raise)</p>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Annual Increase</span>
+                <span id="pr-diff-annual" class="text-sm font-bold text-emerald-600 font-mono">+$5,200</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Monthly Increase</span>
+                <span id="pr-diff-monthly" class="text-sm font-bold text-emerald-600 font-mono">+$433.33</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Bi-Weekly Increase</span>
+                <span id="pr-diff-biweekly" class="text-sm font-bold text-emerald-600 font-mono">+$200.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Hourly Difference</span>
+                <span id="pr-diff-hourly" class="text-sm font-bold text-emerald-600 font-mono">+$2.50 / hr</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Current Annual Salary ($)</label>
+              <input type="number" id="pr-current" value="65000" min="0" step="1000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Raise Percentage (%)</label>
+              <input type="number" id="pr-raise" value="8" min="0" max="100" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const curInp = document.getElementById('pr-current');
+      const raiseInp = document.getElementById('pr-raise');
+
+      function calcPR() {
+        const cur = Math.max(0, parseFloat(curInp.value) || 0);
+        const pct = Math.max(0, parseFloat(raiseInp.value) || 0);
+
+        const diffAnnual = cur * (pct / 100);
+        const newAnnual = cur + diffAnnual;
+        const diffMo = diffAnnual / 12;
+        const diffBi = diffAnnual / 26;
+        const diffHr = diffAnnual / 2080;
+
+        document.getElementById('pr-hero').textContent = `${fmt(newAnnual)} / yr`;
+        document.getElementById('pr-sub').textContent = `+${fmt(diffAnnual)} / year (+${pct.toFixed(1)}% raise)`;
+        document.getElementById('pr-diff-annual').textContent = `+${fmt(diffAnnual)}`;
+        document.getElementById('pr-diff-monthly').textContent = `+${fmtDec(diffMo)}`;
+        document.getElementById('pr-diff-biweekly').textContent = `+${fmtDec(diffBi)}`;
+        document.getElementById('pr-diff-hourly').textContent = `+${fmtDec(diffHr)} / hr`;
+      }
+
+      [curInp, raiseInp].forEach(i => i.addEventListener('input', calcPR));
+      calcPR();
+      return true;
+    }
+
+    // 11. Depreciation Calculator
+    if (slug === 'depreciation-calculator' || path.includes('depreciation-calculator')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Annual Depreciation Expense</p>
+            <div id="dep-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$4,400 / yr</div>
+            <p id="dep-sub" class="text-xs text-[var(--ink-soft)] mt-1">Straight-line over 5 years ($22,000 depreciable base)</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Monthly Depreciation</span>
+                <span id="dep-mo" class="text-sm font-bold text-[var(--ink)] font-mono">$366.67 / mo</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Depreciable Base</span>
+                <span id="dep-base" class="text-sm font-bold text-[var(--ink)] font-mono">$22,000</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Salvage Value</span>
+                <span id="dep-salvage-disp" class="text-sm font-bold text-amber-500 font-mono">$3,000</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Initial Cost ($)</label>
+              <input type="number" id="dep-cost" value="25000" min="0" step="1000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Salvage Value ($)</label>
+              <input type="number" id="dep-salvage" value="3000" min="0" step="500" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Useful Life (Years)</label>
+              <input type="number" id="dep-life" value="5" min="1" max="50" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const cInp = document.getElementById('dep-cost');
+      const sInp = document.getElementById('dep-salvage');
+      const lInp = document.getElementById('dep-life');
+
+      function calcDep() {
+        const cost = Math.max(0, parseFloat(cInp.value) || 0);
+        const salvage = Math.max(0, parseFloat(sInp.value) || 0);
+        const life = Math.max(1, parseInt(lInp.value, 10) || 1);
+
+        const base = Math.max(0, cost - salvage);
+        const annual = base / life;
+        const monthly = annual / 12;
+
+        document.getElementById('dep-hero').textContent = `${fmt(annual)} / yr`;
+        document.getElementById('dep-sub').textContent = `Straight-line over ${life} years (${fmt(base)} depreciable base)`;
+        document.getElementById('dep-mo').textContent = `${fmtDec(monthly)} / mo`;
+        document.getElementById('dep-base').textContent = fmt(base);
+        document.getElementById('dep-salvage-disp').textContent = fmt(salvage);
+      }
+
+      [cInp, sInp, lInp].forEach(i => i.addEventListener('input', calcDep));
+      calcDep();
+      return true;
+    }
+
+    // 12. 401(k) Calculator
+    if (slug === '401k-calculator' || path.includes('401k')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Projected 401(k) Balance at Retirement</p>
+            <div id="k401-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$1,429,850</div>
+            <p id="k401-sub" class="text-xs text-[var(--ink-soft)] mt-1">Based on retiring at age 65 (35 years of compounding growth)</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Your Contributions</span>
+                <span id="k401-employee" class="text-sm font-bold text-[var(--ink)] font-mono">$238,000</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Employer Match</span>
+                <span id="k401-employer" class="text-sm font-bold text-amber-500 font-mono">$89,250</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Investment Growth</span>
+                <span id="k401-growth" class="text-sm font-bold text-emerald-600 font-mono">$1,062,600</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Current Age</label>
+              <input type="number" id="k401-age" value="30" min="18" max="75" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Retirement Age</label>
+              <input type="number" id="k401-retire-age" value="65" min="40" max="85" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Annual Salary ($)</label>
+              <input type="number" id="k401-salary" value="85000" min="0" step="5000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Current 401(k) Balance ($)</label>
+              <input type="number" id="k401-current" value="40000" min="0" step="5000" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Your Contribution (%)</label>
+              <input type="number" id="k401-contrib" value="8" min="0" max="100" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Employer Match (%)</label>
+              <input type="number" id="k401-match" value="3" min="0" max="50" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const ageInp = document.getElementById('k401-age');
+      const retInp = document.getElementById('k401-retire-age');
+      const salInp = document.getElementById('k401-salary');
+      const curInp = document.getElementById('k401-current');
+      const conInp = document.getElementById('k401-contrib');
+      const matInp = document.getElementById('k401-match');
+
+      function calc401k() {
+        const age = parseInt(ageInp.value, 10) || 30;
+        const retAge = Math.max(age + 1, parseInt(retInp.value, 10) || 65);
+        const salary = Math.max(0, parseFloat(salInp.value) || 0);
+        let balance = Math.max(0, parseFloat(curInp.value) || 0);
+        const contribPct = Math.max(0, parseFloat(conInp.value) || 0) / 100;
+        const matchPct = Math.max(0, parseFloat(matInp.value) || 0) / 100;
+
+        const years = retAge - age;
+        const r = 0.07; // 7% standard real return
+        let totalEmployee = 0;
+        let totalEmployer = 0;
+
+        for (let y = 0; y < years; y++) {
+          const empContrib = salary * contribPct;
+          const matchContrib = salary * matchPct;
+          totalEmployee += empContrib;
+          totalEmployer += matchContrib;
+          balance = (balance + empContrib + matchContrib) * (1 + r);
+        }
+
+        const growth = Math.max(0, balance - totalEmployee - totalEmployer - (parseFloat(curInp.value) || 0));
+
+        document.getElementById('k401-hero').textContent = fmt(balance);
+        document.getElementById('k401-sub').textContent = `Based on retiring at age ${retAge} (${years} years of compounding growth)`;
+        document.getElementById('k401-employee').textContent = fmt(totalEmployee);
+        document.getElementById('k401-employer').textContent = fmt(totalEmployer);
+        document.getElementById('k401-growth').textContent = fmt(growth);
+      }
+
+      [ageInp, retInp, salInp, curInp, conInp, matInp].forEach(i => i.addEventListener('input', calc401k));
+      calc401k();
+      return true;
+    }
+
+    // 13. 100-Envelope Challenge
+    if (slug === '100-envelope-challenge' || path.includes('100-envelope')) {
+      const STORAGE_KEY = 'hivly:envelope-100';
+      let state = {};
+      try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e){}
+
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">100 Envelope Savings Challenge</p>
+            <div id="env-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$0 / $5,050</div>
+            <div class="mt-4 max-w-md mx-auto">
+              <div class="flex justify-between text-xs text-[var(--muted)] mb-1 font-medium">
+                <span id="env-pct">0% Completed</span>
+                <span id="env-count">0 of 100 Envelopes</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-[var(--rule)] overflow-hidden">
+                <div id="env-fill" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="mt-4 flex items-center justify-center gap-3">
+              <button type="button" id="env-pick-next" class="rounded-xl px-4 py-2 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 shadow-sm transition-all cursor-pointer">
+                Save Next Envelope
+              </button>
+              <button type="button" id="env-reset" class="rounded-xl px-4 py-2 text-xs font-semibold text-[var(--muted)] hover:text-rose-500 transition-colors cursor-pointer">
+                Reset Challenge
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-3">Click an envelope to toggle it saved:</label>
+            <div id="env-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 max-h-[380px] overflow-y-auto p-1"></div>
+          </div>
+        </div>
+      `;
+
+      const grid = document.getElementById('env-grid');
+
+      function updateChallenge() {
+        let totalSaved = 0;
+        let count = 0;
+        for (let i = 1; i <= 100; i++) {
+          if (state[i]) {
+            totalSaved += i;
+            count++;
+          }
+        }
+        const pct = ((totalSaved / 5050) * 100).toFixed(1);
+        document.getElementById('env-hero').textContent = `${fmt(totalSaved)} / $5,050`;
+        document.getElementById('env-pct').textContent = `${pct}% Completed`;
+        document.getElementById('env-count').textContent = `${count} of 100 Envelopes`;
+        document.getElementById('env-fill').style.width = `${pct}%`;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      for (let i = 1; i <= 100; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-envelope', i);
+        btn.className = state[i]
+          ? 'h-10 rounded-lg border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-xs font-bold transition-all cursor-pointer'
+          : 'h-10 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-mono text-xs font-semibold hover:border-[var(--accent)] transition-all cursor-pointer';
+        btn.textContent = `$${i}`;
+        btn.addEventListener('click', () => {
+          state[i] = !state[i];
+          btn.className = state[i]
+            ? 'h-10 rounded-lg border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-xs font-bold transition-all cursor-pointer'
+            : 'h-10 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-mono text-xs font-semibold hover:border-[var(--accent)] transition-all cursor-pointer';
+          updateChallenge();
+        });
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('env-pick-next').addEventListener('click', () => {
+        for (let i = 1; i <= 100; i++) {
+          if (!state[i]) {
+            state[i] = true;
+            const b = grid.querySelector(`[data-envelope="${i}"]`);
+            if (b) b.className = 'h-10 rounded-lg border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-mono text-xs font-bold transition-all cursor-pointer';
+            updateChallenge();
+            break;
+          }
+        }
+      });
+
+      document.getElementById('env-reset').addEventListener('click', () => {
+        state = {};
+        grid.querySelectorAll('button').forEach(b => {
+          b.className = 'h-10 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-mono text-xs font-semibold hover:border-[var(--accent)] transition-all cursor-pointer';
+        });
+        updateChallenge();
+      });
+
+      updateChallenge();
+      return true;
+    }
+
+    // 14. Overtime Pay Calculator
+    if (slug === 'overtime-pay-calculator' || path.includes('overtime-pay')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Total Gross Pay</p>
+            <div id="ot-hero" class="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 py-1 font-mono">$1,645.00</div>
+            <p id="ot-sub" class="text-xs text-[var(--ink-soft)] mt-1">Includes $525.00 overtime pay (12.5 hrs at $42.00/hr)</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Regular Pay</span>
+                <span id="ot-reg" class="text-sm font-bold text-[var(--ink)] font-mono">$1,120.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Overtime Pay</span>
+                <span id="ot-pay" class="text-sm font-bold text-amber-500 font-mono">$525.00</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Effective Hourly Rate</span>
+                <span id="ot-eff" class="text-sm font-bold text-[var(--ink)] font-mono">$31.33 / hr</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Regular Hourly Rate ($/hr)</label>
+              <input type="number" id="ot-rate" value="28" min="0" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Regular Hours</label>
+              <input type="number" id="ot-reghours" value="40" min="0" max="60" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Overtime Hours</label>
+              <input type="number" id="ot-othours" value="12.5" min="0" max="80" step="0.5" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:border-[var(--accent)] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const rInp = document.getElementById('ot-rate');
+      const rhInp = document.getElementById('ot-reghours');
+      const ohInp = document.getElementById('ot-othours');
+
+      function calcOT() {
+        const rate = Math.max(0, parseFloat(rInp.value) || 0);
+        const regH = Math.max(0, parseFloat(rhInp.value) || 0);
+        const otH = Math.max(0, parseFloat(ohInp.value) || 0);
+
+        const regPay = regH * rate;
+        const otRate = rate * 1.5;
+        const otPay = otH * otRate;
+        const total = regPay + otPay;
+        const totalHours = regH + otH;
+        const eff = totalHours > 0 ? total / totalHours : 0;
+
+        document.getElementById('ot-hero').textContent = fmtDec(total);
+        document.getElementById('ot-sub').textContent = `Includes ${fmtDec(otPay)} overtime pay (${otH} hrs at ${fmtDec(otRate)}/hr)`;
+        document.getElementById('ot-reg').textContent = fmtDec(regPay);
+        document.getElementById('ot-pay').textContent = fmtDec(otPay);
+        document.getElementById('ot-eff').textContent = `${fmtDec(eff)} / hr`;
+      }
+
+      [rInp, rhInp, ohInp].forEach(i => i.addEventListener('input', calcOT));
+      calcOT();
+      return true;
+    }
+
+    // 15. Unit Price Calculator
+    if (slug === 'unit-price-calculator' || path.includes('unit-price')) {
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <div id="up-badge" class="inline-block px-3 py-1 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 mb-2">🏆 Option B is the Best Value</div>
+            <div id="up-hero" class="text-3xl sm:text-4xl font-extrabold text-[var(--ink)] py-1 font-mono">Option B is 15.7% Cheaper</div>
+            <p id="up-sub" class="text-xs text-[var(--ink-soft)] mt-1">$0.234 / unit vs $0.277 / unit</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Option A</span>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] text-[var(--muted)] mb-1">Price ($)</label>
+                  <input type="number" id="up-p1" value="4.99" min="0.01" step="0.1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[var(--muted)] mb-1">Quantity</label>
+                  <input type="number" id="up-q1" value="18" min="0.1" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+              </div>
+              <div class="text-xs font-bold font-mono text-[var(--ink)] pt-1" id="up-u1">$0.277 / unit</div>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Option B</span>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] text-[var(--muted)] mb-1">Price ($)</label>
+                  <input type="number" id="up-p2" value="7.49" min="0.01" step="0.1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-[var(--muted)] mb-1">Quantity</label>
+                  <input type="number" id="up-q2" value="32" min="0.1" step="1" class="w-full px-3 py-2 text-sm rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+                </div>
+              </div>
+              <div class="text-xs font-bold font-mono text-[var(--ink)] pt-1" id="up-u2">$0.234 / unit</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const p1Inp = document.getElementById('up-p1');
+      const q1Inp = document.getElementById('up-q1');
+      const p2Inp = document.getElementById('up-p2');
+      const q2Inp = document.getElementById('up-q2');
+
+      function calcUP() {
+        const p1 = Math.max(0.01, parseFloat(p1Inp.value) || 0.01);
+        const q1 = Math.max(0.01, parseFloat(q1Inp.value) || 0.01);
+        const p2 = Math.max(0.01, parseFloat(p2Inp.value) || 0.01);
+        const q2 = Math.max(0.01, parseFloat(q2Inp.value) || 0.01);
+
+        const u1 = p1 / q1;
+        const u2 = p2 / q2;
+
+        document.getElementById('up-u1').textContent = `$${u1.toFixed(3)} / unit`;
+        document.getElementById('up-u2').textContent = `$${u2.toFixed(3)} / unit`;
+
+        if (Math.abs(u1 - u2) < 0.0001) {
+          document.getElementById('up-badge').textContent = 'Equal Value';
+          document.getElementById('up-hero').textContent = 'Both options have identical unit price';
+          document.getElementById('up-sub').textContent = `$${u1.toFixed(3)} / unit`;
+        } else if (u1 < u2) {
+          const diff = ((u2 - u1) / u2) * 100;
+          document.getElementById('up-badge').textContent = '🏆 Option A is the Best Value';
+          document.getElementById('up-hero').textContent = `Option A is ${diff.toFixed(1)}% Cheaper`;
+          document.getElementById('up-sub').textContent = `$${u1.toFixed(3)} / unit vs $${u2.toFixed(3)} / unit`;
+        } else {
+          const diff = ((u1 - u2) / u1) * 100;
+          document.getElementById('up-badge').textContent = '🏆 Option B is the Best Value';
+          document.getElementById('up-hero').textContent = `Option B is ${diff.toFixed(1)}% Cheaper`;
+          document.getElementById('up-sub').textContent = `$${u2.toFixed(3)} / unit vs $${u1.toFixed(3)} / unit`;
+        }
+      }
+
+      [p1Inp, q1Inp, p2Inp, q2Inp].forEach(i => i.addEventListener('input', calcUP));
+      calcUP();
+      return true;
+    }
+
+    // 16. Subscription Cost Calculator
+    if (slug === 'subscription-cost-calculator' || path.includes('subscription-cost')) {
+      let subs = [
+        { name: 'Netflix Premium', cost: 15.49 },
+        { name: 'Spotify Music', cost: 11.99 },
+        { name: 'Gym Membership', cost: 45.00 },
+        { name: 'Cloud Storage', cost: 2.99 },
+        { name: 'Amazon Prime', cost: 14.99 }
+      ];
+
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-[var(--rule)] bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)] p-6 text-center shadow-sm">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Monthly Subscription Outflow</p>
+            <div id="sub-hero" class="text-4xl sm:text-5xl font-extrabold text-rose-600 dark:text-rose-400 py-1 font-mono">$90.46 / mo</div>
+            <p id="sub-sub" class="text-xs text-[var(--ink-soft)] mt-1">Total annual expenditure: $1,085.52 / year</p>
+            <div class="mt-4 grid grid-cols-3 gap-3 text-left">
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Annual Outflow</span>
+                <span id="sub-annual" class="text-sm font-bold text-[var(--ink)] font-mono">$1,085.52</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">5-Year Outflow</span>
+                <span id="sub-5yr" class="text-sm font-bold text-[var(--ink)] font-mono">$5,427.60</span>
+              </div>
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3">
+                <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">10-Yr Invested (8%)</span>
+                <span id="sub-opp" class="text-sm font-bold text-amber-500 font-mono">$15,690</span>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Active Subscriptions</span>
+              <button type="button" id="sub-add-btn" class="rounded-lg px-2.5 py-1 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">+ Add Service</button>
+            </div>
+            <div id="sub-list" class="space-y-2"></div>
+          </div>
+        </div>
+      `;
+
+      function renderSubs() {
+        const list = document.getElementById('sub-list');
+        list.innerHTML = '';
+        let totalMonthly = 0;
+
+        subs.forEach((s, idx) => {
+          totalMonthly += s.cost;
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2 border-b border-[var(--rule)] pb-2';
+          row.innerHTML = `
+            <input type="text" value="${s.name}" class="sub-name flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none" />
+            <div class="relative w-28">
+              <span class="absolute left-2.5 top-1.5 text-xs font-bold text-[var(--muted)]">$</span>
+              <input type="number" value="${s.cost.toFixed(2)}" min="0" step="0.5" class="sub-cost w-full pl-6 pr-2 py-1.5 text-xs rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-mono focus:outline-none" />
+            </div>
+            <button type="button" class="sub-del text-xs text-[var(--muted)] hover:text-rose-500 px-2 py-1 cursor-pointer">✕</button>
+          `;
+
+          row.querySelector('.sub-name').addEventListener('input', (e) => {
+            s.name = e.target.value;
+          });
+          row.querySelector('.sub-cost').addEventListener('input', (e) => {
+            s.cost = Math.max(0, parseFloat(e.target.value) || 0);
+            updateTotals();
+          });
+          row.querySelector('.sub-del').addEventListener('click', () => {
+            subs.splice(idx, 1);
+            renderSubs();
+          });
+
+          list.appendChild(row);
+        });
+
+        updateTotals();
+      }
+
+      function updateTotals() {
+        const totalMonthly = subs.reduce((acc, s) => acc + s.cost, 0);
+        const annual = totalMonthly * 12;
+        const fiveYear = annual * 5;
+        const tenYearOpp = totalMonthly * 12 * ((Math.pow(1.08, 10) - 1) / 0.08);
+
+        document.getElementById('sub-hero').textContent = `${fmtDec(totalMonthly)} / mo`;
+        document.getElementById('sub-sub').textContent = `Total annual expenditure: ${fmtDec(annual)} / year`;
+        document.getElementById('sub-annual').textContent = fmtDec(annual);
+        document.getElementById('sub-5yr').textContent = fmtDec(fiveYear);
+        document.getElementById('sub-opp').textContent = fmt(tenYearOpp);
+      }
+
+      document.getElementById('sub-add-btn').addEventListener('click', () => {
+        subs.push({ name: 'New Subscription', cost: 9.99 });
+        renderSubs();
+      });
+
+      renderSubs();
+      return true;
+    }
+
+    return false;
+  }
+
   // ------------------------------------------
   // 5. FINANCE SUITE (Real Live Calculations)
   // ------------------------------------------
@@ -2569,6 +3981,8 @@
       setupNetWorthCalculator(ctx);
       return;
     }
+
+    if (setupFinanceGenericOverhauls(ctx)) return;
 
     const island = document.querySelector('astro-island') || document;
     const inputs = island.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), input.tnum');
@@ -15931,7 +17345,8 @@
 
     const island = area.closest('astro-island');
     const slug = (island && island.getAttribute('data-tool')) || ctx.tool;
-    if (slug === 'net-worth-calculator' || ctx.path.includes('net-worth')) return;
+    const overhauledFinance = /bill-splitter|break-even|roi-calculator|rule-of-72|vat-calculator|gst-calculator|margin-calculator|markup-calculator|commission-calculator|ev-charging|freelance-rate|pay-raise|depreciation-calculator|401k|100-envelope|overtime-pay|unit-price|subscription-cost|net-worth/i;
+    if (overhauledFinance.test(slug) || overhauledFinance.test(ctx.path)) return;
     const cat = (island && island.getAttribute('data-category')) || ctx.category;
 
     const inp = document.getElementById('tool-input-text');
