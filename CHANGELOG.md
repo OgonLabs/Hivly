@@ -5,6 +5,22 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-11-21 17:45 IST
+
+### Added
+* Full-site contrast, PDF export, and reactivity overhaul across all 924 routes (PR #2).
+* Scoped dark-stage and light-stage editor styling (`--editor-bg: #141824`, `--editor-fg: #f8fafc`) in `dist/css/honeycomb-theme.css` so timers, code editors, 3D model viewers, and hardware tests maintain high contrast in both themes.
+* Multi-layout and multi-page `PDFLib` printable document export across `/print/*` with live card editing on `/print/flashcard-pdf/`.
+* Upgraded Service Worker cache in `dist/sw.js` to `hivly-v3` with network-first HTML, CSS, and JS fetching to eliminate stale client cache issues.
+* Configured `Cache-Control: no-cache` for markup and scripts in both `server.js` and `src/worker.js`.
+
+### Fixed
+* Standardized honey-gold active buttons and pills (`#120f08` on `#fbbb1f`) and Light Mode form input contrast (`#1b1608` on `#ffffff`).
+* Preserved white paper document styling (`[data-paper-sheet="true"]`) across invoices, resumes, cover letters, and email signatures.
+* Fixed `/color/contrast-checker/`, `/color/palette-generator/`, `/color/color-blender/`, and `/color/gradient-generator/` reactive mounting.
+* Refactored CSV/XLSX fallback parsing to execute synchronously with live input and dynamic table name support on `/excel/csv-to-sql/`.
+* Added cache-busting asset query strings `?v=20261122` across all 925 HTML files.
+
 ## [2.1.0] - 2026-11-21 16:05 IST
 
 ### Added
