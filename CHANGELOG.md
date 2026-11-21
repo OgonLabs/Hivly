@@ -5,6 +5,17 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.2] - 2026-11-21 19:40 IST
+
+### Fixed
+* Code Screenshot Generator (`/dev/code-screenshot/`): Disentangled from generic social card fallback; restored dedicated high-fidelity canvas and SVG rendering supporting themes (`midnight`, `graphite`, `amber`, `ocean`, `paper`), gradient backgrounds (`violet`, `sunset`, `mint`, `slate`, `candy`, `none`), window chrome toggle, and 1x/2x/3x retina PNG and standalone SVG downloads ([#5](https://github.com/Fire162/hivly/issues/5), [#6](https://github.com/Fire162/hivly/pull/6)).
+* Open Graph Image Generator (`/dev/og-image-generator/`): Fixed hardcoded gold theme card; wired live reactive canvas preview and 1200×630 `og-image.png` export honoring custom eyebrow badges, multiline wrapped titles and subtitles, site handles, color palettes (`violet`, `ink`, `sunset`, `forest`, `paper`), custom accent colors, layout alignment, and logo uploads.
+* Meme Generator (`/play/meme-generator/`): Fixed destructive container overwrite; wired native template presets (Plain white, Plain black, Sky gradient, Sunset gradient), file dropzone uploads, dynamic Impact typography with outline toggles, and direct `meme.png` PNG export.
+* Subtitle Editor (`/files/subtitle-editor/`): Fixed permanently disabled Copy and Download buttons; wired reactive input parsing, positive/negative timestamp shifting, bidirectional SRT/VTT format toggling, and dedicated `subtitles.srt` / `subtitles.vtt` downloads.
+
+### Added
+* Comprehensive export fidelity regression tests in `tests/suite.test.js` covering dedicated handlers and export formats across all audited generators.
+
 ## [2.2.1] - 2026-11-21 18:40 IST
 
 ### Fixed
