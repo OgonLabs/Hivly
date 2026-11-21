@@ -5,6 +5,32 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.4] - 2026-11-21 23:45 IST
+
+### Fixed
+* Math Suite Reactivity (`dist/js/hivly-core-engine.js`): Restored client-side event binding and dynamic calculation on pre-rendered inert math tools where missing Astro component bundles left pages unresponsive. Fixed `prime-factorization` (live exponent notation, subtext steps, and dynamic factor tree), `quadratic-formula` (live equation header, roots container, and 3 discriminant stat cards), `combination-permutation` (instant nCr vs nPr mode toggles and calculation steps), and `scientific-notation-converter` (bidirectional decimal and scientific conversion) ([#9](https://github.com/Fire162/hivly/issues/9), [#10](https://github.com/Fire162/hivly/pull/10)).
+* Finance Suite Interactive Overhauls (`dist/js/hivly-core-engine.js` & `dist/finance/*`): Replaced generic cookie-cutter textarea inputs with structured interactive calculators, input steppers, preset quick-buttons, and dynamic calculation breakdowns across 18 financial tools:
+  - `bill-splitter`: Bill amount, quick tip buttons (0%, 10%, 15%, 18%, 20%, 25%), people counter steppers, round-up toggle, and per-person split display.
+  - `break-even-calculator`: Fixed costs, unit price, variable cost/unit -> break-even units, revenue, contribution margin & ratio.
+  - `roi-calculator`: Initial investment, final value, time period -> total ROI %, annualized CAGR %, net profit, and return multiple.
+  - `rule-of-72-calculator`: Annual return %, benchmark rate presets (4%, 7%, 10%, 15%) -> doubling time, exact compound years, and 4x/8x milestones.
+  - `vat-calculator` & `gst-calculator`: Add/remove tax toggle, base amount, quick tax rate presets -> net amount, tax amount, and gross total.
+  - `margin-calculator` & `markup-calculator`: Cost of goods, selling price -> gross margin %, markup %, and gross profit.
+  - `commission-calculator`: Sales volume, commission %, base salary -> total earnings and commission earned.
+  - `ev-charging-cost-calculator`: Battery capacity, start/target battery %, electricity rate -> charging session cost, energy added, cost per 100 miles, and gas savings vs ICE vehicle.
+  - `freelance-rate-calculator`: Desired take-home pay, business expenses, taxes, billable hours, vacation weeks -> required hourly rate, day rate, and monthly invoicing.
+  - `pay-raise-calculator`: Current salary/wage, raise % -> new salary, annual increase, monthly increase, and hourly increase.
+  - `depreciation-calculator`: Asset cost, salvage value, useful life -> annual straight-line depreciation, monthly depreciation, and depreciable base.
+  - `401k-calculator`: Current age, retirement age, annual salary, current balance, employee contribution %, employer match % -> retirement balance, total employee contributions, employer match, and compound interest growth.
+  - `100-envelope-challenge`: Interactive 100-envelope visual grid, local storage persistence, random/sequential envelope pickers, and progress bar toward $5,050.
+  - `overtime-pay-calculator`: Regular hourly rate, regular hours, overtime hours, overtime multiplier -> total gross pay, regular pay, overtime pay, and effective hourly rate.
+  - `unit-price-calculator`: Side-by-side comparison (Option A vs Option B) with unit prices, best value winner badge, and percentage savings.
+  - `subscription-cost-calculator`: Interactive recurring subscription list with add/remove rows -> monthly outflow, annual expense, and 10-year opportunity cost.
+* Updated "How to use" documentation across all 18 finance tool pages (`dist/finance/*/index.html`) to reflect the new structured interfaces.
+
+### Added
+* Section 9 automated regression tests in `tests/suite.test.js` validating math reactivity hooks, overhaul handler registrations, and absence of generic textarea instructions across all 18 finance tools.
+
 ## [2.2.3] - 2026-11-21 22:30 IST
 
 ### Fixed
