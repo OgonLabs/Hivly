@@ -1,13 +1,120 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="dark" data-cluster="finance">
 <head>
-<meta charset="utf-8">
-<title>Redirecting...</title>
-<link rel="canonical" href="https://hivly.live/finance/investment-return-calculator/">
-<meta http-equiv="refresh" content="0; url=/finance/investment-return-calculator/">
-<script>window.location.replace('/finance/investment-return-calculator/');</script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4078921734446949" crossorigin="anonymous"></script><script>try{var t=localStorage.getItem("hivly:theme");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){}</script><link rel="stylesheet" href="/css/honeycomb-theme.css"/></head>
-<body>
-<p>Redirecting to <a href="/finance/investment-return-calculator/">Investment Return Calculator</a>...</p>
-<script src="/js/hivly-core-engine.js" defer></script></body>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Investment Growth Calculator — Free Online Tool · Hivly Finance Calculators</title>
+  <meta name="description" content="Model long-term compound investment returns, monthly contributions, and inflation-adjusted purchasing power."/>
+  <link rel="canonical" href="https://hivly.live/finance/investment-calculator/"/>
+  <link rel="icon" sizes="any" href="/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="Investment Growth Calculator · Hivly"/>
+  <meta property="og:description" content="Model long-term compound investment returns, monthly contributions, and inflation-adjusted purchasing power."/>
+  <meta property="og:url" content="https://hivly.live/finance/investment-calculator/"/>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Investment Growth Calculator", "url": "https://hivly.live/finance/investment-calculator/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "description": "Model long-term compound investment returns, monthly contributions, and inflation-adjusted purchasing power.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Hivly", "url": "https://hivly.live/"}}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.0V9ksDsp.css"/>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css"/>
+  <script defer src="/js/hivly-core-engine.js"></script>
+  
+</head>
+<body class="min-h-screen bg-[var(--paper)] text-[var(--ink)] antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+  <header class="relative z-10 border-b border-[var(--rule)] bg-[var(--paper)]">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--ink)] hover:opacity-90">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-black text-base">H</span>
+          <span>Hivly</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-[var(--ink-soft)]">
+          <a href="/tools/" class="hover:text-[var(--ink)]">All Tools</a>
+          <a href="/finance/" class="text-[var(--ink)] font-semibold">Finance Calculators</a>
+          <a href="/about/" class="hover:text-[var(--ink)]">About</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/finance/" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-all">All Finance Calculators</a>
+      </div>
+    </div>
+  </header>
+  <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-12">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs font-medium text-[var(--muted)] flex items-center gap-2">
+      <a href="/" class="hover:underline">Home</a><span>/</span>
+      <a href="/finance/" class="hover:underline">Finance Calculators</a><span>/</span>
+      <span class="text-[var(--ink)]">Investment Growth Calculator</span>
+    </nav>
+    <div class="mb-6 space-y-2">
+      <h1 class="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">Investment Growth Calculator</h1>
+      <p class="text-sm sm:text-base text-[var(--muted)] max-w-2xl leading-relaxed">Model long-term compound investment returns, monthly contributions, and inflation-adjusted purchasing power.</p>
+    </div>
+    
+    <section id="inv-calc-studio" class="grid gap-6 lg:grid-cols-2">
+      <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+        <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Initial Investment ($)</label><input id="ic-init" type="number" min="0" step="100" value="10000" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 text-sm font-mono"></div>
+        <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Monthly Contribution ($)</label><input id="ic-mo" type="number" min="0" step="25" value="500" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 text-sm font-mono"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Expected Annual Return (%)</label><input id="ic-rate" type="number" step="0.1" value="8.0" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 text-sm font-mono"></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Time Horizon (Years)</label><input id="ic-yrs" type="number" min="1" max="60" value="20" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 text-sm font-mono"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Compounding</label><select id="ic-comp" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2.5 text-sm"><option value="12">Monthly (12/yr)</option><option value="4">Quarterly (4/yr)</option><option value="1">Annually (1/yr)</option><option value="365">Daily (365/yr)</option></select></div>
+          <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Inflation Rate (%)</label><input id="ic-inf" type="number" step="0.1" value="2.5" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 text-sm font-mono"></div>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
+        <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-5 text-center">
+          <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Projected Future Balance</div>
+          <div id="ic-hero" class="mt-1 text-3xl sm:text-4xl font-extrabold text-[var(--accent)] font-mono">$0</div>
+        </div>
+        <dl class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5"><dt class="text-[var(--muted)]">Total Principal Invested</dt><dd id="ic-prin" class="mt-1 text-base font-bold font-mono">$0</dd></div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5"><dt class="text-[var(--muted)]">Total Compound Growth</dt><dd id="ic-gain" class="mt-1 text-base font-bold text-emerald-400 font-mono">$0</dd></div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5"><dt class="text-[var(--muted)]">Inflation-Adjusted Value</dt><dd id="ic-real" class="mt-1 text-base font-bold font-mono">$0</dd></div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5"><dt class="text-[var(--muted)]">Growth Multiple</dt><dd id="ic-mult" class="mt-1 text-base font-bold font-mono">0.00×</dd></div>
+        </dl>
+      </div>
+    </section>
+    <script>
+    (function(){
+      const ids = ['ic-init','ic-mo','ic-rate','ic-yrs','ic-comp','ic-inf'].map(id => document.getElementById(id));
+      const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+      function calc() {
+        const P = parseFloat(ids[0].value) || 0, pmt = parseFloat(ids[1].value) || 0;
+        const r = (parseFloat(ids[2].value) || 0) / 100, yrs = Math.max(1, parseFloat(ids[3].value) || 1);
+        const n = parseInt(ids[4].value, 10) || 12, inf = (parseFloat(ids[5].value) || 0) / 100;
+        let bal = P;
+        const months = Math.round(yrs * 12);
+        for (let m = 1; m <= months; m++) {
+          bal = (bal + pmt) * Math.pow(1 + r / n, n / 12);
+        }
+        const prin = P + pmt * months;
+        const real = bal / Math.pow(1 + inf, yrs);
+        document.getElementById('ic-hero').textContent = fmt(bal);
+        document.getElementById('ic-prin').textContent = fmt(prin);
+        document.getElementById('ic-gain').textContent = fmt(bal - prin);
+        document.getElementById('ic-real').textContent = fmt(real);
+        document.getElementById('ic-mult').textContent = (prin > 0 ? (bal / prin).toFixed(2) : '0.00') + '×';
+      }
+      ids.forEach(el => { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+      calc();
+    })();
+    </script>
+  </main>
+  <footer class="mt-16 border-t border-[var(--rule)] bg-[var(--paper-2)] py-8 text-xs text-[var(--muted)]">
+    <div class="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6">
+      <p>&copy; 2026 Hivly. Private, fast client-side browser tools.</p>
+      <div class="flex items-center gap-4">
+        <a href="/tools/" class="hover:underline">All Tools</a>
+        <a href="/about/" class="hover:underline">About</a>
+        <a href="/privacy/" class="hover:underline">Privacy</a>
+        <a href="/terms/" class="hover:underline">Terms</a>
+      </div>
+    </div>
+  </footer>
+</body>
 </html>

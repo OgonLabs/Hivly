@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" data-cluster="resonance">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Isochronic Tones Generator — Free Online Tool · Hivly Tones & Focus Sounds</title>
+  <meta name="description" content="Rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones."/>
+  <link rel="canonical" href="https://hivly.live/resonance/isochronic-tones-generator/"/>
+  <link rel="icon" sizes="any" href="/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="Isochronic Tones Generator · Hivly"/>
+  <meta property="og:description" content="Rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones."/>
+  <meta property="og:url" content="https://hivly.live/resonance/isochronic-tones-generator/"/>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Isochronic Tones Generator", "url": "https://hivly.live/resonance/isochronic-tones-generator/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "description": "Rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Hivly", "url": "https://hivly.live/"}}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.0V9ksDsp.css"/>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css"/>
+  <script defer src="/js/hivly-core-engine.js"></script>
+  <script defer src="/js/resonance-engine.js"></script>
+</head>
+<body class="min-h-screen bg-[var(--paper)] text-[var(--ink)] antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
+  <header class="relative z-10 border-b border-[var(--rule)] bg-[var(--paper)]">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--ink)] hover:opacity-90">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-black text-base">H</span>
+          <span>Hivly</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-[var(--ink-soft)]">
+          <a href="/tools/" class="hover:text-[var(--ink)]">All Tools</a>
+          <a href="/resonance/" class="text-[var(--ink)] font-semibold">Tones & Focus Sounds</a>
+          <a href="/about/" class="hover:text-[var(--ink)]">About</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/resonance/" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-all">All Tones & Focus Sounds</a>
+      </div>
+    </div>
+  </header>
+  <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-12">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs font-medium text-[var(--muted)] flex items-center gap-2">
+      <a href="/" class="hover:underline">Home</a><span>/</span>
+      <a href="/resonance/" class="hover:underline">Tones & Focus Sounds</a><span>/</span>
+      <span class="text-[var(--ink)]">Isochronic Tones Generator</span>
+    </nav>
+    <div class="mb-6 space-y-2">
+      <h1 class="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">Isochronic Tones Generator</h1>
+      <p class="text-sm sm:text-base text-[var(--muted)] max-w-2xl leading-relaxed">Rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones.</p>
+    </div>
+    
+        <section id="resonance-studio" data-slug="isochronic-tones-generator" data-mode="isochronic" data-config="{&quot;carrier&quot;: 220, &quot;beat&quot;: 12.0, &quot;desc&quot;: &quot;Rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones.&quot;}" class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-5 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <button id="res-play-btn" type="button" class="rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-extrabold text-[var(--accent-ink)] shadow hover:opacity-90 cursor-pointer">
+              ▶ Start Live Sound
+            </button>
+            <button id="res-wav-btn" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">
+              Download 5s .WAV Loop
+            </button>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Master Volume</label><input id="res-vol" type="range" min="0.02" max="0.95" step="0.01" value="0.35" class="w-full"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Base Carrier (Hz)</label><input id="res-freq" type="number" step="0.1" min="20" max="20000" value="220" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm font-mono"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Beat Offset Δf (Hz)</label><input id="res-beat" type="number" step="0.1" min="0.5" max="60" value="12.0" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm font-mono"></div><div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Sleep Timer</label><select id="res-timer" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm"><option value="0">Continuous (No limit)</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select></div></div>
+          <canvas id="res-scope" width="760" height="170" class="w-full rounded-xl border border-[var(--rule)] bg-[#120f08]"></canvas>
+          <p id="res-readout" class="font-mono text-xs text-[var(--muted)]"></p>
+        </section>
+  </main>
+  <footer class="mt-16 border-t border-[var(--rule)] bg-[var(--paper-2)] py-8 text-xs text-[var(--muted)]">
+    <div class="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6">
+      <p>&copy; 2026 Hivly. Private, fast client-side browser tools.</p>
+      <div class="flex items-center gap-4">
+        <a href="/tools/" class="hover:underline">All Tools</a>
+        <a href="/about/" class="hover:underline">About</a>
+        <a href="/privacy/" class="hover:underline">Privacy</a>
+        <a href="/terms/" class="hover:underline">Terms</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

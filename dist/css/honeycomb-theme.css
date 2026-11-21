@@ -1,9 +1,39 @@
 /* ============================================================
-   Hivly Honeycomb Dark Theme (Universal Platform-Wide Stylesheet)
-   Matches the Honeycomb Dark Design System (Default Theme)
+   Hivly Honeycomb Theme (Universal Platform-Wide Stylesheet)
+   Supports both Honeycomb Dark (Default) and Warm Light Mode
+   with guaranteed WCAG contrast across static & dynamic UIs
    ============================================================ */
 
-/* CSS Variable Overrides for Dark Mode */
+html:not(.dark) {
+  color-scheme: light;
+  --bg: #fbf7ec !important;
+  --paper: #fbf7ec !important;
+  --paper-2: #f3ede0 !important;
+  --paper-3: #e8e0cf !important;
+  --card: #ffffff !important;
+  --rule: #dfd7c5 !important;
+  --ink: #1b1608 !important;
+  --ink-muted: #524a3a !important;
+  --ink-soft: #6b6252 !important;
+  --muted: #524a3a !important;
+  --accent: #b45309 !important;
+  --accent-deep: #92400e !important;
+  --accent-ink: #ffffff !important;
+  --on-accent: #ffffff !important;
+  --on-tint: #1b1608 !important;
+  --tile-amber: #d98006 !important;
+  --tile-teal: #0f766e !important;
+  --tile-sky: #0369a1 !important;
+  --tile-rose: #be123c !important;
+  --tile-violet: #6d28d9 !important;
+  --tint-amber: #fef3c7 !important;
+  --tint-teal: #ccfbf1 !important;
+  --tint-coral: #ffe4e6 !important;
+  --tint-sage: #dcfce7 !important;
+  --tint-plum: #f3e8ff !important;
+  --tint-sky: #e0f2fe !important;
+}
+
 html.dark {
   color-scheme: dark;
   --bg: #120f08;
@@ -13,9 +43,9 @@ html.dark {
   --card: #18140c;
   --rule: #362d1c;
   --ink: #f5efe0;
-  --ink-muted: #a89f8d;
-  --ink-soft: #78705f;
-  --muted: #a89f8d;
+  --ink-muted: #b5ac9a;
+  --ink-soft: #8d8472;
+  --muted: #b5ac9a;
   --accent: #fbbb1f;
   --accent-deep: #d98006;
   --accent-ink: #120f08;
@@ -39,6 +69,10 @@ html.dark body {
   background-color: #120f08 !important;
   color: #f5efe0 !important;
 }
+html:not(.dark) body {
+  background-color: #fbf7ec;
+  color: #1b1608;
+}
 
 /* Header & Navigation Bar */
 html.dark header,
@@ -48,19 +82,27 @@ html.dark div[class*="header"] {
   border-bottom-color: #362d1c !important;
 }
 
-/* Cards, Sections & Workspaces */
+/* Cards, Sections & Workspaces (excluding explicit white paper sheets) */
 html.dark .bg-\[var\(--card\)\],
 html.dark .bg-\[var\(--paper\)\],
 html.dark .bg-\[var\(--paper-2\)\],
 html.dark [class*="bg-[var(--card)]"],
 html.dark [class*="bg-[var(--paper)]"],
-html.dark .bg-white {
+html.dark .bg-white:not([data-paper-sheet="true"]):not([class*="bg-white/"]) {
   background-color: #18140c !important;
   color: #f5efe0 !important;
 }
 
 html.dark .bg-stone-50,
+html.dark .bg-stone-100,
 html.dark .bg-gray-50,
+html.dark .bg-gray-100,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100,
+html.dark .bg-zinc-50,
+html.dark .bg-zinc-100,
+html.dark .bg-neutral-50,
+html.dark .bg-neutral-100,
 html.dark .bg-amber-50\/40,
 html.dark .bg-amber-50\/60 {
   background-color: #1c1810 !important;
@@ -73,60 +115,162 @@ html.dark .border-stone-200,
 html.dark .border-stone-300,
 html.dark .border-gray-200,
 html.dark .border-gray-300,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-zinc-200,
+html.dark .border-zinc-300,
 html.dark .divide-stone-200 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
   border-color: #362d1c !important;
 }
 
-/* Typography Colors */
-html.dark .text-\[var\(--ink\)\],
-html.dark [class*="text-[var(--ink)]"],
-html.dark .text-stone-900,
-html.dark .text-gray-900,
-html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5 {
+/* Typography Colors in Dark Mode (respecting paper sheets & color simulator swatches) */
+html.dark :not([data-paper-sheet="true"]) > .text-\[var\(--ink\)\],
+html.dark .text-stone-900:not([data-paper-sheet="true"] *),
+html.dark .text-stone-800:not([data-paper-sheet="true"] *),
+html.dark .text-stone-700:not([data-paper-sheet="true"] *),
+html.dark .text-gray-900:not([data-paper-sheet="true"] *),
+html.dark .text-gray-800:not([data-paper-sheet="true"] *):not([class*="bg-white/"]),
+html.dark .text-gray-700:not([data-paper-sheet="true"] *),
+html.dark .text-slate-900:not([data-paper-sheet="true"] *),
+html.dark .text-slate-800:not([data-paper-sheet="true"] *),
+html.dark .text-slate-700:not([data-paper-sheet="true"] *),
+html.dark .text-zinc-900:not([data-paper-sheet="true"] *),
+html.dark .text-zinc-800:not([data-paper-sheet="true"] *),
+html.dark .text-zinc-700:not([data-paper-sheet="true"] *),
+html.dark .text-neutral-900:not([data-paper-sheet="true"] *),
+html.dark .text-neutral-800:not([data-paper-sheet="true"] *),
+html.dark [class*="text-[#1f2a3d]"]:not([data-paper-sheet="true"] *),
+html.dark [class*="text-[#13284b]"]:not([data-paper-sheet="true"] *),
+html.dark [class*="text-[#111827]"]:not([data-paper-sheet="true"] *),
+html.dark h1:not([data-paper-sheet="true"] *),
+html.dark h2:not([data-paper-sheet="true"] *),
+html.dark h3:not([data-paper-sheet="true"] *),
+html.dark h4:not([data-paper-sheet="true"] *),
+html.dark h5:not([data-paper-sheet="true"] *) {
   color: #f5efe0 !important;
 }
 
-html.dark .text-\[var\(--ink-muted\)\],
-html.dark .text-\[var\(--muted\)\],
-html.dark [class*="text-[var(--ink-muted)]"],
-html.dark [class*="text-[var(--muted)]"],
-html.dark .text-stone-600,
-html.dark .text-stone-500,
-html.dark .text-gray-600,
-html.dark .text-gray-500 {
-  color: #a89f8d !important;
+html.dark .text-\[var\(--ink-muted\)\]:not([data-paper-sheet="true"] *),
+html.dark .text-\[var\(--muted\)\]:not([data-paper-sheet="true"] *),
+html.dark .text-stone-600:not([data-paper-sheet="true"] *),
+html.dark .text-stone-500:not([data-paper-sheet="true"] *),
+html.dark .text-gray-600:not([data-paper-sheet="true"] *),
+html.dark .text-gray-500:not([data-paper-sheet="true"] *),
+html.dark .text-slate-600:not([data-paper-sheet="true"] *),
+html.dark .text-slate-500:not([data-paper-sheet="true"] *),
+html.dark .text-zinc-600:not([data-paper-sheet="true"] *),
+html.dark .text-zinc-500:not([data-paper-sheet="true"] *) {
+  color: #b5ac9a !important;
 }
 
-/* Form Inputs, Textareas & Selects */
+/* Crisp White Paper Document Sheet (Resume, Cover Letter, Resignation Letter, References, Email Signature) */
+[data-paper-sheet="true"] {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #d6d3cd !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28) !important;
+}
+[data-paper-sheet="true"] h1,
+[data-paper-sheet="true"] h2,
+[data-paper-sheet="true"] h3,
+[data-paper-sheet="true"] h4,
+[data-paper-sheet="true"] strong {
+  color: #0f172a !important;
+}
+[data-paper-sheet="true"] p,
+[data-paper-sheet="true"] li,
+[data-paper-sheet="true"] div,
+[data-paper-sheet="true"] span,
+[data-paper-sheet="true"] td {
+  color: #1f2937;
+}
+[data-paper-sheet="true"] .paper-muted {
+  color: #4b5563 !important;
+}
+[data-paper-sheet="true"] .paper-accent {
+  color: #b45309 !important;
+}
+
+/* All Form Inputs, Date/Time/Tel Pickers, Textareas & Selects */
+html.dark input:not([type]),
 html.dark input[type="text"],
 html.dark input[type="number"],
+html.dark input[type="tel"],
+html.dark input[type="date"],
+html.dark input[type="time"],
+html.dark input[type="datetime-local"],
+html.dark input[type="month"],
+html.dark input[type="week"],
 html.dark input[type="password"],
 html.dark input[type="search"],
 html.dark input[type="url"],
 html.dark input[type="email"],
-html.dark textarea,
+html.dark textarea:not(.bg-transparent),
 html.dark select {
   background-color: #1c1810 !important;
   border: 1px solid #362d1c !important;
   color: #f5efe0 !important;
 }
+html.dark select option {
+  background-color: #1c1810 !important;
+  color: #f5efe0 !important;
+}
+html:not(.dark) select option {
+  background-color: #ffffff;
+  color: #1b1608;
+}
 
 html.dark input:focus,
-html.dark textarea:focus,
+html.dark textarea:not(.bg-transparent):focus,
 html.dark select:focus {
   border-color: #fbbb1f !important;
   outline: none !important;
   box-shadow: 0 0 0 1px #fbbb1f !important;
 }
 
+/* Universal Utility Fallbacks for Uncompiled Tailwind Button & Badge Colors */
+.text-white { color: #ffffff; }
+.bg-red-600, .bg-rose-600, .bg-red-500 { background-color: #dc2626 !important; color: #ffffff !important; }
+.bg-emerald-600, .bg-green-600, .bg-emerald-500, .bg-teal-600 { background-color: #059669 !important; color: #ffffff !important; }
+.bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-blue-500 { background-color: #2563eb !important; color: #ffffff !important; }
+.bg-violet-600, .bg-purple-600 { background-color: #7c3aed !important; color: #ffffff !important; }
+.bg-amber-500, .bg-amber-600, .bg-yellow-500 { background-color: #fbbb1f !important; color: #120f08 !important; font-weight: 700; }
+
+html:not(.dark) .bg-black,
+html:not(.dark) .bg-gray-900,
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-zinc-900,
+html:not(.dark) .bg-stone-900 {
+  background-color: #1c1810 !important;
+  color: #fbf7ec !important;
+}
+html.dark button.bg-black,
+html.dark button.bg-gray-900,
+html.dark button.bg-slate-900,
+html.dark button.bg-zinc-900,
+html.dark button.bg-stone-900 {
+  background-color: #272115 !important;
+  border: 1px solid #fbbb1f !important;
+  color: #f5efe0 !important;
+}
+
 /* Primary Action Buttons */
 html.dark .bg-\[var\(--accent\)\],
 html.dark .bg-\[var\(--tile-amber\)\],
 html.dark .bg-\[var\(--tile-teal\)\],
-html.dark .bg-amber-500,
-html.dark .bg-amber-600,
 html.dark button.bg-\[var\(--accent\)\] {
+  background-color: #fbbb1f !important;
+  color: #120f08 !important;
+  font-weight: 700 !important;
+}
+html:not(.dark) .bg-\[var\(--tile-teal\)\] {
+  background-color: #0f766e !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+html:not(.dark) .bg-\[var\(--accent\)\],
+html:not(.dark) .bg-\[var\(--tile-amber\)\] {
   background-color: #fbbb1f !important;
   color: #120f08 !important;
   font-weight: 700 !important;
@@ -137,6 +281,15 @@ html.dark .bg-\[var\(--tile-amber\)\]:hover,
 html.dark .bg-\[var\(--tile-teal\)\]:hover,
 html.dark button.bg-\[var\(--accent\)\]:hover {
   background-color: #d98006 !important;
+  color: #120f08 !important;
+}
+
+/* Semi-transparent white pills (e.g. monitor-test overlay) */
+html.dark [class*="bg-white/80"],
+html.dark [class*="bg-white/90"] {
+  background-color: rgba(24, 20, 12, 0.9) !important;
+  color: #f5efe0 !important;
+  border: 1px solid #362d1c;
 }
 
 /* Category & Tool Hex Badges */
@@ -165,7 +318,7 @@ html.dark [class*="border-dashed"]:hover {
 /* Breadcrumbs & Navigation Links */
 html.dark nav a,
 html.dark .breadcrumb a {
-  color: #a89f8d !important;
+  color: #b5ac9a !important;
 }
 html.dark nav a:hover,
 html.dark .breadcrumb a:hover {
@@ -176,7 +329,7 @@ html.dark .breadcrumb a:hover {
 html.dark pre,
 html.dark code,
 html.dark #tool-output-result,
-html.dark [id*="result"] {
+html.dark #tool-output-box {
   background-color: #18140c !important;
   border-color: #362d1c !important;
   color: #f5efe0 !important;

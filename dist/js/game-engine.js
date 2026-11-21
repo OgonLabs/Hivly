@@ -1730,7 +1730,8 @@
       isGameOver = false;
 
       if (categoryLabelEl) {
-        const catName = selectEl ? selectEl.options[selectEl.selectedIndex].text : 'Word';
+        const opt = selectEl && selectEl.options && selectEl.options[selectEl.selectedIndex];
+        const catName = opt ? opt.text : 'Word';
         categoryLabelEl.textContent = catName.toUpperCase();
       }
 
