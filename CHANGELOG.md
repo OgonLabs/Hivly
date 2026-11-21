@@ -5,6 +5,23 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-11-21 16:05 IST
+
+### Added
+* 40 new Tones and Focus Sound tools in `/resonance/` powered by client-side Web Audio synthesis in `dist/js/resonance-engine.js` (Solfeggio frequencies, binaural/monaural/isochronic beats, colored noise generators, ambient soundscapes, breathing timers, and 16-bit PCM WAV export).
+* 8 new Brand Identity tools in `/brand/` powered by `dist/js/brand-engine.js` (brand name, tagline, and voice generators, DoH/RDAP domain availability checker, social media handle checker, color palette contrast generator, font pairer, and minimal SVG logo maker).
+* Dedicated `/css/` workspace hub linking CSS tools and generators.
+* Dedicated standalone interactive pages for `/excel/csv-to-json/` and `/finance/investment-calculator/`.
+* Comprehensive client-side interactive wiring for ~190+ tools in `dist/js/hivly-core-engine.js` (health & date calculators, WebGL 3D model viewer for STL/OBJ/PLY/GLTF, resume/cover letter/invoice builders with pure client-side PDF export, AI cost/token planners, and file utilities).
+* Stateless `POST /api/contact` endpoint and CORS preflight handling in `server.js` and `src/worker.js`.
+
+### Fixed
+* WCAG contrast enhancements and `[data-paper-sheet="true"]` white paper styling ensuring 15:1 contrast in dark mode for resume, cover letter, and invoice document previews.
+* Navbar dropdown contrast and active template button pill styling in dark mode.
+* Decompressed gzip-encoded Astro ES module stubs and built clean unbundled ES modules for PDF, audio, and social tools.
+* Removed dead `customElements.define("astro-island")` loader blocks across 485 HTML files.
+* Expanded test suite in `tests/suite.test.js` to verify 926 HTML files: 0 broken internal links, 0 missing scripts, 0 dead hydrations, and all JS syntax checks.
+
 ## [2.0.0] - 2026-11-21 03:25 IST
 
 ### Added
