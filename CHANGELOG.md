@@ -5,6 +5,48 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.5] - 2026-11-22 01:35 IST
+
+### Fixed
+* PDF Template Styling Fidelity (`dist/js/hivly-core-engine.js` & `/resume/resume-builder/`): Replaced plain single-column PDF fallback with high-fidelity vector PDF generation (`exportStyledResumePdf`) via PDFLib. Accurately renders visual styling and chosen layout geometry:
+  - `sidebar`: Two-column layout with 195pt slate-filled sidebar (`#f8fafc`), dividing line (`#e2e8f0`), candidate name, headline, contact details, skill pill badges with `#e2e8f0` background fills, education, and right column with teal section headers (`#0f766e`), summary, experience with indented bullets, and projects ([#11](https://github.com/Fire162/hivly/issues/11), [#13](https://github.com/Fire162/hivly/pull/13)).
+  - `modern`: Slate header banner (`#0f172a`), bold white name, gold headline (`#fbbf24`), soft contact line, and teal section headers with divider lines.
+  - `compact` & `classic`: Blue/charcoal section headers, divider lines, and structured typography.
+* High-Fidelity PDF Stationery & Document Exports:
+  - Cover Letter & Resignation Letter (`/resume/cover-letter-generator/`, `/resume/resignation-letter-generator/`): Upgraded PDF export to draw formal stationery header lines, contact blocks, date lines, spaced body paragraphs, and formal signature blocks.
+  - Reference Page Maker (`/resume/reference-page/`): Upgraded PDF export to draw candidate header lines and structured reference cards with background boxes and relationship tags.
+  - Invoice & Billing Suite (`dist/invoice/*`): Upgraded Invoice, Receipt, Quote, and Purchase Order PDF exports with top accent banners (`#2a7d8c`), document number callouts, table header rows with fill and white labels, alternating row striping, and bold total cards.
+* Isolated Vector Printing Engine (`printStyledDocument`): Implemented hidden isolated iframe printing with `@page { size: A4; margin: 0; }` preventing browser navigation bars and footers from contaminating printed documents.
+* Global Print Stylesheet (`dist/css/honeycomb-theme.css`): Added comprehensive `@media print` rules ensuring headers, footers, ad slots, and control bars are stripped during native printing while preserving `[data-paper-sheet="true"]` styles with `-webkit-print-color-adjust: exact`.
+
+### Added
+* 23 Live Visual Preview Suites (`dist/js/hivly-core-engine.js`):
+  - `css-box-shadow-generator`: X, Y, Blur, Spread sliders, color picker, inset toggle, live preview card, and instant CSS copy.
+  - `css-gradient-generator`: Linear/Radial toggle, angle slider, 3 color stops, presets (Sunset, Ocean, Emerald, Neon), and CSS copy.
+  - `css-border-radius-generator`: 4 corner sliders, sync toggle, shape presets, and CSS copy.
+  - `css-button-generator`: Button text, colors, padding X/Y, radius, live clickable button preview, and CSS/HTML copy.
+  - `css-clip-path-generator`: Triangle, Hexagon, Star, Circle, Message Bubble, Chevron shapes, live polygon preview, and CSS copy.
+  - `glassmorphism-css-generator`: Blur, opacity, border sliders, frosted glass card over vibrant gradient spheres, and CSS copy.
+  - `neumorphism-generator`: Distance, blur, radius, 4 light angles (TL, TR, BL, BR), soft-UI embossed card, and CSS copy.
+  - `css-toggle-switch-generator`: Active/inactive colors, scale slider, clickable animated ON/OFF toggle, and HTML/CSS copy.
+  - `css-loader-generator`: Ring, Pulse, Dots, Dual Ring styles, color picker, live animation, and CSS keyframes copy.
+  - `css-triangle-generator`: 4 directions, size slider, color picker, live CSS triangle, and CSS border code copy.
+  - `signature-generator`: Type mode (5 calligraphy fonts: Dancing Script, Great Vibes, Sacramento, Pacifico, Cedarville; 4 ink colors) + Draw mode (canvas drawing pad with touch/mouse, brush size, clear, undo), direct PNG & SVG downloads.
+  - `word-cloud-generator`: Source text input, 4 color palettes, word limit slider, live spiral canvas rendering, PNG download.
+  - `whatsapp-link-generator`: Phone & message inputs, live WhatsApp chat bubble card preview, dynamic QR code (`qrious`), test link.
+  - `paypal-link-generator`: Username, currency, amount inputs, live checkout card preview, dynamic QR code, test link.
+  - `mailto-link-generator`: To, subject, body inputs, live email composer card preview, dynamic QR code, test link.
+  - `youtube-timestamp-link`: URL input, hours/mins/secs steppers, live time scrubber card (`&t=X`), test link.
+  - `eisenhower-matrix`: 4-quadrant interactive visual board (Do First, Schedule, Delegate, Eliminate), checkable tasks, print button.
+  - `meeting-notes-template`: Structured meeting title, attendees, agenda notes, action items table, print button.
+  - `student-planner`: Weekly academic timetable grid, assignments checklist, study priorities, print button.
+  - `life-in-weeks`: Birthday picker, life expectancy selector, 4,680-week interactive visual grid, weeks lived/remaining stats, print button.
+  - `markdown-to-html`: Split-pane live Markdown editor and rendered HTML pane with instant HTML copy.
+  - `html-table-generator`: Interactive spreadsheet grid (+/- rows and columns, cell typing), copy HTML & Markdown table.
+  - `org-chart-maker`: Hierarchical organization tree with connecting branch lines, SVG export.
+* 903 Practical Guides and Category Hubs (`dist/guides/*`, `dist/js/guides-hub.js`, `dist/sitemaps/guides.xml`) cross-linking all 866 tools with search and filter capabilities ([#12](https://github.com/Fire162/hivly/pull/12)).
+* Section 10 automated regression tests in `tests/suite.test.js` validating PDF template fidelity, vector print mounts, and live preview suite mount points across all 23 overhauled tools.
+
 ## [2.2.4] - 2026-11-21 23:45 IST
 
 ### Fixed
