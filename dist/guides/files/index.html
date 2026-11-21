@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>File Inspection, Archives &amp; Checksums Guides &amp; Tutorials (16) · Hivly Guides</title>
+  <meta name="description" content="Verify SHA-256/MD5 checksums, inspect magic-byte MIME headers, view hex dumps, browse/create ZIP archives, and check encoding locally. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <link rel="canonical" href="https://hivly.live/guides/files/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="File Inspection, Archives &amp; Checksums Guides &amp; Tutorials (16) · Hivly Guides"/>
+  <meta property="og:description" content="Verify SHA-256/MD5 checksums, inspect magic-byte MIME headers, view hex dumps, browse/create ZIP archives, and check encoding locally. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta property="og:url" content="https://hivly.live/guides/files/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="File Inspection, Archives &amp; Checksums Guides &amp; Tutorials (16) · Hivly Guides"/>
+  <meta name="twitter:description" content="Verify SHA-256/MD5 checksums, inspect magic-byte MIME headers, view hex dumps, browse/create ZIP archives, and check encoding locally. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"File Inspection, Archives & Checksums Guides","description":"Verify SHA-256/MD5 checksums, inspect magic-byte MIME headers, view hex dumps, browse/create ZIP archives, and check encoding locally. Practical step-by-step guides, formulas, and privacy-first workflows.","url":"https://hivly.live/guides/files/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"File Inspection, Archives & Checksums Guides","item":"https://hivly.live/guides/files/"}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/files/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">File Utilities Guides</a>
+          <a href="/files/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">File Utilities Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/files/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <span>File Inspection, Archives &amp; Checksums</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <span class="inline-block rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-xs font-semibold text-[var(--accent-deep)]">16 Step-by-Step Guides</span>
+        <h1 class="mt-3 font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">File Inspection, Archives &amp; Checksums Guides</h1>
+        <p class="mt-3 max-w-3xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">Verify SHA-256/MD5 checksums, inspect magic-byte MIME headers, view hex dumps, browse/create ZIP archives, and check encoding locally.</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input id="guides-filter-input" type="search" aria-label="Filter File Utilities guides" placeholder="Filter 16 file utilities guides…" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"/>
+          </div>
+          <span id="guides-filter-status" class="text-xs font-mono font-semibold text-[var(--muted)]">Showing 16 of 16 guides</span>
+          <a href="/files/" class="sm:ml-auto inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90">
+            Browse File Utilities Tools <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section aria-label="Key takeaways" class="mt-8 grid gap-4 sm:grid-cols-3">
+        
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 1</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Check magic bytes (the first 4–16 hex bytes of a file) rather than trusting file extensions when diagnosing corrupted downloads or unknown attachments.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 2</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Compare official SHA-256 digests after downloading OS ISOs, installers, or firmware packages to confirm integrity and authenticity.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 3</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Because files are read via browser ArrayBuffers locally, multi-hundred-megabyte archives can be inspected with zero network upload.</p>
+        </div>
+      </section>
+
+      <section aria-label="File Inspection, Archives &amp; Checksums guide list" class="mt-8">
+        <div id="guides-cards-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <article data-guide-card data-search="complete guide to ai metadata: step-by-step workflow &amp; tips ai metadata free online ai metadata. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">AI Metadata</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/ai-metadata-remover/" class="hover:underline">Complete Guide to AI Metadata: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online AI Metadata. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/ai-metadata-remover/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/ai-metadata-remover/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to convert a file to base64 file to base64 encoder &amp; decoder convert any file to a base64 string or data uri, and decode base64 back into a file. copy the result or download it. in your browser, no upload, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">File to Base64 Encoder &amp; Decoder</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/base64-file-encoder/" class="hover:underline">How to Convert a File to Base64</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Convert any file to a Base64 string or data URI, and decode Base64 back into a file. Copy the result or download it. In your browser, no upload, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/base64-file-encoder/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/base64-file-encoder/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to generate a dummy test file dummy file generator generate a test file of any size and type — blank, random or text — to check uploads and limits. created on your device, no upload, no sign-up, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Dummy File Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/dummy-file-generator/" class="hover:underline">How to Generate a Dummy Test File</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Generate a test file of any size and type — blank, random or text — to check uploads and limits. Created on your device, no upload, no sign-up, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/dummy-file-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/dummy-file-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to find duplicate files duplicate file finder find exact duplicate files by comparing their contents, not their names. drop a folder, see every identical copy grouped together. in your browser, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Duplicate File Finder</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/duplicate-file-finder/" class="hover:underline">How to Find Duplicate Files</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Find exact duplicate files by comparing their contents, not their names. Drop a folder, see every identical copy grouped together. In your browser, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/duplicate-file-finder/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/duplicate-file-finder/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to remove exif data from photos exif viewer &amp; remover view the hidden exif data in a photo — camera, gps location, date — then remove it with one click. in your browser, no upload, no sign-up, private and free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">EXIF Viewer &amp; Remover</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/exif-viewer/" class="hover:underline">How to Remove EXIF Data From Photos</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">View the hidden EXIF data in a photo — camera, GPS location, date — then remove it with one click. In your browser, no upload, no sign-up, private and free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/exif-viewer/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/exif-viewer/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to make a favicon from an image favicon generator turn one image into a favicon.ico, every png size, an apple-touch-icon and a web manifest, ready to drop into your site. in your browser, no upload, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Favicon Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/favicon-generator/" class="hover:underline">How to Make a Favicon From an Image</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Turn one image into a favicon.ico, every PNG size, an apple-touch-icon and a web manifest, ready to drop into your site. In your browser, no upload, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/favicon-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/favicon-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to verify a file checksum file hash &amp; checksum generate md5, sha-1 and sha-256 checksums of any file or text and verify a download against its published hash. in your browser, no upload, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">File Hash &amp; Checksum</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/file-hash-checksum/" class="hover:underline">How to Verify a File Checksum</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Generate MD5, SHA-1 and SHA-256 checksums of any file or text and verify a download against its published hash. In your browser, no upload, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/file-hash-checksum/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/file-hash-checksum/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to split &amp; rejoin large files file splitter &amp; joiner split a large file into smaller parts to share or upload, then rejoin the parts back into the original. in your browser, no upload, no sign-up, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">File Splitter &amp; Joiner</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/file-splitter/" class="hover:underline">How to Split &amp; Rejoin Large Files</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Split a large file into smaller parts to share or upload, then rejoin the parts back into the original. In your browser, no upload, no sign-up, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/file-splitter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/file-splitter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to identify an unknown file type file type detector &amp; hex viewer identify what a file really is from its signature, not its extension, and inspect its bytes in a hex viewer. in your browser, no upload, no sign-up, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">File Type Detector &amp; Hex Viewer</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/file-type-detector/" class="hover:underline">How to Identify an Unknown File Type</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Identify what a file really is from its signature, not its extension, and inspect its bytes in a hex viewer. In your browser, no upload, no sign-up, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/file-type-detector/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/file-type-detector/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to batch rename &amp; clean filenames filename sanitizer &amp; batch rename clean unsafe characters from filenames and batch rename with find-and-replace, case rules, numbering and slugify. in your browser, no upload, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Filename Sanitizer &amp; Batch Rename</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/filename-sanitizer/" class="hover:underline">How to Batch Rename &amp; Clean Filenames</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Clean unsafe characters from filenames and batch rename with find-and-replace, case rules, numbering and slugify. In your browser, no upload, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/filename-sanitizer/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/filename-sanitizer/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to fix line endings (crlf / lf) line ending &amp; encoding fixer convert line endings between crlf, lf and cr, add or remove a bom, and clean up text encoding. fix cross-platform text files in your browser, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Line Ending &amp; Encoding Fixer</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/line-ending-converter/" class="hover:underline">How to Fix Line Endings (CRLF / LF)</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Convert line endings between CRLF, LF and CR, add or remove a BOM, and clean up text encoding. Fix cross-platform text files in your browser, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/line-ending-converter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/line-ending-converter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to check a video codec &amp; media info media info viewer inspect any audio or video file: codec, bitrate, duration, resolution, frame rate and track details. in your browser, no upload, no sign-up, private and free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Media Info Viewer</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/media-info-viewer/" class="hover:underline">How to Check a Video Codec &amp; Media Info</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Inspect any audio or video file: codec, bitrate, duration, resolution, frame rate and track details. In your browser, no upload, no sign-up, private and free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/media-info-viewer/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/media-info-viewer/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to remove metadata from images &amp; pdfs metadata remover remove hidden metadata from images, pdfs and office files before you share them — author, gps, timestamps and more. in your browser, no upload, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Metadata Remover</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/metadata-remover/" class="hover:underline">How to Remove Metadata From Images &amp; PDFs</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Remove hidden metadata from images, PDFs and Office files before you share them — author, GPS, timestamps and more. In your browser, no upload, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/metadata-remover/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/metadata-remover/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to resync &amp; edit subtitles subtitle editor (srt &amp; vtt) edit subtitle text, shift and resync timing, and convert between srt and vtt. fix out-of-sync captions fast. in your browser, no upload, no sign-up, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Subtitle Editor (SRT &amp; VTT)</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/subtitle-editor/" class="hover:underline">How to Resync &amp; Edit Subtitles</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Edit subtitle text, shift and resync timing, and convert between SRT and VTT. Fix out-of-sync captions fast. In your browser, no upload, no sign-up, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/subtitle-editor/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/subtitle-editor/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create a zip file online zip file creator drop in files and folders to package them into a single .zip download. fast and free, with no upload and no sign-up. everything runs in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">ZIP File Creator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/zip-creator/" class="hover:underline">How to Create a ZIP File Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Drop in files and folders to package them into a single .zip download. Fast and free, with no upload and no sign-up. Everything runs in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/zip-creator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/zip-creator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to unzip files online zip extractor open a .zip to see everything inside, then download the files you want, one by one or all at once. in your browser, no upload, no sign-up, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">ZIP Extractor</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/files/zip-extractor/" class="hover:underline">How to Unzip Files Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Open a .zip to see everything inside, then download the files you want, one by one or all at once. In your browser, no upload, no sign-up, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/files/zip-extractor/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/files/zip-extractor/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+  <script src="/js/guides-hub.js?v=20261122" defer></script>
+</body>
+</html>

@@ -108,4 +108,7 @@
   <sitemap>
     <loc>https://hivly.live/sitemaps/video.xml</loc>
   </sitemap>
+  <sitemap>
+    <loc>https://hivly.live/sitemaps/guides.xml</loc>
+  </sitemap>
 </sitemapindex>

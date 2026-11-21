@@ -106,6 +106,10 @@
 
   function init() {
     setupGlobalThemeToggle();
+    if (window.location.pathname === '/guides' || window.location.pathname.startsWith('/guides/')) {
+      setupGlobalUtilities();
+      return;
+    }
     setupCodeMirrorFallbacks();
     setupGlobalUtilities();
     setupLiveStatusHelpers();

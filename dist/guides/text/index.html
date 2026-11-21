@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Text Cleaning, Diffing &amp; Writing Utilities Guides &amp; Tutorials (35) · Hivly Guides</title>
+  <meta name="description" content="Count words and characters, convert naming cases (camelCase, snake_case, Title Case), diff text revisions, sort/dedupe lines, and clean whitespace. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <link rel="canonical" href="https://hivly.live/guides/text/"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <meta name="theme-color" content="#120f08"/>
+  <meta property="og:type" content="article"/>
+  <meta property="og:site_name" content="Hivly Guides"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:title" content="Text Cleaning, Diffing &amp; Writing Utilities Guides &amp; Tutorials (35) · Hivly Guides"/>
+  <meta property="og:description" content="Count words and characters, convert naming cases (camelCase, snake_case, Title Case), diff text revisions, sort/dedupe lines, and clean whitespace. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta property="og:url" content="https://hivly.live/guides/text/"/>
+  <meta property="og:image" content="/icon-512.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Text Cleaning, Diffing &amp; Writing Utilities Guides &amp; Tutorials (35) · Hivly Guides"/>
+  <meta name="twitter:description" content="Count words and characters, convert naming cases (camelCase, snake_case, Title Case), diff text revisions, sort/dedupe lines, and clean whitespace. Practical step-by-step guides, formulas, and privacy-first workflows."/>
+  <meta name="twitter:image" content="/icon-512.png"/>
+  <meta name="robots" content="index, follow, max-image-preview:large"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Text Cleaning, Diffing & Writing Utilities Guides","description":"Count words and characters, convert naming cases (camelCase, snake_case, Title Case), diff text revisions, sort/dedupe lines, and clean whitespace. Practical step-by-step guides, formulas, and privacy-first workflows.","url":"https://hivly.live/guides/text/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://hivly.live/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://hivly.live/guides/"},{"@type":"ListItem","position":3,"name":"Text Cleaning, Diffing & Writing Utilities Guides","item":"https://hivly.live/guides/text/"}]}</script>
+  <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
+  <script>try{var t=localStorage.getItem("hivly:theme")||localStorage.getItem("hivly-theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <link rel="stylesheet" href="/css/honeycomb-theme.css?v=20261122"/>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
+  <header class="relative z-10 border-b border-[var(--rule-navy)] bg-[var(--tile-navy)] text-[var(--on-navy)]">
+    <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-5">
+        <a href="/" class="flex shrink-0 items-center gap-2 font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--on-navy)] hover:opacity-90">
+          <img src="/icon-192.png" alt="" width="28" height="28" class="h-7 w-7 rounded-md"/>
+          <span>Hivly</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-1 text-sm">
+          <a href="/guides/" class="rounded-lg px-3 py-1.5 font-semibold transition-colors hover:bg-white/10 ">All Guides</a>
+          <a href="/guides/text/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Text Utilities Guides</a>
+          <a href="/text/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">Text Utilities Tools</a>
+          <a href="/tools/" class="rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-white/10">All 866 Tools</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/text/" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[var(--accent-ink)] transition-opacity hover:opacity-90">Browse Tools</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)]">
+        <a href="/" class="hover:underline text-[var(--ink)]">Home</a>
+        <span>/</span>
+        <a href="/guides/" class="hover:underline text-[var(--ink)]">Guides</a>
+        <span>/</span>
+        <span>Text Cleaning, Diffing &amp; Writing Utilities</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8">
+        <span class="inline-block rounded-full border border-[var(--rule)] bg-[var(--paper-2)] px-3 py-1 text-xs font-semibold text-[var(--accent-deep)]">35 Step-by-Step Guides</span>
+        <h1 class="mt-3 font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">Text Cleaning, Diffing &amp; Writing Utilities Guides</h1>
+        <p class="mt-3 max-w-3xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">Count words and characters, convert naming cases (camelCase, snake_case, Title Case), diff text revisions, sort/dedupe lines, and clean whitespace.</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input id="guides-filter-input" type="search" aria-label="Filter Text Utilities guides" placeholder="Filter 35 text utilities guides…" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"/>
+          </div>
+          <span id="guides-filter-status" class="text-xs font-mono font-semibold text-[var(--muted)]">Showing 35 of 35 guides</span>
+          <a href="/text/" class="sm:ml-auto inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90">
+            Browse Text Utilities Tools <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <section aria-label="Key takeaways" class="mt-8 grid gap-4 sm:grid-cols-3">
+        
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 1</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Normalize smart quotes, zero-width spaces, and stray CRLF line endings when pasting copy from PDFs or Docs into CMS editors or code.</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 2</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Check platform-specific character budgets alongside word counts (e.g., ~55–60 chars for SEO title tags, ~155 chars for meta descriptions).</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--paper-2)] p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">Key Principle 3</p>
+          <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--muted)]">Trim trailing spaces before deduplicating lines so visually identical entries don’t survive as separate strings.</p>
+        </div>
+      </section>
+
+      <section aria-label="Text Cleaning, Diffing &amp; Writing Utilities guide list" class="mt-8">
+        <div id="guides-cards-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <article data-guide-card data-search="complete guide to add line numbers: step-by-step workflow &amp; tips add line numbers free online add line numbers. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Add Line Numbers</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/add-line-numbers/" class="hover:underline">Complete Guide to Add Line Numbers: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Add Line Numbers. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/add-line-numbers/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/add-line-numbers/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to prefix / suffix: step-by-step workflow &amp; tips prefix / suffix free online prefix / suffix. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Prefix / Suffix</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/add-prefix-suffix/" class="hover:underline">Complete Guide to Prefix / Suffix: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Prefix / Suffix. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/add-prefix-suffix/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/add-prefix-suffix/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to convert text to binary text to binary translator free text to binary translator: convert text to binary and binary back to text, in space-separated bytes. instant, in your browser, nothing uploaded." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Text to Binary Translator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/binary-translator/" class="hover:underline">How to Convert Text to Binary</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free text to binary translator: convert text to binary and binary back to text, in space-separated bytes. Instant, in your browser, nothing uploaded.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/binary-translator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/binary-translator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="what is bionic reading? bionic reading converter free bionic reading converter: bold the start of every word so your eyes scan faster, then copy the formatted text. instant, in your browser, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Bionic Reading Converter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/bionic-reading/" class="hover:underline">What Is Bionic Reading?</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free bionic reading converter: bold the start of every word so your eyes scan faster, then copy the formatted text. Instant, in your browser, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/bionic-reading/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/bionic-reading/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to convert text to uppercase &amp; lowercase case converter convert text to uppercase and lowercase online, plus title, sentence, camelcase, snake_case and kebab-case. instant, in your browser, free." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Case Converter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/case-converter/" class="hover:underline">How to Convert Text to Uppercase &amp; Lowercase</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Convert text to uppercase and lowercase online, plus Title, Sentence, camelCase, snake_case and kebab-case. Instant, in your browser, free.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/case-converter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/case-converter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to count characters online character counter free online character counter with and without spaces, plus live twitter/x and sms limit tracking. runs in your browser, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Character Counter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/character-counter/" class="hover:underline">How to Count Characters Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online character counter with and without spaces, plus live Twitter/X and SMS limit tracking. Runs in your browser, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/character-counter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/character-counter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to compare lists: step-by-step workflow &amp; tips compare lists free online compare lists. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Compare Lists</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/compare-two-lists/" class="hover:underline">Complete Guide to Compare Lists: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Compare Lists. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/compare-two-lists/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/compare-two-lists/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to count occurrences: step-by-step workflow &amp; tips count occurrences free online count occurrences. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Count Occurrences</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/count-occurrences/" class="hover:underline">Complete Guide to Count Occurrences: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Count Occurrences. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/count-occurrences/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/count-occurrences/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to extract emails: step-by-step workflow &amp; tips extract emails free online extract emails. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Extract Emails</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/extract-emails/" class="hover:underline">Complete Guide to Extract Emails: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Extract Emails. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/extract-emails/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/extract-emails/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to extract numbers: step-by-step workflow &amp; tips extract numbers free online extract numbers. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Extract Numbers</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/extract-numbers/" class="hover:underline">Complete Guide to Extract Numbers: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Extract Numbers. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/extract-numbers/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/extract-numbers/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to extract urls: step-by-step workflow &amp; tips extract urls free online extract urls. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Extract URLs</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/extract-urls/" class="hover:underline">Complete Guide to Extract URLs: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Extract URLs. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/extract-urls/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/extract-urls/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to find and replace text online find and replace text online find and replace text tool with replace-all, case sensitivity and optional regex. edit text in bulk in your browser, nothing uploaded." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Find and Replace Text</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/find-and-replace-text/" class="hover:underline">How to Find and Replace Text Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Online find and replace text tool with replace-all, case sensitivity and optional regex. Edit text in bulk in your browser, nothing uploaded.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/find-and-replace-text/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/find-and-replace-text/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to list to comma: step-by-step workflow &amp; tips list to comma free online list to comma. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">List to Comma</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/list-to-comma/" class="hover:underline">Complete Guide to List to Comma: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online List to Comma. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/list-to-comma/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/list-to-comma/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="what is lorem ipsum, and when to use it lorem ipsum generator lorem ipsum generator: create placeholder paragraphs, words or list items and copy them in one click. instant, in your browser, free, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Lorem Ipsum Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/lorem-ipsum-generator/" class="hover:underline">What Is Lorem Ipsum, and When to Use It</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Lorem ipsum generator: create placeholder paragraphs, words or list items and copy them in one click. Instant, in your browser, free, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/lorem-ipsum-generator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/lorem-ipsum-generator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to read and write morse code morse code translator free morse code translator: convert text to morse and morse back to text, with optional audio playback. instant, in your browser, nothing uploaded." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Morse Code Translator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/morse-code-translator/" class="hover:underline">How to Read and Write Morse Code</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free Morse code translator: convert text to Morse and Morse back to text, with optional audio playback. Instant, in your browser, nothing uploaded.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/morse-code-translator/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/morse-code-translator/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove accents: step-by-step workflow &amp; tips remove accents free online remove accents. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Accents</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-accents/" class="hover:underline">Complete Guide to Remove Accents: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Accents. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-accents/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-accents/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to remove duplicate lines remove duplicate lines remove duplicate lines online while keeping the original order, with a case-sensitive toggle and a count of what was removed. free, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Duplicate Lines</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-duplicate-lines/" class="hover:underline">How to Remove Duplicate Lines</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Remove duplicate lines online while keeping the original order, with a case-sensitive toggle and a count of what was removed. Free, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-duplicate-lines/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-duplicate-lines/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove duplicate words: step-by-step workflow &amp; tips remove duplicate words free online remove duplicate words. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Duplicate Words</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-duplicate-words/" class="hover:underline">Complete Guide to Remove Duplicate Words: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Duplicate Words. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-duplicate-words/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-duplicate-words/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove emojis: step-by-step workflow &amp; tips remove emojis free online remove emojis. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Emojis</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-emojis/" class="hover:underline">Complete Guide to Remove Emojis: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Emojis. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-emojis/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-emojis/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove empty lines: step-by-step workflow &amp; tips remove empty lines free online remove empty lines. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Empty Lines</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-empty-lines/" class="hover:underline">Complete Guide to Remove Empty Lines: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Empty Lines. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-empty-lines/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-empty-lines/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove extra spaces: step-by-step workflow &amp; tips remove extra spaces free online remove extra spaces. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Extra Spaces</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-extra-spaces/" class="hover:underline">Complete Guide to Remove Extra Spaces: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Extra Spaces. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-extra-spaces/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-extra-spaces/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to remove line breaks online remove line breaks remove line breaks online and join your text into one block, with options to collapse extra spaces and blank lines. free, private, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Line Breaks</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-line-breaks/" class="hover:underline">How to Remove Line Breaks Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Remove line breaks online and join your text into one block, with options to collapse extra spaces and blank lines. Free, private, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-line-breaks/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-line-breaks/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove numbers: step-by-step workflow &amp; tips remove numbers free online remove numbers. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Numbers</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-numbers/" class="hover:underline">Complete Guide to Remove Numbers: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Numbers. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-numbers/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-numbers/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to remove punctuation: step-by-step workflow &amp; tips remove punctuation free online remove punctuation. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Remove Punctuation</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/remove-punctuation/" class="hover:underline">Complete Guide to Remove Punctuation: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Remove Punctuation. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/remove-punctuation/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/remove-punctuation/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to reverse text online reverse text generator reverse text online: flip characters, reverse word order, or reverse lines. instant and private, runs in your browser with no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Reverse Text Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/reverse-text/" class="hover:underline">How to Reverse Text Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Reverse text online: flip characters, reverse word order, or reverse lines. Instant and private, runs in your browser with no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/reverse-text/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/reverse-text/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to create a clean url slug url slug generator turn any title into a clean url slug online: lowercase, hyphenated, accent-stripped and tidy. instant, private, free, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">URL Slug Generator</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/slugify-text/" class="hover:underline">How to Create a Clean URL Slug</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Turn any title into a clean URL slug online: lowercase, hyphenated, accent-stripped and tidy. Instant, private, free, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/slugify-text/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/slugify-text/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to sort lines alphabetically sort lines alphabetically sort lines alphabetically online, ascending or descending, with numeric and case-insensitive modes and optional dedupe. instant, in your browser." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Sort Lines Alphabetically</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/sort-lines-alphabetically/" class="hover:underline">How to Sort Lines Alphabetically</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Sort lines alphabetically online, ascending or descending, with numeric and case-insensitive modes and optional dedupe. Instant, in your browser.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/sort-lines-alphabetically/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/sort-lines-alphabetically/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to strip html tags: step-by-step workflow &amp; tips strip html tags free online strip html tags. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Strip HTML Tags</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/strip-html-tags/" class="hover:underline">Complete Guide to Strip HTML Tags: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Strip HTML Tags. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/strip-html-tags/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/strip-html-tags/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to compare two texts online text diff checker compare two texts online free: see added and removed lines and words highlighted side by side. runs in your browser, nothing uploaded, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Text Diff Checker</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/text-diff-checker/" class="hover:underline">How to Compare Two Texts Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Compare two texts online free: see added and removed lines and words highlighted side by side. Runs in your browser, nothing uploaded, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/text-diff-checker/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/text-diff-checker/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to repeat text online text repeater repeat any text online as many times as you want, with a custom separator and optional numbering. instant, in your browser, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Text Repeater</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/text-repeater/" class="hover:underline">How to Repeat Text Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Repeat any text online as many times as you want, with a custom separator and optional numbering. Instant, in your browser, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/text-repeater/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/text-repeater/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to nato alphabet: step-by-step workflow &amp; tips nato alphabet free online nato alphabet. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">NATO Alphabet</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/text-to-nato-alphabet/" class="hover:underline">Complete Guide to NATO Alphabet: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online NATO Alphabet. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/text-to-nato-alphabet/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/text-to-nato-alphabet/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="how to count words online word counter free online word counter: see words, characters, sentences, paragraphs and reading time live as you type. nothing uploaded, no sign-up." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Word Counter</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/word-counter/" class="hover:underline">How to Count Words Online</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online word counter: see words, characters, sentences, paragraphs and reading time live as you type. Nothing uploaded, no sign-up.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/word-counter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/word-counter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to word frequency: step-by-step workflow &amp; tips word frequency free online word frequency. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Word Frequency</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/word-frequency-counter/" class="hover:underline">Complete Guide to Word Frequency: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Word Frequency. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/word-frequency-counter/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/word-frequency-counter/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to word scrambler: step-by-step workflow &amp; tips word scrambler free online word scrambler. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Word Scrambler</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/word-scrambler/" class="hover:underline">Complete Guide to Word Scrambler: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Word Scrambler. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/word-scrambler/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/word-scrambler/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        <article data-guide-card data-search="complete guide to wrap text: step-by-step workflow &amp; tips wrap text free online wrap text. fast, 100% private, client-side tool running directly in your browser with zero server uploads." class="flex flex-col justify-between rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)]">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[var(--accent-deep)]">Wrap Text</span>
+              <span class="text-[var(--muted)]">4 min read</span>
+            </div>
+            <h2 class="mt-2 text-base font-bold leading-snug text-[var(--ink)]">
+              <a href="/guides/text/wrap-text/" class="hover:underline">Complete Guide to Wrap Text: Step-by-Step Workflow &amp; Tips</a>
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--muted)] line-clamp-3">Free online Wrap Text. Fast, 100% private, client-side tool running directly in your browser with zero server uploads.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[var(--rule)] pt-3 text-xs font-semibold">
+            <a href="/guides/text/wrap-text/" class="text-[var(--accent-deep)] hover:underline">Read guide <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <a href="/text/wrap-text/" class="rounded-lg border border-[var(--rule)] bg-[var(--paper-2)] px-2.5 py-1 text-[var(--ink)] hover:border-[var(--accent)]">Open tool</a>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-20 border-t border-[var(--rule)] bg-[var(--paper-2)] py-12 text-sm text-[var(--muted)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-3">
+        <div>
+          <p class="font-[var(--font-display)] text-base font-bold text-[var(--ink)]">Hivly Practical Guides</p>
+          <p class="mt-2 leading-relaxed">Clear, hands-on handbooks paired with fast client-side browser tools. Zero uploads, zero accounts, 100% private on your device.</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Explore Guides</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/guides/" class="hover:underline text-[var(--ink)]">All Tool Guides (866)</a></li>
+            <li><a href="/guides/dev/" class="hover:underline">Developer &amp; Security Guides</a></li>
+            <li><a href="/guides/pdf/" class="hover:underline">PDF &amp; Document Guides</a></li>
+            <li><a href="/guides/finance/" class="hover:underline">Finance &amp; Loan Guides</a></li>
+            <li><a href="/guides/image/" class="hover:underline">Image Compression &amp; Format Guides</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">Hivly Platform</p>
+          <ul class="mt-3 space-y-2">
+            <li><a href="/tools/" class="hover:underline text-[var(--ink)]">Browse All Tools</a></li>
+            <li><a href="/proof/" class="hover:underline">Privacy You Can Verify</a></li>
+            <li><a href="/about/" class="hover:underline">About Hivly</a></li>
+            <li><a href="/privacy/" class="hover:underline">Privacy Policy</a></li>
+            <li><a href="/terms/" class="hover:underline">Terms of Use</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 border-t border-[var(--rule)] pt-6 text-xs flex flex-wrap items-center justify-between gap-4">
+        <span>&copy; 2026 Hivly. All calculations and file operations run locally in your browser.</span>
+        <a href="/guides/" class="font-semibold text-[var(--accent-deep)] hover:underline">Back to Guides Library <svg aria-hidden="true" class="inline-block ml-1 -mt-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/hivly-core-engine.js?v=20261122" defer></script>
+  <script src="/js/guides-hub.js?v=20261122" defer></script>
+</body>
+</html>
