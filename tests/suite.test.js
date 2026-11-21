@@ -231,4 +231,44 @@ const netWorthHtml = fs.readFileSync(path.join(DIST_DIR, 'finance/net-worth-calc
 assert.ok(netWorthHtml.includes('How to use the Net Worth Calculator'), 'Net worth page instructions must reflect balance sheet workflow');
 console.log('   ✓ Watermark live preview and Net Worth balance sheet verified.');
 
+// 9. Verify Math Suite Reactivity & Interactive Finance Overhauls (Issue #9)
+console.log('9. Verifying Math Suite Reactivity & Interactive Finance Overhauls (Issue #9)...');
+assert.ok(coreEngine.includes('function setupFinanceGenericOverhauls('), 'setupFinanceGenericOverhauls must be defined in hivly-core-engine.js');
+
+const overhauledFinanceTools = [
+  'bill-splitter',
+  'break-even-calculator',
+  'roi-calculator',
+  'rule-of-72-calculator',
+  'vat-calculator',
+  'gst-calculator',
+  'margin-calculator',
+  'markup-calculator',
+  'commission-calculator',
+  'ev-charging-cost-calculator',
+  'freelance-rate-calculator',
+  'pay-raise-calculator',
+  'depreciation-calculator',
+  '401k-calculator',
+  '100-envelope-challenge',
+  'overtime-pay-calculator',
+  'unit-price-calculator',
+  'subscription-cost-calculator'
+];
+
+for (const slug of overhauledFinanceTools) {
+  assert.ok(coreEngine.includes(`slug === '${slug}'`), `Overhaul handler for ${slug} must be registered in hivly-core-engine.js`);
+  const toolHtmlPath = path.join(DIST_DIR, `finance/${slug}/index.html`);
+  assert.ok(fs.existsSync(toolHtmlPath), `${toolHtmlPath} must exist`);
+  const html = fs.readFileSync(toolHtmlPath, 'utf8');
+  assert.ok(!html.includes('Enter or paste your text or data in the input box above'), `Legacy generic instructions must be eliminated from ${slug}`);
+}
+
+assert.ok(coreEngine.includes('Prime factorization of ${original}'), 'prime-factorization must update title dynamically');
+assert.ok(coreEngine.includes('treeOl.innerHTML = steps.map'), 'prime-factorization must render factor tree dynamically');
+assert.ok(coreEngine.includes('Roots of ${a}x² ${bStr}x ${cStr} = 0'), 'quadratic-formula must update equation title dynamically');
+assert.ok(coreEngine.includes('combBtn.onclick = () => { isPerm = false; calcCombPerm(); };'), 'combination-permutation must toggle between nCr and nPr');
+assert.ok(coreEngine.includes('Scientific notation for ${val}'), 'scientific-notation-converter must update title dynamically');
+console.log('   ✓ Math Suite reactivity and 18 interactive finance overhauls verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');
