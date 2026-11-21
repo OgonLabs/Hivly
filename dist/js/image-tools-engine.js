@@ -26,7 +26,25 @@
     });
   }
 
+  function ensureExtension(filename, defaultExt = 'png', mimeType = '') {
+    if (!filename || typeof filename !== 'string') filename = 'hivly-image';
+    filename = filename.replace(/[/\\?%*:|"<>]/g, '_').trim().replace(/\.+$/, '');
+    if (/\.[a-z0-9]{2,5}$/i.test(filename)) return filename;
+    let ext = defaultExt;
+    const mt = (mimeType || '').toLowerCase();
+    if (mt.includes('png')) ext = 'png';
+    else if (mt.includes('jpeg') || mt.includes('jpg')) ext = 'jpg';
+    else if (mt.includes('pdf')) ext = 'pdf';
+    else if (mt.includes('svg')) ext = 'svg';
+    else if (mt.includes('zip')) ext = 'zip';
+    else if (mt.includes('webm')) ext = 'webm';
+    else if (mt.includes('wav')) ext = 'wav';
+    return `${filename}.${ext}`;
+  }
+
   function downloadBlob(blob, filename) {
+    if (!blob) return;
+    filename = ensureExtension(filename, 'png', blob.type || '');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1065,25 +1083,210 @@
         formCol.addEventListener('input', renderIg);
         formCol.addEventListener('change', renderIg);
         if (dlBtn) {
-          dlBtn.onclick = () => {
-            const c = document.createElement('canvas');
-            c.width = 940; c.height = 1220;
-            const cx = c.getContext('2d');
+          dlBtn.onclick = async () => {
+            const username = textInps[0]?.value || 'janedoe';
+            const location = textInps[1]?.value || '';
+            const commentUser = textInps[2]?.value || 'alex.p';
+            const topComment = textInps[3]?.value || '';
+            const timestamp = textInps[4]?.value || '2 HOURS AGO';
+            const caption = captionTa?.value || '';
+            const likesCount = Number(numInps[0]?.value || 0).toLocaleString('en-US');
+            const commentsCnt = Number(numInps[1]?.value || 0).toLocaleString('en-US');
+            const verified = !!checks[0]?.checked;
             const dark = !!checks[1]?.checked;
-            cx.fillStyle = dark ? '#000000' : '#ffffff';
-            cx.fillRect(0, 0, c.width, c.height);
-            const g = cx.createLinearGradient(0, 110, 940, 1050);
-            g.addColorStop(0, '#f9ce34'); g.addColorStop(0.5, '#ee2a7b'); g.addColorStop(1, '#6228d7');
-            cx.fillStyle = g;
-            cx.fillRect(0, 110, 940, 940);
-            cx.fillStyle = dark ? '#f5f5f5' : '#000000';
-            cx.font = '700 28px system-ui, sans-serif';
-            cx.fillText(textInps[0]?.value || 'janedoe', 110, 62);
-            cx.font = '600 26px system-ui, sans-serif';
-            cx.fillText(`${Number(numInps[0]?.value || 0).toLocaleString('en-US')} likes`, 32, 1100);
-            cx.font = '400 24px system-ui, sans-serif';
-            cx.fillText(`${textInps[0]?.value || 'janedoe'}  ${(captionTa?.value || '').slice(0, 65)}`, 32, 1144);
-            c.toBlob(b => { if (b) downloadBlob(b, 'instagram-post-mockup.png'); }, 'image/png');
+
+            const width = 1080;
+            const c = document.createElement('canvas');
+            c.width = width;
+            const cx = c.getContext('2d');
+
+            const bg = dark ? '#000000' : '#ffffff';
+            const fg = dark ? '#f5f5f5' : '#000000';
+            const muted = dark ? '#a8a8a8' : '#737373';
+
+            const wrapWords = (str, maxW, font) => {
+              cx.font = font;
+              const words = str.split(/\s+/).filter(Boolean);
+              const lines = [];
+              let cur = '';
+              for (const w of words) {
+                const test = cur ? cur + ' ' + w : w;
+                if (cx.measureText(test).width > maxW && cur) {
+                  lines.push(cur);
+                  cur = w;
+                } else {
+                  cur = test;
+                }
+              }
+              if (cur) lines.push(cur);
+              return lines;
+            };
+
+            const maxTextW = width - 80;
+            const captionLines = caption ? wrapWords(`${username} ${caption}`, maxTextW, '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif') : [];
+            const commentLines = topComment ? wrapWords(`${commentUser} ${topComment}`, maxTextW, '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif') : [];
+
+            let totalH = 140 + 1080 + 90 + 45;
+            if (captionLines.length) totalH += captionLines.length * 40 + 10;
+            if (commentLines.length) totalH += commentLines.length * 40 + 10;
+            totalH += 40 + 45 + 50;
+            c.height = totalH;
+
+            cx.fillStyle = bg;
+            cx.fillRect(0, 0, width, c.height);
+
+            const loadImg = src => new Promise(res => {
+              if (!src) return res(null);
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              img.onload = () => res(img);
+              img.onerror = () => res(null);
+              img.src = src;
+            });
+
+            const [avatarImg, postImg] = await Promise.all([loadImg(avatarUrl), loadImg(postUrl)]);
+
+            const avX = 75, avY = 70, avR = 40;
+            if (avatarImg) {
+              cx.save();
+              cx.beginPath();
+              cx.arc(avX, avY, avR, 0, Math.PI * 2);
+              cx.clip();
+              cx.drawImage(avatarImg, avX - avR, avY - avR, avR * 2, avR * 2);
+              cx.restore();
+            } else {
+              cx.beginPath();
+              cx.arc(avX, avY, avR, 0, Math.PI * 2);
+              cx.fillStyle = '#334155';
+              cx.fill();
+              cx.fillStyle = '#ffffff';
+              cx.font = 'bold 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              cx.textAlign = 'center';
+              cx.textBaseline = 'middle';
+              cx.fillText((username[0] || 'J').toUpperCase(), avX, avY);
+              cx.textAlign = 'left';
+              cx.textBaseline = 'alphabetic';
+            }
+
+            cx.fillStyle = fg;
+            cx.font = '700 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            cx.fillText(username, 140, location ? 62 : 80);
+            const uW = cx.measureText(username).width;
+
+            if (verified) {
+              const bX = 140 + uW + 18, bY = location ? 52 : 70, bR = 14;
+              cx.beginPath();
+              cx.arc(bX, bY, bR, 0, Math.PI * 2);
+              cx.fillStyle = '#3897f0';
+              cx.fill();
+              cx.strokeStyle = '#ffffff';
+              cx.lineWidth = 3;
+              cx.lineCap = 'round';
+              cx.lineJoin = 'round';
+              cx.beginPath();
+              cx.moveTo(bX - 6, bY);
+              cx.lineTo(bX - 1, bY + 5);
+              cx.lineTo(bX + 6, bY - 5);
+              cx.stroke();
+            }
+
+            if (location) {
+              cx.fillStyle = muted;
+              cx.font = '400 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              cx.fillText(location, 140, 96);
+            }
+
+            cx.fillStyle = fg;
+            cx.font = '700 36px sans-serif';
+            cx.fillText('⋯', width - 80, 80);
+
+            const pY = 140;
+            if (postImg) {
+              const scale = Math.max(width / postImg.width, 1080 / postImg.height);
+              const sw = width / scale, sh = 1080 / scale;
+              const sx = (postImg.width - sw) / 2, sy = (postImg.height - sh) / 2;
+              cx.drawImage(postImg, sx, sy, sw, sh, 0, pY, width, 1080);
+            } else {
+              const g = cx.createLinearGradient(0, pY, width, pY + 1080);
+              g.addColorStop(0, '#f9ce34');
+              g.addColorStop(0.5, '#ee2a7b');
+              g.addColorStop(1, '#6228d7');
+              cx.fillStyle = g;
+              cx.fillRect(0, pY, width, 1080);
+            }
+
+            let curY = pY + 1080 + 55;
+            cx.strokeStyle = fg;
+            cx.lineWidth = 3.5;
+            cx.lineCap = 'round';
+            cx.lineJoin = 'round';
+
+            const heart = new Path2D('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z');
+            cx.save(); cx.translate(40, curY - 26); cx.scale(1.8, 1.8); cx.stroke(heart); cx.restore();
+
+            const bubble = new Path2D('M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z');
+            cx.save(); cx.translate(115, curY - 26); cx.scale(1.8, 1.8); cx.stroke(bubble); cx.restore();
+
+            const plane = new Path2D('M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z');
+            cx.save(); cx.translate(190, curY - 26); cx.scale(1.8, 1.8); cx.stroke(plane); cx.restore();
+
+            const mark = new Path2D('M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z');
+            cx.save(); cx.translate(width - 80, curY - 26); cx.scale(1.8, 1.8); cx.stroke(mark); cx.restore();
+
+            curY += 55;
+            cx.fillStyle = fg;
+            cx.font = '700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            cx.fillText(`${likesCount} likes`, 40, curY);
+
+            if (captionLines.length) {
+              curY += 45;
+              cx.font = '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              captionLines.forEach((ln, idx) => {
+                if (idx === 0) {
+                  cx.font = '700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                  cx.fillText(username, 40, curY);
+                  const nameW = cx.measureText(username + ' ').width;
+                  cx.font = '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                  cx.fillText(ln.slice(username.length).trim(), 40 + nameW, curY);
+                } else {
+                  cx.font = '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                  cx.fillText(ln, 40, curY);
+                }
+                curY += 38;
+              });
+            }
+
+            if (commentLines.length) {
+              curY += 12;
+              commentLines.forEach((ln, idx) => {
+                if (idx === 0) {
+                  cx.font = '700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                  cx.fillText(commentUser, 40, curY);
+                  const nameW = cx.measureText(commentUser + ' ').width;
+                  cx.font = '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                  cx.fillText(ln.slice(commentUser.length).trim(), 40 + nameW, curY);
+                } else {
+                  cx.font = '400 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                  cx.fillText(ln, 40, curY);
+                }
+                curY += 38;
+              });
+            }
+
+            curY += 12;
+            cx.fillStyle = muted;
+            cx.font = '400 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            cx.fillText(`View all ${commentsCnt} comments`, 40, curY);
+
+            curY += 42;
+            cx.fillStyle = muted;
+            cx.font = '400 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            cx.fillText(timestamp, 40, curY);
+
+            const outName = `instagram-post-${username.replace(/[^a-z0-9_-]/gi, '') || 'mockup'}.png`;
+            c.toBlob(blob => {
+              if (blob) downloadBlob(blob, outName);
+            }, 'image/png');
           };
         }
         renderIg();
@@ -1174,22 +1377,207 @@
         formCol.addEventListener('change', renderFb);
         if (dlBtn) {
           dlBtn.onclick = () => {
-            const c = document.createElement('canvas');
-            c.width = 1000; c.height = 560;
-            const cx = c.getContext('2d');
+            const name = textInps[0]?.value || 'Jane Doe';
+            const timeStr = textInps[1]?.value || '2h';
+            const body = postTa?.value || '';
+            const aud = audienceSel?.value || 'Public';
+            const likeOn = !!checks[0]?.checked, loveOn = !!checks[1]?.checked, hahaOn = !!checks[2]?.checked;
+            const verified = !!checks[3]?.checked;
             const dark = !!checks[4]?.checked;
-            cx.fillStyle = dark ? '#242526' : '#ffffff';
+            const reacts = fmtShort(Number(numInps[0]?.value || 0));
+            const comments = fmtShort(Number(numInps[1]?.value || 0));
+            const shares = fmtShort(Number(numInps[2]?.value || 0));
+
+            const bg = dark ? '#242526' : '#ffffff';
+            const fg = dark ? '#e4e6eb' : '#050505';
+            const muted = dark ? '#b0b3b8' : '#65676b';
+            const border = dark ? '#3a3b3c' : '#ced0d4';
+
+            // Wrap text lines
+            const cTest = document.createElement('canvas');
+            const cxTest = cTest.getContext('2d');
+            cxTest.font = '400 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            const maxTextWidth = 1000;
+            const bodyLines = [];
+            if (body) {
+              body.split('\n').forEach(paragraph => {
+                if (!paragraph) { bodyLines.push(''); return; }
+                const words = paragraph.split(' ');
+                let currentLine = words[0] || '';
+                for (let i = 1; i < words.length; i++) {
+                  const testLine = currentLine + ' ' + words[i];
+                  if (cxTest.measureText(testLine).width <= maxTextWidth) {
+                    currentLine = testLine;
+                  } else {
+                    bodyLines.push(currentLine);
+                    currentLine = words[i];
+                  }
+                }
+                bodyLines.push(currentLine);
+              });
+            }
+
+            const c = document.createElement('canvas');
+            const W = 1080;
+            c.width = W;
+
+            const headerHeight = 130;
+            const textHeight = bodyLines.length ? (bodyLines.length * 42 + 20) : 0;
+            const metricsHeight = 60;
+            const actionsHeight = 80;
+            const basePostImgHeight = postUrl ? 600 : 0;
+            c.height = headerHeight + textHeight + basePostImgHeight + metricsHeight + actionsHeight + 40;
+
+            const cx = c.getContext('2d');
+            cx.fillStyle = bg;
             cx.fillRect(0, 0, c.width, c.height);
-            cx.fillStyle = dark ? '#e4e6eb' : '#050505';
-            cx.font = '700 30px system-ui, sans-serif';
-            cx.fillText(textInps[0]?.value || 'Jane Doe', 120, 72);
-            cx.fillStyle = dark ? '#b0b3b8' : '#65676b';
-            cx.font = '400 22px system-ui, sans-serif';
-            cx.fillText(`${textInps[1]?.value || '2h'} · ${audienceSel?.value || 'Public'}`, 120, 104);
-            cx.fillStyle = dark ? '#e4e6eb' : '#050505';
-            cx.font = '400 28px system-ui, sans-serif';
-            (postTa?.value || '').split('\n').slice(0, 5).forEach((ln, idx) => cx.fillText(ln.slice(0, 62), 40, 180 + idx * 40));
-            c.toBlob(b => { if (b) downloadBlob(b, 'facebook-post-mockup.png'); }, 'image/png');
+
+            const drawRest = (avatarImg, postImg) => {
+              if (postImg && postImg.width) {
+                const imgH = Math.min(800, Math.round(W * (postImg.height / postImg.width)));
+                c.height = headerHeight + textHeight + imgH + metricsHeight + actionsHeight + 40;
+                cx.fillStyle = bg;
+                cx.fillRect(0, 0, c.width, c.height);
+              }
+
+              // 1. Avatar
+              cx.save();
+              cx.beginPath();
+              cx.arc(80, 75, 40, 0, Math.PI * 2);
+              cx.closePath();
+              cx.clip();
+              if (avatarImg && avatarImg.width) {
+                cx.drawImage(avatarImg, 40, 35, 80, 80);
+              } else {
+                cx.fillStyle = '#334155';
+                cx.fill();
+                cx.fillStyle = '#ffffff';
+                cx.font = '700 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                cx.textAlign = 'center';
+                cx.textBaseline = 'middle';
+                cx.fillText((name[0] || 'J').toUpperCase(), 80, 77);
+              }
+              cx.restore();
+
+              // 2. Name & Verified Badge
+              cx.textAlign = 'left';
+              cx.textBaseline = 'alphabetic';
+              cx.fillStyle = fg;
+              cx.font = '700 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              cx.fillText(name, 140, 68);
+              const nameWidth = cx.measureText(name).width;
+
+              if (verified) {
+                const badgeX = 140 + nameWidth + 14;
+                const badgeY = 57;
+                cx.fillStyle = '#1877f2';
+                cx.beginPath();
+                cx.arc(badgeX, badgeY, 13, 0, Math.PI * 2);
+                cx.fill();
+                cx.strokeStyle = '#ffffff';
+                cx.lineWidth = 3;
+                cx.lineCap = 'round';
+                cx.lineJoin = 'round';
+                cx.beginPath();
+                cx.moveTo(badgeX - 5, badgeY);
+                cx.lineTo(badgeX - 1, badgeY + 4);
+                cx.lineTo(badgeX + 6, badgeY - 4);
+                cx.stroke();
+              }
+
+              // 3. Time & Audience
+              cx.fillStyle = muted;
+              cx.font = '400 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              const audIcon = aud === 'Friends' ? '👥 Friends' : '🌐 Public';
+              cx.fillText(`${timeStr} · ${audIcon}`, 140, 104);
+
+              // 4. More Options (···)
+              cx.fillStyle = muted;
+              cx.font = '700 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              cx.textAlign = 'right';
+              cx.fillText('···', 1040, 65);
+              cx.textAlign = 'left';
+
+              // 5. Post Text Body
+              let curY = headerHeight;
+              if (bodyLines.length) {
+                cx.fillStyle = fg;
+                cx.font = '400 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                bodyLines.forEach(ln => {
+                  cx.fillText(ln, 40, curY);
+                  curY += 42;
+                });
+                curY += 16;
+              }
+
+              // 6. Post Image
+              if (postImg && postImg.width) {
+                const imgH = Math.min(800, Math.round(W * (postImg.height / postImg.width)));
+                cx.drawImage(postImg, 0, curY, W, imgH);
+                curY += imgH + 20;
+              }
+
+              // 7. Reactions & Counts
+              const reactionEmojis = [likeOn ? '👍' : '', loveOn ? '❤️' : '', hahaOn ? '😆' : ''].filter(Boolean);
+              if (reactionEmojis.length || reacts !== '0') {
+                let rx = 40;
+                reactionEmojis.forEach((emo) => {
+                  cx.font = '24px -apple-system, BlinkMacSystemFont, sans-serif';
+                  cx.fillText(emo, rx, curY + 22);
+                  rx += 32;
+                });
+                cx.fillStyle = muted;
+                cx.font = '400 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                cx.fillText(reacts, rx + 6, curY + 22);
+              }
+
+              const countStr = `${comments} comments · ${shares} shares`;
+              cx.fillStyle = muted;
+              cx.font = '400 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              cx.textAlign = 'right';
+              cx.fillText(countStr, 1040, curY + 22);
+              cx.textAlign = 'left';
+
+              curY += 40;
+
+              // 8. Divider Line
+              cx.strokeStyle = border;
+              cx.lineWidth = 1.5;
+              cx.beginPath();
+              cx.moveTo(40, curY);
+              cx.lineTo(1040, curY);
+              cx.stroke();
+
+              curY += 44;
+
+              // 9. Actions Bar
+              cx.fillStyle = muted;
+              cx.font = '600 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              cx.textAlign = 'center';
+              cx.fillText('👍 Like', 200, curY);
+              cx.fillText('💬 Comment', 540, curY);
+              cx.fillText('↗ Share', 880, curY);
+
+              const outName = `facebook-post-${name.replace(/[^a-z0-9_-]/gi, '') || 'mockup'}.png`;
+              c.toBlob(blob => {
+                if (blob) downloadBlob(blob, outName);
+              }, 'image/png');
+            };
+
+            const loadImg = (url, cb) => {
+              if (!url) return cb(null);
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              img.onload = () => cb(img);
+              img.onerror = () => cb(null);
+              img.src = url;
+            };
+
+            loadImg(avatarUrl, (avImg) => {
+              loadImg(postUrl, (pImg) => {
+                drawRest(avImg, pImg);
+              });
+            });
           };
         }
         renderFb();
