@@ -78,6 +78,10 @@
       return;
     }
 
+    if (setupWatermarkTool(path)) {
+      return;
+    }
+
     // 2. Upload-Based Image & Video Tools
     setupSliders();
     setupDropZones();
@@ -1640,6 +1644,455 @@
     }
   }
 
+  function setupWatermarkTool(path) {
+    if (!path.includes('watermark-image') && !path.includes('add-text-to-photo')) return false;
+
+    const island = document.querySelector('astro-island') || document.querySelector('main');
+    if (!island) return false;
+
+    const dropzone = island.querySelector('div.border-dashed, div[class*="border-dashed"]');
+    let fileInput = island.querySelector('input[type="file"]:not(#wm-logo-file)');
+    const chooseBtn = dropzone ? dropzone.querySelector('button') : null;
+
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.multiple = true;
+      fileInput.className = 'sr-only';
+      island.appendChild(fileInput);
+    }
+
+    let previewCard = island.querySelector('.order-2.rounded-xl') || island.querySelector('.rounded-xl:has(p)');
+    let previewBox = previewCard ? (previewCard.querySelector('.flex.h-\\[280px\\], .h-\\[280px\\]') || previewCard.querySelector('div')) : null;
+
+    if (!previewBox) {
+      let grid = island.querySelector('.grid.gap-6');
+      if (!grid) {
+        grid = document.createElement('div');
+        grid.className = 'mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]';
+        island.appendChild(grid);
+      }
+      previewCard = document.createElement('div');
+      previewCard.className = 'order-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 lg:order-1';
+      previewCard.innerHTML = '<p class="mb-2 text-sm font-semibold">Live preview</p><div class="flex h-[280px] items-center justify-center text-sm text-[var(--muted)]"></div>';
+      grid.appendChild(previewCard);
+      previewBox = previewCard.querySelector('div');
+    }
+
+    previewBox.innerHTML = '';
+    const canvas = document.createElement('canvas');
+    canvas.id = 'watermark-live-preview';
+    canvas.style.maxWidth = '100%';
+    canvas.style.maxHeight = '280px';
+    canvas.style.objectFit = 'contain';
+    canvas.style.borderRadius = '8px';
+    canvas.style.boxShadow = '0 6px 18px rgba(0,0,0,0.25)';
+    canvas.style.display = 'block';
+    canvas.style.margin = '0 auto';
+    previewBox.appendChild(canvas);
+
+    let actionPanel = previewCard.querySelector('#wm-action-panel');
+    if (!actionPanel) {
+      actionPanel = document.createElement('div');
+      actionPanel.id = 'wm-action-panel';
+      actionPanel.className = 'mt-4 pt-3 border-t border-[var(--rule)] space-y-2';
+      actionPanel.innerHTML = `
+        <div class="flex items-center justify-between text-xs text-[var(--muted)]">
+          <span id="wm-status-text">Sample preview · Drop your images to apply</span>
+          <span id="wm-res-text" class="font-mono">800×600</span>
+        </div>
+        <button id="wm-download-btn" type="button" class="w-full rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm py-2.5 px-4 shadow hover:opacity-90 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Download Watermarked Image
+        </button>
+        <button id="wm-download-zip" type="button" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs py-2 px-3 hover:border-[var(--accent)] transition-all hidden cursor-pointer">
+          Download All Images as ZIP
+        </button>
+      `;
+      previewCard.appendChild(actionPanel);
+    }
+
+    const statusText = actionPanel.querySelector('#wm-status-text');
+    const resText = actionPanel.querySelector('#wm-res-text');
+    const dlBtn = actionPanel.querySelector('#wm-download-btn');
+    const dlZipBtn = actionPanel.querySelector('#wm-download-zip');
+
+    const textModeBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim().toLowerCase() === 'text');
+    const logoModeBtn = Array.from(island.querySelectorAll('button')).find(b => /logo/i.test(b.textContent || ''));
+    const textInp = island.querySelector('input[type="text"]');
+    const fontSel = island.querySelector('select');
+    const boldBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'B');
+    const italicBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'I');
+    const colorInp = island.querySelector('input[type="color"]');
+    const sizeInp = island.querySelector('input[aria-label="Size"]');
+    const rotInp = island.querySelector('input[aria-label="Rotation"]');
+    const opacityInp = island.querySelector('input[aria-label="Opacity"]');
+    const marginInp = island.querySelector('input[aria-label="Margin"]');
+    const tileCheck = island.querySelector('input[type="checkbox"]');
+    const posBtns = Array.from(island.querySelectorAll('button[aria-label]')).filter(b => /top|center|bottom/i.test(b.getAttribute('aria-label') || ''));
+
+    let isLogo = false;
+    let logoImg = null;
+    let isBold = true;
+    let isItalic = false;
+    let currentPos = 'bottom-right';
+    let currentImage = null;
+    let loadedFiles = [];
+
+    let logoFileInput = island.querySelector('#wm-logo-file');
+    if (!logoFileInput) {
+      logoFileInput = document.createElement('input');
+      logoFileInput.id = 'wm-logo-file';
+      logoFileInput.type = 'file';
+      logoFileInput.accept = 'image/*';
+      logoFileInput.className = 'hidden';
+      island.appendChild(logoFileInput);
+      logoFileInput.onchange = () => {
+        const f = logoFileInput.files?.[0];
+        if (f) {
+          const r = new FileReader();
+          r.onload = () => {
+            const im = new Image();
+            im.onload = () => {
+              logoImg = im;
+              isLogo = true;
+              render();
+            };
+            im.src = r.result;
+          };
+          r.readAsDataURL(f);
+        }
+      };
+    }
+
+    if (textModeBtn && logoModeBtn) {
+      textModeBtn.onclick = () => {
+        isLogo = false;
+        textModeBtn.className = 'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+        logoModeBtn.className = 'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors hover:bg-[var(--bg)] text-[var(--muted)]';
+        render();
+      };
+      logoModeBtn.onclick = () => {
+        isLogo = true;
+        logoModeBtn.className = 'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+        textModeBtn.className = 'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors hover:bg-[var(--bg)] text-[var(--muted)]';
+        if (!logoImg) {
+          logoFileInput.click();
+        } else {
+          render();
+        }
+      };
+    }
+
+    if (boldBtn) {
+      boldBtn.onclick = () => {
+        isBold = !isBold;
+        boldBtn.className = isBold
+          ? 'rounded-lg border px-3 text-sm font-bold border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+          : 'rounded-lg border px-3 text-sm font-bold border-[var(--rule)] text-[var(--muted)]';
+        render();
+      };
+    }
+    if (italicBtn) {
+      italicBtn.onclick = () => {
+        isItalic = !isItalic;
+        italicBtn.className = isItalic
+          ? 'rounded-lg border px-3 text-sm italic font-bold border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+          : 'rounded-lg border px-3 text-sm italic border-[var(--rule)] text-[var(--muted)]';
+        render();
+      };
+    }
+
+    const wireSlider = (slider, unit = '%') => {
+      if (!slider) return;
+      const span = slider.closest('label')?.querySelector('.font-mono');
+      const sync = () => {
+        if (span) span.textContent = `${slider.value}${unit}`;
+        render();
+      };
+      slider.addEventListener('input', sync);
+      slider.addEventListener('change', sync);
+    };
+    wireSlider(sizeInp, '%');
+    wireSlider(rotInp, '°');
+    wireSlider(opacityInp, '%');
+    wireSlider(marginInp, '%');
+
+    posBtns.forEach(btn => {
+      btn.onclick = () => {
+        currentPos = btn.getAttribute('aria-label');
+        posBtns.forEach(b => {
+          b.className = 'h-9 rounded-md border transition-colors border-[var(--rule)] hover:bg-[var(--bg)]';
+        });
+        btn.className = 'h-9 rounded-md border transition-colors border-[var(--accent)] bg-[var(--accent)]';
+        render();
+      };
+    });
+
+    [textInp, fontSel, colorInp, tileCheck].filter(Boolean).forEach(el => {
+      el.addEventListener('input', render);
+      el.addEventListener('change', render);
+    });
+
+    function createSampleImage() {
+      const sc = document.createElement('canvas');
+      sc.width = 800;
+      sc.height = 600;
+      const sctx = sc.getContext('2d');
+      const g = sctx.createLinearGradient(0, 0, 800, 600);
+      g.addColorStop(0, '#0f172a');
+      g.addColorStop(0.5, '#1e293b');
+      g.addColorStop(1, '#334155');
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, 800, 600);
+
+      sctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      sctx.lineWidth = 1;
+      for (let x = 0; x < 800; x += 40) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, 600); sctx.stroke(); }
+      for (let y = 0; y < 600; y += 40) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(800, y); sctx.stroke(); }
+
+      sctx.fillStyle = '#f8fafc';
+      sctx.font = '700 32px system-ui, sans-serif';
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      sctx.fillText('Sample Photo Preview', 400, 270);
+      sctx.fillStyle = '#94a3b8';
+      sctx.font = '500 16px system-ui, sans-serif';
+      sctx.fillText('Drop or choose your photos above to watermark', 400, 315);
+      return sc;
+    }
+
+    let sampleImg = createSampleImage();
+
+    function stamp(targetCanvas, sourceImg) {
+      const w = sourceImg.naturalWidth || sourceImg.width;
+      const h = sourceImg.naturalHeight || sourceImg.height;
+      targetCanvas.width = w;
+      targetCanvas.height = h;
+      const ctx = targetCanvas.getContext('2d');
+      ctx.drawImage(sourceImg, 0, 0, w, h);
+
+      const text = (textInp?.value || 'Your watermark').trim();
+      const font = fontSel?.value || 'Inter Tight';
+      const sizeVal = parseFloat(sizeInp?.value || 6);
+      const rotVal = parseFloat(rotInp?.value || 0);
+      const opacityVal = parseFloat(opacityInp?.value || 50) / 100;
+      const marginVal = parseFloat(marginInp?.value || 4) / 100;
+      const isTile = tileCheck?.checked || false;
+      const color = colorInp?.value || '#ffffff';
+      const rad = (rotVal * Math.PI) / 180;
+
+      const fontSize = Math.max(16, Math.round(w * (sizeVal / 100)));
+      ctx.font = `${isItalic ? 'italic ' : ''}${isBold ? 'bold ' : ''}${fontSize}px "${font}", sans-serif`;
+
+      if (isTile) {
+        ctx.save();
+        ctx.globalAlpha = opacityVal;
+        ctx.fillStyle = color;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        ctx.shadowBlur = Math.max(3, Math.round(fontSize * 0.15));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const stepX = Math.max(140, fontSize * 6);
+        const stepY = Math.max(90, fontSize * 3.5);
+
+        for (let y = -h * 0.4; y < h * 1.4; y += stepY) {
+          for (let x = -w * 0.4; x < w * 1.4; x += stepX) {
+            ctx.save();
+            ctx.translate(x + ((Math.floor(y / stepY) % 2) * (stepX / 2)), y);
+            ctx.rotate(rad);
+            if (isLogo && logoImg) {
+              const lw = (w * (sizeVal / 100));
+              const lh = lw * ((logoImg.naturalHeight || logoImg.height) / (logoImg.naturalWidth || logoImg.width));
+              ctx.drawImage(logoImg, -lw / 2, -lh / 2, lw, lh);
+            } else {
+              ctx.fillText(text, 0, 0);
+            }
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = opacityVal;
+
+        let posX = w / 2;
+        let posY = h / 2;
+        const marginPx = Math.round(Math.min(w, h) * marginVal);
+
+        if (isLogo && logoImg) {
+          const lw = (w * (sizeVal / 100));
+          const lh = lw * ((logoImg.naturalHeight || logoImg.height) / (logoImg.naturalWidth || logoImg.width));
+
+          if (currentPos.includes('left')) posX = marginPx + lw / 2;
+          else if (currentPos.includes('right')) posX = w - marginPx - lw / 2;
+          else posX = w / 2;
+
+          if (currentPos.includes('top')) posY = marginPx + lh / 2;
+          else if (currentPos.includes('bottom')) posY = h - marginPx - lh / 2;
+          else posY = h / 2;
+
+          ctx.translate(posX, posY);
+          ctx.rotate(rad);
+          ctx.drawImage(logoImg, -lw / 2, -lh / 2, lw, lh);
+        } else {
+          ctx.fillStyle = color;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+          ctx.shadowBlur = Math.max(3, Math.round(fontSize * 0.15));
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const metrics = ctx.measureText(text);
+          const tw = metrics.width;
+          const th = fontSize * 0.8;
+
+          if (currentPos.includes('left')) posX = marginPx + tw / 2;
+          else if (currentPos.includes('right')) posX = w - marginPx - tw / 2;
+          else posX = w / 2;
+
+          if (currentPos.includes('top')) posY = marginPx + th / 2;
+          else if (currentPos.includes('bottom')) posY = h - marginPx - th / 2;
+          else posY = h / 2;
+
+          ctx.translate(posX, posY);
+          ctx.rotate(rad);
+          ctx.fillText(text, 0, 0);
+        }
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      stamp(canvas, currentImage || sampleImg);
+    }
+
+    function loadFiles(files) {
+      const valid = files.filter(f => f.type.startsWith('image/') || f.name.match(/\.(png|jpe?g|webp|gif|avif)$/i));
+      if (!valid.length) return;
+      loadedFiles = valid;
+
+      const first = valid[0];
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          currentImage = im;
+          if (statusText) statusText.textContent = `${escapeHtml(first.name)} (${(first.size / 1024).toFixed(1)} KB)`;
+          if (resText) resText.textContent = `${im.naturalWidth || im.width}×${im.naturalHeight || im.height}`;
+          if (dlZipBtn) {
+            if (valid.length > 1) {
+              dlZipBtn.classList.remove('hidden');
+              dlZipBtn.textContent = `Download All ${valid.length} Images as ZIP`;
+            } else {
+              dlZipBtn.classList.add('hidden');
+            }
+          }
+          render();
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(first);
+    }
+
+    if (dropzone) {
+      dropzone.style.cursor = 'pointer';
+      ['dragenter', 'dragover'].forEach(ev => {
+        dropzone.addEventListener(ev, e => {
+          e.preventDefault();
+          dropzone.style.borderColor = 'var(--accent, #f59e0b)';
+          dropzone.style.background = 'rgba(245, 158, 11, 0.05)';
+        });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        dropzone.addEventListener(ev, e => {
+          e.preventDefault();
+          dropzone.style.borderColor = '';
+          dropzone.style.background = '';
+        });
+      });
+      dropzone.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          loadFiles(Array.from(e.dataTransfer.files));
+        }
+      });
+      dropzone.addEventListener('click', e => {
+        if (e.target === fileInput || chooseBtn?.contains(e.target)) return;
+        fileInput.click();
+      });
+    }
+
+    if (chooseBtn) {
+      chooseBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fileInput.click();
+      };
+    }
+
+    fileInput.onchange = () => {
+      if (fileInput.files && fileInput.files.length) {
+        loadFiles(Array.from(fileInput.files));
+      }
+    };
+
+    if (dlBtn) {
+      dlBtn.onclick = () => {
+        const activeImg = currentImage || sampleImg;
+        const exportCanvas = document.createElement('canvas');
+        stamp(exportCanvas, activeImg);
+        exportCanvas.toBlob(blob => {
+          if (!blob) return;
+          const origName = loadedFiles[0]?.name || 'watermarked-image.png';
+          const base = origName.substring(0, origName.lastIndexOf('.')) || origName;
+          downloadBlob(blob, `watermarked-${base}.png`);
+        }, 'image/png');
+      };
+    }
+
+    if (dlZipBtn) {
+      dlZipBtn.onclick = async () => {
+        if (!loadedFiles.length) return;
+        dlZipBtn.disabled = true;
+        dlZipBtn.textContent = 'Generating watermarked ZIP...';
+        try {
+          const zipLib = await loadJsZip();
+          const zip = new zipLib();
+
+          for (let i = 0; i < loadedFiles.length; i++) {
+            const f = loadedFiles[i];
+            const imgData = await new Promise((res, rej) => {
+              const fr = new FileReader();
+              fr.onload = () => {
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = rej;
+              };
+              fr.readAsDataURL(f);
+            });
+            const expCv = document.createElement('canvas');
+            stamp(expCv, imgData);
+            const b64 = expCv.toDataURL('image/png').split(',')[1];
+            const base = f.name.substring(0, f.name.lastIndexOf('.')) || f.name;
+            zip.file(`watermarked-${base}.png`, b64, { base64: true });
+          }
+
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          downloadBlob(zipBlob, 'watermarked-images.zip');
+        } catch (err) {
+          console.error(err);
+        } finally {
+          dlZipBtn.disabled = false;
+          dlZipBtn.textContent = `Download All ${loadedFiles.length} Images as ZIP`;
+        }
+      };
+    }
+
+    render();
+    return true;
+  }
+
   function setupDropZones() {
     const mainZones = Array.from(document.querySelectorAll('main div.border-dashed, main div[class*="border-dashed"], div.rounded-2xl.border-2.border-dashed'))
       .filter(z => z.tagName === 'DIV');
@@ -2318,6 +2771,32 @@
         canvas.width = w;
         canvas.height = h;
         ctx2d.drawImage(img, 0, 0, w, h);
+      } else if (toolType === 'crop') {
+        const side = Math.min(w, h);
+        canvas.width = side;
+        canvas.height = side;
+        ctx2d.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, side, side);
+      } else if (toolType === 'blur') {
+        canvas.width = w;
+        canvas.height = h;
+        ctx2d.filter = 'blur(10px)';
+        ctx2d.drawImage(img, 0, 0, w, h);
+        ctx2d.filter = 'none';
+      } else if (toolType === 'redact') {
+        canvas.width = w;
+        canvas.height = h;
+        ctx2d.drawImage(img, 0, 0, w, h);
+        ctx2d.fillStyle = '#000000';
+        ctx2d.fillRect(Math.round(w * 0.1), Math.round(h * 0.3), Math.round(w * 0.8), Math.round(h * 0.12));
+        ctx2d.fillRect(Math.round(w * 0.2), Math.round(h * 0.5), Math.round(w * 0.6), Math.round(h * 0.1));
+      } else if (toolType === 'rotate') {
+        const isFlipH = window.location.pathname.includes('flip');
+        canvas.width = isFlipH ? w : h;
+        canvas.height = isFlipH ? h : w;
+        ctx2d.translate(canvas.width / 2, canvas.height / 2);
+        if (isFlipH) ctx2d.scale(-1, 1);
+        else ctx2d.rotate(Math.PI / 2);
+        ctx2d.drawImage(img, -w / 2, -h / 2);
       } else {
         canvas.width = w;
         canvas.height = h;

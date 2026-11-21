@@ -213,4 +213,22 @@ assert.ok(coreEngine.includes("path.includes('subtitle-editor')"), 'subtitle-edi
 assert.ok(coreEngine.includes("downloadFile(outTa.value, `subtitles.${targetFmt}`"), 'subtitle-editor must export subtitles.srt or subtitles.vtt');
 console.log('   ✓ Dedicated generator export fidelity verified.');
 
+// 8. Verify Watermark Live Preview and Net Worth Personal Balance Sheet (Issue #7)
+console.log('8. Verifying Watermark tool live preview and Net Worth balance sheet (Issue #7)...');
+assert.ok(latestImgEngine.includes('function setupWatermarkTool('), 'setupWatermarkTool must be defined in image-tools-engine.js');
+assert.ok(latestImgEngine.includes('watermark-live-preview'), 'watermark-live-preview canvas must be mounted in image-tools-engine.js');
+assert.ok(latestImgEngine.includes('wm-download-btn') && latestImgEngine.includes('wm-download-zip'), 'Watermark export buttons (PNG & bulk ZIP) must be wired');
+assert.ok(latestImgEngine.includes('posBtns') && latestImgEngine.includes('tileCheck'), 'Watermark 9-position grid and tiling must be wired');
+
+assert.ok(coreEngine.includes('function setupNetWorthCalculator('), 'setupNetWorthCalculator must be defined in hivly-core-engine.js');
+assert.ok(coreEngine.includes('id="net-worth-app"'), 'Net worth balance sheet app template must be present');
+assert.ok(coreEngine.includes('id="nw-hero-display"') && coreEngine.includes('id="nw-hero-badge"'), 'Net worth hero card with live display and solvency badge must be present');
+assert.ok(coreEngine.includes('nw-asset-inp') && coreEngine.includes('nw-liability-inp'), 'Structured asset and liability inputs must be present');
+assert.ok(coreEngine.includes('nw-preset-btn'), 'Quick financial presets (Early Career, Homeowner, Debt-Free) must be present');
+assert.ok(coreEngine.includes('id="nw-copy-btn"') && coreEngine.includes('id="nw-download-btn"'), 'One-click copy and statement download buttons must be present');
+
+const netWorthHtml = fs.readFileSync(path.join(DIST_DIR, 'finance/net-worth-calculator/index.html'), 'utf8');
+assert.ok(netWorthHtml.includes('How to use the Net Worth Calculator'), 'Net worth page instructions must reflect balance sheet workflow');
+console.log('   ✓ Watermark live preview and Net Worth balance sheet verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');
