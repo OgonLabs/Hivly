@@ -5,6 +5,16 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.3] - 2026-11-21 22:30 IST
+
+### Fixed
+* Watermark Image Tool (`/image/watermark-image/`): Restored reactive live preview canvas and hooked up all sidebar controls (text watermark vs transparent logo upload, font selector, bold/italic toggles, color picker with contrast shadow, sliders with live percentage badges for size, rotation, opacity, and margin, 9-point position grid, and tiled repetition) with high-resolution export (`#wm-download-btn`) and batch ZIP export (`#wm-download-zip`) ([#7](https://github.com/Fire162/hivly/issues/7), [#8](https://github.com/Fire162/hivly/pull/8)).
+* Net Worth Calculator (`/finance/net-worth-calculator/`): Replaced generic textarea input with a structured interactive Personal Balance Sheet featuring two-column asset and liability inputs, 7 global currencies (USD, EUR, GBP, INR, CAD, AUD, JPY), quick financial presets (Early Career, Homeowner, Debt-Free, Clear), live net worth calculation, solvency ratio, visual equity proportion bar, one-click clipboard balance sheet copy, and `.txt` statement download.
+* Image Tools Engine (`dist/js/image-tools-engine.js`): Added missing filter and transform handlers for aspect ratio cropping, blur filters, redaction bars, and 90-degree image rotation.
+
+### Added
+* Comprehensive regression tests in `tests/suite.test.js` validating the watermark live preview canvas and the net worth personal balance sheet structure.
+
 ## [2.2.2] - 2026-11-21 19:40 IST
 
 ### Fixed
