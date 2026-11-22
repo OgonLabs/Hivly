@@ -129,6 +129,116 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Route /api/report (Tool issue reporting with device metadata, rate limiting, and local storage)
+  if (reqCleanPath === '/api/report' && req.method === 'POST') {
+    const ip = req.headers['cf-connecting-ip'] ||
+               (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+               req.socket.remoteAddress || '127.0.0.1';
+
+    // Rate limiter: max 5 requests per 15 minutes per IP
+    const now = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    const maxRequests = 5;
+
+    if (!global.__reportRateLimit) global.__reportRateLimit = new Map();
+    const rateLimitMap = global.__reportRateLimit;
+
+    if (rateLimitMap.size > 1000) {
+      for (const [k, v] of rateLimitMap.entries()) {
+        if (now > v.resetTime) rateLimitMap.delete(k);
+      }
+    }
+
+    const currentRecord = rateLimitMap.get(ip) || { count: 0, resetTime: now + windowMs };
+    if (now > currentRecord.resetTime) {
+      currentRecord.count = 0;
+      currentRecord.resetTime = now + windowMs;
+    }
+
+    if (currentRecord.count >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((currentRecord.resetTime - now) / 1000));
+      res.writeHead(429, withSecurityHeaders({
+        'Content-Type': 'application/json; charset=utf-8',
+        'Retry-After': String(retryAfterSec)
+      }));
+      return res.end(JSON.stringify({
+        ok: false,
+        error: 'Too many reports submitted. Please wait a few minutes before submitting another report.'
+      }));
+    }
+
+    let body = '';
+    req.on('data', chunk => {
+      if (body.length < 32768) body += chunk;
+    });
+
+    req.on('end', () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+
+        // Honeypot check for spam bots
+        if (payload.website) {
+          res.writeHead(200, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+          return res.end(JSON.stringify({ ok: true, id: 'rep_accepted' }));
+        }
+
+        const message = typeof payload.message === 'string' ? payload.message.trim() : '';
+        if (!message || message.length < 5) {
+          res.writeHead(400, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+          return res.end(JSON.stringify({ ok: false, error: 'Please describe the issue with at least 5 characters.' }));
+        }
+        if (message.length > 5000) {
+          res.writeHead(400, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+          return res.end(JSON.stringify({ ok: false, error: 'Message cannot exceed 5000 characters.' }));
+        }
+
+        // Increment rate limit counter
+        currentRecord.count++;
+        rateLimitMap.set(ip, currentRecord);
+
+        const reportId = `rep_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+        const reportRecord = {
+          id: reportId,
+          createdAt: new Date().toISOString(),
+          category: String(payload.category || 'other').slice(0, 100),
+          message: message,
+          email: typeof payload.email === 'string' ? payload.email.trim().slice(0, 254) : '',
+          toolUrl: typeof payload.metadata?.url === 'string' ? payload.metadata.url.slice(0, 500) : '',
+          toolPath: typeof payload.metadata?.pathname === 'string' ? payload.metadata.pathname.slice(0, 200) : '',
+          deviceMetadata: {
+            userAgent: String(payload.metadata?.userAgent || '').slice(0, 500),
+            platform: String(payload.metadata?.platform || '').slice(0, 100),
+            screenResolution: String(payload.metadata?.screenResolution || '').slice(0, 50),
+            viewport: String(payload.metadata?.viewport || '').slice(0, 50),
+            devicePixelRatio: Number(payload.metadata?.devicePixelRatio) || 1,
+            language: String(payload.metadata?.language || '').slice(0, 50),
+            colorScheme: String(payload.metadata?.colorScheme || '').slice(0, 20),
+            timezone: String(payload.metadata?.timezone || '').slice(0, 100),
+            touchSupport: Boolean(payload.metadata?.touchSupport),
+            connectionType: String(payload.metadata?.connectionType || '').slice(0, 50)
+          }
+        };
+
+        // Write report to local storage
+        const reportsDir = path.join(process.cwd(), 'data', 'reports');
+        if (!fs.existsSync(reportsDir)) {
+          fs.mkdirSync(reportsDir, { recursive: true });
+        }
+        fs.writeFileSync(path.join(reportsDir, `${reportId}.json`), JSON.stringify(reportRecord, null, 2), 'utf8');
+
+        const jsonlPath = path.join(process.cwd(), 'data', 'reports.jsonl');
+        fs.appendFileSync(jsonlPath, JSON.stringify(reportRecord) + '\n', 'utf8');
+
+        res.writeHead(200, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+        res.end(JSON.stringify({ ok: true, id: reportId }));
+      } catch {
+        res.writeHead(400, withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+        res.end(JSON.stringify({ ok: false, error: 'Invalid JSON payload.' }));
+      }
+    });
+    return;
+  }
+
   // Only handle GET and HEAD
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     const custom405 = path.join(DIST_DIR, 'error', '405', 'index.html');

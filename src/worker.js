@@ -923,7 +923,7 @@ export default {
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
 
-    // 0. Contact endpoint & CORS preflight
+    // 0. Contact & Report endpoints, plus CORS preflight
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
     }
@@ -933,6 +933,105 @@ export default {
         return new Response(JSON.stringify({ ok: false, error: 'Please fill in your name, email and message.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       }
       return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+    }
+
+    if (pathname === '/api/report' && request.method === 'POST') {
+      const clientIp = request.headers.get('cf-connecting-ip') ||
+                       (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+      const now = Date.now();
+      const windowMs = 15 * 60 * 1000;
+      const maxRequests = 5;
+
+      if (!globalThis.__workerReportLimits) globalThis.__workerReportLimits = new Map();
+      const limits = globalThis.__workerReportLimits;
+      if (limits.size > 1000) {
+        for (const [k, v] of limits.entries()) {
+          if (now > v.resetTime) limits.delete(k);
+        }
+      }
+      const record = limits.get(clientIp) || { count: 0, resetTime: now + windowMs };
+      if (now > record.resetTime) {
+        record.count = 0;
+        record.resetTime = now + windowMs;
+      }
+      if (record.count >= maxRequests) {
+        const retryAfter = Math.max(1, Math.ceil((record.resetTime - now) / 1000));
+        return new Response(JSON.stringify({
+          ok: false,
+          error: 'Too many reports submitted. Please wait a few minutes before submitting another report.'
+        }), {
+          status: 429,
+          headers: withSecurityHeaders({
+            'Content-Type': 'application/json; charset=utf-8',
+            'Retry-After': String(retryAfter),
+            'Access-Control-Allow-Origin': '*'
+          })
+        });
+      }
+
+      const payload = await request.json().catch(() => ({}));
+      if (payload.website) {
+        return new Response(JSON.stringify({ ok: true, id: 'rep_accepted' }), {
+          status: 200,
+          headers: withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' })
+        });
+      }
+
+      const message = typeof payload.message === 'string' ? payload.message.trim() : '';
+      if (!message || message.length < 5) {
+        return new Response(JSON.stringify({ ok: false, error: 'Please describe the issue with at least 5 characters.' }), {
+          status: 400,
+          headers: withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' })
+        });
+      }
+      if (message.length > 5000) {
+        return new Response(JSON.stringify({ ok: false, error: 'Message cannot exceed 5000 characters.' }), {
+          status: 400,
+          headers: withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' })
+        });
+      }
+
+      record.count++;
+      limits.set(clientIp, record);
+
+      const reportId = `rep_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      const reportRecord = {
+        id: reportId,
+        createdAt: new Date().toISOString(),
+        category: String(payload.category || 'other').slice(0, 100),
+        message: message,
+        email: typeof payload.email === 'string' ? payload.email.trim().slice(0, 254) : '',
+        toolUrl: typeof payload.metadata?.url === 'string' ? payload.metadata.url.slice(0, 500) : '',
+        toolPath: typeof payload.metadata?.pathname === 'string' ? payload.metadata.pathname.slice(0, 200) : '',
+        deviceMetadata: {
+          userAgent: String(payload.metadata?.userAgent || '').slice(0, 500),
+          platform: String(payload.metadata?.platform || '').slice(0, 100),
+          screenResolution: String(payload.metadata?.screenResolution || '').slice(0, 50),
+          viewport: String(payload.metadata?.viewport || '').slice(0, 50),
+          devicePixelRatio: Number(payload.metadata?.devicePixelRatio) || 1,
+          language: String(payload.metadata?.language || '').slice(0, 50),
+          colorScheme: String(payload.metadata?.colorScheme || '').slice(0, 20),
+          timezone: String(payload.metadata?.timezone || '').slice(0, 100),
+          touchSupport: Boolean(payload.metadata?.touchSupport),
+          connectionType: String(payload.metadata?.connectionType || '').slice(0, 50)
+        }
+      };
+
+      if (env && env.REPORTS_KV) {
+        try {
+          await env.REPORTS_KV.put(reportId, JSON.stringify(reportRecord), { expirationTtl: 60 * 86400 * 30 });
+        } catch (_) {}
+      }
+
+      console.log('[HIVLY_TOOL_REPORT]', JSON.stringify(reportRecord));
+
+      return new Response(JSON.stringify({ ok: true, id: reportId }), {
+        status: 200,
+        headers: withSecurityHeaders({
+          'Content-Type': 'application/json; charset=utf-8',
+          'Access-Control-Allow-Origin': '*'
+        })
+      });
     }
 
     // 1. Inbound Subdomain Consolidation: 301 redirect any subdomain to single domain hivly.live
