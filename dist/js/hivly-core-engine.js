@@ -4731,6 +4731,1380 @@
       return true;
     }
 
+
+    // ==========================================
+    // 25. AUDITORY REACTION TIME DRILL
+    // ==========================================
+    if (slug === 'auditory-reaction-time' || path.includes('auditory-reaction-time')) {
+      let state = 'waiting'; // 'waiting', 'primed', 'ready'
+      let timerId = null;
+      let startTime = 0;
+      let times = [];
+
+      area.innerHTML = `
+        <div class="flex flex-col items-center justify-center space-y-6 max-w-xl mx-auto py-6">
+          <div id="art-pad" class="w-full min-h-[260px] rounded-3xl border-2 border-dashed border-[var(--rule)] bg-[var(--card)] flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none transition-all duration-200 active:scale-95 shadow-md hover:border-[var(--accent)]">
+            <div id="art-icon" class="text-5xl mb-3">🎧</div>
+            <h3 id="art-status" class="text-2xl font-black text-[var(--ink)]">Click to Start</h3>
+            <p id="art-sub" class="text-sm text-[var(--muted)] mt-1.5 max-w-xs">Put on headphones or turn up volume. When you hear the beep, tap as fast as you can!</p>
+          </div>
+
+          <div class="w-full grid grid-cols-4 gap-3 p-4 rounded-2xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold text-[var(--ink)] text-center">
+            <div><p class="text-[10px] uppercase text-[var(--muted)] mb-1">Rounds</p><span id="art-count" class="font-bold text-[var(--accent-deep)] font-mono text-base">0 / 5</span></div>
+            <div><p class="text-[10px] uppercase text-[var(--muted)] mb-1">Last</p><span id="art-last" class="font-bold font-mono text-[var(--accent-deep)] text-base">—</span></div>
+            <div><p class="text-[10px] uppercase text-[var(--muted)] mb-1">Average</p><span id="art-avg" class="font-bold font-mono text-emerald-600 dark:text-emerald-400 text-base">—</span></div>
+            <div><p class="text-[10px] uppercase text-[var(--muted)] mb-1">Best</p><span id="art-best" class="font-bold font-mono text-amber-500 text-base">—</span></div>
+          </div>
+        </div>
+      `;
+
+      const pad = area.querySelector('#art-pad');
+      const icon = area.querySelector('#art-icon');
+      const status = area.querySelector('#art-status');
+      const sub = area.querySelector('#art-sub');
+      const countSpan = area.querySelector('#art-count');
+      const lastSpan = area.querySelector('#art-last');
+      const avgSpan = area.querySelector('#art-avg');
+      const bestSpan = area.querySelector('#art-best');
+
+      function getBestArt() { return localStorage.getItem('hivly_best_art') || '—'; }
+      bestSpan.textContent = getBestArt() !== '—' ? `${getBestArt()} ms` : '—';
+
+      function playTone() {
+        try {
+          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = actx.createOscillator();
+          const gain = actx.createGain();
+          osc.connect(gain);
+          gain.connect(actx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, actx.currentTime);
+          gain.gain.setValueAtTime(0.35, actx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.15);
+          osc.start();
+          osc.stop(actx.currentTime + 0.15);
+        } catch (_) {}
+      }
+
+      function startRound() {
+        state = 'primed';
+        pad.className = 'w-full min-h-[260px] rounded-3xl border-2 border-amber-500 bg-amber-500/10 flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none transition-all duration-200 shadow-md';
+        icon.textContent = '🤫';
+        status.textContent = 'Wait for the beep...';
+        sub.textContent = 'Stay alert and listen closely!';
+
+        const delay = Math.floor(Math.random() * 2500) + 1500;
+        timerId = setTimeout(() => {
+          state = 'ready';
+          startTime = performance.now();
+          playTone();
+          pad.className = 'w-full min-h-[260px] rounded-3xl border-2 border-emerald-500 bg-emerald-500/20 flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none transition-all duration-200 shadow-md scale-[1.02]';
+          icon.textContent = '🔊';
+          status.textContent = 'CLICK NOW!';
+          sub.textContent = 'Tap as fast as you can!';
+        }, delay);
+      }
+
+      pad.onclick = () => {
+        if (state === 'waiting') {
+          startRound();
+        } else if (state === 'primed') {
+          clearTimeout(timerId);
+          state = 'waiting';
+          pad.className = 'w-full min-h-[260px] rounded-3xl border-2 border-rose-500 bg-rose-500/15 flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none transition-all duration-200 shadow-md';
+          icon.textContent = '⚠️';
+          status.textContent = 'Too early!';
+          sub.textContent = 'You clicked before the beep. Tap anywhere to try again.';
+        } else if (state === 'ready') {
+          const ms = Math.round(performance.now() - startTime);
+          times.push(ms);
+          lastSpan.textContent = `${ms} ms`;
+          countSpan.textContent = `${times.length} / 5`;
+
+          const sum = times.reduce((a, b) => a + b, 0);
+          const avg = Math.round(sum / times.length);
+          avgSpan.textContent = `${avg} ms`;
+
+          const best = parseInt(getBestArt(), 10);
+          if (isNaN(best) || ms < best) {
+            localStorage.setItem('hivly_best_art', String(ms));
+            bestSpan.textContent = `${ms} ms`;
+          }
+
+          state = 'waiting';
+          if (times.length >= 5) {
+            pad.className = 'w-full min-h-[260px] rounded-3xl border-2 border-teal-500 bg-teal-500/15 flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none transition-all duration-200 shadow-md';
+            icon.textContent = '🏆';
+            status.textContent = `Completed: ${avg} ms avg`;
+            sub.textContent = `Fastest tap: ${Math.min(...times)} ms. Tap anywhere to restart.`;
+            times = [];
+          } else {
+            pad.className = 'w-full min-h-[260px] rounded-3xl border-2 border-[var(--rule)] bg-[var(--card)] flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none transition-all duration-200 shadow-md';
+            icon.textContent = '⚡';
+            status.textContent = `${ms} ms`;
+            sub.textContent = 'Nice reflexes! Tap to start round ' + (times.length + 1) + '.';
+          }
+        }
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 26. HEARING AGE TEST
+    // ==========================================
+    if (slug === 'hearing-age-test' || path.includes('hearing-age-test')) {
+      const frequencies = [
+        { hz: 8000, age: '65+ years', label: '8,000 Hz' },
+        { hz: 10000, age: '~60 years', label: '10,000 Hz' },
+        { hz: 12000, age: '~50 years', label: '12,000 Hz' },
+        { hz: 14000, age: '~40 years', label: '14,000 Hz' },
+        { hz: 15000, age: '~30 years', label: '15,000 Hz' },
+        { hz: 16000, age: '~24 years', label: '16,000 Hz' },
+        { hz: 17400, age: '~20 years', label: '17,400 Hz' },
+        { hz: 19000, age: '~16 years', label: '19,000 Hz' },
+        { hz: 20000, age: 'Under 15 years', label: '20,000 Hz' }
+      ];
+
+      let currentIdx = 0;
+      let highestHeardIdx = -1;
+      let isPlaying = false;
+      let actx = null;
+      let osc = null;
+      let gainNode = null;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6">
+          <div class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 text-center space-y-6 shadow-md">
+            <div>
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Frequency Level</span>
+              <div id="hat-freq" class="text-4xl sm:text-5xl font-black text-[var(--ink)] mt-1 font-mono">${frequencies[0].label}</div>
+              <p class="text-xs text-[var(--muted)] mt-1">Normal hearing threshold for: <strong id="hat-est" class="text-[var(--ink)]">${frequencies[0].age}</strong></p>
+            </div>
+
+            <div class="flex items-center justify-center gap-3">
+              <button id="hat-play-btn" type="button" class="px-6 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2">
+                <span id="hat-btn-icon">▶</span> <span id="hat-btn-txt">Play Tone</span>
+              </button>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--rule)] space-y-3">
+              <p class="text-xs font-semibold text-[var(--muted)]">Can you clearly hear the tone right now?</p>
+              <div class="flex items-center justify-center gap-3">
+                <button id="hat-yes-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">
+                  Yes, I hear it ✓
+                </button>
+                <button id="hat-no-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-zinc-700 text-zinc-100 font-bold text-xs sm:text-sm hover:bg-zinc-600 active:scale-95 transition-all shadow-sm">
+                  No, I hear nothing ✕
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="hat-result-card" class="hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-5 text-center space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Your Estimated Hearing Age</p>
+            <div id="hat-final-age" class="text-3xl font-black text-emerald-600 dark:text-emerald-400">Under 25 years</div>
+            <p id="hat-final-desc" class="text-xs text-[var(--muted)]">Your ears can detect frequencies up to 16,000 Hz.</p>
+          </div>
+        </div>
+      `;
+
+      const freqEl = area.querySelector('#hat-freq');
+      const estEl = area.querySelector('#hat-est');
+      const playBtn = area.querySelector('#hat-play-btn');
+      const btnIcon = area.querySelector('#hat-btn-icon');
+      const btnTxt = area.querySelector('#hat-btn-txt');
+      const yesBtn = area.querySelector('#hat-yes-btn');
+      const noBtn = area.querySelector('#hat-no-btn');
+      const resultCard = area.querySelector('#hat-result-card');
+      const finalAge = area.querySelector('#hat-final-age');
+      const finalDesc = area.querySelector('#hat-final-desc');
+
+      function stopTone() {
+        if (osc) {
+          try { osc.stop(); osc.disconnect(); } catch (_) {}
+          osc = null;
+        }
+        isPlaying = false;
+        btnIcon.textContent = '▶';
+        btnTxt.textContent = 'Play Tone';
+        playBtn.classList.remove('bg-rose-600', 'text-white');
+        playBtn.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+      }
+
+      function startTone(hz) {
+        stopTone();
+        try {
+          if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+          if (actx.state === 'suspended') actx.resume();
+
+          osc = actx.createOscillator();
+          gainNode = actx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(hz, actx.currentTime);
+          gainNode.gain.setValueAtTime(0.3, actx.currentTime);
+
+          osc.connect(gainNode);
+          gainNode.connect(actx.destination);
+          osc.start();
+
+          isPlaying = true;
+          btnIcon.textContent = '⏸';
+          btnTxt.textContent = 'Stop Tone';
+          playBtn.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+          playBtn.classList.add('bg-rose-600', 'text-white');
+        } catch (_) {}
+      }
+
+      playBtn.onclick = () => {
+        if (isPlaying) {
+          stopTone();
+        } else {
+          startTone(frequencies[currentIdx].hz);
+        }
+      };
+
+      yesBtn.onclick = () => {
+        stopTone();
+        highestHeardIdx = currentIdx;
+        if (currentIdx < frequencies.length - 1) {
+          currentIdx++;
+          freqEl.textContent = frequencies[currentIdx].label;
+          estEl.textContent = frequencies[currentIdx].age;
+          startTone(frequencies[currentIdx].hz);
+        } else {
+          finishTest();
+        }
+      };
+
+      noBtn.onclick = () => {
+        stopTone();
+        finishTest();
+      };
+
+      function finishTest() {
+        resultCard.classList.remove('hidden');
+        if (highestHeardIdx === -1) {
+          finalAge.textContent = '65+ years';
+          finalDesc.textContent = 'Unable to hear tones at 8,000 Hz. Ensure device volume is up and headphones are connected.';
+        } else {
+          const item = frequencies[highestHeardIdx];
+          finalAge.textContent = item.age;
+          finalDesc.textContent = `Your ears detected high-frequency audio up to ${item.label}.`;
+        }
+      }
+
+      return true;
+    }
+
+    // ==========================================
+    // 27. TIME PERCEPTION TEST
+    // ==========================================
+    if (slug === 'time-perception-test' || path.includes('time-perception-test')) {
+      let targetSeconds = 5;
+      let startTime = 0;
+      let isRunning = false;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center">
+          <div class="flex items-center justify-center gap-2">
+            <span class="text-xs font-semibold text-[var(--muted)]">Target Interval:</span>
+            ${[3, 5, 10, 15, 30].map(s => `
+              <button type="button" data-sec="${s}" class="tpt-sec-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] ${s === 5 ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]'} transition-colors">
+                ${s}s
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="tpt-box" class="min-h-[240px] rounded-3xl border-2 border-[var(--rule)] bg-[var(--card)] p-8 flex flex-col items-center justify-center space-y-4 shadow-md select-none transition-all">
+            <span id="tpt-badge" class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Estimated Target: ${targetSeconds}.0 seconds</span>
+            <div id="tpt-display" class="text-5xl font-black text-[var(--ink)] font-mono">--.- s</div>
+            <p id="tpt-hint" class="text-xs text-[var(--muted)] max-w-sm">Press Start, count silently without looking at any clock, and press Stop when you feel exactly ${targetSeconds}.0s has passed.</p>
+            <button id="tpt-action-btn" type="button" class="px-8 py-3.5 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-base hover:opacity-90 active:scale-95 shadow-md transition-all cursor-pointer">
+              Start Timer
+            </button>
+          </div>
+
+          <div id="tpt-result" class="hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-5 text-center space-y-2">
+            <span id="tpt-res-tag" class="text-xs font-bold uppercase tracking-wider text-emerald-600">Precision Result</span>
+            <div id="tpt-res-title" class="text-3xl font-black text-[var(--ink)] font-mono">5.12s (97.6% Accuracy)</div>
+            <p id="tpt-res-desc" class="text-xs text-[var(--muted)]">You were off by +120ms (slight overestimation).</p>
+          </div>
+        </div>
+      `;
+
+      const box = area.querySelector('#tpt-box');
+      const badge = area.querySelector('#tpt-badge');
+      const display = area.querySelector('#tpt-display');
+      const hint = area.querySelector('#tpt-hint');
+      const actionBtn = area.querySelector('#tpt-action-btn');
+      const resultCard = area.querySelector('#tpt-result');
+      const resTag = area.querySelector('#tpt-res-tag');
+      const resTitle = area.querySelector('#tpt-res-title');
+      const resDesc = area.querySelector('#tpt-res-desc');
+
+      area.querySelectorAll('.tpt-sec-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (isRunning) return;
+          targetSeconds = parseInt(btn.getAttribute('data-sec'), 10);
+          area.querySelectorAll('.tpt-sec-btn').forEach(b => {
+            b.className = (b === btn) ? 'tpt-sec-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--accent)] text-[var(--accent-ink)]' : 'tpt-sec-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          badge.textContent = `Estimated Target: ${targetSeconds}.0 seconds`;
+          hint.textContent = `Press Start, count silently without looking at any clock, and press Stop when you feel exactly ${targetSeconds}.0s has passed.`;
+          display.textContent = '--.- s';
+          resultCard.classList.add('hidden');
+        };
+      });
+
+      actionBtn.onclick = () => {
+        if (!isRunning) {
+          isRunning = true;
+          startTime = performance.now();
+          actionBtn.textContent = 'STOP NOW';
+          actionBtn.className = 'px-8 py-3.5 rounded-2xl bg-rose-600 text-white font-bold text-base hover:opacity-90 active:scale-95 shadow-md transition-all cursor-pointer';
+          box.className = 'min-h-[240px] rounded-3xl border-2 border-amber-500 bg-amber-500/10 p-8 flex flex-col items-center justify-center space-y-4 shadow-md select-none transition-all';
+          display.textContent = 'Counting...';
+          display.className = 'text-3xl font-black text-amber-500 font-mono animate-pulse';
+          resultCard.classList.add('hidden');
+        } else {
+          isRunning = false;
+          const elapsed = (performance.now() - startTime) / 1000;
+          actionBtn.textContent = 'Test Again';
+          actionBtn.className = 'px-8 py-3.5 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-base hover:opacity-90 active:scale-95 shadow-md transition-all cursor-pointer';
+          box.className = 'min-h-[240px] rounded-3xl border-2 border-[var(--rule)] bg-[var(--card)] p-8 flex flex-col items-center justify-center space-y-4 shadow-md select-none transition-all';
+          display.textContent = `${elapsed.toFixed(2)} s`;
+          display.className = 'text-5xl font-black text-[var(--ink)] font-mono';
+
+          const diff = elapsed - targetSeconds;
+          const errorPct = Math.min(100, (Math.abs(diff) / targetSeconds) * 100);
+          const accuracyPct = (100 - errorPct).toFixed(1);
+
+          resultCard.classList.remove('hidden');
+          resTitle.textContent = `${elapsed.toFixed(2)}s (${accuracyPct}% Accuracy)`;
+          if (Math.abs(diff) < 0.25) {
+            resTag.textContent = '🌟 Clockwork Precision!';
+            resTag.className = 'text-xs font-bold uppercase tracking-wider text-emerald-600';
+          } else {
+            resTag.textContent = diff > 0 ? 'Overestimation' : 'Underestimation';
+            resTag.className = 'text-xs font-bold uppercase tracking-wider text-amber-600';
+          }
+          resDesc.textContent = `Off by ${(diff > 0 ? '+' : '') + Math.round(diff * 1000)}ms relative to ${targetSeconds}.0s target.`;
+        }
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 28. COLOR BLINDNESS TEST (Ishihara Plates)
+    // ==========================================
+    if (slug === 'color-blindness-test' || path.includes('color-blindness-test')) {
+      const plates = [
+        { num: '12', options: ['12', '72', 'Nothing'], type: 'control', hint: 'Everyone with normal or deficient vision should see 12.' },
+        { num: '8', options: ['8', '3', 'Nothing'], type: 'rg', hint: 'Red-green color deficiency often reads this as 3.' },
+        { num: '6', options: ['6', '5', 'Nothing'], type: 'rg', hint: 'Protan/Deutan deficiency may see nothing or 5.' },
+        { num: '29', options: ['29', '70', 'Nothing'], type: 'rg', hint: 'Red-green deficiency reads this as 70.' },
+        { num: '57', options: ['57', '35', 'Nothing'], type: 'rg', hint: 'Red-green deficiency reads this as 35.' },
+        { num: '74', options: ['74', '21', 'Nothing'], type: 'rg', hint: 'Red-green deficiency reads this as 21.' }
+      ];
+
+      let plateIdx = 0;
+      let score = 0;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center">
+          <div class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 flex flex-col items-center justify-center space-y-6 shadow-md">
+            <div class="flex items-center justify-between w-full text-xs font-bold text-[var(--muted)]">
+              <span>Plate <span id="cbt-step">1</span> of ${plates.length}</span>
+              <span id="cbt-score">Score: 0</span>
+            </div>
+
+            <div id="cbt-plate-circle" class="w-56 h-56 rounded-full border-4 border-[var(--rule)] flex items-center justify-center relative overflow-hidden shadow-inner select-none transition-transform" style="background: radial-gradient(circle, #e2e8f0 0%, #cbd5e1 100%);">
+              <span id="cbt-plate-text" class="text-7xl font-black tracking-tighter" style="color: #ea580c; text-shadow: 2px 2px #16a34a, -2px -2px #ca8a04;">12</span>
+            </div>
+
+            <p class="text-xs text-[var(--muted)] max-w-sm">What number do you see in the circle above?</p>
+
+            <div id="cbt-options" class="grid grid-cols-3 gap-3 w-full max-w-sm"></div>
+          </div>
+
+          <div id="cbt-result-box" class="hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-6 text-center space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Test Complete</span>
+            <div id="cbt-report-title" class="text-2xl font-black text-[var(--ink)]">Normal Color Vision ✓</div>
+            <p id="cbt-report-desc" class="text-xs text-[var(--muted)] max-w-md mx-auto">You correctly identified all 6 Ishihara test plates without red-green discrimination error.</p>
+            <button id="cbt-restart-btn" type="button" class="mt-2 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs">Test Again</button>
+          </div>
+        </div>
+      `;
+
+      const stepEl = area.querySelector('#cbt-step');
+      const scoreEl = area.querySelector('#cbt-score');
+      const plateText = area.querySelector('#cbt-plate-text');
+      const optionsBox = area.querySelector('#cbt-options');
+      const resultBox = area.querySelector('#cbt-result-box');
+      const reportTitle = area.querySelector('#cbt-report-title');
+      const reportDesc = area.querySelector('#cbt-report-desc');
+      const restartBtn = area.querySelector('#cbt-restart-btn');
+
+      function renderPlate() {
+        const item = plates[plateIdx];
+        stepEl.textContent = plateIdx + 1;
+        plateText.textContent = item.num;
+
+        // Custom palette styling per plate
+        if (plateIdx === 0) {
+          plateText.style.color = '#ea580c';
+          plateText.style.textShadow = '2px 2px #16a34a, -2px -2px #ca8a04';
+        } else if (plateIdx === 1) {
+          plateText.style.color = '#059669';
+          plateText.style.textShadow = '2px 2px #dc2626, -2px -2px #b45309';
+        } else if (plateIdx === 2) {
+          plateText.style.color = '#e11d48';
+          plateText.style.textShadow = '2px 2px #10b981, -2px -2px #d97706';
+        } else {
+          plateText.style.color = '#d97706';
+          plateText.style.textShadow = '2px 2px #047857, -2px -2px #b91c1c';
+        }
+
+        optionsBox.innerHTML = item.options.map(opt => `
+          <button type="button" data-val="${opt}" class="cbt-opt-btn py-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-base hover:border-[var(--accent)] active:scale-95 transition-all text-[var(--ink)]">
+            ${opt}
+          </button>
+        `).join('');
+
+        optionsBox.querySelectorAll('.cbt-opt-btn').forEach(btn => {
+          btn.onclick = () => {
+            const val = btn.getAttribute('data-val');
+            if (val === item.num) score++;
+            scoreEl.textContent = `Score: ${score}`;
+            if (plateIdx < plates.length - 1) {
+              plateIdx++;
+              renderPlate();
+            } else {
+              finishColorTest();
+            }
+          };
+        });
+      }
+
+      function finishColorTest() {
+        resultBox.classList.remove('hidden');
+        if (score >= 5) {
+          reportTitle.textContent = 'Normal Color Vision (100% Pass) ✓';
+          reportDesc.textContent = `You scored ${score}/6. No evidence of Protanopia (red deficiency) or Deuteranopia (green deficiency).`;
+        } else {
+          reportTitle.textContent = `Possible Color Deficiency (${score}/6)`;
+          reportDesc.textContent = `You missed several test plates. You may have mild to moderate red-green color vision deficiency.`;
+        }
+      }
+
+      if (restartBtn) {
+        restartBtn.onclick = () => {
+          plateIdx = 0;
+          score = 0;
+          scoreEl.textContent = 'Score: 0';
+          resultBox.classList.add('hidden');
+          renderPlate();
+        };
+      }
+
+      renderPlate();
+      return true;
+    }
+
+    // ==========================================
+    // 29. CORSI BLOCK-TAPPING TEST
+    // ==========================================
+    if (slug === 'corsi-block-test' || path.includes('corsi-block-test')) {
+      let sequence = [];
+      let playerStep = 0;
+      let spanLevel = 3;
+      let isShowing = false;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center select-none">
+          <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] px-2">
+            <span>Sequence Length: <strong id="corsi-len" class="text-[var(--accent-deep)] text-sm">3</strong></span>
+            <span>Best Span: <strong id="corsi-best" class="text-emerald-600 text-sm">—</strong></span>
+          </div>
+
+          <div id="corsi-board" class="relative w-full h-[320px] rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-4 shadow-md overflow-hidden">
+            <!-- 9 Scattered Blocks -->
+            ${[
+              { id: 1, top: '15%', left: '15%' },
+              { id: 2, top: '20%', left: '75%' },
+              { id: 3, top: '40%', left: '45%' },
+              { id: 4, top: '55%', left: '18%' },
+              { id: 5, top: '75%', left: '35%' },
+              { id: 6, top: '70%', left: '70%' },
+              { id: 7, top: '12%', left: '48%' },
+              { id: 8, top: '45%', left: '80%' },
+              { id: 9, top: '82%', left: '12%' }
+            ].map(b => `
+              <div data-bid="${b.id}" class="corsi-block absolute w-14 h-14 rounded-2xl border-2 border-[var(--rule)] bg-[var(--editor-bg)] shadow-md flex items-center justify-center font-bold text-sm text-[var(--muted)] cursor-pointer transition-all duration-150" style="top: ${b.top}; left: ${b.left};">
+                ${b.id}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center justify-center gap-3">
+            <button id="corsi-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 transition-all shadow-md">
+              Start Memory Drill
+            </button>
+          </div>
+        </div>
+      `;
+
+      const lenEl = area.querySelector('#corsi-len');
+      const bestEl = area.querySelector('#corsi-best');
+      const startBtn = area.querySelector('#corsi-start-btn');
+      const blocks = area.querySelectorAll('.corsi-block');
+
+      function getBestCorsi() { return localStorage.getItem('hivly_best_corsi') || '—'; }
+      bestEl.textContent = getBestCorsi();
+
+      function highlightBlock(bid, ms = 450) {
+        const blk = Array.from(blocks).find(b => parseInt(b.getAttribute('data-bid'), 10) === bid);
+        if (!blk) return;
+        blk.classList.add('!bg-amber-400', '!border-amber-500', '!text-black', 'scale-110', 'shadow-[0_0_15px_rgba(245,158,11,0.6)]');
+        playBeep(300 + bid * 40, 'sine', 0.1, 0.2);
+        setTimeout(() => {
+          blk.classList.remove('!bg-amber-400', '!border-amber-500', '!text-black', 'scale-110', 'shadow-[0_0_15px_rgba(245,158,11,0.6)]');
+        }, ms);
+      }
+
+      function playSequence() {
+        isShowing = true;
+        sequence = [];
+        for (let i = 0; i < spanLevel; i++) {
+          sequence.push(Math.floor(Math.random() * 9) + 1);
+        }
+        playerStep = 0;
+        startBtn.disabled = true;
+        startBtn.textContent = 'Memorize Pattern...';
+
+        sequence.forEach((bid, idx) => {
+          setTimeout(() => {
+            highlightBlock(bid, 400);
+            if (idx === sequence.length - 1) {
+              setTimeout(() => {
+                isShowing = false;
+                startBtn.textContent = 'Your Turn: Tap Blocks';
+              }, 500);
+            }
+          }, (idx + 1) * 650);
+        });
+      }
+
+      blocks.forEach(blk => {
+        blk.onclick = () => {
+          if (isShowing || !sequence.length) return;
+          const bid = parseInt(blk.getAttribute('data-bid'), 10);
+          highlightBlock(bid, 250);
+
+          if (bid === sequence[playerStep]) {
+            playerStep++;
+            if (playerStep === sequence.length) {
+              spanLevel++;
+              lenEl.textContent = spanLevel;
+              const prevBest = parseInt(getBestCorsi(), 10) || 0;
+              if (spanLevel - 1 > prevBest) {
+                localStorage.setItem('hivly_best_corsi', String(spanLevel - 1));
+                bestEl.textContent = String(spanLevel - 1);
+              }
+              startBtn.textContent = 'Correct! Next Level: ' + spanLevel;
+              setTimeout(playSequence, 1000);
+            }
+          } else {
+            // Failed
+            startBtn.disabled = false;
+            startBtn.textContent = `Pattern Failed (Score: ${spanLevel - 1}). Try Again`;
+            spanLevel = 3;
+            lenEl.textContent = spanLevel;
+            sequence = [];
+          }
+        };
+      });
+
+      startBtn.onclick = () => {
+        spanLevel = 3;
+        lenEl.textContent = spanLevel;
+        playSequence();
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 30. DIGIT SPAN TEST
+    // ==========================================
+    if (slug === 'digit-span-test' || path.includes('digit-span-test')) {
+      let digits = [];
+      let spanLen = 3;
+      let isShowing = false;
+
+      area.innerHTML = `
+        <div class="max-w-md mx-auto space-y-6 py-6 text-center select-none">
+          <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] px-2">
+            <span>Digits: <strong id="dst-len" class="text-[var(--accent-deep)] text-sm">3</strong></span>
+            <span>Best Span: <strong id="dst-best" class="text-emerald-600 text-sm">—</strong></span>
+          </div>
+
+          <div class="min-h-[160px] rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 flex flex-col items-center justify-center space-y-2 shadow-md">
+            <div id="dst-digit" class="text-6xl font-black text-[var(--ink)] font-mono tracking-widest">---</div>
+            <p id="dst-sub" class="text-xs text-[var(--muted)]">Press Start to begin sequence</p>
+          </div>
+
+          <div id="dst-keypad" class="grid grid-cols-3 gap-2.5 max-w-[280px] mx-auto">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `
+              <button type="button" data-key="${n}" class="dst-k aspect-square rounded-2xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-xl hover:border-[var(--accent)] active:scale-95 transition-all text-[var(--ink)] shadow-sm">
+                ${n}
+              </button>
+            `).join('')}
+            <button type="button" data-key="clear" class="dst-k aspect-square rounded-2xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-xs uppercase text-rose-500 hover:border-rose-400 active:scale-95 transition-all">Clear</button>
+            <button type="button" data-key="0" class="dst-k aspect-square rounded-2xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-xl hover:border-[var(--accent)] active:scale-95 transition-all text-[var(--ink)] shadow-sm">0</button>
+            <button id="dst-submit-btn" type="button" class="dst-k aspect-square rounded-2xl bg-emerald-600 text-white font-bold text-xs uppercase hover:bg-emerald-700 active:scale-95 transition-all">OK ✓</button>
+          </div>
+
+          <div class="flex justify-center">
+            <button id="dst-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 shadow-md">
+              Start Test
+            </button>
+          </div>
+        </div>
+      `;
+
+      const lenEl = area.querySelector('#dst-len');
+      const bestEl = area.querySelector('#dst-best');
+      const digitEl = area.querySelector('#dst-digit');
+      const subEl = area.querySelector('#dst-sub');
+      const startBtn = area.querySelector('#dst-start-btn');
+      let userInput = '';
+
+      function getBestDst() { return localStorage.getItem('hivly_best_dst') || '—'; }
+      bestEl.textContent = getBestDst();
+
+      function playDigitSequence() {
+        digits = [];
+        for (let i = 0; i < spanLen; i++) digits.push(Math.floor(Math.random() * 10));
+        userInput = '';
+        isShowing = true;
+        startBtn.disabled = true;
+        subEl.textContent = 'Memorize the digits...';
+
+        digits.forEach((d, idx) => {
+          setTimeout(() => {
+            digitEl.textContent = d;
+            playBeep(400 + d * 30, 'sine', 0.1, 0.15);
+            setTimeout(() => { digitEl.textContent = '·'; }, 600);
+
+            if (idx === digits.length - 1) {
+              setTimeout(() => {
+                digitEl.textContent = '';
+                subEl.textContent = 'Type the sequence on the keypad:';
+                isShowing = false;
+              }, 700);
+            }
+          }, (idx + 1) * 800);
+        });
+      }
+
+      area.querySelectorAll('.dst-k').forEach(k => {
+        k.onclick = () => {
+          if (isShowing || !digits.length) return;
+          const val = k.getAttribute('data-key');
+          if (val === 'clear') {
+            userInput = '';
+            digitEl.textContent = '';
+          } else if (val && /^[0-9]$/.test(val)) {
+            userInput += val;
+            digitEl.textContent = userInput;
+          }
+        };
+      });
+
+      area.querySelector('#dst-submit-btn').onclick = () => {
+        if (isShowing || !digits.length) return;
+        const expected = digits.join('');
+        if (userInput === expected) {
+          spanLen++;
+          lenEl.textContent = spanLen;
+          const prev = parseInt(getBestDst(), 10) || 0;
+          if (spanLen - 1 > prev) {
+            localStorage.setItem('hivly_best_dst', String(spanLen - 1));
+            bestEl.textContent = String(spanLen - 1);
+          }
+          subEl.textContent = 'Correct! Advancing to length ' + spanLen;
+          setTimeout(playDigitSequence, 1000);
+        } else {
+          subEl.textContent = `Incorrect (was ${expected}). Final span: ${spanLen - 1}`;
+          startBtn.disabled = false;
+          spanLen = 3;
+          lenEl.textContent = spanLen;
+          digits = [];
+        }
+      };
+
+      startBtn.onclick = () => {
+        spanLen = 3;
+        lenEl.textContent = spanLen;
+        playDigitSequence();
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 31. SUBITIZING TEST (Instant Dot Quantity)
+    // ==========================================
+    if (slug === 'subitizing-test' || path.includes('subitizing-test')) {
+      let currentDots = 0;
+      let round = 0;
+      let correct = 0;
+      let startTime = 0;
+
+      area.innerHTML = `
+        <div class="max-w-md mx-auto space-y-6 py-6 text-center select-none">
+          <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] px-2">
+            <span>Round <span id="sbt-round">0</span> / 10</span>
+            <span>Accuracy: <strong id="sbt-acc" class="text-emerald-600">0%</strong></span>
+          </div>
+
+          <div id="sbt-canvas-box" class="w-full h-56 rounded-3xl border border-[var(--rule)] bg-[var(--card)] relative overflow-hidden flex items-center justify-center shadow-md">
+            <span id="sbt-hint" class="text-xs font-bold text-[var(--muted)]">Press Start to Flash Dots (250ms)</span>
+            <div id="sbt-dot-container" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+
+          <p class="text-xs text-[var(--muted)]">How many dots appeared?</p>
+
+          <div class="grid grid-cols-5 gap-2 max-w-[320px] mx-auto">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `
+              <button type="button" data-num="${n}" class="sbt-btn py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-lg hover:border-[var(--accent)] active:scale-95 transition-all text-[var(--ink)]">
+                ${n}
+              </button>
+            `).join('')}
+          </div>
+
+          <button id="sbt-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 shadow-md">
+            Start Drill
+          </button>
+        </div>
+      `;
+
+      const roundEl = area.querySelector('#sbt-round');
+      const accEl = area.querySelector('#sbt-acc');
+      const hint = area.querySelector('#sbt-hint');
+      const dotContainer = area.querySelector('#sbt-dot-container');
+      const startBtn = area.querySelector('#sbt-start-btn');
+
+      function flashDots() {
+        round++;
+        roundEl.textContent = round;
+        currentDots = Math.floor(Math.random() * 9) + 1;
+        hint.classList.add('hidden');
+        dotContainer.innerHTML = '';
+
+        for (let i = 0; i < currentDots; i++) {
+          const top = Math.floor(Math.random() * 60) + 20;
+          const left = Math.floor(Math.random() * 70) + 15;
+          const dot = document.createElement('div');
+          dot.className = 'absolute w-5 h-5 rounded-full bg-[var(--accent)] shadow-md';
+          dot.style.top = `${top}%`;
+          dot.style.left = `${left}%`;
+          dotContainer.appendChild(dot);
+        }
+
+        startTime = performance.now();
+        setTimeout(() => {
+          dotContainer.innerHTML = '';
+        }, 250);
+      }
+
+      area.querySelectorAll('.sbt-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (!round) return;
+          const val = parseInt(btn.getAttribute('data-num'), 10);
+          if (val === currentDots) {
+            correct++;
+            playBeep(600, 'sine', 0.1, 0.15);
+          } else {
+            playBeep(220, 'sawtooth', 0.15, 0.2);
+          }
+          accEl.textContent = `${Math.round((correct / round) * 100)}%`;
+
+          if (round < 10) {
+            setTimeout(flashDots, 400);
+          } else {
+            hint.classList.remove('hidden');
+            hint.textContent = `Test Complete: ${correct}/10 correct (${Math.round((correct / 10) * 100)}%)!`;
+            startBtn.classList.remove('hidden');
+            startBtn.textContent = 'Try Again';
+            round = 0;
+            correct = 0;
+          }
+        };
+      });
+
+      startBtn.onclick = () => {
+        round = 0;
+        correct = 0;
+        startBtn.classList.add('hidden');
+        flashDots();
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 32. PITCH PERCEPTION TEST (JND Threshold)
+    // ==========================================
+    if (slug === 'pitch-perception-test' || path.includes('pitch-perception-test')) {
+      let deltaHz = 15;
+      let trial = 0;
+      let score = 0;
+      let isHigher = true;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center select-none">
+          <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] px-2">
+            <span>Trial: <strong id="ppt-trial" class="text-[var(--accent-deep)] font-mono text-sm">0 / 8</strong></span>
+            <span>Current Delta: <strong id="ppt-delta" class="text-amber-500 font-mono text-sm">15 Hz</strong></span>
+          </div>
+
+          <div class="min-h-[220px] rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-8 flex flex-col items-center justify-center space-y-4 shadow-md">
+            <span class="text-xs uppercase font-bold text-[var(--muted)]">Pitch Discrimination</span>
+            <div id="ppt-status" class="text-2xl font-black text-[var(--ink)]">Click Play to Listen</div>
+            <p class="text-xs text-[var(--muted)] max-w-sm">Tone A plays first (440 Hz), followed by Tone B. Decide whether Tone B was higher or lower in pitch.</p>
+            <button id="ppt-play-btn" type="button" class="px-6 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 shadow-md">
+              ▶ Play Two Tones
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+            <button id="ppt-higher-btn" type="button" class="py-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)] text-[var(--ink)] font-bold text-sm hover:border-emerald-500 active:scale-95 transition-all">
+              Tone B is HIGHER ⬆️
+            </button>
+            <button id="ppt-lower-btn" type="button" class="py-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)] text-[var(--ink)] font-bold text-sm hover:border-blue-500 active:scale-95 transition-all">
+              Tone B is LOWER ⬇️
+            </button>
+          </div>
+
+          <div id="ppt-result" class="hidden rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-5 text-center space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Threshold Result</span>
+            <div id="ppt-res-title" class="text-2xl font-black text-[var(--ink)]">Pitch Threshold: 2 Hz JND</div>
+            <p id="ppt-res-desc" class="text-xs text-[var(--muted)]">Superior frequency resolution! You can distinguish pitch shifts down to 2 Hz.</p>
+          </div>
+        </div>
+      `;
+
+      const trialEl = area.querySelector('#ppt-trial');
+      const deltaEl = area.querySelector('#ppt-delta');
+      const statusEl = area.querySelector('#ppt-status');
+      const playBtn = area.querySelector('#ppt-play-btn');
+      const higherBtn = area.querySelector('#ppt-higher-btn');
+      const lowerBtn = area.querySelector('#ppt-lower-btn');
+      const resultCard = area.querySelector('#ppt-result');
+      const resTitle = area.querySelector('#ppt-res-title');
+      const resDesc = area.querySelector('#ppt-res-desc');
+
+      function playTones() {
+        isHigher = Math.random() < 0.5;
+        const fA = 440;
+        const fB = isHigher ? fA + deltaHz : fA - deltaHz;
+
+        statusEl.textContent = 'Tone A playing...';
+        playBeep(fA, 'sine', 0.4, 0.25);
+
+        setTimeout(() => {
+          statusEl.textContent = 'Tone B playing...';
+          playBeep(fB, 'sine', 0.4, 0.25);
+          setTimeout(() => {
+            statusEl.textContent = 'Was Tone B Higher or Lower?';
+          }, 450);
+        }, 650);
+      }
+
+      playBtn.onclick = playTones;
+
+      function handleAnswer(choseHigher) {
+        if (!trial && statusEl.textContent.includes('Click Play')) return;
+        const wasCorrect = (choseHigher === isHigher);
+        trial++;
+        if (wasCorrect) {
+          score++;
+          deltaHz = Math.max(1, Math.round(deltaHz * 0.7));
+          statusEl.textContent = '✓ Correct! Difference narrowed.';
+        } else {
+          deltaHz = Math.min(30, Math.round(deltaHz * 1.3));
+          statusEl.textContent = '✕ Incorrect tone selected.';
+        }
+        trialEl.textContent = `${trial} / 8`;
+        deltaEl.textContent = `${deltaHz} Hz`;
+
+        if (trial < 8) {
+          setTimeout(playTones, 800);
+        } else {
+          resultCard.classList.remove('hidden');
+          resTitle.textContent = `Pitch Threshold: ${deltaHz} Hz JND (${score}/8 correct)`;
+          resDesc.textContent = deltaHz <= 3 ? 'Professional-grade relative pitch discrimination.' : 'Normal everyday pitch discrimination threshold.';
+        }
+      }
+
+      higherBtn.onclick = () => handleAnswer(true);
+      lowerBtn.onclick = () => handleAnswer(false);
+      return true;
+    }
+
+    // ==========================================
+    // 33. READING SPEED & COMPREHENSION TEST
+    // ==========================================
+    if (slug === 'reading-speed-test' || path.includes('reading-speed-test')) {
+      const passage = "The human brain contains approximately 86 billion neurons, each forming thousands of synaptic connections that communicate through rapid electrical impulses and neurotransmitters. For decades, scientists believed the adult brain was fixed and incapable of growing new neural pathways. However, modern neuroimaging has proven that neuroplasticity allows the brain to physically rewire itself throughout our entire lifespan in response to novel experiences, intensive reading, and deliberate practice. When you absorb complex written ideas, your visual cortex translates optical symbols into linguistic concepts, activating the left hemisphere's Wernicke and Broca regions in milliseconds. Speed reading relies on reducing subvocalization—the habit of internally pronouncing every single syllable—allowing comprehension to occur visually at the conceptual speed of thought.";
+      const wordCount = passage.split(/\s+/).length;
+
+      let startTime = 0;
+      let wpm = 0;
+
+      area.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-6 py-6 text-center">
+          <div id="rst-intro" class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-8 space-y-4 shadow-md">
+            <h3 class="text-2xl font-black text-[var(--ink)]">Reading Speed & Comprehension Test</h3>
+            <p class="text-sm text-[var(--muted)] max-w-md mx-auto">Read the passage at your normal, comfortable pace. Click Start to begin reading, then click Done when you reach the final word.</p>
+            <button id="rst-start-btn" type="button" class="px-8 py-3.5 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 shadow-md">
+              Start Reading (300 Words)
+            </button>
+          </div>
+
+          <div id="rst-passage-box" class="hidden rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 text-left space-y-6 shadow-md">
+            <p id="rst-text" class="text-base sm:text-lg leading-relaxed text-[var(--ink)] select-none font-serif">${passage}</p>
+            <div class="flex justify-center pt-4 border-t border-[var(--rule)]">
+              <button id="rst-done-btn" type="button" class="px-8 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 active:scale-95 shadow-md">
+                I Finished Reading ✓
+              </button>
+            </div>
+          </div>
+
+          <div id="rst-quiz-box" class="hidden rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 text-left space-y-6 shadow-md">
+            <div>
+              <span class="text-xs uppercase font-bold text-[var(--accent-deep)]">Comprehension Check</span>
+              <h4 class="text-lg font-bold text-[var(--ink)] mt-1">What does neuroplasticity allow the adult brain to do?</h4>
+            </div>
+            <div class="space-y-2">
+              <button data-ans="wrong" class="rst-q-btn w-full p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold text-left hover:border-[var(--accent)]">Freeze in place and remain completely static</button>
+              <button data-ans="correct" class="rst-q-btn w-full p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold text-left hover:border-[var(--accent)]">Physically rewire and form new neural pathways</button>
+              <button data-ans="wrong" class="rst-q-btn w-full p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-semibold text-left hover:border-[var(--accent)]">Operate without any electrical impulses</button>
+            </div>
+          </div>
+
+          <div id="rst-result-box" class="hidden rounded-3xl border border-[var(--rule)] bg-[var(--bg)] p-8 text-center space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Reading Assessment</span>
+            <div id="rst-wpm-val" class="text-5xl font-black text-[var(--ink)] font-mono">285 WPM</div>
+            <p id="rst-wpm-desc" class="text-sm text-[var(--muted)]">Above average reading speed (Average: 200–250 WPM) with 100% comprehension.</p>
+          </div>
+        </div>
+      `;
+
+      const intro = area.querySelector('#rst-intro');
+      const startBtn = area.querySelector('#rst-start-btn');
+      const passageBox = area.querySelector('#rst-passage-box');
+      const doneBtn = area.querySelector('#rst-done-btn');
+      const quizBox = area.querySelector('#rst-quiz-box');
+      const resultBox = area.querySelector('#rst-result-box');
+      const wpmVal = area.querySelector('#rst-wpm-val');
+      const wpmDesc = area.querySelector('#rst-wpm-desc');
+
+      startBtn.onclick = () => {
+        intro.classList.add('hidden');
+        passageBox.classList.remove('hidden');
+        startTime = performance.now();
+      };
+
+      doneBtn.onclick = () => {
+        const elapsedSec = (performance.now() - startTime) / 1000;
+        wpm = Math.round((wordCount / elapsedSec) * 60);
+        passageBox.classList.add('hidden');
+        quizBox.classList.remove('hidden');
+      };
+
+      area.querySelectorAll('.rst-q-btn').forEach(btn => {
+        btn.onclick = () => {
+          const isCorrect = btn.getAttribute('data-ans') === 'correct';
+          quizBox.classList.add('hidden');
+          resultBox.classList.remove('hidden');
+          wpmVal.textContent = `${wpm} WPM`;
+          wpmDesc.textContent = isCorrect 
+            ? `Excellent! Reading rate: ${wpm} words per minute with 100% reading comprehension.`
+            : `Reading rate: ${wpm} WPM. (Comprehension answer missed; focus on conceptual retention).`;
+        };
+      });
+      return true;
+    }
+
+    // ==========================================
+    // 34. BRAIN AGE TEST (Multi-Drill Battery)
+    // ==========================================
+    if (slug === 'brain-age-test' || path.includes('brain-age-test')) {
+      let stage = 0; // 0: intro, 1: reaction, 2: memory, 3: math, 4: results
+      let reactionTime = 0;
+      let memoryCorrect = 0;
+      let mathCorrect = 0;
+      let t0 = 0;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center">
+          <div id="bat-container" class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-8 space-y-6 shadow-md min-h-[280px] flex flex-col items-center justify-center">
+            <span class="text-xs uppercase font-bold text-[var(--accent-deep)]">Cognitive Battery</span>
+            <h3 class="text-2xl font-black text-[var(--ink)]">Clinical Brain Age Test</h3>
+            <p class="text-xs text-[var(--muted)] max-w-md">3 quick challenges testing reaction velocity, short-term visual memory, and rapid arithmetic calculations.</p>
+            <button id="bat-start-btn" type="button" class="px-8 py-3.5 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 shadow-md">
+              Begin 60-Second Drill
+            </button>
+          </div>
+        </div>
+      `;
+
+      const container = area.querySelector('#bat-container');
+
+      function runReactionTest() {
+        container.innerHTML = `
+          <span class="text-xs font-bold text-[var(--muted)]">Part 1 of 3: Reaction Velocity</span>
+          <div id="bat-target-box" class="w-full h-44 rounded-2xl bg-amber-500/20 border-2 border-amber-500 flex items-center justify-center cursor-pointer select-none">
+            <span class="text-lg font-bold text-amber-500">Wait for GREEN, then tap!</span>
+          </div>
+        `;
+        const box = container.querySelector('#bat-target-box');
+        const delay = Math.floor(Math.random() * 2000) + 1200;
+        let ready = false;
+
+        const tid = setTimeout(() => {
+          ready = true;
+          t0 = performance.now();
+          box.className = 'w-full h-44 rounded-2xl bg-emerald-500 border-2 border-emerald-600 flex items-center justify-center cursor-pointer select-none scale-[1.02] shadow-lg';
+          box.innerHTML = '<span class="text-2xl font-black text-white">TAP NOW!</span>';
+        }, delay);
+
+        box.onclick = () => {
+          if (!ready) {
+            clearTimeout(tid);
+            box.innerHTML = '<span class="text-sm font-bold text-rose-500">Too early! Restarting...</span>';
+            setTimeout(runReactionTest, 800);
+          } else {
+            reactionTime = Math.round(performance.now() - t0);
+            runMemoryTest();
+          }
+        };
+      }
+
+      function runMemoryTest() {
+        const symbols = ['🌟', '⚡', '🚀', '🎯', '🍀', '💎'];
+        const target = symbols.slice(0, 4);
+
+        container.innerHTML = `
+          <span class="text-xs font-bold text-[var(--muted)]">Part 2 of 3: Short-Term Memory</span>
+          <h4 class="text-sm font-bold text-[var(--ink)]">Memorize these 4 symbols (disappears in 2s):</h4>
+          <div class="flex items-center justify-center gap-3 text-4xl py-3">${target.join(' ')}</div>
+        `;
+
+        setTimeout(() => {
+          const testSymbols = [...symbols].sort(() => Math.random() - 0.5);
+          container.innerHTML = `
+            <span class="text-xs font-bold text-[var(--muted)]">Part 2 of 3: Recall</span>
+            <h4 class="text-sm font-bold text-[var(--ink)]">Select the 4 symbols that were shown:</h4>
+            <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto py-2">
+              ${testSymbols.map(s => `<button type="button" data-sym="${s}" class="bat-sym-btn p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-2xl hover:border-[var(--accent)]">${s}</button>`).join('')}
+            </div>
+            <div id="bat-mem-count" class="text-xs text-[var(--muted)]">Selected: 0 / 4</div>
+          </div>
+          `;
+
+          let chosen = [];
+          container.querySelectorAll('.bat-sym-btn').forEach(btn => {
+            btn.onclick = () => {
+              const sym = btn.getAttribute('data-sym');
+              if (chosen.includes(sym)) return;
+              chosen.push(sym);
+              btn.classList.add('!bg-[var(--accent)]', '!text-[var(--accent-ink)]');
+              container.querySelector('#bat-mem-count').textContent = `Selected: ${chosen.length} / 4`;
+              if (chosen.length === 4) {
+                memoryCorrect = chosen.filter(s => target.includes(s)).length;
+                runMathTest();
+              }
+            };
+          });
+        }, 2200);
+      }
+
+      function runMathTest() {
+        const p1 = '17 + 28 = ?';
+        container.innerHTML = `
+          <span class="text-xs font-bold text-[var(--muted)]">Part 3 of 3: Rapid Arithmetic</span>
+          <div class="text-3xl font-black text-[var(--ink)] font-mono py-2">${p1}</div>
+          <div class="grid grid-cols-3 gap-3 max-w-xs mx-auto">
+            <button data-ans="43" class="bat-m-btn p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-lg">43</button>
+            <button data-ans="45" class="bat-m-btn p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-lg">45</button>
+            <button data-ans="47" class="bat-m-btn p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-lg">47</button>
+          </div>
+        `;
+        container.querySelectorAll('.bat-m-btn').forEach(btn => {
+          btn.onclick = () => {
+            if (btn.getAttribute('data-ans') === '45') mathCorrect = 1;
+            showBrainAgeResults();
+          };
+        });
+      }
+
+      function showBrainAgeResults() {
+        // Brain age calculation algorithm
+        let baseAge = 20;
+        if (reactionTime > 300) baseAge += Math.round((reactionTime - 300) / 30);
+        baseAge += (4 - memoryCorrect) * 4;
+        if (!mathCorrect) baseAge += 5;
+        const finalAge = Math.max(18, Math.min(68, baseAge));
+
+        container.innerHTML = `
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Calculated Brain Age</span>
+          <div class="text-6xl font-black text-emerald-600 dark:text-emerald-400 font-mono">${finalAge} <span class="text-xl text-[var(--muted)] font-normal">years</span></div>
+          <p class="text-xs text-[var(--muted)] max-w-sm">Reaction speed: ${reactionTime}ms · Memory accuracy: ${memoryCorrect}/4 · Arithmetic: ${mathCorrect ? '100%' : 'Missed'}</p>
+          <button id="bat-again-btn" type="button" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs">Retake Battery</button>
+        `;
+        container.querySelector('#bat-again-btn').onclick = runReactionTest;
+      }
+
+      container.querySelector('#bat-start-btn').onclick = runReactionTest;
+      return true;
+    }
+
+    // ==========================================
+    // 35. PERIPHERAL VISION TEST
+    // ==========================================
+    if (slug === 'peripheral-vision-test' || path.includes('peripheral-vision-test')) {
+      let isTesting = false;
+      let targetTime = 0;
+      let flashTid = null;
+      let hits = 0;
+      let misses = 0;
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center select-none">
+          <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] px-2">
+            <span>Fixate eyes on center dot</span>
+            <span>Hits: <strong id="pvt-hits" class="text-emerald-600">0</strong> · Misses: <strong id="pvt-misses" class="text-rose-500">0</strong></span>
+          </div>
+
+          <div id="pvt-arena" class="relative w-full h-[320px] rounded-3xl border border-[var(--rule)] bg-[var(--card)] flex items-center justify-center shadow-md overflow-hidden cursor-crosshair">
+            <!-- Center Fixation Dot -->
+            <div class="w-4 h-4 rounded-full bg-rose-500 animate-ping"></div>
+            <div class="absolute w-4 h-4 rounded-full bg-rose-600 shadow-md"></div>
+
+            <!-- Peripheral Target -->
+            <div id="pvt-target" class="hidden absolute w-5 h-5 rounded-full bg-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)]"></div>
+          </div>
+
+          <div class="flex items-center justify-center gap-3">
+            <button id="pvt-action-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 active:scale-95 shadow-md">
+              Start Peripheral Test
+            </button>
+          </div>
+        </div>
+      `;
+
+      const arena = area.querySelector('#pvt-arena');
+      const target = area.querySelector('#pvt-target');
+      const actionBtn = area.querySelector('#pvt-action-btn');
+      const hitsEl = area.querySelector('#pvt-hits');
+      const missesEl = area.querySelector('#pvt-misses');
+
+      function spawnTarget() {
+        if (!isTesting) return;
+        const side = Math.random() < 0.5 ? 'left' : 'right';
+        const xOffset = side === 'left' ? Math.floor(Math.random() * 25) + 8 : Math.floor(Math.random() * 25) + 65;
+        const yOffset = Math.floor(Math.random() * 60) + 20;
+
+        target.style.left = `${xOffset}%`;
+        target.style.top = `${yOffset}%`;
+        target.classList.remove('hidden');
+        targetTime = performance.now();
+
+        flashTid = setTimeout(() => {
+          if (!target.classList.contains('hidden')) {
+            target.classList.add('hidden');
+            misses++;
+            missesEl.textContent = misses;
+            if (isTesting) setTimeout(spawnTarget, 1000);
+          }
+        }, 650);
+      }
+
+      arena.onclick = () => {
+        if (!isTesting || target.classList.contains('hidden')) return;
+        clearTimeout(flashTid);
+        target.classList.add('hidden');
+        hits++;
+        hitsEl.textContent = hits;
+        playBeep(520, 'sine', 0.08, 0.2);
+        setTimeout(spawnTarget, 800);
+      };
+
+      actionBtn.onclick = () => {
+        if (!isTesting) {
+          isTesting = true;
+          hits = 0;
+          misses = 0;
+          hitsEl.textContent = '0';
+          missesEl.textContent = '0';
+          actionBtn.textContent = 'Stop Test';
+          actionBtn.classList.add('bg-rose-600', 'text-white');
+          setTimeout(spawnTarget, 1000);
+        } else {
+          isTesting = false;
+          clearTimeout(flashTid);
+          target.classList.add('hidden');
+          actionBtn.textContent = 'Start Peripheral Test';
+          actionBtn.classList.remove('bg-rose-600', 'text-white');
+        }
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 36. LOVE CALCULATOR
+    // ==========================================
+    if (slug === 'love-calculator' || path.includes('love-calculator')) {
+      area.innerHTML = `
+        <div class="max-w-md mx-auto space-y-6 py-6 text-center select-none">
+          <div class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 space-y-6 shadow-md">
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-3xl">❤️</span>
+              <h3 class="text-2xl font-black text-[var(--ink)]">Love Calculator</h3>
+              <span class="text-3xl">💘</span>
+            </div>
+
+            <div class="space-y-4 text-left">
+              <div>
+                <label class="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">Your Name</label>
+                <input id="love-name1" type="text" placeholder="e.g. Alex" class="w-full px-4 py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-sm text-[var(--ink)] focus:border-rose-500 focus:outline-none"/>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">Partner's Name</label>
+                <input id="love-name2" type="text" placeholder="e.g. Jordan" class="w-full px-4 py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-bold text-sm text-[var(--ink)] focus:border-rose-500 focus:outline-none"/>
+              </div>
+            </div>
+
+            <button id="love-calc-btn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-black text-base shadow-lg hover:opacity-95 active:scale-95 transition-all">
+              Calculate Compatibility 💖
+            </button>
+          </div>
+
+          <div id="love-result-card" class="hidden rounded-3xl border border-rose-200 dark:border-rose-900 bg-rose-500/10 p-6 text-center space-y-4 shadow-md">
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-500">Relationship Affinity</span>
+            <div id="love-pct" class="text-6xl font-black text-rose-600 dark:text-rose-400 font-mono">92%</div>
+            <h4 id="love-title" class="text-xl font-bold text-[var(--ink)]">Soulmates & High Resonance</h4>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--rule)] text-xs text-[var(--ink)]">
+              <div><p class="text-[10px] text-[var(--muted)]">Chemistry</p><strong id="love-chem" class="text-rose-500">95%</strong></div>
+              <div><p class="text-[10px] text-[var(--muted)]">Harmony</p><strong id="love-harm" class="text-rose-500">89%</strong></div>
+              <div><p class="text-[10px] text-[var(--muted)]">Passion</p><strong id="love-pass" class="text-rose-500">94%</strong></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const n1 = area.querySelector('#love-name1');
+      const n2 = area.querySelector('#love-name2');
+      const calcBtn = area.querySelector('#love-calc-btn');
+      const resCard = area.querySelector('#love-result-card');
+      const pctEl = area.querySelector('#love-pct');
+      const titleEl = area.querySelector('#love-title');
+      const chemEl = area.querySelector('#love-chem');
+      const harmEl = area.querySelector('#love-harm');
+      const passEl = area.querySelector('#love-pass');
+
+      calcBtn.onclick = () => {
+        const v1 = (n1.value || '').trim().toLowerCase();
+        const v2 = (n2.value || '').trim().toLowerCase();
+        if (!v1 || !v2) return;
+
+        // Deterministic love hash
+        const combined = [v1, v2].sort().join('&');
+        let hash = 0;
+        for (let i = 0; i < combined.length; i++) {
+          hash = (hash << 5) - hash + combined.charCodeAt(i);
+          hash |= 0;
+        }
+        const pct = Math.abs(hash % 41) + 60; // 60% to 100%
+        const chem = Math.min(100, pct + Math.abs(hash % 7) - 3);
+        const harm = Math.min(100, pct - Math.abs(hash % 9) + 2);
+        const pass = Math.min(100, pct + Math.abs(hash % 5));
+
+        resCard.classList.remove('hidden');
+        pctEl.textContent = `${pct}%`;
+        chemEl.textContent = `${chem}%`;
+        harmEl.textContent = `${harm}%`;
+        passEl.textContent = `${pass}%`;
+
+        if (pct >= 90) titleEl.textContent = 'Cosmic Soulmates 🔥';
+        else if (pct >= 80) titleEl.textContent = 'Harmonious Match ✨';
+        else if (pct >= 70) titleEl.textContent = 'Dynamic Chemistry 💫';
+        else titleEl.textContent = 'Sweet Balance 🌸';
+      };
+      return true;
+    }
+
+    // ==========================================
+    // 37. WHAT GENERATION AM I?
+    // ==========================================
+    if (slug === 'what-generation-am-i' || path.includes('what-generation-am-i')) {
+      const generations = [
+        { name: 'Generation Alpha', start: 2013, end: 2026, desc: 'Digital natives of the AI and tablet era. Grew up with smart assistants, interactive video platforms, and modern touchscreens.' },
+        { name: 'Generation Z (Zoomers)', start: 1997, end: 2012, desc: 'The first true mobile-first generation. Came of age with smartphones, social media, broadband streaming, and remote digital culture.' },
+        { name: 'Millennials (Generation Y)', start: 1981, end: 1996, desc: 'Witnessed the transition from analog to digital: dial-up modems, early web, DVD players, MP3s, and social networks.' },
+        { name: 'Generation X', start: 1965, end: 1980, desc: 'The MTV generation. Childhood of personal computers, cassette tapes, arcades, and independent analog culture.' },
+        { name: 'Baby Boomers', start: 1946, end: 1964, desc: 'Post-war cultural revolution. Witnessed the Moon landing, color television, rock and roll, and civil rights milestones.' },
+        { name: 'Silent Generation', start: 1928, end: 1945, desc: 'Formative years shaped by World War II and the post-war rebuilding era. Renowned for discipline, civic engagement, and analog craft.' }
+      ];
+
+      area.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-6 py-6 text-center select-none">
+          <div class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-8 space-y-6 shadow-md">
+            <div>
+              <span class="text-xs uppercase font-bold text-[var(--accent-deep)]">Cultural Chronology</span>
+              <h3 class="text-2xl font-black text-[var(--ink)] mt-1">Select Your Birth Year</h3>
+            </div>
+
+            <div class="space-y-3">
+              <div id="wga-year-val" class="text-5xl font-black text-[var(--accent-deep)] font-mono">1998</div>
+              <input id="wga-slider" type="range" min="1930" max="2026" value="1998" class="w-full accent-[var(--accent)] cursor-pointer"/>
+              <div class="flex justify-between text-[10px] font-semibold text-[var(--muted)]">
+                <span>1930</span>
+                <span>1960</span>
+                <span>1990</span>
+                <span>2026</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="wga-card" class="rounded-3xl border border-[var(--rule)] bg-[var(--bg)] p-6 sm:p-8 text-center space-y-3 shadow-md">
+            <span id="wga-years" class="text-xs font-bold uppercase tracking-wider text-[var(--accent-deep)]">1997 – 2012</span>
+            <div id="wga-title" class="text-3xl font-black text-[var(--ink)]">Generation Z (Zoomers)</div>
+            <p id="wga-desc" class="text-sm text-[var(--muted)] leading-relaxed max-w-md mx-auto">The first true mobile-first generation. Came of age with smartphones, social media, broadband streaming, and remote digital culture.</p>
+          </div>
+        </div>
+      `;
+
+      const slider = area.querySelector('#wga-slider');
+      const yearVal = area.querySelector('#wga-year-val');
+      const yearsEl = area.querySelector('#wga-years');
+      const titleEl = area.querySelector('#wga-title');
+      const descEl = area.querySelector('#wga-desc');
+
+      function updateGen(year) {
+        yearVal.textContent = year;
+        const gen = generations.find(g => year >= g.start && year <= g.end) || generations[generations.length - 1];
+        yearsEl.textContent = `${gen.start} – ${gen.end}`;
+        titleEl.textContent = gen.name;
+        descEl.textContent = gen.desc;
+      }
+
+      slider.oninput = () => updateGen(parseInt(slider.value, 10));
+      updateGen(1998);
+      return true;
+    }
+
     return false;
   }
 
@@ -20210,8 +21584,9 @@
 
     const island = document.querySelector('astro-island') || document;
 
-    // 1. Minesweeper
+    // 1. Minesweeper (handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('minesweeper')) {
+      return;
       const buttons = Array.from(island.querySelectorAll('button')).filter(b => !b.textContent.includes('New') && !b.textContent.includes('Reset'));
       const resetBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
       const bombSpan = island.querySelector('span:has(svg.lucide-bomb)');
@@ -20329,8 +21704,9 @@
       return;
     }
 
-    // 2. 2048 Game
+    // 2. 2048 Game (handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('2048')) {
+      return;
       const tileSlots = island.querySelectorAll('.grid-cols-4 > div');
       const scoreEl = island.querySelectorAll('.tabular-nums')[0];
       const bestEl = island.querySelectorAll('.tabular-nums')[1];
@@ -20448,8 +21824,9 @@
       return;
     }
 
-    // 3. Tic-Tac-Toe
+    // 3. Tic-Tac-Toe (handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('tic-tac-toe')) {
+      return;
       const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Computer') || (b.textContent || '').includes('Players'));
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
       const gridBtns = Array.from(island.querySelectorAll('.grid-cols-3 > button'));
@@ -20550,8 +21927,9 @@
       return;
     }
 
-    // 4. Snake Game
+    // 4. Snake Game (handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('snake')) {
+      return;
       const container = island.querySelector('.grid.aspect-square') || island.querySelector('.touch-none');
       const cells = island.querySelectorAll('.grid.aspect-square > div');
       const scoreEl = island.querySelectorAll('.tabular-nums')[0];
@@ -20675,8 +22053,9 @@
       return;
     }
 
-    // 5. Connect Four
+    // 5. Connect Four (handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('connect-four')) {
+      return;
       const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Computer') || (b.textContent || '').includes('Players'));
       const dropBtns = Array.from(island.querySelectorAll('[class*="mb-1.5"] button'));
       const slotBtns = Array.from(island.querySelectorAll('.rounded-2xl .grid-cols-7 button'));
@@ -20829,8 +22208,9 @@
       return;
     }
 
-    // 6. Hangman
+    // 6. Hangman (handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('hangman')) {
+      return;
       const catSelect = island.querySelector('select');
       const newWordBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
       const slotsContainer = island.querySelector('.flex.flex-wrap.gap-2.justify-center, .gap-2:has(span)');
@@ -21304,6 +22684,15 @@
         return matrix[0].map((_, i) => matrix.map(row => row[i]).reverse());
       }
 
+      function hardDrop() {
+        if (!currentPiece || gameOver) return;
+        while (canMove(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+          currentPiece.y++;
+          score += 2;
+        }
+        drop();
+      }
+
       function canMove(matrix, offX, offY) {
         for (let r = 0; r < matrix.length; r++) {
           for (let c = 0; c < matrix[r].length; c++) {
@@ -21408,11 +22797,12 @@
                 </div>
               ` : ''}
             </div>
-            <div class="flex items-center gap-2 mt-4">
-              <button id="btn-left" class="px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)] active:scale-90">◀</button>
-              <button id="btn-rot" class="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm active:scale-90">↻ Rotate</button>
-              <button id="btn-right" class="px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)] active:scale-90">▶</button>
-              <button id="btn-drop" class="px-3.5 py-2 rounded-xl bg-[var(--tint-amber)] text-amber-800 font-bold text-sm active:scale-90">▼</button>
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+              <button id="btn-left" class="px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)] active:scale-90" title="Move Left">◀</button>
+              <button id="btn-rot" class="px-3.5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm active:scale-90" title="Rotate">↻ Rotate</button>
+              <button id="btn-right" class="px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--rule)] font-bold text-sm text-[var(--ink)] active:scale-90" title="Move Right">▶</button>
+              <button id="btn-drop" class="px-3 py-2 rounded-xl bg-[var(--tint-amber)] text-amber-800 font-bold text-sm active:scale-90" title="Soft Drop">▼</button>
+              <button id="btn-hard-drop" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-bold text-sm active:scale-90 shadow-sm" title="Hard Drop">⚡ Hard Drop</button>
             </div>
           </div>
         `;
@@ -21432,6 +22822,8 @@
           if (canMove(rotated, currentPiece.x, currentPiece.y)) { currentPiece.matrix = rotated; render(); }
         };
         if (downBtn) downBtn.onclick = drop;
+        const hardDropBtn = area.querySelector('#btn-hard-drop');
+        if (hardDropBtn) hardDropBtn.onclick = hardDrop;
       }
 
       function startGame() {
@@ -21470,6 +22862,21 @@
       });
 
       if (newGameBtn) newGameBtn.onclick = startGame;
+
+      const pageLeft = island.querySelector('button[aria-label="Move left"]');
+      const pageRot = island.querySelector('button[aria-label="Rotate"]');
+      const pageRight = island.querySelector('button[aria-label="Move right"]');
+      const pageHardDrop = island.querySelector('button[aria-label="Hard drop"]');
+      const pageSoftDrop = island.querySelector('button[aria-label="Soft drop"]');
+      const pagePlayBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Play') || (b.textContent || '').includes('Start'));
+
+      if (pageLeft) pageLeft.onclick = (e) => { e.preventDefault(); if (canMove(currentPiece.matrix, currentPiece.x - 1, currentPiece.y)) { currentPiece.x--; render(); } };
+      if (pageRight) pageRight.onclick = (e) => { e.preventDefault(); if (canMove(currentPiece.matrix, currentPiece.x + 1, currentPiece.y)) { currentPiece.x++; render(); } };
+      if (pageRot) pageRot.onclick = (e) => { e.preventDefault(); const rotated = rotate(currentPiece.matrix); if (canMove(rotated, currentPiece.x, currentPiece.y)) { currentPiece.matrix = rotated; render(); } };
+      if (pageHardDrop) pageHardDrop.onclick = (e) => { e.preventDefault(); hardDrop(); };
+      if (pageSoftDrop) pageSoftDrop.onclick = (e) => { e.preventDefault(); drop(); };
+      if (pagePlayBtn) pagePlayBtn.onclick = (e) => { e.preventDefault(); startGame(); };
+
       startGame();
       return;
     }
@@ -21749,7 +23156,7 @@
 
     const island = area.closest('astro-island');
     const slug = (island && island.getAttribute('data-tool')) || ctx.tool;
-    const overhauledTools = /bill-splitter|break-even|roi-calculator|rule-of-72|vat-calculator|gst-calculator|margin-calculator|markup-calculator|commission-calculator|ev-charging|freelance-rate|pay-raise|depreciation-calculator|401k|100-envelope|overtime-pay|unit-price|subscription-cost|net-worth|css-box-shadow|css-gradient|css-border-radius|css-button|css-clip-path|glassmorphism|neumorphism|toggle-switch|css-loader|triangle-generator|signature-generator|word-cloud|whatsapp-link|paypal-link|mailto-link|youtube-timestamp|eisenhower-matrix|meeting-notes|student-planner|life-in-weeks|markdown-to-html|html-table|org-chart/i;
+    const overhauledTools = /bill-splitter|break-even|roi-calculator|rule-of-72|vat-calculator|gst-calculator|margin-calculator|markup-calculator|commission-calculator|ev-charging|freelance-rate|pay-raise|depreciation-calculator|401k|100-envelope|overtime-pay|unit-price|subscription-cost|net-worth|css-box-shadow|css-gradient|css-border-radius|css-button|css-clip-path|glassmorphism|neumorphism|toggle-switch|css-loader|triangle-generator|signature-generator|word-cloud|whatsapp-link|paypal-link|mailto-link|youtube-timestamp|eisenhower-matrix|meeting-notes|student-planner|life-in-weeks|markdown-to-html|html-table|org-chart|auditory-reaction-time|hearing-age|time-perception|color-blindness|corsi-block|digit-span|subitizing|pitch-perception|reading-speed|brain-age|peripheral-vision|love-calculator|what-generation-am-i/i;
     if (overhauledTools.test(slug) || overhauledTools.test(ctx.path)) return;
     const cat = (island && island.getAttribute('data-category')) || ctx.category;
 
