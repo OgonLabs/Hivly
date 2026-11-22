@@ -840,6 +840,7 @@ const TOOL_MAP = {
   "word-guess": "game",
   "word-scrambler": "text",
   "word-search": "game",
+  "wordle": "game",
   "words-to-pages": "study",
   "world-clock": "time",
   "wrap-text": "text",

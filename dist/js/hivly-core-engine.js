@@ -399,26 +399,47 @@
       await ensurePdfLib();
       const { PDFDocument, PDFName, PDFString } = window.PDFLib;
 
-      const canvas = await window.html2canvas(sheetEl, {
+      // Off-screen clean A4 staging wrapper to eliminate preview card borders, shadows, and rounded corners
+      const printWrapper = document.createElement('div');
+      printWrapper.style.position = 'fixed';
+      printWrapper.style.left = '-9999px';
+      printWrapper.style.top = '0';
+      printWrapper.style.width = '794px';
+      printWrapper.style.backgroundColor = '#ffffff';
+      printWrapper.style.borderRadius = '0';
+      printWrapper.style.border = 'none';
+      printWrapper.style.boxShadow = 'none';
+      printWrapper.style.margin = '0';
+      printWrapper.style.padding = '0';
+      printWrapper.style.zIndex = '-9999';
+      printWrapper.style.overflow = 'visible';
+
+      const clone = sheetEl.cloneNode(true);
+      clone.style.width = '794px';
+      clone.style.minHeight = '1123px';
+      clone.style.borderRadius = '0';
+      clone.style.border = 'none';
+      clone.style.boxShadow = 'none';
+      clone.style.margin = '0';
+      clone.style.backgroundColor = '#ffffff';
+      printWrapper.appendChild(clone);
+      document.body.appendChild(printWrapper);
+
+      const canvas = await window.html2canvas(clone, {
         scale: 2.5,
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false
       });
 
-      const imgData = canvas.toDataURL('image/png');
-      const pngBytes = Uint8Array.from(atob(imgData.split(',')[1]), c => c.charCodeAt(0));
-      const doc = await PDFDocument.create();
-
+      // Collect all clickable links from the pristine A4 clone
+      const mountRect = clone.getBoundingClientRect();
       const a4W = 595.28;
       const a4H = 841.89;
       const imgW = a4W;
       const imgH = (canvas.height * a4W) / canvas.width;
-      const embeddedPng = await doc.embedPng(pngBytes);
 
-      // Collect all clickable links in the rendered sheet with their exact bounding coordinates
-      const mountRect = sheetEl.getBoundingClientRect();
-      const links = Array.from(sheetEl.querySelectorAll('a[href]')).map(a => {
+      const links = Array.from(clone.querySelectorAll('a[href]')).map(a => {
         const r = a.getBoundingClientRect();
         const rawHref = a.getAttribute('href') || '';
         const href = formatUrl(rawHref);
@@ -430,6 +451,13 @@
           h: (r.height / mountRect.height) * imgH
         };
       }).filter(l => l.href && l.w > 0 && l.h > 0);
+
+      printWrapper.remove();
+
+      const imgData = canvas.toDataURL('image/png');
+      const pngBytes = Uint8Array.from(atob(imgData.split(',')[1]), c => c.charCodeAt(0));
+      const doc = await PDFDocument.create();
+      const embeddedPng = await doc.embedPng(pngBytes);
 
       if (imgH <= a4H) {
         const page = doc.addPage([a4W, a4H]);
@@ -8085,10 +8113,10 @@
               <div id="chimp-grid" class="grid grid-cols-8 gap-2 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[440px] select-none">
                 ${Array.from({ length: totalCells }).map((_, idx) => {
                   const num = cellMap[idx];
-                  if (!num) return `<div class="aspect-square"></div>`;
+                  if (!num) return `<div class="w-full h-full min-w-[36px] min-h-[36px] aspect-square"></div>`;
                   return `
-                    <button type="button" data-num="${num}" class="chimp-tile aspect-square rounded-xl bg-white border-2 border-gray-300 text-gray-900 font-bold text-lg flex items-center justify-center shadow-sm cursor-pointer hover:border-gray-400 active:scale-95 transition-all">
-                      <span>${num}</span>
+                    <button type="button" data-num="${num}" class="chimp-tile w-full h-full min-w-[36px] min-h-[36px] aspect-square rounded-xl bg-white border-2 border-gray-300 text-gray-900 font-bold text-lg flex items-center justify-center shadow-sm cursor-pointer hover:border-gray-400 active:scale-95 transition-all">
+                      <span class="transition-opacity duration-150">${num}</span>
                     </button>
                   `;
                 }).join('')}
@@ -8106,7 +8134,7 @@
                 // On first hit (num 1), hide all other numbers!
                 if (nextExpected === 1) {
                   numbersHidden = true;
-                  area.querySelectorAll('.chimp-tile span').forEach(s => s.style.display = 'none');
+                  area.querySelectorAll('.chimp-tile span').forEach(s => { s.style.opacity = '0'; });
                 }
 
                 nextExpected++;
@@ -8123,7 +8151,7 @@
                   endGame();
                 } else {
                   // Reveal numbers briefly then retry round
-                  area.querySelectorAll('.chimp-tile span').forEach(s => s.style.display = 'block');
+                  area.querySelectorAll('.chimp-tile span').forEach(s => { s.style.opacity = '1'; });
                   setTimeout(renderRound, 900);
                 }
               }
@@ -8309,6 +8337,18 @@
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
       let nBack = 2; // Default N=2
+      const nBackBtns = Array.from(island.querySelectorAll('button')).filter(b => /-back/i.test((b.textContent || '').trim()));
+      nBackBtns.forEach(btn => {
+        btn.onclick = () => {
+          const val = parseInt((btn.textContent || '').replace(/\D/g, ''), 10);
+          if (val) nBack = val;
+          nBackBtns.forEach(b => {
+            const active = b === btn;
+            b.className = active ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          updateBestDisplay();
+        };
+      });
       const letters = ['C', 'H', 'K', 'L', 'Q', 'R', 'S', 'T'];
       const totalTrials = 20;
 
@@ -8568,17 +8608,30 @@
     // ==========================================
     // 12. MEMORY MATCH GAME (Pairs Concentration)
     // ==========================================
-    if (ctx.path.includes('memory-match')) {
+    if (ctx.path.includes('/brain/memory-match') || (ctx.path.includes('memory-match') && !ctx.path.includes('/game/'))) {
       const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
-      const icons = ['🌟', '🍕', '🚀', '🎮', '🎨', '🌈', '⚡', '🍀', '🐱', '⚽', '💎', '🔔'];
+      const icons = ['🌟', '🍕', '🚀', '🎮', '🎨', '🌈', '⚡', '🍀', '🐱', '⚽', '💎', '🔔', '🌺', '🎯', '🎸', '🎲', '🧩', '🔥'];
       let cards = [];
       let flippedCards = [];
       let matchedCount = 0;
+      let totalPairs = 8;
       let moves = 0;
       let startTime = 0;
       let lockBoard = false;
+      let difficulty = 'Medium';
+
+      const diffBtns = Array.from(island.querySelectorAll('button')).filter(b => /^(Easy|Medium|Hard)$/i.test((b.textContent || '').trim()));
+      diffBtns.forEach(btn => {
+        btn.onclick = () => {
+          difficulty = btn.textContent.trim();
+          diffBtns.forEach(b => {
+            const active = b.textContent.trim().toLowerCase() === difficulty.toLowerCase();
+            b.className = active ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+        };
+      });
 
       function getBestMoves() {
         return parseInt(localStorage.getItem('hivly_best_memory_match') || '0', 10);
@@ -8596,8 +8649,23 @@
         lockBoard = false;
         startTime = performance.now();
 
-        // 4x4 grid = 8 pairs (16 cards)
-        const chosen = icons.slice(0, 8);
+        let gridColsClass = 'grid-cols-4';
+        let maxW = 'max-w-[320px]';
+        if (difficulty.toLowerCase() === 'easy') {
+          totalPairs = 6;
+          gridColsClass = 'grid-cols-3 sm:grid-cols-4';
+          maxW = 'max-w-[320px]';
+        } else if (difficulty.toLowerCase() === 'hard') {
+          totalPairs = 12;
+          gridColsClass = 'grid-cols-4 sm:grid-cols-6';
+          maxW = 'max-w-[480px]';
+        } else {
+          totalPairs = 8;
+          gridColsClass = 'grid-cols-4';
+          maxW = 'max-w-[320px]';
+        }
+
+        const chosen = icons.slice(0, totalPairs);
         cards = [...chosen, ...chosen];
         for (let i = cards.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -8609,11 +8677,11 @@
             <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
               <div class="flex items-center gap-4 text-xs font-bold text-[var(--muted)]">
                 <span id="match-moves-span">MOVES: 0</span>
-                <span id="match-pairs-span">PAIRS: 0 / 8</span>
+                <span id="match-pairs-span">PAIRS: 0 / ${totalPairs}</span>
               </div>
-              <div class="grid grid-cols-4 gap-2.5 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[320px] select-none">
+              <div class="grid ${gridColsClass} gap-2.5 p-3 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm ${maxW} select-none">
                 ${cards.map((icon, idx) => `
-                  <button type="button" data-idx="${idx}" class="match-card aspect-square w-16 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] font-bold text-2xl flex items-center justify-center cursor-pointer shadow-sm active:scale-95 transition-all">
+                  <button type="button" data-idx="${idx}" class="match-card aspect-square min-w-[44px] min-h-[44px] sm:w-16 sm:h-16 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] font-bold text-xl sm:text-2xl flex items-center justify-center cursor-pointer shadow-sm active:scale-95 transition-all">
                     <span class="hidden">${icon}</span>
                   </button>
                 `).join('')}
@@ -8623,13 +8691,14 @@
 
           const movesSpan = area.querySelector('#match-moves-span');
           const pairsSpan = area.querySelector('#match-pairs-span');
+          const cardBtns = area.querySelectorAll('.match-card');
 
-          area.querySelectorAll('.match-card').forEach(cardBtn => {
+          cardBtns.forEach(cardBtn => {
             cardBtn.onclick = () => {
               if (lockBoard) return;
               const idx = parseInt(cardBtn.getAttribute('data-idx'), 10);
               const span = cardBtn.querySelector('span');
-              if (!span.classList.contains('hidden')) return; // already face up
+              if (!span.classList.contains('hidden')) return;
 
               span.classList.remove('hidden');
               cardBtn.classList.add('!bg-white', '!border-gray-300');
@@ -8645,11 +8714,11 @@
                 if (c1.val === c2.val) {
                   playBeep(680, 'sine', 0.15, 0.2);
                   matchedCount++;
-                  if (pairsSpan) pairsSpan.textContent = `PAIRS: ${matchedCount} / 8`;
+                  if (pairsSpan) pairsSpan.textContent = `PAIRS: ${matchedCount} / ${totalPairs}`;
                   c1.cardBtn.classList.add('!bg-emerald-100', '!border-emerald-300');
                   c2.cardBtn.classList.add('!bg-emerald-100', '!border-emerald-300');
                   flippedCards = [];
-                  if (matchedCount === 8) {
+                  if (matchedCount === totalPairs) {
                     endGame();
                   }
                 } else {
@@ -8681,7 +8750,7 @@
             <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
               <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">All Pairs Matched</span>
               <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${moves} <span class="text-2xl text-[var(--muted)] font-normal">moves</span></div>
-              <p class="text-sm text-[var(--muted)]">Cleared 8 pairs in ${elapsedSec}s.</p>
+              <p class="text-sm text-[var(--muted)]">Cleared ${totalPairs} pairs in ${elapsedSec}s.</p>
               ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Personal Best!</div>' : ''}
               <button id="match-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Play Again</button>
             </div>
@@ -8702,36 +8771,87 @@
       const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
+      let difficulty = 'easy'; // 'easy' | 'medium' | 'hard'
       let timeLeft = 60;
       let timerId = null;
       let correct = 0;
       let currentAns = 0;
 
+      const diffBtns = Array.from(island.querySelectorAll('.border-b button, .flex.flex-wrap button')).filter(b => /^(Easy|Medium|Hard)$/i.test((b.textContent || '').trim()));
+      diffBtns.forEach(btn => {
+        btn.onclick = () => {
+          difficulty = btn.textContent.trim().toLowerCase();
+          diffBtns.forEach(b => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]'
+              : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          updateBestDisplay();
+          if (timerId) {
+            nextQuestion();
+          }
+        };
+      });
+
       function getBestScore() {
-        return parseInt(localStorage.getItem('hivly_best_mental_math') || '0', 10);
+        return parseInt(localStorage.getItem('hivly_best_mental_math_' + difficulty) || '0', 10);
       }
       function updateBestDisplay() {
         const b = getBestScore();
-        updateHeaderStats(`${timeLeft}s left | Solved: ${correct}`, b ? `${b} solved` : '—');
+        const headerStat = island.querySelector('.border-b strong, .border-b span strong');
+        if (headerStat) headerStat.textContent = b ? `${b} solved (${difficulty})` : '—';
       }
       updateBestDisplay();
 
       function generateProblem() {
-        const ops = ['+', '-', '×'];
+        let ops = ['+', '-'];
+        if (difficulty === 'medium') ops = ['+', '-', '×'];
+        else if (difficulty === 'hard') ops = ['+', '-', '×', '÷'];
+
         const op = ops[Math.floor(Math.random() * ops.length)];
         let n1, n2;
+
         if (op === '+') {
-          n1 = Math.floor(Math.random() * 45) + 5;
-          n2 = Math.floor(Math.random() * 45) + 5;
+          if (difficulty === 'easy') {
+            n1 = Math.floor(Math.random() * 25) + 3;
+            n2 = Math.floor(Math.random() * 25) + 3;
+          } else if (difficulty === 'medium') {
+            n1 = Math.floor(Math.random() * 65) + 10;
+            n2 = Math.floor(Math.random() * 65) + 10;
+          } else {
+            n1 = Math.floor(Math.random() * 250) + 50;
+            n2 = Math.floor(Math.random() * 250) + 50;
+          }
           currentAns = n1 + n2;
         } else if (op === '-') {
-          n1 = Math.floor(Math.random() * 50) + 10;
-          n2 = Math.floor(Math.random() * (n1 - 5)) + 1;
+          if (difficulty === 'easy') {
+            n1 = Math.floor(Math.random() * 35) + 10;
+            n2 = Math.floor(Math.random() * (n1 - 3)) + 2;
+          } else if (difficulty === 'medium') {
+            n1 = Math.floor(Math.random() * 90) + 15;
+            n2 = Math.floor(Math.random() * (n1 - 10)) + 5;
+          } else {
+            n1 = Math.floor(Math.random() * 450) + 50;
+            n2 = Math.floor(Math.random() * (n1 - 25)) + 15;
+          }
           currentAns = n1 - n2;
-        } else {
-          n1 = Math.floor(Math.random() * 11) + 2;
-          n2 = Math.floor(Math.random() * 11) + 2;
+        } else if (op === '×') {
+          if (difficulty === 'medium') {
+            n1 = Math.floor(Math.random() * 11) + 2;
+            n2 = Math.floor(Math.random() * 11) + 2;
+          } else {
+            n1 = Math.floor(Math.random() * 15) + 3;
+            n2 = Math.floor(Math.random() * 14) + 3;
+          }
           currentAns = n1 * n2;
+        } else {
+          // Division (clean whole numbers)
+          const divisor = Math.floor(Math.random() * 11) + 2;
+          currentAns = Math.floor(Math.random() * 12) + 2;
+          n1 = currentAns * divisor;
+          n2 = divisor;
         }
         return `${n1} ${op} ${n2}`;
       }
@@ -8759,8 +8879,8 @@
                 <span id="math-time-badge" class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200">⏳ 60s</span>
                 <span id="math-score-badge">SOLVED: 0</span>
               </div>
-              <div id="math-prob-text" class="text-5xl font-black text-[var(--ink)] tabular-nums py-2 select-none">...</div>
-              <input id="math-ans-input" type="number" class="w-full px-4 py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center text-3xl font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" autofocus />
+              <div id="math-prob-text" class="text-5xl font-black text-[var(--ink)] py-2 select-none">...</div>
+              <input id="math-ans-input" type="number" class="w-full px-4 py-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center text-3xl font-extrabold focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" autofocus />
             </div>
           `;
 
@@ -8774,7 +8894,6 @@
               correct++;
               playBeep(640, 'sine', 0.08, 0.2);
               if (scoreBadge) scoreBadge.textContent = `SOLVED: ${correct}`;
-              updateBestDisplay();
               nextQuestion();
             }
           };
@@ -8785,7 +8904,6 @@
           timerId = setInterval(() => {
             timeLeft--;
             if (timeBadge) timeBadge.textContent = `⏳ ${timeLeft}s`;
-            updateBestDisplay();
             if (timeLeft <= 0) {
               clearInterval(timerId);
               endGame();
@@ -8799,15 +8917,15 @@
         playBeep(220, 'sawtooth', 0.2, 0.2);
         const best = getBestScore();
         const isNewBest = (correct > best);
-        if (isNewBest) localStorage.setItem('hivly_best_mental_math', correct.toString());
+        if (isNewBest) localStorage.setItem('hivly_best_mental_math_' + difficulty, correct.toString());
         updateBestDisplay();
 
         if (area) {
           area.innerHTML = `
             <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
-              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Time is Up!</span>
-              <div class="text-5xl font-black text-[var(--ink)] tabular-nums">${correct} <span class="text-2xl text-[var(--muted)] font-normal">problems</span></div>
-              <p class="text-sm text-[var(--muted)]">Solved correctly in 60 seconds.</p>
+              <span class="text-xs uppercase font-bold tracking-wider text-[var(--accent-deep)]">Time is Up! (${difficulty.toUpperCase()})</span>
+              <div class="text-5xl font-black text-[var(--ink)]">${correct} <span class="text-2xl text-[var(--muted)] font-normal">problems</span></div>
+              <p class="text-sm text-[var(--muted)]">Solved correctly in 60 seconds on ${difficulty} mode.</p>
               ${isNewBest ? '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🏆 New Best Score!</div>' : ''}
               <button id="math-again-btn" class="mt-4 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-semibold text-sm hover:opacity-90 shadow-sm transition-all">Try Again</button>
             </div>
@@ -8896,7 +9014,7 @@
 
                 const curPos = positions.find(p => p.num === num);
                 if (prevPos && curPos && linesSvg) {
-              const line = "Hivly dummy test file line: The quick brown fox jumps over the lazy dog.\n";
+                  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
                   line.setAttribute('x1', prevPos.x);
                   line.setAttribute('y1', prevPos.y);
                   line.setAttribute('x2', curPos.x);
@@ -8946,6 +9064,315 @@
       }
 
       if (startBtn) startBtn.onclick = startGame;
+      return;
+    }
+
+    // ==========================================
+    // 14B. COUNTDOWN NUMBERS GAME (Authentic Workbench & Solver)
+    // ==========================================
+    if (ctx.path.includes('countdown-numbers-game')) {
+      const targetEl = island.querySelector('#cnd-target');
+      const tilesRow = island.querySelector('#cnd-tiles-row');
+      const opBtns = Array.from(island.querySelectorAll('.cnd-op-btn'));
+      const largeBtns = Array.from(island.querySelectorAll('.cnd-large-btn'));
+      const dealBtn = island.querySelector('#cnd-deal-btn');
+      const timerBtn = island.querySelector('#cnd-timer-btn');
+      const clockBox = island.querySelector('#cnd-clock-box');
+      const clockEl = island.querySelector('#cnd-clock');
+      const historyEl = island.querySelector('#cnd-history');
+      const undoBtn = island.querySelector('#cnd-undo-btn');
+      const resetBtn = island.querySelector('#cnd-reset-btn');
+      const solveBtn = island.querySelector('#cnd-solve-btn');
+      const solutionBox = island.querySelector('#cnd-solution-box');
+      const statusMsg = island.querySelector('#cnd-status-msg');
+
+      let numLarge = 1;
+      let target = 0;
+      let initialTiles = [];
+      let currentTiles = [];
+      let history = [];
+      let selectedTileIdx = null;
+      let selectedOp = null;
+      let clockSeconds = 30;
+      let clockTimer = null;
+
+      const LARGE_POOL = [25, 50, 75, 100];
+      const SMALL_POOL = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10];
+
+      largeBtns.forEach(btn => {
+        btn.onclick = () => {
+          numLarge = parseInt(btn.getAttribute('data-large') || '1', 10);
+          largeBtns.forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'cnd-large-btn rounded-md px-2.5 py-1 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)]'
+              : 'cnd-large-btn rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          dealNumbers();
+        };
+      });
+
+      function dealNumbers() {
+        target = Math.floor(Math.random() * 899) + 101;
+        if (targetEl) targetEl.textContent = target.toString();
+
+        const shuffledLarge = [...LARGE_POOL].sort(() => Math.random() - 0.5);
+        const pickedLarge = shuffledLarge.slice(0, numLarge);
+
+        const shuffledSmall = [...SMALL_POOL].sort(() => Math.random() - 0.5);
+        const pickedSmall = shuffledSmall.slice(0, 6 - numLarge);
+
+        initialTiles = [...pickedLarge, ...pickedSmall].sort((a, b) => b - a);
+        currentTiles = [...initialTiles];
+        history = [];
+        selectedTileIdx = null;
+        selectedOp = null;
+        if (solutionBox) { solutionBox.classList.add('hidden'); solutionBox.innerHTML = ''; }
+        if (statusMsg) statusMsg.textContent = '';
+        renderBoard();
+      }
+
+      function renderBoard() {
+        if (!tilesRow) return;
+        tilesRow.innerHTML = currentTiles.map((n, idx) => {
+          const isSelected = (idx === selectedTileIdx);
+          const isTarget = (n === target);
+          let bgClass = isTarget ? 'bg-emerald-500 text-white border-emerald-600 shadow-md ring-2 ring-emerald-400'
+            : isSelected ? 'bg-[var(--accent)] text-[var(--accent-ink)] ring-2 ring-[var(--accent)]'
+            : 'bg-[var(--card)] text-[var(--ink)] border-[var(--rule)] hover:border-[var(--accent)]';
+          return `
+            <button type="button" data-tile-idx="${idx}" class="cnd-tile h-16 sm:h-20 rounded-2xl border-2 font-black text-xl sm:text-2xl shadow-sm flex items-center justify-center transition-all cursor-pointer active:scale-95 ${bgClass}">
+              ${n}
+            </button>
+          `;
+        }).join('');
+
+        tilesRow.querySelectorAll('.cnd-tile').forEach(tileBtn => {
+          tileBtn.onclick = () => {
+            const idx = parseInt(tileBtn.getAttribute('data-tile-idx'), 10);
+            handleTileClick(idx);
+          };
+        });
+
+        opBtns.forEach(btn => {
+          const op = btn.getAttribute('data-op');
+          if (op === selectedOp) {
+            btn.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'ring-2');
+          } else {
+            btn.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'ring-2');
+          }
+        });
+
+        if (historyEl) {
+          if (!history.length) {
+            historyEl.innerHTML = '<span class="text-xs text-[var(--muted)]">No calculations made yet.</span>';
+          } else {
+            historyEl.innerHTML = history.map((h, i) => `
+              <div class="flex items-center justify-between text-xs py-0.5 border-b border-[var(--rule)]/50 last:border-0">
+                <span>Step ${i + 1}: <strong class="text-[var(--ink)]">${h.expr}</strong></span>
+                <span class="text-emerald-600 font-bold">= ${h.result}</span>
+              </div>
+            `).join('');
+          }
+        }
+
+        if (currentTiles.includes(target)) {
+          playBeep(660, 'sine', 0.15, 0.2);
+          setTimeout(() => playBeep(880, 'sine', 0.25, 0.25), 150);
+          if (statusMsg) statusMsg.innerHTML = '<span class="text-emerald-600 font-black">🎉 TARGET REACHED EXACTLY!</span>';
+        }
+      }
+
+      function handleTileClick(idx) {
+        if (selectedTileIdx === null) {
+          selectedTileIdx = idx;
+          if (statusMsg) statusMsg.textContent = `Selected ${currentTiles[idx]}. Choose operator (+, −, ×, ÷).`;
+          renderBoard();
+          return;
+        }
+
+        if (selectedTileIdx === idx && selectedOp === null) {
+          selectedTileIdx = null;
+          if (statusMsg) statusMsg.textContent = '';
+          renderBoard();
+          return;
+        }
+
+        if (selectedOp === null) {
+          selectedTileIdx = idx;
+          if (statusMsg) statusMsg.textContent = `Selected ${currentTiles[idx]}. Choose operator (+, −, ×, ÷).`;
+          renderBoard();
+          return;
+        }
+
+        const a = currentTiles[selectedTileIdx];
+        const b = currentTiles[idx];
+        const op = selectedOp;
+        let res = 0;
+        let valid = true;
+        let errMsg = '';
+
+        if (op === '+') {
+          res = a + b;
+        } else if (op === '-') {
+          if (a <= b) { valid = false; errMsg = 'Countdown rules: Subtraction must yield a positive integer.'; }
+          else res = a - b;
+        } else if (op === '×') {
+          res = a * b;
+        } else if (op === '÷') {
+          if (b === 0 || a % b !== 0) { valid = false; errMsg = 'Countdown rules: Division must result in a clean whole number with no fractions.'; }
+          else res = a / b;
+        }
+
+        if (!valid) {
+          playBeep(220, 'sawtooth', 0.15, 0.2);
+          if (statusMsg) statusMsg.innerHTML = `<span class="text-rose-500 font-bold">${errMsg}</span>`;
+          selectedOp = null;
+          renderBoard();
+          return;
+        }
+
+        playBeep(520, 'sine', 0.08, 0.15);
+        history.push({
+          expr: `${a} ${op} ${b}`,
+          result: res,
+          prevTiles: [...currentTiles]
+        });
+
+        const remIdxs = [selectedTileIdx, idx].sort((x, y) => y - x);
+        const nextTiles = [...currentTiles];
+        remIdxs.forEach(ri => nextTiles.splice(ri, 1));
+        nextTiles.push(res);
+        nextTiles.sort((x, y) => y - x);
+
+        currentTiles = nextTiles;
+        selectedTileIdx = null;
+        selectedOp = null;
+        if (statusMsg) statusMsg.textContent = `Calculated: ${a} ${op} ${b} = ${res}`;
+        renderBoard();
+      }
+
+      opBtns.forEach(btn => {
+        btn.onclick = () => {
+          if (selectedTileIdx === null) {
+            if (statusMsg) statusMsg.textContent = 'Select a number tile first!';
+            return;
+          }
+          selectedOp = btn.getAttribute('data-op');
+          if (statusMsg) statusMsg.textContent = `Selected ${currentTiles[selectedTileIdx]} ${selectedOp} ... now click second tile.`;
+          renderBoard();
+        };
+      });
+
+      if (undoBtn) {
+        undoBtn.onclick = () => {
+          if (!history.length) return;
+          const last = history.pop();
+          currentTiles = [...last.prevTiles];
+          selectedTileIdx = null;
+          selectedOp = null;
+          if (statusMsg) statusMsg.textContent = 'Step undone.';
+          renderBoard();
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          currentTiles = [...initialTiles];
+          history = [];
+          selectedTileIdx = null;
+          selectedOp = null;
+          if (statusMsg) statusMsg.textContent = 'Tiles reset.';
+          renderBoard();
+        };
+      }
+
+      if (dealBtn) dealBtn.onclick = dealNumbers;
+
+      if (timerBtn) {
+        timerBtn.onclick = () => {
+          if (clockTimer) {
+            clearInterval(clockTimer);
+            clockTimer = null;
+            if (clockBox) clockBox.classList.add('hidden');
+            timerBtn.textContent = '⏱️ 30s Clock';
+          } else {
+            clockSeconds = 30;
+            if (clockBox) clockBox.classList.remove('hidden');
+            if (clockEl) clockEl.textContent = '30s';
+            timerBtn.textContent = '⏹ Stop Clock';
+            clockTimer = setInterval(() => {
+              clockSeconds--;
+              if (clockEl) clockEl.textContent = `${clockSeconds}s`;
+              if (clockSeconds <= 0) {
+                clearInterval(clockTimer);
+                clockTimer = null;
+                playBeep(220, 'sawtooth', 0.4, 0.3);
+                timerBtn.textContent = '⏱️ 30s Clock';
+              }
+            }, 1000);
+          }
+        };
+      }
+
+      function solveCountdown(targetNum, pool) {
+        let bestDiff = Infinity;
+        let bestVal = pool[0];
+        let bestSteps = [];
+
+        function search(items, steps) {
+          for (const it of items) {
+            const diff = Math.abs(it.v - targetNum);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestVal = it.v;
+              bestSteps = [...steps];
+              if (diff === 0) return true;
+            }
+          }
+          if (items.length <= 1) return false;
+
+          for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) {
+              const a = items[i], b = items[j];
+              const rest = items.filter((_, k) => k !== i && k !== j);
+
+              const operations = [
+                { v: a.v + b.v, s: `${a.v} + ${b.v} = ${a.v + b.v}` },
+                { v: a.v * b.v, s: `${a.v} × ${b.v} = ${a.v * b.v}` }
+              ];
+              if (a.v > b.v) operations.push({ v: a.v - b.v, s: `${a.v} − ${b.v} = ${a.v - b.v}` });
+              else if (b.v > a.v) operations.push({ v: b.v - a.v, s: `${b.v} − ${a.v} = ${b.v - a.v}` });
+
+              if (b.v !== 0 && a.v % b.v === 0) operations.push({ v: a.v / b.v, s: `${a.v} ÷ ${b.v} = ${a.v / b.v}` });
+              else if (a.v !== 0 && b.v % a.v === 0) operations.push({ v: b.v / a.v, s: `${b.v} ÷ ${a.v} = ${b.v / a.v}` });
+
+              for (const op of operations) {
+                if (search([...rest, { v: op.v }], [...steps, op.s])) return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        search(pool.map(v => ({ v })), []);
+        return { bestDiff, bestVal, steps: bestSteps };
+      }
+
+      if (solveBtn) {
+        solveBtn.onclick = () => {
+          if (!solutionBox) return;
+          const sol = solveCountdown(target, initialTiles);
+          solutionBox.classList.remove('hidden');
+          if (sol.bestDiff === 0) {
+            solutionBox.innerHTML = `<strong>✅ Exact Solution Found:</strong>\n${sol.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n')}\nResult = ${target}`;
+          } else {
+            solutionBox.innerHTML = `<strong>⚠️ Closest Reachable (${sol.bestVal}, off by ${sol.bestDiff}):</strong>\n${sol.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n')}\nResult = ${sol.bestVal}`;
+          }
+        };
+      }
+
+      dealNumbers();
       return;
     }
 
@@ -20640,110 +21067,8 @@
       return;
     }
 
-    // 8. Sudoku
+    // 8. Sudoku (powered by dedicated hivly-game-engine.js)
     if (ctx.path.includes('sudoku')) {
-      const gridBtns = Array.from(island.querySelectorAll('.grid-cols-9 > button'));
-      const numBtns = Array.from(island.querySelectorAll('button')).filter(b => b.textContent && /^[1-9]$/.test(b.textContent.trim()));
-      const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
-      const levelSelect = island.querySelector('select');
-      const eraseBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Erase') || (b.textContent || '').includes('Clear'));
-
-      const puzzles = [
-        "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
-        "003020600900305001001806400008102900700000008006708200002609500800203009005010300",
-        "200080300060070084030500209000105408000000000402706000301007040720040060004010003"
-      ];
-
-      let currentPuzzle = puzzles[0];
-      let board = Array(81).fill(0);
-      let givens = Array(81).fill(false);
-      let selectedIdx = 0;
-
-      function loadSudoku(str) {
-        board = str.split('').map(c => parseInt(c, 10));
-        givens = board.map(n => n !== 0);
-        selectedIdx = 0;
-        renderSudoku();
-      }
-
-      function renderSudoku() {
-        gridBtns.forEach((btn, idx) => {
-          const val = board[idx];
-          btn.textContent = val ? val.toString() : '';
-          const isGiven = givens[idx];
-          const isSelected = idx === selectedIdx;
-
-          let cls = 'relative grid h-9 w-9 sm:h-11 sm:w-11 place-items-center text-lg sm:text-xl font-bold tabular-nums transition-colors ';
-          if (isSelected) {
-            cls += 'bg-[var(--tint-teal)] text-[var(--accent-deep)] ring-2 ring-[var(--accent)] z-10';
-          } else if (isGiven) {
-            cls += 'bg-[var(--card)] text-[var(--ink)] font-extrabold';
-          } else {
-            cls += 'bg-[var(--bg)] text-[var(--accent-deep)]';
-          }
-          btn.className = cls;
-        });
-      }
-
-      gridBtns.forEach((btn, idx) => {
-        btn.onclick = () => {
-          selectedIdx = idx;
-          renderSudoku();
-        };
-      });
-
-      function setNumber(n) {
-        if (givens[selectedIdx]) return;
-        board[selectedIdx] = n;
-        renderSudoku();
-      }
-
-      numBtns.forEach(btn => {
-        btn.onclick = () => {
-          const n = parseInt(btn.textContent.trim(), 10);
-          setNumber(n);
-        };
-      });
-
-      if (eraseBtn) {
-        eraseBtn.onclick = () => setNumber(0);
-      }
-
-      window.addEventListener('keydown', (e) => {
-        if (!gridBtns.length) return;
-        if (/^[1-9]$/.test(e.key)) {
-          setNumber(parseInt(e.key, 10));
-        } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
-          setNumber(0);
-        } else if (e.key === 'ArrowRight') {
-          selectedIdx = (selectedIdx + 1) % 81;
-          renderSudoku();
-        } else if (e.key === 'ArrowLeft') {
-          selectedIdx = (selectedIdx + 80) % 81;
-          renderSudoku();
-        } else if (e.key === 'ArrowDown') {
-          selectedIdx = (selectedIdx + 9) % 81;
-          renderSudoku();
-        } else if (e.key === 'ArrowUp') {
-          selectedIdx = (selectedIdx + 72) % 81;
-          renderSudoku();
-        }
-      });
-
-      if (newGameBtn) {
-        newGameBtn.onclick = () => {
-          const nextP = puzzles[Math.floor(Math.random() * puzzles.length)];
-          loadSudoku(nextP);
-        };
-      }
-      if (levelSelect) {
-        levelSelect.onchange = () => {
-          const idx = Math.min(levelSelect.selectedIndex, puzzles.length - 1);
-          loadSudoku(puzzles[idx]);
-        };
-      }
-
-      loadSudoku(currentPuzzle);
       return;
     }
 
@@ -20753,6 +21078,24 @@
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
       const statusP = island.querySelector('.text-center p.font-semibold, p.font-semibold');
       const squares = Array.from(island.querySelectorAll('.grid-cols-8 > button'));
+      const diffSelect = island.querySelector('select');
+      let aiDifficulty = diffSelect ? diffSelect.value.toLowerCase() : 'medium';
+
+      if (diffSelect) {
+        diffSelect.onchange = () => {
+          aiDifficulty = diffSelect.value.toLowerCase();
+        };
+      }
+
+      modeBtns.forEach((btn, idx) => {
+        btn.onclick = () => {
+          vsAi = idx === 0;
+          modeBtns.forEach((b, bi) => {
+            b.className = bi === idx ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+          initCheckers();
+        };
+      });
 
       // 8x8 checkers
       // 0: empty, 1: red, 2: red-king, -1: black, -2: black-king
@@ -20872,9 +21215,15 @@
           if (statusP) statusP.textContent = "You win!";
           return;
         }
-        // Prefer jumps
         const jumps = aiMoves.filter(m => m.jump !== null);
-        const chosen = jumps.length ? jumps[Math.floor(Math.random() * jumps.length)] : aiMoves[Math.floor(Math.random() * aiMoves.length)];
+        let chosen;
+        if (aiDifficulty === 'easy') {
+          chosen = aiMoves[Math.floor(Math.random() * aiMoves.length)];
+        } else if (aiDifficulty === 'hard') {
+          chosen = jumps.length ? jumps[Math.floor(Math.random() * jumps.length)] : aiMoves.sort((a, b) => b.to - a.to)[0];
+        } else {
+          chosen = jumps.length ? jumps[Math.floor(Math.random() * jumps.length)] : aiMoves[Math.floor(Math.random() * aiMoves.length)];
+        }
         executeMove(chosen);
       }
 
@@ -21296,7 +21645,17 @@
     // ==========================================
     if (ctx.path.includes('solitaire')) {
       const area = island.querySelector('.overflow-hidden > :nth-child(2)');
-      const draw1Btn = Array.from(island.querySelectorAll('button')).find(b => b.getAttribute('aria-pressed') === 'true' || (b.textContent || '').includes('Draw 1'));
+      const drawBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Draw 1') || (b.textContent || '').includes('Draw 3'));
+      let drawCount = 1;
+      drawBtns.forEach(btn => {
+        btn.onclick = () => {
+          drawCount = (btn.textContent || '').includes('3') ? 3 : 1;
+          drawBtns.forEach(b => {
+            const active = (drawCount === 3 && (b.textContent || '').includes('3')) || (drawCount === 1 && (b.textContent || '').includes('1'));
+            b.className = active ? 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]' : 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          });
+        };
+      });
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New'));
 
       const suits = ['♠', '♥', '♦', '♣'];
@@ -21389,9 +21748,12 @@
         if (deckBtn) {
           deckBtn.onclick = () => {
             if (deck.length > 0) {
-              const card = deck.pop();
-              card.faceUp = true;
-              waste.push(card);
+              const toDraw = Math.min(drawCount, deck.length);
+              for (let i = 0; i < toDraw; i++) {
+                const card = deck.pop();
+                card.faceUp = true;
+                waste.push(card);
+              }
             } else {
               deck = waste.reverse().map(c => { c.faceUp = false; return c; });
               waste = [];
@@ -21536,82 +21898,8 @@
       return;
     }
 
-    // ==========================================
-    // 15. MEMORY MATCH (Fruits in /game/)
-    // ==========================================
-    if (ctx.path.includes('/game/memory-match') || ctx.path.includes('memory-match')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
-      const shuffleBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Shuffle') || (b.textContent || '').includes('New'));
-
-      const fruitIcons = ['🍋', '🍒', '🥝', '🍇', '🍉', '🍓', '🍍', '🍎'];
-      let cards = [];
-      let flipped = [];
-      let matched = 0;
-      let lock = false;
-
-      function startMatch() {
-        matched = 0;
-        flipped = [];
-        lock = false;
-        cards = [...fruitIcons, ...fruitIcons];
-        for (let i = cards.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [cards[i], cards[j]] = [cards[j], cards[i]];
-        }
-
-        if (area) {
-          area.innerHTML = `
-            <div class="flex flex-col items-center justify-center p-6 space-y-4 select-none">
-              <div class="grid grid-cols-4 gap-3 p-4 bg-[var(--card)] rounded-2xl border border-[var(--rule)] shadow-sm max-w-[320px]">
-                ${cards.map((icon, idx) => `
-                  <button type="button" data-idx="${idx}" class="game-match-card aspect-square w-16 rounded-xl bg-[var(--editor-bg)] border border-[var(--rule)] font-bold text-2xl flex items-center justify-center cursor-pointer shadow-sm active:scale-95 transition-all">
-                    <span class="hidden">${icon}</span>
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          `;
-
-          area.querySelectorAll('.game-match-card').forEach(btn => {
-            btn.onclick = () => {
-              if (lock) return;
-              const idx = parseInt(btn.getAttribute('data-idx'), 10);
-              const span = btn.querySelector('span');
-              if (!span.classList.contains('hidden')) return;
-
-              span.classList.remove('hidden');
-              btn.classList.add('!bg-white');
-              flipped.push({ btn, val: cards[idx] });
-
-              if (flipped.length === 2) {
-                const [c1, c2] = flipped;
-                if (c1.val === c2.val) {
-                  matched++;
-                  c1.btn.classList.add('!bg-emerald-100', '!border-emerald-300');
-                  c2.btn.classList.add('!bg-emerald-100', '!border-emerald-300');
-                  flipped = [];
-                  if (matched === fruitIcons.length) {
-                    setTimeout(() => alert('🎉 You found all pairs!'), 200);
-                  }
-                } else {
-                  lock = true;
-                  setTimeout(() => {
-                    c1.btn.querySelector('span').classList.add('hidden');
-                    c2.btn.querySelector('span').classList.add('hidden');
-                    c1.btn.classList.remove('!bg-white');
-                    c2.btn.classList.remove('!bg-white');
-                    flipped = [];
-                    lock = false;
-                  }, 600);
-                }
-              }
-            };
-          });
-        }
-      }
-
-      if (shuffleBtn) shuffleBtn.onclick = startMatch;
-      startMatch();
+    // 15. MEMORY MATCH (Fruits in /game/ - handled by dedicated hivly-game-engine.js)
+    if (ctx.path.includes('/game/memory-match')) {
       return;
     }
 
@@ -27233,7 +27521,7 @@
                     <p style="font-size:0.78rem; font-weight:600; color:#0f766e; margin-top:3px;">${escapeHtml(d.headline)}</p>
                   </div>
                   ${renderContactSidebar()}
-                  ${d.skills.length ? `<div><p style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:5px;">Skills</p><div style="display:flex; flex-wrap:wrap; gap:4px;">${d.skills.map(s => `<span style="background:#e2e8f0; color:#0f172a; padding:2px 6px; border-radius:4px; font-size:0.68rem; font-weight:600;">${escapeHtml(s)}</span>`).join('')}</div></div>` : ''}
+                  ${d.skills.length ? `<div style="break-inside:avoid; page-break-inside:avoid;"><p style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:5px;">Skills</p><div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${d.skills.map(s => `<span style="display:inline-flex; align-items:center; white-space:nowrap; max-width:100%; background:#e2e8f0; color:#0f172a; padding:2.5px 6.5px; border-radius:4px; font-size:0.68rem; font-weight:600; line-height:1.2; break-inside:avoid;">${escapeHtml(s)}</span>`).join('')}</div></div>` : ''}
                   ${d.edus.length ? `<div><p style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#0f172a; margin-bottom:4px;">Education</p>${renderEduHtml()}</div>` : ''}
                 </div>
                 <div style="padding:22px 22px;" class="space-y-4">
@@ -27264,7 +27552,7 @@
                 ${d.exps.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:5px;">Experience</h3>${renderExpHtml(accent, compact)}</div>` : ''}
                 ${d.edus.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:4px;">Education</h3>${renderEduHtml()}</div>` : ''}
                 ${d.projs.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:4px;">Projects</h3>${renderProjHtml(accent)}</div>` : ''}
-                ${d.skills.length ? `<div><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:5px;">Skills</h3><div style="display:flex; flex-wrap:wrap; gap:5px;">${d.skills.map(s => `<span style="background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; padding:2px 8px; border-radius:5px; font-size:0.7rem; font-weight:600;">${escapeHtml(s)}</span>`).join('')}</div></div>` : ''}
+                ${d.skills.length ? `<div style="break-inside:avoid; page-break-inside:avoid;"><h3 style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:${accent}; margin-bottom:6px;">Skills</h3><div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">${d.skills.map(s => `<span style="display:inline-flex; align-items:center; white-space:nowrap; max-width:100%; background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; padding:3px 9px; border-radius:5px; font-size:0.7rem; font-weight:600; line-height:1.2; break-inside:avoid;">${escapeHtml(s)}</span>`).join('')}</div></div>` : ''}
               </div>`;
           }
 
