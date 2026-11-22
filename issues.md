@@ -70,6 +70,20 @@ This document serves as the master tracking registry for defects, UI/UX regressi
   - **Dual N-Back (`/brain/dual-n-back/`)**: Attached listeners to `2-back`, `3-back`, and `4-back` buttons, dynamically adjusting N-back target evaluation and trial statistics.
   - **Trail Making Test (`/brain/trail-making-test/`)**: Fixed SVG line creation crash by switching to `document.createElementNS('http://www.w3.org/2000/svg', 'line')`.
 
+### 8. Guides 302 Redirect to Homepage
+- **Path**: `/guides/*` (all 904 guide pages)
+- **Issue**: A legacy editorial redirect in `src/worker.js` and `server.js` was intercepting any path starting with `/guides/` and redirecting users with a 302 to the homepage `/`.
+- **Fix**: Removed `/guides/` from the editorial redirect rule, enabling direct static asset delivery with HTTP 200 across all 904 tool guides.
+
+### 9. Word Guess / Wordle Submitted Rows Deletion & Cell Selection
+- **Path**: `/game/word-guess/` & `/game/wordle/`
+- **Issue**: Pressing backspace could delete letters from previously submitted rows due to a duplicate un-synced engine in `hivly-core-engine.js`. Additionally, players could not click specific tiles to place letters.
+- **Fix**:
+  - Removed duplicate engine from `hivly-core-engine.js`.
+  - Locked submitted rows permanently: Backspace strictly operates within the active `currentRow` and can never touch or clear previous rows.
+  - Enabled interactive cell selection: clicking any tile in `currentRow` sets focus to that cell with a gold outline ring (`ring-2 ring-[var(--accent)] border-[var(--accent)] scale-[1.03]`).
+  - Added ArrowLeft and ArrowRight keyboard navigation and user feedback toasts.
+
 ---
 
 ## 🟡 Open Issues (Cataloged for Dedicated Implementation)

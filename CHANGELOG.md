@@ -5,6 +5,21 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] - 2026-11-22 19:20 IST
+
+### Fixed
+* Restored Access to All 904 Guides (`src/worker.js`, `server.js`):
+  - Removed legacy editorial redirect intercepting `/guides/` paths, which previously returned HTTP 302 to the homepage (`/`) ([#24](https://github.com/Fire162/hivly/issues/24), [#25](https://github.com/Fire162/hivly/pull/25)).
+  - All 904 comprehensive guide pages (e.g. `/guides/game/word-guess/`, `/guides/game/wordle/`) now serve with HTTP 200 directly from static assets.
+* Word Guess / Wordle Submitted Rows Isolation (`dist/js/hivly-game-engine.js`, `dist/js/hivly-core-engine.js`):
+  - Removed conflicting duplicate Word Guess engine in `hivly-core-engine.js` that was intercepting keyboard events out of sync.
+  - Locked already submitted rows so that Backspace strictly operates within the active `currentRow` and can never delete or alter previous guesses.
+* Word Guess Cell `(row, column)` Interactive Selection (`dist/js/hivly-game-engine.js`):
+  - Added click/tap navigation to any tile in the active row, allowing players to choose exactly where to type or replace letters.
+  - Added visual active focus outline ring (`ring-2 ring-[var(--accent)] border-[var(--accent)] scale-[1.03]`) on the focused tile.
+  - Added `ArrowLeft` and `ArrowRight` keyboard navigation to move between tiles.
+  - Added user feedback toasts when attempting to interact with already submitted rows or future rows.
+
 ## [2.3.0] - 2026-11-22 19:15 IST
 
 ### Added
