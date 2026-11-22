@@ -130,15 +130,20 @@ console.log(`   ✓ Verified ${htmlCount} HTML pages: 0 broken links, 0 missing 
 
 // 5. Verify local server HTTP responses, security headers, CORS, standalone tools & API
 console.log('5. Testing local HTTP server responses, CORS, security headers, and routes...');
-function makeRequest(reqPath, method = 'GET', payload = null) {
+function makeRequest(reqPath, method = 'GET', payload = null, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
+    const headers = { ...extraHeaders };
+    if (payload) {
+      headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+      headers['Content-Length'] = Buffer.byteLength(payload);
+    }
     const req = http.request(
       {
         hostname: '127.0.0.1',
         port: 3333,
         path: reqPath,
         method,
-        headers: payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}
+        headers
       },
       (res) => {
         let body = '';
@@ -430,5 +435,67 @@ for (const tool of timeTools) {
   assert.ok(res.body.includes('astro-island'), `/time/${tool}/ must contain interactive island`);
 }
 console.log('   ✓ Clock & Timer interactive suite and 15 direct template hydrations verified.');
+
+// 15. Verifying Tool Issue Reporting System, Rate Limiting & Privacy Policy Disclosures (Issue #30)
+console.log('15. Verifying Tool Issue Reporting System, Rate Limiting & Privacy Policy Disclosures (Issue #30)...');
+assert.ok(latestCoreEngine.includes('setupToolReportingSystem'), 'setupToolReportingSystem must be defined in core engine');
+assert.ok(latestCoreEngine.includes('hivly-report-modal'), 'report modal markup must be defined');
+assert.ok(latestCoreEngine.includes('collectDeviceMetadata'), 'device metadata collector must be defined');
+assert.ok(latestCoreEngine.includes('/api/report'), '/api/report endpoint must be targeted by client');
+
+// Verify Privacy Policy has Section 3 with device metadata disclosure and no-sale guarantee
+const privacyHtml = fs.readFileSync(path.join(DIST_DIR, 'privacy', 'index.html'), 'utf8');
+assert.ok(privacyHtml.includes('Tool Issue Reporting &amp; Diagnostic Device Metadata'), 'Privacy policy must contain Section 3 on Tool Issue Reporting');
+assert.ok(privacyHtml.includes('never sell, rent, monetize, or share this data'), 'Privacy policy must guarantee diagnostic metadata is never sold');
+assert.ok(privacyHtml.includes('permanently deleted once the underlying issue has been investigated and resolved'), 'Privacy policy must guarantee deletion');
+
+// Test POST /api/report valid request
+const testReportPayload = {
+  category: 'visual_defect',
+  message: 'Automated test suite report defect validation.',
+  email: 'test@hivly.live',
+  website: '',
+  metadata: {
+    url: 'http://localhost:3333/dev/json-formatter/',
+    pathname: '/dev/json-formatter/',
+    userAgent: 'Node Test Runner',
+    platform: 'Linux',
+    screenResolution: '1920x1080 (24-bit)',
+    viewport: '1920x1080',
+    devicePixelRatio: 1,
+    language: 'en'
+  }
+};
+const validReportRes = await makeRequest('/api/report', 'POST', JSON.stringify(testReportPayload), {
+  'CF-Connecting-IP': '198.51.100.50'
+});
+assert.strictEqual(validReportRes.statusCode, 200, '/api/report must return HTTP 200 on valid report');
+const validJson = JSON.parse(validReportRes.body);
+assert.strictEqual(validJson.ok, true, 'Report response ok must be true');
+assert.ok(validJson.id && validJson.id.startsWith('rep_'), 'Report response must return generated id');
+
+// Verify Honeypot trap
+const honeypotRes = await makeRequest('/api/report', 'POST', JSON.stringify({ ...testReportPayload, website: 'http://spam.org' }), {
+  'CF-Connecting-IP': '198.51.100.51'
+});
+assert.strictEqual(honeypotRes.statusCode, 200, 'Honeypot request must return HTTP 200');
+assert.strictEqual(JSON.parse(honeypotRes.body).id, 'rep_accepted', 'Honeypot request must return dummy accepted');
+
+// Verify Short Message Validation (400)
+const shortMsgRes = await makeRequest('/api/report', 'POST', JSON.stringify({ ...testReportPayload, message: 'bad' }), {
+  'CF-Connecting-IP': '198.51.100.52'
+});
+assert.strictEqual(shortMsgRes.statusCode, 400, 'Short message must return HTTP 400');
+
+// Verify Rate Limiting (HTTP 429 after 5 requests)
+const rlIp = '198.51.100.88';
+for (let i = 0; i < 5; i++) {
+  const r = await makeRequest('/api/report', 'POST', JSON.stringify(testReportPayload), { 'CF-Connecting-IP': rlIp });
+  assert.strictEqual(r.statusCode, 200, `Rate limit attempt ${i + 1} must return HTTP 200`);
+}
+const rlExceededRes = await makeRequest('/api/report', 'POST', JSON.stringify(testReportPayload), { 'CF-Connecting-IP': rlIp });
+assert.strictEqual(rlExceededRes.statusCode, 429, '6th report from same IP within window must return HTTP 429');
+assert.ok(rlExceededRes.headers['retry-after'], 'HTTP 429 must include Retry-After header');
+console.log('   ✓ Tool issue reporting system, rate limiting, and privacy policy disclosures verified.');
 
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

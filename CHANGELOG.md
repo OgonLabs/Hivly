@@ -5,6 +5,24 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-11-22 22:35 IST
+
+### Added
+* In-App Tool Issue Reporting System & Diagnostic Metadata Collection (`dist/js/hivly-core-engine.js`):
+  - Added an accessible "Report an issue" trigger on all tool pages across Hivly (both inline in tool action toolbars and as a discreet floating bottom badge) ([#30](https://github.com/Fire162/hivly/issues/30)).
+  - Implemented responsive `#hivly-report-modal` with category selector, feedback description textarea, optional email field, honeypot anti-spam trap, and an in-modal Privacy Notice.
+  - Automatically captures diagnostic device metadata (browser user agent, OS and platform, viewport dimensions, screen resolution, pixel ratio, language, touch capabilities, color scheme, tool URL, and timestamp) strictly to replicate reported errors across device form factors.
+  - Provided a collapsible JSON preview in the modal displaying all technical data transmitted to the engineering team.
+* Backend Reporting Endpoint & Persistent Storage (`server.js`, `src/worker.js`):
+  - Created `POST /api/report` with in-memory IP rate limiting (maximum 5 submissions per 15 minutes per IP with `Retry-After` headers).
+  - Enforced 32KB payload limits, 5 to 5,000 character message validation, honeypot discard, and JSON error handling.
+  - Stored submitted reports persistently to disk (`data/reports/*.json` and `data/reports.jsonl`) and Cloudflare Workers runtime logs / KV.
+* Privacy Policy & Terms Updates (`dist/privacy/index.html`, `dist/terms/index.html`):
+  - Added Section 3 ("Tool Issue Reporting & Diagnostic Device Metadata") to Privacy Policy: explicitly detailing diagnostic metadata collection, strict usage for bug reproduction, zero-sale guarantee, and permanent deletion upon issue resolution.
+  - Updated Terms of Service under Section 2 ("User Feedback & Issue Submissions") covering error report usage and rate limits.
+* Regression Test Suite #15 (`tests/suite.test.js`):
+  - Added comprehensive automated test coverage for `/api/report` valid submissions, rate limiting (HTTP 429), honeypot traps, payload validation, and privacy policy disclosures.
+
 ## [2.3.3] - 2026-11-22 22:15 IST
 
 ### Fixed

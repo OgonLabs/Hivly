@@ -133,6 +133,17 @@ This document serves as the master tracking registry for defects, UI/UX regressi
   - Tabata & Interval Timers: Full preparation, work, rest, and multi-set phases with dynamic color-coded status banners and audio beeps.
   - World Clock: Live multi-timezone updates, add city from select dropdown with immediate local time calculation, and individual city removal.
 
+### 13. Tool Issue Reporting Modal, Diagnostic Device Metadata Collection & Privacy Policy Disclosures (Issue #30)
+- **Paths**: Machine-wide across all tool pages (`/dist/js/hivly-core-engine.js`), `/api/report`, `/privacy/`, and `/terms/`
+- **Feature & Enhancements**:
+  - Added an accessible "Report an issue" button across all tool pages (embedded in the action toolbar and as a discreet, accessible floating bottom pill).
+  - Designed responsive `#hivly-report-modal` with category selection (broken buttons, calculation errors, layout defects, performance issues), description textarea, optional email, and honeypot anti-spam trap.
+  - Transparently captured non-personally identifiable diagnostic device metadata (browser user agent, operating system, viewport, screen resolution, pixel ratio, language, touch capabilities, color scheme, tool URL, and timestamp) strictly to reproduce edge-case defects across diverse devices.
+  - Included a prominent in-modal Privacy Notice and collapsible JSON preview detailing all technical metadata being transmitted.
+  - Implemented `/api/report` with IP-based rate limiting (5 reports per 15 minutes), 32KB payload limits, validation, and persistent storage on disk (`data/reports/*.json`) and Cloudflare Workers edge.
+  - Updated Privacy Policy (`/privacy/`) with dedicated Section 3 detailing diagnostic metadata collection, strict debugging usage, no-sale guarantee, and permanent deletion upon resolution.
+  - Updated Terms of Service (`/terms/`) covering user feedback and abuse prevention.
+
 ---
 
 ## 🟡 Open Issues (Cataloged for Dedicated Implementation)

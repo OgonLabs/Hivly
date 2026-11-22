@@ -114,6 +114,7 @@
     setupGlobalUtilities();
     setupLiveStatusHelpers();
     const ctx = getToolContext();
+    setupToolReportingSystem(ctx);
     if (setupVisualPreviewSuites(ctx)) {
       setupUniversalButtonsAndForms(ctx);
       return;
@@ -261,7 +262,271 @@
     });
   }
 
-  function copyText(str, btn) {
+
+  // ==========================================
+  // TOOL ISSUE REPORTING SYSTEM WITH DEVICE METADATA
+  // ==========================================
+  function setupToolReportingSystem(ctx) {
+    if (window.__hivly_reporting_initialized) return;
+    window.__hivly_reporting_initialized = true;
+
+    function collectDeviceMetadata() {
+      const screen = window.screen || {};
+      const nav = window.navigator || {};
+      const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
+      return {
+        url: window.location.href,
+        pathname: window.location.pathname,
+        referrer: document.referrer || '',
+        userAgent: nav.userAgent || 'Unknown',
+        platform: nav.platform || (nav.userAgentData && nav.userAgentData.platform) || 'Unknown',
+        language: nav.language || (nav.languages && nav.languages.join(', ')) || 'en',
+        screenResolution: `${screen.width || 0}x${screen.height || 0} (${screen.colorDepth || 24}-bit)`,
+        viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`,
+        devicePixelRatio: window.devicePixelRatio || 1,
+        touchSupport: ('ontouchstart' in window) || (nav.maxTouchPoints > 0),
+        colorScheme: (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light',
+        timezone: (Intl && Intl.DateTimeFormat) ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
+        timestamp: new Date().toISOString(),
+        hardwareConcurrency: nav.hardwareConcurrency || 'N/A',
+        deviceMemory: nav.deviceMemory ? `${nav.deviceMemory} GB` : 'N/A',
+        connectionType: conn ? (conn.effectiveType || conn.type || 'N/A') : 'N/A'
+      };
+    }
+
+    // Modal Builder
+    function ensureModal() {
+      let modal = document.getElementById('hivly-report-modal');
+      if (modal) return modal;
+
+      modal = document.createElement('div');
+      modal.id = 'hivly-report-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'hivly-report-title');
+      modal.className = 'fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity';
+      modal.innerHTML = `
+        <div class="relative w-full max-w-lg rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 sm:p-6 shadow-2xl text-[var(--ink)] space-y-4 max-h-[90vh] overflow-y-auto">
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-4 border-b border-[var(--rule)] pb-3">
+            <div>
+              <h3 id="hivly-report-title" class="text-base sm:text-lg font-bold flex items-center gap-2 text-[var(--ink)]">
+                <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                Report an Issue with this Tool
+              </h3>
+              <p id="hivly-report-tool-path" class="text-xs font-mono text-[var(--muted)] truncate max-w-xs sm:max-w-sm mt-0.5"></p>
+            </div>
+            <button id="hivly-report-close-btn" type="button" aria-label="Close report modal" class="grid h-8 w-8 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--rule)] hover:text-[var(--ink)] transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+            </button>
+          </div>
+
+          <!-- Status banner -->
+          <div id="hivly-report-status" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+
+          <!-- Form -->
+          <form id="hivly-report-form" class="space-y-3.5">
+            <input type="text" id="hivly-report-honeypot" name="website" tabindex="-1" autocomplete="off" style="display:none !important;" />
+
+            <div>
+              <label for="hivly-report-category" class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Issue Category</label>
+              <select id="hivly-report-category" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm font-medium text-[var(--ink)] focus:border-amber-500 focus:outline-none">
+                <option value="broken_button">Broken button / doesn't respond</option>
+                <option value="incorrect_output">Wrong calculation / incorrect result</option>
+                <option value="visual_defect">Visual / layout / styling defect</option>
+                <option value="performance">Performance / freezing / slow</option>
+                <option value="feature_request">Feature request / suggestion</option>
+                <option value="other">Other issue</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="hivly-report-message" class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
+                What went wrong? <span class="text-rose-500">*</span>
+              </label>
+              <textarea id="hivly-report-message" rows="3" required placeholder="Describe what happened, what you expected, or steps to reproduce..." class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm text-[var(--ink)] placeholder-[var(--muted)] focus:border-amber-500 focus:outline-none resize-y"></textarea>
+            </div>
+
+            <div>
+              <label for="hivly-report-email" class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
+                Your Email <span class="text-[var(--muted)] font-normal text-[11px]">(optional, if you would like a follow-up)</span>
+              </label>
+              <input type="email" id="hivly-report-email" placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm text-[var(--ink)] placeholder-[var(--muted)] focus:border-amber-500 focus:outline-none" />
+            </div>
+
+            <!-- Privacy & Device Metadata Box -->
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-[var(--ink)] space-y-1.5">
+              <div class="flex items-center gap-1.5 font-bold text-amber-600 dark:text-amber-400">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Privacy &amp; Diagnostic Device Metadata Notice
+              </div>
+              <p class="leading-relaxed text-[var(--muted)]">
+                To help us reproduce and fix this defect across different screen sizes and operating systems, your device diagnostic metadata (browser, OS, viewport, screen resolution, and tool URL) will be transmitted with this report. This diagnostic data is kept confidential, <strong>never sold</strong>, and is permanently deleted once the issue is resolved.
+              </p>
+              <details class="text-[11px] text-[var(--muted)] pt-1">
+                <summary class="cursor-pointer font-semibold text-amber-600 dark:text-amber-400 hover:underline">View technical metadata to be sent</summary>
+                <pre id="hivly-report-metadata-preview" class="mt-2 p-2 rounded-lg bg-black/10 dark:bg-black/30 font-mono overflow-x-auto text-[10px] leading-tight text-[var(--ink)]"></pre>
+              </details>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex items-center justify-end gap-3 pt-2 border-t border-[var(--rule)]">
+              <button id="hivly-report-cancel-btn" type="button" class="px-4 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-sm font-semibold text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--ink)] transition-colors">
+                Cancel
+              </button>
+              <button id="hivly-report-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-bold shadow transition-all flex items-center gap-2">
+                <span>Submit Report</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      // Wire close handlers
+      const closeBtn = modal.querySelector('#hivly-report-close-btn');
+      const cancelBtn = modal.querySelector('#hivly-report-cancel-btn');
+      const close = () => modal.classList.add('hidden');
+
+      if (closeBtn) closeBtn.onclick = close;
+      if (cancelBtn) cancelBtn.onclick = close;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          close();
+        }
+      });
+
+      // Wire form submission
+      const form = modal.querySelector('#hivly-report-form');
+      const statusEl = modal.querySelector('#hivly-report-status');
+      const submitBtn = modal.querySelector('#hivly-report-submit-btn');
+
+      if (form) {
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const category = modal.querySelector('#hivly-report-category').value;
+          const message = modal.querySelector('#hivly-report-message').value.trim();
+          const email = modal.querySelector('#hivly-report-email').value.trim();
+          const honeypot = modal.querySelector('#hivly-report-honeypot').value;
+
+          if (!message || message.length < 5) {
+            statusEl.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-500 border border-rose-500/30';
+            statusEl.textContent = 'Please describe the issue with at least 5 characters.';
+            statusEl.classList.remove('hidden');
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50');
+          submitBtn.innerHTML = `
+            <svg class="animate-spin w-4 h-4 mr-1 text-white inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            Submitting...
+          `;
+
+          try {
+            const metadata = collectDeviceMetadata();
+            const res = await fetch('/api/report', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ category, message, email, website: honeypot, metadata })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+              statusEl.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+              statusEl.textContent = `✓ Report received successfully (Ref: ${data.id || 'received'}). Thank you for helping us improve!`;
+              statusEl.classList.remove('hidden');
+              form.reset();
+              setTimeout(() => {
+                close();
+                statusEl.classList.add('hidden');
+              }, 2500);
+            } else {
+              statusEl.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-500 border border-rose-500/30';
+              statusEl.textContent = data.error || 'Failed to submit report. Please try again later.';
+              statusEl.classList.remove('hidden');
+            }
+          } catch (err) {
+            statusEl.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-500 border border-rose-500/30';
+            statusEl.textContent = 'Network error while submitting report. Please try again.';
+            statusEl.classList.remove('hidden');
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50');
+            submitBtn.innerHTML = `<span>Submit Report</span>`;
+          }
+        };
+      }
+
+      return modal;
+    }
+
+    function openModal() {
+      const modal = ensureModal();
+      const metadata = collectDeviceMetadata();
+      const previewEl = modal.querySelector('#hivly-report-metadata-preview');
+      if (previewEl) previewEl.textContent = JSON.stringify(metadata, null, 2);
+
+      const pathEl = modal.querySelector('#hivly-report-tool-path');
+      if (pathEl) pathEl.textContent = window.location.pathname;
+
+      const statusEl = modal.querySelector('#hivly-report-status');
+      if (statusEl) statusEl.classList.add('hidden');
+
+      modal.classList.remove('hidden');
+      const msg = modal.querySelector('#hivly-report-message');
+      if (msg) setTimeout(() => msg.focus(), 50);
+    }
+
+    // 1. Inject trigger button in bottom action bar (next to bookmark button)
+    const actionBars = Array.from(document.querySelectorAll('.border-t'));
+    actionBars.forEach(bar => {
+      const bookmarkBtn = Array.from(bar.querySelectorAll('button')).find(b => (b.textContent || '').includes('Bookmark this page'));
+      if (bookmarkBtn && !bar.querySelector('.hivly-report-trigger')) {
+        const reportBtn = document.createElement('button');
+        reportBtn.type = 'button';
+        reportBtn.className = 'hivly-report-trigger inline-flex items-center gap-1.5 font-semibold text-[var(--on-navy-muted)] hover:text-amber-500 transition-colors cursor-pointer text-sm';
+        reportBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+          <span>Report an issue</span>
+        `;
+        reportBtn.onclick = (e) => {
+          e.preventDefault();
+          openModal();
+        };
+        bookmarkBtn.parentElement.appendChild(reportBtn);
+      }
+    });
+
+    // 2. Inject floating button on tool pages
+    const hasIsland = document.querySelector('astro-island');
+    const isTool = ctx && (ctx.tool || ctx.category);
+    if ((hasIsland || isTool) && !document.getElementById('hivly-floating-report')) {
+      const floatBtn = document.createElement('button');
+      floatBtn.id = 'hivly-floating-report';
+      floatBtn.type = 'button';
+      floatBtn.setAttribute('aria-label', 'Report an issue with this tool');
+      floatBtn.className = 'hivly-report-trigger fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--rule)] bg-[var(--card)]/90 backdrop-blur text-xs font-semibold text-[var(--muted)] hover:text-amber-500 hover:border-amber-500/50 shadow-md transition-all cursor-pointer';
+      floatBtn.innerHTML = `
+        <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+        <span>Report issue</span>
+      `;
+      floatBtn.onclick = (e) => {
+        e.preventDefault();
+        openModal();
+      };
+      document.body.appendChild(floatBtn);
+    }
+
+    // Expose open function globally for direct triggers
+    window.openHivlyReportModal = openModal;
+  }
+
+
+    function copyText(str, btn) {
     if (!str && str !== 0) return;
     str = String(str);
     if (!navigator.clipboard) {
