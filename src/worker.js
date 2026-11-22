@@ -985,7 +985,6 @@ export default {
     // 3. Editorial legacy redirects
     if (
       pathname.startsWith('/blog/') ||
-      pathname.startsWith('/guides/') ||
       pathname.startsWith('/recipes/') ||
       pathname.startsWith('/author/')
     ) {

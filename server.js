@@ -241,7 +241,7 @@ const server = http.createServer((req, res) => {
       }
 
       // Redirect deleted editorial sections to homepage
-      if (/^(?:guides|blog|recipes|author)(?:\/.*)?$/i.test(cleanPath)) {
+      if (/^(?:blog|recipes|author)(?:\/.*)?$/i.test(cleanPath)) {
         res.writeHead(302, withSecurityHeaders({ 'Location': '/' }));
         res.end();
         return;

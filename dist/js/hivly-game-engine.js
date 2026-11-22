@@ -2721,7 +2721,8 @@
 
     let secret = '';
     let currentRow = 0;
-    let currentGuess = '';
+    let selectedCol = 0;
+    let currentGuess = ['', '', '', '', ''];
     let isGameOver = false;
     let guessHistory = [];
 
@@ -2735,6 +2736,42 @@
     }
     updateHeaderBest();
 
+    function updateSelectionVisuals() {
+      if (currentRow >= rows.length || isGameOver) return;
+      const activeCells = rows[currentRow].children;
+      for (let c = 0; c < 5; c++) {
+        const cell = activeCells[c];
+        if (c === selectedCol) {
+          cell.classList.add('ring-2', 'ring-[var(--accent)]', 'border-[var(--accent)]', 'scale-[1.03]');
+        } else {
+          cell.classList.remove('ring-2', 'ring-[var(--accent)]', 'scale-[1.03]');
+          if (!currentGuess[c]) {
+            cell.classList.remove('border-[var(--accent)]');
+          }
+        }
+      }
+    }
+
+    function setupCellClickListeners() {
+      rows.forEach((row, r) => {
+        Array.from(row.children).forEach((cell, c) => {
+          cell.style.cursor = 'pointer';
+          cell.onclick = (e) => {
+            e.preventDefault();
+            if (isGameOver) return;
+            if (r === currentRow) {
+              selectedCol = c;
+              updateSelectionVisuals();
+            } else if (r < currentRow) {
+              showToast('Row already submitted');
+            } else {
+              showToast('Complete row ' + (currentRow + 1) + ' first');
+            }
+          };
+        });
+      });
+    }
+
     function startNewGame(forceDaily) {
       if (typeof forceDaily === 'boolean') isDaily = forceDaily;
       if (isDaily) {
@@ -2745,7 +2782,8 @@
       }
 
       currentRow = 0;
-      currentGuess = '';
+      selectedCol = 0;
+      currentGuess = ['', '', '', '', ''];
       isGameOver = false;
       guessHistory = [];
 
@@ -2757,6 +2795,7 @@
           cell.style.borderColor = '';
           cell.style.color = '';
           cell.style.transform = '';
+          cell.classList.remove('ring-2', 'ring-[var(--accent)]', 'scale-[1.03]');
         });
       });
 
@@ -2770,6 +2809,8 @@
       });
 
       removeModal();
+      setupCellClickListeners();
+      updateSelectionVisuals();
     }
 
     function renderCurrent() {
@@ -2777,6 +2818,11 @@
       const cells = rows[currentRow].children;
       for (let i = 0; i < 5; i++) {
         cells[i].textContent = currentGuess[i] || '';
+        if (currentGuess[i]) {
+          cells[i].classList.add('border-[var(--accent)]');
+        } else if (i !== selectedCol) {
+          cells[i].classList.remove('border-[var(--accent)]');
+        }
       }
     }
 
@@ -2802,16 +2848,59 @@
       setTimeout(() => { row.style.transform = 'translateX(0)'; }, 240);
     }
 
+    function inputLetter(char) {
+      if (isGameOver || currentRow >= rows.length) return;
+      const upper = char.toUpperCase();
+      if (!/^[A-Z]$/.test(upper)) return;
+
+      currentGuess[selectedCol] = upper;
+      renderCurrent();
+
+      if (selectedCol < 4) {
+        selectedCol++;
+      }
+      updateSelectionVisuals();
+    }
+
+    function handleBackspace() {
+      if (isGameOver || currentRow >= rows.length) return;
+
+      if (currentGuess[selectedCol]) {
+        currentGuess[selectedCol] = '';
+      } else if (selectedCol > 0) {
+        selectedCol--;
+        currentGuess[selectedCol] = '';
+      }
+      renderCurrent();
+      updateSelectionVisuals();
+    }
+
+    function moveCursor(dir) {
+      if (isGameOver || currentRow >= rows.length) return;
+      if (dir === 'left') {
+        selectedCol = Math.max(0, selectedCol - 1);
+      } else if (dir === 'right') {
+        selectedCol = Math.min(4, selectedCol + 1);
+      }
+      updateSelectionVisuals();
+    }
+
     function submitGuess() {
-      if (isGameOver) return;
-      if (currentGuess.length < 5) {
+      if (isGameOver || currentRow >= rows.length) return;
+      const guessStr = currentGuess.join('');
+      if (guessStr.length < 5 || currentGuess.some(c => !c)) {
         shakeRow(currentRow);
         showToast('Must be 5 letters');
         return;
       }
 
-      const guess = currentGuess;
+      const guess = guessStr;
       const cells = rows[currentRow].children;
+
+      for (let i = 0; i < 5; i++) {
+        cells[i].classList.remove('ring-2', 'ring-[var(--accent)]', 'scale-[1.03]');
+        cells[i].style.cursor = 'default';
+      }
 
       const secretArr = secret.split('');
       const guessArr = guess.split('');
@@ -2851,7 +2940,7 @@
         setTimeout(() => {
           cell.style.transform = 'rotateX(90deg)';
           setTimeout(() => {
-            cell.className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase text-white shadow-sm';
+            cell.className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase text-white shadow-sm transition-transform';
             if (status === 'correct') {
               cell.style.backgroundColor = '#059669';
               cell.style.borderColor = '#047857';
@@ -2888,7 +2977,12 @@
 
       const won = (guess === secret);
       currentRow++;
-      currentGuess = '';
+      currentGuess = ['', '', '', '', ''];
+      selectedCol = 0;
+
+      if (currentRow < rows.length && !won) {
+        updateSelectionVisuals();
+      }
 
       setTimeout(() => {
         if (won) {
@@ -2974,9 +3068,7 @@
       if (/^[A-Z]$/.test(label)) {
         btn.onclick = (e) => {
           e.preventDefault();
-          if (isGameOver || currentGuess.length >= 5) return;
-          currentGuess += label;
-          renderCurrent();
+          inputLetter(label);
         };
       } else if (label === 'ENTER' || btn.querySelector('svg.lucide-corner-down-left')) {
         btn.onclick = (e) => {
@@ -2986,9 +3078,7 @@
       } else if (label === 'BACKSPACE' || btn.querySelector('svg.lucide-delete')) {
         btn.onclick = (e) => {
           e.preventDefault();
-          if (isGameOver || !currentGuess.length) return;
-          currentGuess = currentGuess.slice(0, -1);
-          renderCurrent();
+          handleBackspace();
         };
       } else if (label.includes('NEW') || btn.querySelector('svg.lucide-rotate-ccw')) {
         btn.onclick = (e) => {
@@ -3001,14 +3091,16 @@
     // Physical Keyboard Listener
     window.addEventListener('keydown', (e) => {
       if (isGameOver) return;
-      if (/^[a-zA-Z]$/.test(e.key) && currentGuess.length < 5) {
-        currentGuess += e.key.toUpperCase();
-        renderCurrent();
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        inputLetter(e.key);
       } else if (e.key === 'Backspace') {
-        currentGuess = currentGuess.slice(0, -1);
-        renderCurrent();
+        handleBackspace();
       } else if (e.key === 'Enter') {
         submitGuess();
+      } else if (e.key === 'ArrowLeft') {
+        moveCursor('left');
+      } else if (e.key === 'ArrowRight') {
+        moveCursor('right');
       }
     });
 
