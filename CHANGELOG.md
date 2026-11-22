@@ -5,6 +5,20 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.8] - 2026-11-22 17:15 IST
+
+### Added
+* PDF Tools Suite Full Overhaul with In-Browser Previews & Interactive Controls (`dist/js/hivly-core-engine.js`, `tests/test_pdf_suite_e2e.js`):
+  - **Watermark PDF (`/pdf/watermark-pdf/`)**: Real-time document preview via Mozilla PDF.js with Page 1/2 switcher; interactive draggable/clickable watermark badge with horizontal and vertical center snap guides; angle slider (-90° to 90°); opacity slider (5% to 100%); font selector (Helvetica, Times Roman, Courier); color picker with 6 swatches; tile/grid repeat mode; and target page scope controls ([#18](https://github.com/Fire162/hivly/issues/18), [#19](https://github.com/Fire162/hivly/pull/19)).
+  - **Sign PDF (`/pdf/sign-pdf/`)**: Interactive document signature pad supporting both smooth pointer drawing (with Navy, Black, Red ink swatches and thickness scaling) and typed calligraphy name modes; target page selector (last page, first page, custom, or all pages); live document canvas preview with draggable signature badge and customizable date stamp baseline; and exact PDFLib vector/raster placement.
+  - **Crop PDF (`/pdf/crop-pdf/`)**: Live in-browser visual page preview with dynamic crop box overlay and semi-transparent perimeter masks; margin sliders (top, bottom, left, right in points); quick presets (0.5 inch, trim headers & footers, trim edges, reset); live cropped dimension indicator in points and inches; and PDFLib `setCropBox`/`setMediaBox` export.
+  - **Organize PDF (`/pdf/organize-pdf/`)**: Visual page thumbnail grid generated dynamically via PDF.js; individual card controls to move left (`←`), move right (`→`), rotate 90° CW (`↻`), duplicate (`+`), and delete (`✕`) pages; reverse order bulk action; live output page counter; and PDFLib `copyPages` export.
+  - **Rotate PDF (`/pdf/rotate-pdf/`)**: In-browser document thumbnail gallery with real-time visual rotation; individual page 90° CW rotation buttons with live angle indicators; bulk actions (rotate all CW, CCW, 180° flip, reset); and PDFLib rotation preservation.
+  - **PDF to Image Converter (`/pdf/pdf-to-image/`)**: Replaced placeholder mock canvases with real-time Mozilla PDF.js canvas rendering; added format selector (PNG lossless vs JPG compressed); scale/DPI selector (1.0x 72 DPI, 1.5x 108 DPI sharp, 2.0x 144 DPI high-res, 3.0x 216 DPI ultra-crisp); live conversion progress bar; responsive thumbnail gallery with individual page download, full-size zoom modal, and bulk ZIP download via JSZip.
+* Automated E2E & Regression Suites:
+  - Added Playwright end-to-end verification script `tests/test_pdf_suite_e2e.js` validating all 6 upgraded tools in headless Chromium.
+  - Added Section 13 in `tests/suite.test.js` validating core engine UI selectors and PDFLib transforms.
+
 ## [2.2.7] - 2026-11-22 12:45 IST
 
 ### Added
