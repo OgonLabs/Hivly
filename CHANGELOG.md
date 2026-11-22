@@ -5,6 +5,32 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.3.2] - 2026-11-22 20:00 IST
+
+### Added
+* Overhaul 13 Remaining Generic Textarea Tools in Brain & Play (`dist/js/hivly-core-engine.js`):
+  - Upgraded all 13 remaining generic textarea tools in Brain and Play into dedicated client-side interactive game boards, cognitive drills, and workbenches ([#26](https://github.com/Fire162/hivly/issues/26)):
+    - **Auditory Reaction Time Test** (`/brain/auditory-reaction-time/`): Real-time Web Audio API sine-tone generator (880 Hz) at randomized 1.5s–4.5s intervals with ms-accurate reaction response, rounds tracking (5 trials), average/best latency badges, and persistent best scores.
+    - **Hearing Age Test** (`/brain/hearing-age-test/`): Continuous variable frequency oscillator sweeping from 8,000 Hz to 20,000 Hz with volume ramping, high-frequency cutoff detector, and physiological hearing age classification (from <20 to 65+ years).
+    - **Time Perception Test** (`/brain/time-perception-test/`): Target interval reproduction drill (5s, 10s, 30s) testing internal subjective timekeeper precision, measuring delta, percentage accuracy, and temporal overestimation/underestimation bias.
+    - **Color Blindness Test** (`/brain/color-blindness-test/`): 6-plate interactive Ishihara pseudo-isochromatic color vision test with randomized multiple-choice keypad, score tracking, and clinical classification for Normal, Protanopia (red-blind), and Deuteranopia (green-blind).
+    - **Corsi Block-Tapping Test** (`/brain/corsi-block-test/`): 9-block spatial span working memory drill with randomized progressive block highlighting, forward recall verification, visual error feedback, and visuospatial span score calculation.
+    - **Digit Span Test** (`/brain/digit-span-test/`): Miller's Law working memory test presenting rapid sequential single digits (1s flash intervals), forward sequence input, and adaptive span scoring.
+    - **Subitizing Test** (`/brain/subitizing-test/`): Rapid 200ms dot-array flasher (1–9 scattered dots) testing pre-attentive instant numerical estimation versus counting, measuring accuracy and average decision latency.
+    - **Pitch Perception Test** (`/brain/pitch-perception-test/`): Two-tone frequency discrimination drill playing reference tone (440 Hz) and comparison tone (varied by 2 Hz–25 Hz delta) to determine auditory just-noticeable difference (JND in Hz).
+    - **Reading Speed Test** (`/brain/reading-speed-test/`): Standardized 250-word reading passage with start/finish timer measuring Words Per Minute (WPM), followed by a 4-question comprehension evaluation calculating reading efficiency index.
+    - **Brain Age Test** (`/brain/brain-age-test/`): 3-phase cognitive evaluation battery (Symbol Reaction Speed, Memory Recall Span, Pattern Matching) calculating functional brain age against demographic cognitive baselines.
+    - **Peripheral Vision Test** (`/brain/peripheral-vision-test/`): Central fixation target requiring steady visual focus while detecting peripheral stimuli appearing at random intervals across 4 outer visual quadrants (Top-Left, Top-Right, Bottom-Left, Bottom-Right).
+    - **Love Calculator** (`/play/love-calculator/`): Two-name romantic compatibility workbench calculating deterministic affinity percentages, harmony metrics (Chemistry, Harmony, Passion), relationship badges, and interactive shareable results.
+    - **What Generation Am I?** (`/play/what-generation-am-i/`): Interactive birth year slider (1930–2026) with instant cultural generation categorization (Gen Alpha, Gen Z, Millennial, Gen X, Boomer, Silent Generation) and historical timeline context.
+
+### Fixed
+* Game Engine Conflict Resolution & Responsive Difficulty Controls (`dist/js/hivly-core-engine.js`, `dist/js/hivly-game-engine.js`):
+  - Resolved event handler duplication between `hivly-core-engine.js` and `hivly-game-engine.js` across Minesweeper, 2048, Tic-Tac-Toe, Snake, Connect Four, and Hangman ([#26](https://github.com/Fire162/hivly/issues/26)).
+  - Delegated Minesweeper to `hivly-game-engine.js`: changing difficulty between Beginner (9×9, 10 mines), Intermediate (16×16, 40 mines), and Expert (16×30, 99 mines) now dynamically rebuilds and resizes the board with full responsive CSS grid column layouts.
+  - Added dedicated `⚡ Hard Drop` button and spacebar shortcut to Block Puzzle (`/game/block-puzzle/`), instantly dropping and locking falling tetrominoes to the bottom of the well.
+  - Wired on-page control buttons (`Move left`, `Rotate`, `Move right`, `Hard drop`) in Block Puzzle to active game actions.
+
 ## [2.3.1] - 2026-11-22 19:20 IST
 
 ### Fixed

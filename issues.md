@@ -86,58 +86,38 @@ This document serves as the master tracking registry for defects, UI/UX regressi
 
 ---
 
+### 10. Overhaul 13 Remaining Generic Textarea Tools in Brain & Play
+- **Paths**:
+  - `/brain/auditory-reaction-time/`: Audio tone generator with ms-accurate reaction response.
+  - `/brain/brain-age-test/`: Multi-drill battery calculating functional brain age against cognitive norms.
+  - `/brain/color-blindness-test/`: 6-plate Ishihara pseudo-isochromatic test diagnosing Protan/Deutan deficiencies.
+  - `/brain/corsi-block-test/`: 9-block spatial span tapping drill testing spatial working memory.
+  - `/brain/digit-span-test/`: Miller's Law working memory drill testing sequential digit recall.
+  - `/brain/hearing-age-test/`: High-frequency audio sweep (8kHz - 20kHz) diagnosing auditory age threshold.
+  - `/brain/peripheral-vision-test/`: Central fixation cross with rapid peripheral dot detection across 4 visual quadrants.
+  - `/brain/pitch-perception-test/`: Two-tone frequency discrimination drill measuring just-noticeable difference (JND in Hz).
+  - `/brain/reading-speed-test/`: Standardized text passage with active reading timer calculating WPM and 4-question comprehension evaluation.
+  - `/brain/subitizing-test/`: Flash dot array (1-9 dots for 200ms) testing instant perceptual subitizing vs counting.
+  - `/brain/time-perception-test/`: 5s, 10s, 30s target interval reproduction drill measuring time compression bias.
+  - `/play/love-calculator/`: Name-pair compatibility engine with affinity %, harmonic metrics, and relationship badges.
+  - `/play/what-generation-am-i/`: Interactive birth year slider (1930–2026) categorizing generations (Gen Alpha to Silent) with cultural traits.
+- **Fix**: Replaced generic textarea boilerplate with dedicated visual workbenches and reactive listeners in `setupVisualPreviewSuites()` in `hivly-core-engine.js`.
+
+### 11. Dual Game Engine Conflict & Hard Mode / Difficulty Button Unresponsiveness
+- **Paths**: `/game/minesweeper/`, `/game/block-puzzle/`, `/game/2048/`, `/game/tic-tac-toe/`, `/game/snake/`, `/game/connect-four/`, `/game/hangman/`
+- **Issue**:
+  - Both `hivly-core-engine.js` and `hivly-game-engine.js` were attaching click handlers to the same games.
+  - In Minesweeper, `hivly-core-engine.js` hardcoded a 9x9 grid that overwrote `hivly-game-engine.js`'s multi-difficulty engine, causing the difficulty select (`Beginner`, `Intermediate`, `Expert`) to do nothing.
+  - In Block Puzzle, the on-page controls (`Move left`, `Rotate`, `Move right`, `Hard drop`) were unhandled by the engine, leaving the Hard Drop feature non-functional.
+  - In Connect Four, Tic-Tac-Toe, and Snake, duplicate listeners caused race conditions and double ticks.
+- **Fix**:
+  - Delegated `minesweeper`, `2048`, `tic-tac-toe`, `snake`, `connect-four`, and `hangman` cleanly to `hivly-game-engine.js` by adding early returns in `setupGamesSuite()` in `hivly-core-engine.js`.
+  - In Minesweeper, changing difficulty between Beginner (9x9, 10 mines), Intermediate (16x16, 40 mines), and Expert (16x30, 99 mines) now dynamically rebuilds and resizes the board with full responsive CSS grid column layouts.
+  - In Block Puzzle, added dedicated `⚡ Hard Drop` button and spacebar shortcut that drops the active tetromino to the bottom immediately and locks it, and wired all on-page buttons.
+
+---
+
 ## 🟡 Open Issues (Cataloged for Dedicated Implementation)
 
-The following 13 tools currently display a generic textarea input instead of a custom interactive drill or game board. They should each be overhauled with dedicated interactive interfaces:
+All reported and discovered tool issues and generic textarea tools have been completely resolved and verified!
 
-1. **Auditory Reaction Time Test** (`/brain/auditory-reaction-time/`):
-   - Current: Generic textarea.
-   - Required: Pure audio tone generator at random intervals (1–5 seconds) with millisecond-accuracy reaction time measurement on keypress/tap.
-
-2. **Brain Age Test** (`/brain/brain-age-test/`):
-   - Current: Generic textarea.
-   - Required: Multi-drill cognitive test battery (processing speed, short-term memory, reaction time) calculating an estimated brain age score against baseline norms.
-
-3. **Color Blindness Test** (`/brain/color-blindness-test/`):
-   - Current: Generic textarea.
-   - Required: Interactive Ishihara-style pseudo-isochromatic plates testing Red-Green (Protan/Deutan) and Blue-Yellow (Tritan) deficiencies with multiple choice input.
-
-4. **Corsi Block-Tapping Test** (`/brain/corsi-block-test/`):
-   - Current: Generic textarea.
-   - Required: 9-block spatial span test flashing random sequences of increasing length, measuring forward and backward spatial working memory span.
-
-5. **Digit Span Test** (`/brain/digit-span-test/`):
-   - Current: Generic textarea.
-   - Required: Sequential number presentation drill testing forward and backward auditory digit recall span (Miller's Law $7 \pm 2$).
-
-6. **Hearing Age Test** (`/brain/hearing-age-test/`):
-   - Current: Generic textarea.
-   - Required: Frequency sweep generator (8,000 Hz to 20,000 Hz) to determine high-frequency hearing cutoff and approximate physiological hearing age.
-
-7. **Peripheral Vision Test** (`/brain/peripheral-vision-test/`):
-   - Current: Generic textarea.
-   - Required: Central fixation point requiring continuous focus while detecting peripheral flashing stimuli at varying visual angles.
-
-8. **Pitch Perception Test** (`/brain/pitch-perception-test/`):
-   - Current: Generic textarea.
-   - Required: Two-tone frequency discrimination drill testing just-noticeable difference (JND) in Hertz between successive tones.
-
-9. **Reading Speed & Comprehension Test** (`/brain/reading-speed-test/`):
-   - Current: Generic textarea.
-   - Required: Standardized reading passage with start/stop timer calculating Words Per Minute (WPM), followed by a 4-question comprehension quiz.
-
-10. **Subitizing Test** (`/brain/subitizing-test/`):
-    - Current: Generic textarea.
-    - Required: Rapid visual dot array flashes (1 to 9 dots for 200ms) testing instant quantity perception vs. counting.
-
-11. **Time Perception Test** (`/brain/time-perception-test/`):
-    - Current: Generic textarea.
-    - Required: Target interval reproduction drill (e.g. estimate 5s, 10s, 30s without a clock) measuring overestimation/underestimation bias.
-
-12. **Love Calculator** (`/play/love-calculator/`):
-    - Current: Generic textarea.
-    - Required: Two-name romantic compatibility calculation with affinity percentages, astrological resonance, and fun relationship metrics.
-
-13. **What Generation Am I?** (`/play/what-generation-am-i/`):
-    - Current: Generic textarea.
-    - Required: Birth year selector providing instant generational categorization (Gen Alpha, Gen Z, Millennial, Gen X, Boomer, Silent) with cultural timeline milestones and traits.
