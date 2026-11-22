@@ -5,6 +5,24 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.3.3] - 2026-11-22 22:15 IST
+
+### Fixed
+* Complete Clock & Timer Suite Hydration & Interaction Overhaul (`dist/js/hivly-core-engine.js`, `tests/suite.test.js`):
+  - Completely overhauled `setupTimeSuite(ctx)` across all 15 tools under `/time/` ([#28](https://github.com/Fire162/hivly/issues/28)):
+    - **Stopwatch** (`/time/stopwatch/`): Centisecond-precision timer with dynamic lap time table, active lap recording, pause/resume, and reset.
+    - **Online Timer** (`/time/timer/`) & **Classroom Timer** (`/time/classroom-timer/`): Fixed preset chips (1m, 3m, 5m, 10m, 15m, 20m, 25m) with robust word-boundary matching, hours/minutes/seconds inputs, Start/Pause/Resume/Reset, and Web Audio chime alert.
+    - **Digital Clock** (`/time/digital-clock/`): Interactive 24-hour vs 12-hour AM/PM toggling, show/hide seconds checkbox, show/hide localized date checkbox, and fullscreen support.
+    - **Pomodoro Timer** (`/time/pomodoro-timer/`): Filtered mode tabs to focus, short break, and long break intervals, wired session counters, skip, reset, and configurable duration settings.
+    - **Alarm Clock** (`/time/alarm-clock/`): Real-time clock display, arm/disarm toggle with alarm time badges, tone selector, and preview tone generator via Web Audio API.
+    - **Metronome** (`/time/metronome/`): Reactive BPM slider (30–300), interactive tap tempo algorithm, ±1 BPM incremental buttons, beats-per-bar accents, and visual pulsating tempo dots.
+    - **Chess Clock** (`/time/chess-clock/`): Independent turn-switching player clocks, time increment per move, move counters, and tournament presets (Blitz, Rapid, Classical).
+    - **Egg Timer** (`/time/egg-timer/`) & **Bomb Timer** (`/time/bomb-timer/`): Interactive cooking presets (Soft, Medium, Hard) and dramatic bomb timer with ticking sound, arm/defuse toggle, and explosion cue.
+    - **Tabata & Interval Timers** (`/time/tabata-timer/`, `/time/interval-timer/`): Multi-set workout intervals with color-coded live phase status banners (Prepare, Work, Rest, Rest between sets) and countdown beeps.
+    - **World Clock** (`/time/world-clock/`): Multi-timezone clock engine, interactive city additions with instant localized time rendering, and individual city removal.
+  - Eliminated duplicate stacked time displays and prevented DOM destruction by directly binding to Astro pre-rendered Honeycomb elements.
+  - Added test suite #14 to `tests/suite.test.js` for continuous regression verification across all clock & timer tools.
+
 ## [2.3.2] - 2026-11-22 20:00 IST
 
 ### Added
