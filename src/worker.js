@@ -862,6 +862,35 @@ const TOOL_MAP = {
 };
 const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "color", "contact", "convert", "cook", "css", "date", "dev", "draw", "excel", "fence", "files", "finance", "font", "game", "health", "image", "invoice", "math", "pdf", "play", "print", "privacy", "proof", "qr", "resonance", "resume", "signature", "study", "terms", "test", "text", "time", "tools", "video"]);
 
+const RUM_SITE_TOKEN = "3fb837b3f5d84b468e07c455dc44c2c2";
+const BOT_UA_REGEX = /bot|crawl|spider|slurp|headless|scraper|phantom|archive\.org|facebookexternalhit|whatsapp|telegrambot/i;
+
+function injectWebAnalytics(response, request) {
+  if (typeof HTMLRewriter === 'undefined') return response;
+  if (!response || !response.headers) return response;
+  if (response.status >= 300 && response.status < 400) return response;
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('text/html')) {
+    return response;
+  }
+
+  const ua = request.headers.get('user-agent') || '';
+  // Avoid crawlers: if UA matches known bots/crawlers or Cloudflare verifiedBot, do not inject RUM
+  if (BOT_UA_REGEX.test(ua) || request.cf?.botManagement?.verifiedBot) {
+    return response;
+  }
+
+  const beaconScript = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${RUM_SITE_TOKEN}"}'></script>`;
+  return new HTMLRewriter()
+    .on('body', {
+      element(e) {
+        e.append(beaconScript, { html: true });
+      }
+    })
+    .transform(response);
+}
+
 function withSecurityHeaders(response) {
   if (!response) return response;
   const newHeaders = new Headers(response.headers);
@@ -880,7 +909,8 @@ export default {
   async fetch(request, env) {
     try {
       const resp = await this.handleFetch(request, env);
-      return withSecurityHeaders(resp);
+      const withSec = withSecurityHeaders(resp);
+      return injectWebAnalytics(withSec, request);
     } catch (err) {
       return withSecurityHeaders(new Response('500 Internal Server Error', { status: 500 }));
     }
