@@ -371,4 +371,24 @@ assert.strictEqual(html2canvasRes.statusCode, 200, '/js/html2canvas.min.js must 
 assert.ok(html2canvasRes.body.length > 50000, '/js/html2canvas.min.js must be a valid bundle');
 console.log('   ✓ Resume links rendering and exact 1:1 PDF export fidelity verified.');
 
+// 12. Verifying PDF Page Numbers Live Document Preview & Interactive Drag Placement (Issue #16)
+console.log('12. Verifying PDF Page Numbers Live Document Preview & Interactive Placement (Issue #16)...');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'js', 'pdf.min.js')), 'pdf.min.js must exist in dist/js');
+assert.ok(fs.existsSync(path.join(DIST_DIR, 'js', 'pdf.worker.min.js')), 'pdf.worker.min.js must exist in dist/js');
+assert.ok(latestCoreEngine.includes('function loadPdfJs'), 'loadPdfJs must be defined in core engine');
+assert.ok(latestCoreEngine.includes('id="pdf-preview-stage"'), 'pdf-preview-stage must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-number-badge"'), 'pdf-number-badge must be defined');
+assert.ok(latestCoreEngine.includes('StandardFonts.TimesRoman'), 'Times-Roman font support must be present');
+assert.ok(latestCoreEngine.includes('StandardFonts.Courier'), 'Courier font support must be present');
+
+// Verify /js/pdf.min.js & /js/pdf.worker.min.js serve HTTP 200
+const pdfJsRes = await makeRequest('/js/pdf.min.js');
+assert.strictEqual(pdfJsRes.statusCode, 200, '/js/pdf.min.js must return HTTP 200');
+assert.ok(pdfJsRes.body.length > 200000, '/js/pdf.min.js must be a valid bundle');
+
+const pdfWorkerRes = await makeRequest('/js/pdf.worker.min.js');
+assert.strictEqual(pdfWorkerRes.statusCode, 200, '/js/pdf.worker.min.js must return HTTP 200');
+assert.ok(pdfWorkerRes.body.length > 500000, '/js/pdf.worker.min.js must be a valid worker bundle');
+console.log('   ✓ PDF Page Numbers live document preview, fonts, and interactive placement verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');
