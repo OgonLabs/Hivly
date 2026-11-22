@@ -391,4 +391,23 @@ assert.strictEqual(pdfWorkerRes.statusCode, 200, '/js/pdf.worker.min.js must ret
 assert.ok(pdfWorkerRes.body.length > 500000, '/js/pdf.worker.min.js must be a valid worker bundle');
 console.log('   ✓ PDF Page Numbers live document preview, fonts, and interactive placement verified.');
 
+// 13. Verifying Full PDF Suite Interactive Previews, Controls & Canvas Stamping (Issue #18)
+console.log('13. Verifying Full PDF Suite Interactive Previews, Controls & Canvas Stamping (Issue #18)...');
+assert.ok(latestCoreEngine.includes('id="pdf-rot-grid"'), 'rotate-pdf visual grid must be defined');
+assert.ok(latestCoreEngine.includes('pdf-rot-all-cw'), 'rotate-pdf CW rotation must be defined');
+assert.ok(latestCoreEngine.includes('pdf-rot-single-btn'), 'rotate-pdf single page rotation must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-wm-badge"'), 'watermark-pdf draggable badge must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-wm-stage"'), 'watermark-pdf stage must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-crop-stage"'), 'crop-pdf stage must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-crop-box"'), 'crop-pdf visual box overlay must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-org-grid"'), 'organize-pdf interactive card grid must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-org-reverse"'), 'organize-pdf reverse order action must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-sig-stage"'), 'sign-pdf interactive stage must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-sig-canvas"'), 'sign-pdf drawing pad canvas must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-sig-badge"'), 'sign-pdf draggable badge must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-img-grid"'), 'pdf-to-image gallery grid must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-img-fmt"'), 'pdf-to-image format selector must be defined');
+assert.ok(latestCoreEngine.includes('id="pdf-img-scale"'), 'pdf-to-image scale selector must be defined');
+console.log('   ✓ Full PDF suite interactive previews, controls, and canvas stamping verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');
