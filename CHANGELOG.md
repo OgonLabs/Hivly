@@ -5,6 +5,19 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.7] - 2026-11-22 12:45 IST
+
+### Added
+* PDF Page Numbers Live Document Preview & Drag-and-Touch Placement (`dist/js/hivly-core-engine.js`, `/pdf/add-page-numbers/`):
+  - Built high-fidelity in-browser PDF page preview powered by standalone Mozilla PDF.js (`pdf.min.js` and `pdf.worker.min.js`) rendering actual uploaded PDF pages (Page 1 cover and Page 2 interior) with a quick toggle switcher ([#16](https://github.com/Fire162/hivly/issues/16), [#17](https://github.com/Fire162/hivly/pull/17)).
+  - Implemented interactive drag-and-touch placement: users can click/tap anywhere on the preview canvas to drop the page number badge or drag it freely with pointer/touch events across desktop and mobile devices.
+  - Added vertical center snap alignment guide (`snapLineX`) when dragging near the document center axis.
+  - Added 6 quick preset anchors (Top Left/Center/Right, Bottom Left/Center/Right) with adjustable edge margin slider.
+  - Added comprehensive font family support across all standard PDF fonts: Helvetica, Helvetica Bold, Times Roman, Times Roman Bold, Courier, Courier Bold.
+  - Added real-time font size slider (8pt to 36pt), color picker with 7 quick preset swatches (Charcoal, Navy, Gray, White, Ocean Blue, Crimson, Emerald), format selectors (`Page {n} of {total}`, `{n} / {total}`, `{n}`, `- {n} -`, `Page {n}`), custom starting number, and skip cover page toggle.
+* Bundled standalone `pdf.min.js` (369 KB) and `pdf.worker.min.js` (1.1 MB) into `dist/js/` with lazy loading via `loadPdfJs()`.
+* Added Section 12 automated regression tests in `tests/suite.test.js` validating bundle sizes, HTTP 200 responses, and font support.
+
 ## [2.2.6] - 2026-11-22 03:30 IST
 
 ### Fixed
