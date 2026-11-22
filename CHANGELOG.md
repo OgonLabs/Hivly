@@ -5,6 +5,14 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.9] - 2026-11-22 17:45 IST
+
+### Added
+* Cloudflare Web Analytics Edge Injection with Crawler Exclusion (`src/worker.js`):
+  - Injected official Cloudflare Web Analytics (RUM) beacon (`https://static.cloudflareinsights.com/beacon.min.js`) into all HTML document responses using streaming native `HTMLRewriter` ([#20](https://github.com/Fire162/hivly/issues/20), [#21](https://github.com/Fire162/hivly/pull/21)).
+  - Implemented crawler/bot exclusion: automatically bypasses beacon injection when request User-Agent matches search bots, crawlers, scrapers, or when flagged by Cloudflare `request.cf.botManagement.verifiedBot`.
+  - Enables real human unique user tracking on the Cloudflare Dashboard with zero cookies and 100% privacy compliance.
+
 ## [2.2.8] - 2026-11-22 17:15 IST
 
 ### Added
