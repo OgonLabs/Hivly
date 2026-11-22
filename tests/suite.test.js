@@ -410,4 +410,25 @@ assert.ok(latestCoreEngine.includes('id="pdf-img-fmt"'), 'pdf-to-image format se
 assert.ok(latestCoreEngine.includes('id="pdf-img-scale"'), 'pdf-to-image scale selector must be defined');
 console.log('   ✓ Full PDF suite interactive previews, controls, and canvas stamping verified.');
 
+// 14. Verifying Clock & Timer Interactive Suite and Direct Template Hydration (Issue #28)
+console.log('14. Verifying Clock & Timer Interactive Suite & Direct Template Hydration (Issue #28)...');
+assert.ok(latestCoreEngine.includes('function setupTimeSuite'), 'setupTimeSuite must be defined in core engine');
+assert.ok(latestCoreEngine.includes('sw-laps-box'), 'stopwatch laps box must be dynamically created');
+assert.ok(latestCoreEngine.includes('workout-banner'), 'workout banner must be defined for interval and tabata timers');
+assert.ok(latestCoreEngine.includes('playAlarmChime'), 'alarm chime audio synthesizer must be defined');
+assert.ok(latestCoreEngine.includes('playTone'), 'synthesizer web audio tone must be defined');
+assert.ok(latestCoreEngine.includes('\\b\\d+\\s*min\\b'), 'preset minutes regex must be correct');
+
+const timeTools = [
+  'timer', 'digital-clock', 'stopwatch', 'pomodoro-timer', 'alarm-clock',
+  'metronome', 'chess-clock', 'egg-timer', 'bomb-timer', 'sleep-timer',
+  'tabata-timer', 'interval-timer', 'classroom-timer', 'countdown-timer', 'world-clock'
+];
+for (const tool of timeTools) {
+  const res = await makeRequest(`/time/${tool}/`);
+  assert.strictEqual(res.statusCode, 200, `/time/${tool}/ must return HTTP 200`);
+  assert.ok(res.body.includes('astro-island'), `/time/${tool}/ must contain interactive island`);
+}
+console.log('   ✓ Clock & Timer interactive suite and 15 direct template hydrations verified.');
+
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');

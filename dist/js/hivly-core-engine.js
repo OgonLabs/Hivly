@@ -13105,1087 +13105,1422 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    // 1. Stopwatch
+    // ==========================================
+    // 1. STOPWATCH
+    // ==========================================
     if (ctx.path.includes('stopwatch')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div id="sw-display" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">00:00.00</div>
-            <div class="flex flex-wrap items-center justify-center gap-3">
-              <button id="sw-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95 transition-all">Start</button>
-              <button id="sw-lap-btn" type="button" disabled class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm opacity-50 hover:opacity-100 transition-all">Lap</button>
-              <button id="sw-reset-btn" type="button" disabled class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] font-bold text-sm opacity-50 hover:opacity-100 transition-all">Reset</button>
+      const display = island.querySelector('.tnum');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause') || (b.textContent || '').includes('Resume'));
+      const lapBtn = actionBtns.find(b => (b.textContent || '').includes('Lap'));
+      const resetBtn = actionBtns.find(b => (b.textContent || '').includes('Reset'));
+
+      let timer = null;
+      let startTime = 0;
+      let elapsed = 0;
+      let lastLapTime = 0;
+      let laps = [];
+
+      let lapsContainer = island.querySelector('#sw-laps-box');
+      if (!lapsContainer) {
+        lapsContainer = document.createElement('div');
+        lapsContainer.id = 'sw-laps-box';
+        lapsContainer.className = 'mt-6 hidden w-full max-w-md mx-auto';
+        lapsContainer.innerHTML = `
+          <div class="max-h-60 overflow-y-auto rounded-xl border border-[var(--rule)] bg-[var(--card)] p-2 divide-y divide-[var(--rule)]">
+            <div class="grid grid-cols-3 py-2 px-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
+              <span>Lap #</span><span>Lap Time</span><span class="text-right">Overall</span>
             </div>
-            <div id="sw-laps-container" class="w-full max-w-md hidden">
-              <div class="max-h-60 overflow-y-auto rounded-xl border border-[var(--rule)] bg-[var(--card)] p-2 divide-y divide-[var(--rule)]">
-                <div class="grid grid-cols-3 py-2 px-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
-                  <span>Lap #</span><span>Lap Time</span><span class="text-right">Overall</span>
-                </div>
-                <div id="sw-laps-list" class="divide-y divide-[var(--rule)] font-mono text-xs"></div>
-              </div>
-            </div>
+            <div id="sw-laps-list" class="divide-y divide-[var(--rule)] font-mono text-xs"></div>
           </div>
         `;
+        const card = island.querySelector('.overflow-hidden') || island;
+        card.appendChild(lapsContainer);
+      }
+      const lapsList = lapsContainer.querySelector('#sw-laps-list');
 
-        let timer = null;
-        let startTime = 0;
-        let elapsed = 0;
-        let laps = [];
-        let lastLapTime = 0;
+      function updateDisplay() {
+        if (display) display.textContent = formatTimeMS(elapsed);
+      }
 
-        const display = area.querySelector('#sw-display');
-        const startBtn = area.querySelector('#sw-start-btn');
-        const lapBtn = area.querySelector('#sw-lap-btn');
-        const resetBtn = area.querySelector('#sw-reset-btn');
-        const lapsContainer = area.querySelector('#sw-laps-container');
-        const lapsList = area.querySelector('#sw-laps-list');
-
+      if (startBtn) {
         startBtn.onclick = () => {
           if (!timer) {
             startTime = performance.now() - elapsed;
             timer = setInterval(() => {
               elapsed = performance.now() - startTime;
-              display.textContent = formatTimeMS(elapsed);
+              updateDisplay();
             }, 10);
-            startBtn.textContent = 'Pause';
-            startBtn.className = 'px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm shadow hover:border-[var(--accent)]';
-            lapBtn.disabled = false;
-            lapBtn.classList.remove('opacity-50');
-            resetBtn.disabled = false;
-            resetBtn.classList.remove('opacity-50');
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-pause inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>Pause
+            `;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-amber-500 text-white hover:opacity-90';
+            if (lapBtn) { lapBtn.disabled = false; lapBtn.classList.remove('opacity-50'); }
+            if (resetBtn) { resetBtn.disabled = false; resetBtn.classList.remove('opacity-50'); }
           } else {
             clearInterval(timer);
             timer = null;
-            startBtn.textContent = 'Resume';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
-            lapBtn.disabled = true;
-            lapBtn.classList.add('opacity-50');
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Resume
+            `;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-emerald-600 text-white hover:opacity-90';
           }
         };
+      }
 
+      if (lapBtn) {
         lapBtn.onclick = () => {
           if (!timer) return;
-          const lapDuration = elapsed - lastLapTime;
+          const lapTime = elapsed - lastLapTime;
           lastLapTime = elapsed;
-          laps.unshift({ num: laps.length + 1, lap: lapDuration, total: elapsed });
+          laps.unshift({ lapNum: laps.length + 1, lapTime, overall: elapsed });
           lapsContainer.classList.remove('hidden');
-          renderLaps();
+          if (lapsList) {
+            lapsList.innerHTML = laps.map(l => `
+              <div class="grid grid-cols-3 py-1.5 px-3">
+                <span class="font-semibold text-[var(--muted)]">Lap ${l.lapNum}</span>
+                <span class="text-[var(--ink)]">${formatTimeMS(l.lapTime)}</span>
+                <span class="text-right text-[var(--muted)]">${formatTimeMS(l.overall)}</span>
+              </div>
+            `).join('');
+          }
         };
+      }
 
+      if (resetBtn) {
         resetBtn.onclick = () => {
-          clearInterval(timer);
-          timer = null;
+          if (timer) { clearInterval(timer); timer = null; }
           elapsed = 0;
           lastLapTime = 0;
           laps = [];
-          display.textContent = '00:00.00';
-          startBtn.textContent = 'Start';
-          startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
-          lapBtn.disabled = true;
-          lapBtn.classList.add('opacity-50');
-          resetBtn.disabled = true;
-          resetBtn.classList.add('opacity-50');
+          updateDisplay();
+          if (startBtn) {
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start
+            `;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90';
+          }
+          if (lapBtn) { lapBtn.disabled = true; lapBtn.classList.add('opacity-50'); }
+          if (resetBtn) { resetBtn.disabled = true; resetBtn.classList.add('opacity-50'); }
           lapsContainer.classList.add('hidden');
-          lapsList.innerHTML = '';
+          if (lapsList) lapsList.innerHTML = '';
         };
-
-        function renderLaps() {
-          lapsList.innerHTML = laps.map(l => `
-            <div class="grid grid-cols-3 py-2 px-3 text-xs text-[var(--ink)]">
-              <span class="font-bold">#${l.num}</span>
-              <span class="text-[var(--accent-deep)]">${formatTimeMS(l.lap)}</span>
-              <span class="text-right text-[var(--muted)]">${formatTimeMS(l.total)}</span>
-            </div>
-          `).join('');
-        }
       }
       return;
     }
 
-    // 2. Timer (Countdown with Alarm)
+    // ==========================================
+    // 2. TIMER (Countdown with presets)
+    // ==========================================
     if (ctx.path.includes('/timer/') || ctx.path.endsWith('/timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div id="timer-display" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">05:00</div>
-            <div class="flex items-center gap-2" id="timer-inputs">
-              <input id="t-mins" type="number" min="0" max="99" value="5" class="w-16 p-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-center font-mono font-bold text-lg">
-              <span class="font-bold">m</span>
-              <input id="t-secs" type="number" min="0" max="59" value="0" class="w-16 p-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-center font-mono font-bold text-lg">
-              <span class="font-bold">s</span>
-            </div>
-            <div class="flex flex-wrap items-center justify-center gap-2">
-              ${[1, 3, 5, 10, 15, 25].map(m => `
-                <button type="button" data-m="${m}" class="t-preset-chip px-3 py-1 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">+${m}m</button>
-              `).join('')}
-            </div>
-            <div class="flex items-center gap-3">
-              <button id="timer-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Start</button>
-              <button id="timer-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] font-bold text-sm hover:text-[var(--ink)]">Reset</button>
-            </div>
-          </div>
-        `;
+      const display = island.querySelector('.tnum');
+      const hInp = island.querySelector('input[aria-label="Hours"]');
+      const mInp = island.querySelector('input[aria-label="Minutes"]');
+      const sInp = island.querySelector('input[aria-label="Seconds"]');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause') || (b.textContent || '').includes('Resume'));
+      const resetBtn = actionBtns.find(b => (b.textContent || '').includes('Reset'));
+      const presetBtns = actionBtns.filter(b => /\b\d+\s*min\b/i.test(b.textContent || ''));
 
-        let interval = null;
-        let remaining = 300;
+      let interval = null;
+      let remaining = 300; // default 5m
 
-        const display = area.querySelector('#timer-display');
-        const minsInp = area.querySelector('#t-mins');
-        const secsInp = area.querySelector('#t-secs');
-        const startBtn = area.querySelector('#timer-start-btn');
-        const resetBtn = area.querySelector('#timer-reset-btn');
+      function getInputsSecs() {
+        const h = parseInt((hInp && hInp.value) || '0', 10) || 0;
+        const m = parseInt((mInp && mInp.value) || '0', 10) || 0;
+        const s = parseInt((sInp && sInp.value) || '0', 10) || 0;
+        return h * 3600 + m * 60 + s;
+      }
 
-        function updateDisplay() {
-          display.textContent = formatSecs(remaining);
+      function updateDisplay() {
+        if (display) {
+          const h = Math.floor(remaining / 3600);
+          const m = Math.floor((remaining % 3600) / 60);
+          const s = remaining % 60;
+          display.textContent = h > 0
+            ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
+      }
 
-        area.querySelectorAll('.t-preset-chip').forEach(chip => {
-          chip.onclick = () => {
-            const addM = parseInt(chip.getAttribute('data-m'), 10);
-            minsInp.value = parseInt(minsInp.value || '0', 10) + addM;
-            remaining = (parseInt(minsInp.value, 10) * 60) + parseInt(secsInp.value || '0', 10);
-            updateDisplay();
+      [hInp, mInp, sInp].forEach(inp => {
+        if (inp) {
+          inp.oninput = () => {
+            if (!interval) {
+              remaining = getInputsSecs();
+              updateDisplay();
+            }
           };
-        });
+        }
+      });
 
-        minsInp.oninput = secsInp.oninput = () => {
-          remaining = (parseInt(minsInp.value || '0', 10) * 60) + parseInt(secsInp.value || '0', 10);
-          updateDisplay();
+      presetBtns.forEach(btn => {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          const match = (btn.textContent || '').match(/(\d+)\s*min/i);
+          if (match) {
+            const mins = parseInt(match[1], 10);
+            if (hInp) hInp.value = 0;
+            if (mInp) mInp.value = mins;
+            if (sInp) sInp.value = 0;
+            if (interval) { clearInterval(interval); interval = null; }
+            remaining = mins * 60;
+            updateDisplay();
+            if (startBtn) {
+              startBtn.innerHTML = `
+                <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start
+              `;
+            }
+          }
         };
+      });
 
+      if (startBtn) {
         startBtn.onclick = () => {
           if (!interval) {
-            if (remaining <= 0) remaining = (parseInt(minsInp.value || '0', 10) * 60) + parseInt(secsInp.value || '0', 10);
+            if (remaining <= 0) remaining = getInputsSecs();
             if (remaining <= 0) return;
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-pause inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>Pause
+            `;
             interval = setInterval(() => {
               remaining--;
               updateDisplay();
               if (remaining <= 0) {
                 clearInterval(interval);
                 interval = null;
-                startBtn.textContent = 'Start';
                 playAlarmChime();
-                alert('⏰ Time is Up!');
+                startBtn.innerHTML = `
+                  <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start
+                `;
               }
             }, 1000);
-            startBtn.textContent = 'Pause';
-            startBtn.className = 'px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm shadow hover:border-[var(--accent)]';
           } else {
             clearInterval(interval);
             interval = null;
-            startBtn.textContent = 'Resume';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Resume
+            `;
           }
         };
+      }
 
+      if (resetBtn) {
         resetBtn.onclick = () => {
-          clearInterval(interval);
-          interval = null;
-          remaining = (parseInt(minsInp.value || '0', 10) * 60) + parseInt(secsInp.value || '0', 10);
+          if (interval) { clearInterval(interval); interval = null; }
+          remaining = getInputsSecs() || 300;
           updateDisplay();
-          startBtn.textContent = 'Start';
-          startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+          if (startBtn) {
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start
+            `;
+          }
         };
       }
       return;
     }
 
-    // 3. Pomodoro Timer
-    if (ctx.path.includes('pomodoro-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div class="flex items-center gap-2 p-1 rounded-xl border border-[var(--rule)] bg-[var(--card)]">
-              <button id="pomo-focus" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all">Focus (25m)</button>
-              <button id="pomo-short" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] transition-all">Short Break (5m)</button>
-              <button id="pomo-long" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] transition-all">Long Break (15m)</button>
-            </div>
-            <div id="pomo-display" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">25:00</div>
-            <div class="flex items-center gap-3">
-              <button id="pomo-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Start Focus</button>
-              <button id="pomo-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] font-bold text-sm hover:text-[var(--ink)]">Reset</button>
-            </div>
-            <div class="text-xs text-[var(--muted)] flex items-center gap-1.5">
-              <span>Completed Sessions:</span>
-              <strong id="pomo-sessions-count" class="text-[var(--ink)] font-bold">0 🍅</strong>
-            </div>
-          </div>
-        `;
+    // ==========================================
+    // 3. DIGITAL CLOCK
+    // ==========================================
+    if (ctx.path.includes('digital-clock')) {
+      const display = island.querySelector('.tnum');
+      const dateP = island.querySelector('p.text-center');
+      const fullBtn = island.querySelector('button[aria-label="Fullscreen"]');
+      const btns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const btn24 = btns.find(b => (b.textContent || '').includes('24-hour'));
+      const btn12 = btns.find(b => (b.textContent || '').includes('12-hour'));
+      const checkboxes = Array.from(island.querySelectorAll('input[type="checkbox"]'));
+      const secCheckbox = checkboxes[0];
+      const dateCheckbox = checkboxes[1];
 
-        let mode = 'focus';
-        let remaining = 25 * 60;
-        let timer = null;
-        let sessions = 0;
+      let is24 = true;
+      let showSec = true;
+      let showDate = true;
 
-        const display = area.querySelector('#pomo-display');
-        const startBtn = area.querySelector('#pomo-start-btn');
-        const resetBtn = area.querySelector('#pomo-reset-btn');
-        const bFocus = area.querySelector('#pomo-focus');
-        const bShort = area.querySelector('#pomo-short');
-        const bLong = area.querySelector('#pomo-long');
-        const sessEl = area.querySelector('#pomo-sessions-count');
+      function updateClock() {
+        const now = new Date();
+        let h = now.getHours();
+        const m = String(now.getMinutes()).padStart(2, '0');
+        const s = String(now.getSeconds()).padStart(2, '0');
+        let ampm = '';
 
-        function setMode(m, secs) {
-          clearInterval(timer);
-          timer = null;
-          mode = m;
-          remaining = secs;
-          display.textContent = formatSecs(remaining);
-          startBtn.textContent = 'Start';
-          startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
-          [bFocus, bShort, bLong].forEach(b => b.className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] transition-all');
-          if (m === 'focus') bFocus.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all';
-          else if (m === 'short') bShort.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all';
-          else bLong.className = 'px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] transition-all';
+        if (!is24) {
+          ampm = h >= 12 ? ' PM' : ' AM';
+          h = h % 12 || 12;
         }
+        const hStr = is24 ? String(h).padStart(2, '0') : String(h);
+        if (display) {
+          display.textContent = (showSec ? `${hStr}:${m}:${s}` : `${hStr}:${m}`) + ampm;
+        }
+        if (dateP) {
+          dateP.textContent = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+          dateP.style.display = showDate ? '' : 'none';
+        }
+      }
 
-        bFocus.onclick = () => setMode('focus', 25 * 60);
-        bShort.onclick = () => setMode('short', 5 * 60);
-        bLong.onclick = () => setMode('long', 15 * 60);
+      if (btn24 && btn12) {
+        btn24.onclick = () => {
+          is24 = true;
+          btn24.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          btn24.setAttribute('aria-pressed', 'true');
+          btn12.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          btn12.setAttribute('aria-pressed', 'false');
+          updateClock();
+        };
+        btn12.onclick = () => {
+          is24 = false;
+          btn12.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
+          btn12.setAttribute('aria-pressed', 'true');
+          btn24.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
+          btn24.setAttribute('aria-pressed', 'false');
+          updateClock();
+        };
+      }
 
+      if (secCheckbox) {
+        secCheckbox.onchange = () => {
+          showSec = secCheckbox.checked;
+          updateClock();
+        };
+      }
+
+      if (dateCheckbox) {
+        dateCheckbox.onchange = () => {
+          showDate = dateCheckbox.checked;
+          updateClock();
+        };
+      }
+
+      if (fullBtn) {
+        fullBtn.onclick = () => {
+          const card = island.querySelector('.overflow-hidden') || island;
+          if (!document.fullscreenElement) {
+            if (card.requestFullscreen) card.requestFullscreen();
+          } else {
+            if (document.exitFullscreen) document.exitFullscreen();
+          }
+        };
+      }
+
+      setInterval(updateClock, 1000);
+      updateClock();
+      return;
+    }
+
+    // ==========================================
+    // 4. POMODORO TIMER
+    // ==========================================
+    if (ctx.path.includes('pomodoro-timer')) {
+      const modeSpans = Array.from(island.querySelectorAll('span.rounded-full.border')).filter(sp => {
+        const t = (sp.textContent || '').toLowerCase();
+        return t.includes('focus') || t.includes('break');
+      });
+      const subtitleP = island.querySelector('p.uppercase');
+      const display = island.querySelector('.tnum');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause') || (b.textContent || '').includes('Resume'));
+      const skipBtn = actionBtns.find(b => (b.textContent || '').includes('Skip'));
+      const resetBtn = actionBtns.find(b => (b.textContent || '').includes('Reset'));
+      const settingsBtn = actionBtns.find(b => (b.textContent || '').includes('Settings'));
+      const sessionCountSpan = island.querySelector('p.text-sm span.font-bold');
+
+      let currentMode = 'focus'; // 'focus', 'short', 'long'
+      let durations = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+      let remaining = durations.focus;
+      let interval = null;
+      let completedSessions = 0;
+
+      function updateDisplay() {
+        if (display) display.textContent = formatSecs(remaining);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        if (interval) { clearInterval(interval); interval = null; }
+        remaining = durations[mode];
+        updateDisplay();
+        if (subtitleP) subtitleP.textContent = mode === 'focus' ? 'Focus' : mode === 'short' ? 'Short break' : 'Long break';
+        modeSpans.forEach((sp, idx) => {
+          const modes = ['focus', 'short', 'long'];
+          const active = modes[idx] === mode;
+          sp.className = active
+            ? 'rounded-full border px-3 py-1 text-sm font-semibold border-[var(--accent)] bg-[var(--tint-amber)] text-[var(--ink)] cursor-pointer'
+            : 'rounded-full border px-3 py-1 text-sm font-semibold border-[var(--rule)] text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer';
+        });
+        if (startBtn) {
+          startBtn.innerHTML = `
+            <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start
+          `;
+        }
+      }
+
+      modeSpans.forEach((sp, idx) => {
+        sp.style.cursor = 'pointer';
+        sp.onclick = () => {
+          const modes = ['focus', 'short', 'long'];
+          setMode(modes[idx]);
+        };
+      });
+
+      if (startBtn) {
         startBtn.onclick = () => {
-          if (!timer) {
-            timer = setInterval(() => {
+          if (!interval) {
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-pause inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>Pause
+            `;
+            interval = setInterval(() => {
               remaining--;
-              display.textContent = formatSecs(remaining);
+              updateDisplay();
               if (remaining <= 0) {
-                clearInterval(timer);
-                timer = null;
+                clearInterval(interval);
+                interval = null;
                 playAlarmChime();
-                if (mode === 'focus') {
-                  sessions++;
-                  sessEl.textContent = `${sessions} 🍅`;
-                  alert('🎉 Focus session complete! Time for a break.');
-                  setMode('short', 5 * 60);
+                if (currentMode === 'focus') {
+                  completedSessions++;
+                  if (sessionCountSpan) sessionCountSpan.textContent = completedSessions.toString();
+                  setMode(completedSessions % 4 === 0 ? 'long' : 'short');
                 } else {
-                  alert('⚡ Break finished! Ready to focus?');
-                  setMode('focus', 25 * 60);
+                  setMode('focus');
                 }
               }
             }, 1000);
-            startBtn.textContent = 'Pause';
-            startBtn.className = 'px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm shadow hover:border-[var(--accent)]';
           } else {
-            clearInterval(timer);
-            timer = null;
-            startBtn.textContent = 'Resume';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+            clearInterval(interval);
+            interval = null;
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Resume
+            `;
           }
         };
+      }
 
-        resetBtn.onclick = () => setMode(mode, mode === 'focus' ? 25 * 60 : mode === 'short' ? 5 * 60 : 15 * 60);
+      if (skipBtn) {
+        skipBtn.onclick = () => {
+          if (currentMode === 'focus') {
+            setMode(completedSessions % 4 === 0 && completedSessions > 0 ? 'long' : 'short');
+          } else {
+            setMode('focus');
+          }
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => setMode(currentMode);
+      }
+
+      if (settingsBtn) {
+        settingsBtn.onclick = () => {
+          const f = prompt('Focus duration (minutes):', Math.round(durations.focus / 60));
+          if (f && !isNaN(f)) durations.focus = Math.max(1, parseInt(f, 10)) * 60;
+          const s = prompt('Short break duration (minutes):', Math.round(durations.short / 60));
+          if (s && !isNaN(s)) durations.short = Math.max(1, parseInt(s, 10)) * 60;
+          const l = prompt('Long break duration (minutes):', Math.round(durations.long / 60));
+          if (l && !isNaN(l)) durations.long = Math.max(1, parseInt(l, 10)) * 60;
+          setMode(currentMode);
+        };
       }
       return;
     }
 
-    // 4. Metronome
-    if (ctx.path.includes('metronome')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div class="text-xs uppercase font-bold text-[var(--muted)] tracking-wider">Tempo (BPM)</div>
-            <div id="metro-bpm-val" class="text-6xl font-black text-[var(--ink)] tabular-nums">120</div>
-            <div class="w-full max-w-xs space-y-2">
-              <input id="metro-slider" type="range" min="40" max="240" value="120" class="w-full accent-[var(--accent)]">
-              <div class="flex justify-between text-xs text-[var(--muted)] font-mono">
-                <span>40 Grave</span><span>120 Moderato</span><span>240 Prestissimo</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              ${[1, 2, 3, 4].map(b => `
-                <div id="metro-beat-${b}" class="w-4 h-4 rounded-full border border-[var(--rule)] bg-[var(--card)] transition-all"></div>
-              `).join('')}
-            </div>
-            <div class="flex items-center gap-3">
-              <button id="metro-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90 active:scale-95">Start</button>
-              <button id="metro-tap-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-bold text-sm active:scale-95 transition-all">Tap Tempo</button>
-            </div>
-          </div>
-        `;
+    // ==========================================
+    // 5. ALARM CLOCK
+    // ==========================================
+    if (ctx.path.includes('alarm-clock')) {
+      const display = island.querySelector('.tnum');
+      const timeInp = island.querySelector('input[type="time"]');
+      const toneSelect = island.querySelector('select');
+      const btns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const setBtn = btns.find(b => (b.textContent || '').includes('Set alarm') || (b.textContent || '').includes('Cancel'));
+      const previewBtn = btns.find(b => (b.textContent || '').includes('Preview'));
 
-        let bpm = 120;
-        let isRunning = false;
-        let timer = null;
-        let currentBeat = 0;
-        let tapTimes = [];
+      let alarmTime = '07:00';
+      let isArmed = false;
+      let alarmSounding = false;
 
-        const bpmVal = area.querySelector('#metro-bpm-val');
-        const slider = area.querySelector('#metro-slider');
-        const startBtn = area.querySelector('#metro-start-btn');
-        const tapBtn = area.querySelector('#metro-tap-btn');
-        const dots = [1, 2, 3, 4].map(b => area.querySelector(`#metro-beat-${b}`));
+      function updateClock() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2, '0');
+        const m = String(now.getMinutes()).padStart(2, '0');
+        const s = String(now.getSeconds()).padStart(2, '0');
+        if (display) display.textContent = `${h}:${m}:${s}`;
 
-        function setBpm(val) {
-          bpm = Math.max(40, Math.min(240, Math.round(val)));
-          bpmVal.textContent = bpm;
-          slider.value = bpm;
-          if (isRunning) restartTimer();
+        if (isArmed && `${h}:${m}` === alarmTime && !alarmSounding) {
+          alarmSounding = true;
+          playAlarmChime();
+          const ringInterval = setInterval(() => {
+            if (!alarmSounding) { clearInterval(ringInterval); return; }
+            playAlarmChime();
+          }, 1500);
+          setTimeout(() => {
+            alert(`⏰ Alarm! It is now ${alarmTime}`);
+            alarmSounding = false;
+          }, 200);
         }
+      }
 
-        slider.oninput = (e) => setBpm(e.target.value);
+      if (timeInp) {
+        timeInp.onchange = () => { alarmTime = timeInp.value; };
+      }
 
-        function tick() {
-          dots.forEach((d, i) => {
-            if (i === currentBeat) {
-              d.className = 'w-4 h-4 rounded-full bg-[var(--accent)] scale-125 transition-all';
-            } else {
-              d.className = 'w-4 h-4 rounded-full border border-[var(--rule)] bg-[var(--card)] transition-all';
-            }
-          });
+      if (previewBtn) {
+        previewBtn.onclick = (e) => {
+          e.preventDefault();
+          const tone = (toneSelect && toneSelect.value) || 'classic';
+          if (tone === 'chime') playAlarmChime();
+          else if (tone === 'beeps') { playTone(880, 'square', 0.1, 0.3); setTimeout(() => playTone(880, 'square', 0.1, 0.3), 150); }
+          else playTone(523.25, 'triangle', 0.35, 0.3);
+        };
+      }
 
-          if (currentBeat === 0) playTone(880, 'sine', 0.08, 0.3);
-          else playTone(440, 'sine', 0.05, 0.15);
-
-          currentBeat = (currentBeat + 1) % 4;
-        }
-
-        function restartTimer() {
-          clearInterval(timer);
-          const intervalMs = (60 / bpm) * 1000;
-          timer = setInterval(tick, intervalMs);
-        }
-
-        startBtn.onclick = () => {
-          if (!isRunning) {
-            isRunning = true;
-            currentBeat = 0;
-            tick();
-            restartTimer();
-            startBtn.textContent = 'Stop';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm shadow';
+      if (setBtn) {
+        setBtn.onclick = (e) => {
+          e.preventDefault();
+          isArmed = !isArmed;
+          if (isArmed) {
+            alarmTime = (timeInp && timeInp.value) || '07:00';
+            setBtn.innerHTML = `
+              <svg class="lucide lucide-check inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>Alarm Set (${alarmTime})
+            `;
+            setBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-emerald-600 text-white hover:opacity-90';
           } else {
-            isRunning = false;
-            clearInterval(timer);
-            timer = null;
-            dots.forEach(d => d.className = 'w-4 h-4 rounded-full border border-[var(--rule)] bg-[var(--card)] transition-all');
-            startBtn.textContent = 'Start';
-            startBtn.className = 'px-6 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow';
+            alarmSounding = false;
+            setBtn.innerHTML = `
+              <svg class="lucide lucide-alarm-clock inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path></svg>Set alarm
+            `;
+            setBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90';
           }
         };
+      }
 
-        tapBtn.onclick = () => {
+      setInterval(updateClock, 1000);
+      updateClock();
+      return;
+    }
+
+    // ==========================================
+    // 6. METRONOME
+    // ==========================================
+    if (ctx.path.includes('metronome')) {
+      const bpmDisplay = island.querySelector('.tnum');
+      const dots = Array.from(island.querySelectorAll('.mt-6 span.rounded-full'));
+      const slowerBtn = island.querySelector('button[aria-label="Slower"]');
+      const fasterBtn = island.querySelector('button[aria-label="Faster"]');
+      const slider = island.querySelector('input[type="range"]');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Stop'));
+      const tapBtn = actionBtns.find(b => (b.textContent || '').includes('Tap'));
+      const beatsSelect = island.querySelector('select');
+
+      let bpm = 100;
+      let isPlaying = false;
+      let timer = null;
+      let currentBeat = 0;
+      let beatsPerBar = 4;
+      let tapTimes = [];
+
+      function updateBpm(val) {
+        bpm = Math.max(30, Math.min(300, val));
+        if (bpmDisplay) bpmDisplay.textContent = bpm.toString();
+        if (slider) slider.value = bpm;
+        if (isPlaying) {
+          clearInterval(timer);
+          timer = setInterval(tick, (60 / bpm) * 1000);
+        }
+      }
+
+      function tick() {
+        const isAccent = currentBeat === 0;
+        playTone(isAccent ? 1200 : 750, 'sine', 0.05, isAccent ? 0.4 : 0.2);
+
+        dots.forEach((dot, idx) => {
+          if (idx === currentBeat) {
+            dot.className = isAccent
+              ? 'h-4 w-4 rounded-full transition-colors bg-[var(--accent)] scale-125'
+              : 'h-4 w-4 rounded-full transition-colors bg-[var(--ink)] scale-110';
+          } else {
+            dot.className = 'h-4 w-4 rounded-full transition-colors bg-[var(--rule)]';
+          }
+        });
+
+        currentBeat = (currentBeat + 1) % beatsPerBar;
+      }
+
+      if (slider) {
+        slider.oninput = () => updateBpm(parseInt(slider.value, 10));
+      }
+      if (slowerBtn) {
+        slowerBtn.onclick = () => updateBpm(bpm - 1);
+      }
+      if (fasterBtn) {
+        fasterBtn.onclick = () => updateBpm(bpm + 1);
+      }
+
+      if (beatsSelect) {
+        beatsSelect.onchange = () => {
+          beatsPerBar = parseInt(beatsSelect.value, 10) || 4;
+          currentBeat = 0;
+        };
+      }
+
+      if (tapBtn) {
+        tapBtn.onclick = (e) => {
+          e.preventDefault();
           const now = performance.now();
           tapTimes.push(now);
           if (tapTimes.length > 4) tapTimes.shift();
           if (tapTimes.length >= 2) {
-            let diffs = [];
-            for (let i = 1; i < tapTimes.length; i++) diffs.push(tapTimes[i] - tapTimes[i - 1]);
-            const avgDiff = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-            setBpm(60000 / avgDiff);
+            const intervals = [];
+            for (let i = 1; i < tapTimes.length; i++) {
+              intervals.push(tapTimes[i] - tapTimes[i - 1]);
+            }
+            const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+            if (avg > 150 && avg < 3000) {
+              updateBpm(Math.round(60000 / avg));
+            }
+          }
+        };
+      }
+
+      if (startBtn) {
+        startBtn.onclick = () => {
+          isPlaying = !isPlaying;
+          if (isPlaying) {
+            currentBeat = 0;
+            tick();
+            timer = setInterval(tick, (60 / bpm) * 1000);
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-square inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>Stop
+            `;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-rose-600 text-white hover:opacity-90';
+          } else {
+            clearInterval(timer);
+            timer = null;
+            startBtn.innerHTML = `
+              <svg class="lucide lucide-play inline w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start
+            `;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90';
+            dots.forEach(d => { d.className = 'h-4 w-4 rounded-full transition-colors bg-[var(--rule)]'; });
           }
         };
       }
       return;
     }
 
-    // 5. Chess Clock
+    // ==========================================
+    // 7. CHESS CLOCK
+    // ==========================================
     if (ctx.path.includes('chess-clock')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-4">
-            <div class="flex items-center gap-2 mb-2">
-              ${['3+2', '5+0', '10+0', '15+10'].map(tc => `
-                <button type="button" data-tc="${tc}" class="chess-tc-btn px-3 py-1 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">${tc}</button>
-              `).join('')}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl">
-              <button id="chess-p1-btn" type="button" class="h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all">
-                <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Player 1 (White)</span>
-                <span id="chess-p1-time" class="text-5xl font-black font-mono text-[var(--ink)] tabular-nums mt-2">05:00</span>
-                <span id="chess-p1-status" class="text-[11px] font-bold mt-2 text-emerald-600">YOUR TURN</span>
-              </button>
-              <button id="chess-p2-btn" type="button" class="h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all">
-                <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Player 2 (Black)</span>
-                <span id="chess-p2-time" class="text-5xl font-black font-mono text-[var(--ink)] tabular-nums mt-2">05:00</span>
-                <span id="chess-p2-status" class="text-[11px] font-bold mt-2 text-[var(--muted)]">WAITING</span>
-              </button>
-            </div>
-            <div class="flex items-center gap-3 pt-2">
-              <button id="chess-pause-btn" type="button" class="px-5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--ink)]">Pause</button>
-              <button id="chess-reset-btn" type="button" class="px-5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
-            </div>
-          </div>
-        `;
+      const btnB = island.querySelector('button[aria-label*="Player B"]') || island.querySelectorAll('button[aria-label*="clock"]')[0];
+      const btnA = island.querySelector('button[aria-label*="Player A"]') || island.querySelectorAll('button[aria-label*="clock"]')[1];
+      const resetBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Reset'));
+      const minInp = island.querySelector('input[max="180"]');
+      const incInp = island.querySelector('input[max="60"]');
+      const presetSelect = island.querySelector('select');
 
-        let p1Time = 300;
-        let p2Time = 300;
-        let increment = 0;
-        let activePlayer = 0;
-        let timer = null;
+      let timeA = 300, timeB = 300;
+      let inc = 3;
+      let movesA = 0, movesB = 0;
+      let activePlayer = null; // 'A' or 'B'
+      let timer = null;
 
-        const p1Btn = area.querySelector('#chess-p1-btn');
-        const p2Btn = area.querySelector('#chess-p2-btn');
-        const p1Display = area.querySelector('#chess-p1-time');
-        const p2Display = area.querySelector('#chess-p2-time');
-        const p1Status = area.querySelector('#chess-p1-status');
-        const p2Status = area.querySelector('#chess-p2-status');
-        const pauseBtn = area.querySelector('#chess-pause-btn');
-        const resetBtn = area.querySelector('#chess-reset-btn');
-
-        function setTimeControl(mins, inc) {
-          clearInterval(timer);
-          timer = null;
-          activePlayer = 0;
-          p1Time = p2Time = mins * 60;
-          increment = inc;
-          p1Display.textContent = formatSecs(p1Time);
-          p2Display.textContent = formatSecs(p2Time);
-          p1Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
-          p2Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
-          p1Status.textContent = 'CLICK TO START';
-          p2Status.textContent = 'WAITING';
+      function renderClocks() {
+        if (btnA) {
+          const spTime = btnA.querySelector('.tnum');
+          const spMoves = btnA.querySelector('span:last-child');
+          if (spTime) spTime.textContent = formatSecs(timeA);
+          if (spMoves) spMoves.textContent = `${movesA} moves`;
+          btnA.className = activePlayer === 'A'
+            ? 'flex w-full flex-col items-center justify-center rounded-2xl border px-4 py-8 transition-colors sm:py-12 border-[var(--accent)] bg-[var(--tint-amber)] shadow-lg'
+            : 'flex w-full flex-col items-center justify-center rounded-2xl border px-4 py-8 transition-colors sm:py-12 border-[var(--rule)] bg-[var(--card)]';
         }
-
-        area.querySelectorAll('.chess-tc-btn').forEach(btn => {
-          btn.onclick = () => {
-            const parts = btn.getAttribute('data-tc').split('+');
-            setTimeControl(parseInt(parts[0], 10), parseInt(parts[1], 10));
-          };
-        });
-
-        function switchTurn(toPlayer) {
-          playTone(600, 'square', 0.04, 0.2);
-          if (activePlayer === 1) p1Time += increment;
-          if (activePlayer === 2) p2Time += increment;
-
-          activePlayer = toPlayer;
-          clearInterval(timer);
-
-          if (activePlayer === 1) {
-            p1Btn.className = 'h-44 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
-            p2Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
-            p1Status.textContent = 'RUNNING';
-            p2Status.textContent = 'WAITING';
-          } else {
-            p2Btn.className = 'h-44 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
-            p1Btn.className = 'h-44 rounded-2xl border-2 border-[var(--rule)] bg-[var(--card)] opacity-60 flex flex-col items-center justify-center p-6 text-center select-none active:scale-98 transition-all';
-            p2Status.textContent = 'RUNNING';
-            p1Status.textContent = 'WAITING';
-          }
-
-          timer = setInterval(() => {
-            if (activePlayer === 1) {
-              p1Time--;
-              p1Display.textContent = formatSecs(p1Time);
-              if (p1Time <= 0) {
-                clearInterval(timer);
-                playAlarmChime();
-                p1Status.textContent = 'TIME OUT!';
-                alert('Black wins on time!');
-              }
-            } else if (activePlayer === 2) {
-              p2Time--;
-              p2Display.textContent = formatSecs(p2Time);
-              if (p2Time <= 0) {
-                clearInterval(timer);
-                playAlarmChime();
-                p2Status.textContent = 'TIME OUT!';
-                alert('White wins on time!');
-              }
-            }
-          }, 1000);
+        if (btnB) {
+          const spTime = btnB.querySelector('.tnum');
+          const spMoves = btnB.querySelector('span:last-child');
+          if (spTime) spTime.textContent = formatSecs(timeB);
+          if (spMoves) spMoves.textContent = `${movesB} moves`;
+          btnB.className = activePlayer === 'B'
+            ? 'flex w-full flex-col items-center justify-center rounded-2xl border px-4 py-8 transition-colors sm:py-12 rotate-180 border-[var(--accent)] bg-[var(--tint-amber)] shadow-lg'
+            : 'flex w-full flex-col items-center justify-center rounded-2xl border px-4 py-8 transition-colors sm:py-12 rotate-180 border-[var(--rule)] bg-[var(--card)]';
         }
-
-        p1Btn.onclick = () => { if (activePlayer === 1 || activePlayer === 0) switchTurn(2); };
-        p2Btn.onclick = () => { if (activePlayer === 2 || activePlayer === 0) switchTurn(1); };
-        pauseBtn.onclick = () => {
-          clearInterval(timer);
-          timer = null;
-          p1Status.textContent = 'PAUSED';
-          p2Status.textContent = 'PAUSED';
-        };
-        resetBtn.onclick = () => setTimeControl(5, 0);
       }
-      return;
-    }
 
-    // 6. Bomb Timer
-    if (ctx.path.includes('bomb-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div id="bomb-icon-box" class="text-7xl transition-transform duration-200">💣</div>
-            <div id="bomb-display" class="text-6xl font-mono font-black text-rose-500 tabular-nums tracking-wider">00:30</div>
-            <div class="flex items-center gap-2">
-              ${[10, 30, 60, 120].map(s => `
-                <button type="button" data-s="${s}" class="bomb-sec-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">${s}s</button>
-              `).join('')}
-            </div>
-            <div class="flex items-center gap-3">
-              <button id="bomb-ignite-btn" type="button" class="px-6 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm shadow-lg hover:bg-rose-700 active:scale-95 transition-all">Ignite Fuse</button>
-              <button id="bomb-defuse-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Defuse / Reset</button>
-            </div>
-          </div>
-        `;
-
-        let remaining = 30;
-        let timer = null;
-        const iconBox = area.querySelector('#bomb-icon-box');
-        const display = area.querySelector('#bomb-display');
-        const igniteBtn = area.querySelector('#bomb-ignite-btn');
-        const defuseBtn = area.querySelector('#bomb-defuse-btn');
-
-        area.querySelectorAll('.bomb-sec-btn').forEach(btn => {
-          btn.onclick = () => {
-            clearInterval(timer);
-            timer = null;
-            remaining = parseInt(btn.getAttribute('data-s'), 10);
-            display.textContent = formatSecs(remaining);
-            iconBox.textContent = '💣';
-            igniteBtn.textContent = 'Ignite Fuse';
-          };
-        });
-
-        igniteBtn.onclick = () => {
-          if (!timer) {
-            igniteBtn.textContent = 'Ticking...';
-            timer = setInterval(() => {
-              remaining--;
-              display.textContent = formatSecs(remaining);
-              playTone(remaining <= 5 ? 1200 : 800, 'square', 0.05, 0.2);
-              iconBox.style.transform = `scale(${1 + ((30 - Math.min(30, remaining)) / 50)})`;
-
-              if (remaining <= 0) {
-                clearInterval(timer);
-                timer = null;
-                iconBox.textContent = '💥';
-                iconBox.style.transform = 'scale(1.5)';
-                playTone(150, 'sawtooth', 0.8, 0.4);
-                display.textContent = 'BOOM!';
-                igniteBtn.textContent = 'Ignite Again';
-              }
-            }, 1000);
+      function switchTurn(to) {
+        if (timer) clearInterval(timer);
+        activePlayer = to;
+        renderClocks();
+        timer = setInterval(() => {
+          if (activePlayer === 'A') {
+            timeA--;
+            if (timeA <= 0) { timeA = 0; clearInterval(timer); alert('Time out! Player B wins!'); }
+          } else if (activePlayer === 'B') {
+            timeB--;
+            if (timeB <= 0) { timeB = 0; clearInterval(timer); alert('Time out! Player A wins!'); }
           }
-        };
-
-        defuseBtn.onclick = () => {
-          clearInterval(timer);
-          timer = null;
-          remaining = 30;
-          display.textContent = '00:30';
-          iconBox.textContent = '💣';
-          iconBox.style.transform = 'scale(1)';
-          igniteBtn.textContent = 'Ignite Fuse';
-        };
-      }
-      return;
-    }
-
-    // 7. Egg Timer
-    if (ctx.path.includes('egg-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div class="text-6xl">🥚</div>
-            <div id="egg-display" class="text-6xl font-mono font-black text-amber-500 tabular-nums">06:30</div>
-            <div class="grid grid-cols-3 gap-2 w-full max-w-sm">
-              <button id="egg-soft" type="button" class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center text-xs font-bold hover:border-amber-500">
-                <div>Soft (Runny)</div>
-                <div class="text-amber-500 font-mono mt-1">04:30</div>
-              </button>
-              <button id="egg-med" type="button" class="p-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-center text-xs font-bold">
-                <div>Medium (Jammy)</div>
-                <div class="text-amber-500 font-mono mt-1">06:30</div>
-              </button>
-              <button id="egg-hard" type="button" class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center text-xs font-bold hover:border-amber-500">
-                <div>Hard Boiled</div>
-                <div class="text-amber-500 font-mono mt-1">09:30</div>
-              </button>
-            </div>
-            <div class="flex items-center gap-3">
-              <button id="egg-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm shadow hover:bg-amber-600">Start Boiling</button>
-              <button id="egg-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
-            </div>
-          </div>
-        `;
-
-        let remaining = 390;
-        let timer = null;
-        const display = area.querySelector('#egg-display');
-        const startBtn = area.querySelector('#egg-start-btn');
-        const resetBtn = area.querySelector('#egg-reset-btn');
-        const bSoft = area.querySelector('#egg-soft');
-        const bMed = area.querySelector('#egg-med');
-        const bHard = area.querySelector('#egg-hard');
-
-        function setEgg(sec, activeBtn) {
-          clearInterval(timer);
-          timer = null;
-          remaining = sec;
-          display.textContent = formatSecs(remaining);
-          startBtn.textContent = 'Start Boiling';
-          [bSoft, bMed, bHard].forEach(b => b.className = 'p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center text-xs font-bold hover:border-amber-500');
-          activeBtn.className = 'p-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-center text-xs font-bold';
-        }
-
-        bSoft.onclick = () => setEgg(270, bSoft);
-        bMed.onclick = () => setEgg(390, bMed);
-        bHard.onclick = () => setEgg(570, bHard);
-
-        startBtn.onclick = () => {
-          if (!timer) {
-            timer = setInterval(() => {
-              remaining--;
-              display.textContent = formatSecs(remaining);
-              if (remaining <= 0) {
-                clearInterval(timer);
-                timer = null;
-                playAlarmChime();
-                alert('🍳 Eggs are ready! Transfer to ice bath.');
-                startBtn.textContent = 'Start Boiling';
-              }
-            }, 1000);
-            startBtn.textContent = 'Pause';
-          } else {
-            clearInterval(timer);
-            timer = null;
-            startBtn.textContent = 'Resume';
-          }
-        };
-
-        resetBtn.onclick = () => setEgg(390, bMed);
-      }
-      return;
-    }
-
-    // 8. Tabata & Interval Timer
-    if (ctx.path.includes('tabata-timer') || ctx.path.includes('interval-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div id="tabata-badge" class="px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
-              WORK (20s)
-            </div>
-            <div id="tabata-display" class="text-7xl font-mono font-black text-[var(--ink)] tabular-nums">20</div>
-            <div id="tabata-round-text" class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Round 1 of 8</div>
-            <div class="flex items-center gap-3">
-              <button id="tabata-start-btn" type="button" class="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow hover:bg-emerald-700 active:scale-95">Start Workout</button>
-              <button id="tabata-reset-btn" type="button" class="px-6 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
-            </div>
-          </div>
-        `;
-
-        let currentRound = 1;
-        const totalRounds = 8;
-        let isWork = true;
-        let secRemaining = 20;
-        let timer = null;
-
-        const badge = area.querySelector('#tabata-badge');
-        const display = area.querySelector('#tabata-display');
-        const roundText = area.querySelector('#tabata-round-text');
-        const startBtn = area.querySelector('#tabata-start-btn');
-        const resetBtn = area.querySelector('#tabata-reset-btn');
-
-        function updateUI() {
-          display.textContent = secRemaining;
-          roundText.textContent = `Round ${currentRound} of ${totalRounds}`;
-          if (isWork) {
-            badge.className = 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 border border-emerald-500/30';
-            badge.textContent = 'WORK';
-          } else {
-            badge.className = 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-600 border border-amber-500/30';
-            badge.textContent = 'REST';
-          }
-        }
-
-        startBtn.onclick = () => {
-          if (!timer) {
-            timer = setInterval(() => {
-              secRemaining--;
-              if (secRemaining <= 3 && secRemaining > 0) playTone(440, 'sine', 0.08, 0.2);
-              if (secRemaining < 0) {
-                playTone(880, 'sine', 0.25, 0.3);
-                if (isWork) {
-                  isWork = false;
-                  secRemaining = 10;
-                } else {
-                  isWork = true;
-                  currentRound++;
-                  if (currentRound > totalRounds) {
-                    clearInterval(timer);
-                    timer = null;
-                    playAlarmChime();
-                    badge.className = 'px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-500/15 text-blue-600 border border-blue-500/30';
-                    badge.textContent = 'COMPLETED!';
-                    startBtn.textContent = 'Start Again';
-                    return;
-                  }
-                  secRemaining = 20;
-                }
-              }
-              updateUI();
-            }, 1000);
-            startBtn.textContent = 'Pause';
-          } else {
-            clearInterval(timer);
-            timer = null;
-            startBtn.textContent = 'Resume';
-          }
-        };
-
-        resetBtn.onclick = () => {
-          clearInterval(timer);
-          timer = null;
-          currentRound = 1;
-          isWork = true;
-          secRemaining = 20;
-          updateUI();
-          startBtn.textContent = 'Start Workout';
-        };
-      }
-      return;
-    }
-
-    // 9. Digital Clock
-    if (ctx.path.includes('digital-clock')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
-            <div id="clock-time" class="text-6xl sm:text-7xl font-mono font-black text-[var(--ink)] tabular-nums tracking-wider">--:--:--</div>
-            <div id="clock-date" class="text-sm font-semibold text-[var(--muted)]">Loading Date...</div>
-            <div class="flex items-center gap-3 pt-4">
-              <button id="clock-mode-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)]">24-Hour</button>
-              <button id="clock-sec-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)]">Toggle Seconds</button>
-            </div>
-          </div>
-        `;
-
-        let is24 = false;
-        let showSec = true;
-        const timeEl = area.querySelector('#clock-time');
-        const dateEl = area.querySelector('#clock-date');
-        const modeBtn = area.querySelector('#clock-mode-btn');
-        const secBtn = area.querySelector('#clock-sec-btn');
-
-        modeBtn.onclick = () => {
-          is24 = !is24;
-          modeBtn.textContent = is24 ? '12-Hour' : '24-Hour';
-        };
-
-        secBtn.onclick = () => { showSec = !showSec; };
-
-        function updateClock() {
-          const now = new Date();
-          let h = now.getHours();
-          const m = String(now.getMinutes()).padStart(2, '0');
-          const s = String(now.getSeconds()).padStart(2, '0');
-          let ampm = '';
-
-          if (!is24) {
-            ampm = h >= 12 ? ' PM' : ' AM';
-            h = h % 12 || 12;
-          }
-          const hStr = String(h).padStart(2, '0');
-          timeEl.textContent = (showSec ? `${hStr}:${m}:${s}` : `${hStr}:${m}`) + ampm;
-          dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        }
-
-        setInterval(updateClock, 1000);
-        updateClock();
-      }
-      return;
-    }
-
-    // 10. Alarm Clock
-    if (ctx.path.includes('alarm-clock')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <div id="ac-cur-time" class="text-5xl font-mono font-bold text-[var(--ink)] tabular-nums">--:--:--</div>
-            <div class="flex items-center gap-2">
-              <input id="ac-alarm-time" type="time" class="px-4 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-mono font-bold text-lg">
-              <button id="ac-set-btn" type="button" class="px-6 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm shadow hover:opacity-90">Set Alarm</button>
-            </div>
-            <div id="ac-status-badge" class="text-xs text-[var(--muted)] font-medium">No active alarm set</div>
-          </div>
-        `;
-
-        let alarmTime = null;
-        let alarmFired = false;
-        const curTimeEl = area.querySelector('#ac-cur-time');
-        const alarmInput = area.querySelector('#ac-alarm-time');
-        const setBtn = area.querySelector('#ac-set-btn');
-        const statusBadge = area.querySelector('#ac-status-badge');
-
-        setBtn.onclick = () => {
-          if (!alarmTime) {
-            if (!alarmInput.value) return;
-            alarmTime = alarmInput.value;
-            alarmFired = false;
-            statusBadge.textContent = `🔔 Alarm set for ${alarmTime}`;
-            statusBadge.className = 'text-xs text-emerald-600 font-bold';
-            setBtn.textContent = 'Cancel Alarm';
-          } else {
-            alarmTime = null;
-            statusBadge.textContent = 'No active alarm set';
-            statusBadge.className = 'text-xs text-[var(--muted)] font-medium';
-            setBtn.textContent = 'Set Alarm';
-          }
-        };
-
-        setInterval(() => {
-          const now = new Date();
-          const cur = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-          curTimeEl.textContent = cur;
-
-          if (alarmTime && !alarmFired) {
-            const curHM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            if (curHM === alarmTime) {
-              alarmFired = true;
-              playAlarmChime();
-              alert(`⏰ WAKE UP! Alarm for ${alarmTime}`);
-            }
-          }
+          renderClocks();
         }, 1000);
       }
+
+      if (btnA) {
+        btnA.onclick = () => {
+          if (activePlayer === 'A' || activePlayer === null) {
+            if (activePlayer === 'A') { timeA += inc; movesA++; }
+            switchTurn('B');
+          }
+        };
+      }
+      if (btnB) {
+        btnB.onclick = () => {
+          if (activePlayer === 'B' || activePlayer === null) {
+            if (activePlayer === 'B') { timeB += inc; movesB++; }
+            switchTurn('A');
+          }
+        };
+      }
+
+      if (presetSelect) {
+        presetSelect.onchange = () => {
+          const val = presetSelect.value;
+          if (val.includes('1+0')) { timeA = timeB = 60; inc = 0; }
+          else if (val.includes('3+0')) { timeA = timeB = 180; inc = 0; }
+          else if (val.includes('3+2')) { timeA = timeB = 180; inc = 2; }
+          else if (val.includes('5+0')) { timeA = timeB = 300; inc = 0; }
+          else if (val.includes('5+3')) { timeA = timeB = 300; inc = 3; }
+          else if (val.includes('10+0')) { timeA = timeB = 600; inc = 0; }
+          else if (val.includes('15+10')) { timeA = timeB = 900; inc = 10; }
+          else if (val.includes('30+0')) { timeA = timeB = 1800; inc = 0; }
+          if (minInp) minInp.value = Math.floor(timeA / 60);
+          if (incInp) incInp.value = inc;
+          if (timer) { clearInterval(timer); timer = null; }
+          activePlayer = null;
+          movesA = movesB = 0;
+          renderClocks();
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          if (timer) { clearInterval(timer); timer = null; }
+          const m = parseInt((minInp && minInp.value) || '5', 10) || 5;
+          inc = parseInt((incInp && incInp.value) || '3', 10) || 0;
+          timeA = timeB = m * 60;
+          movesA = movesB = 0;
+          activePlayer = null;
+          renderClocks();
+        };
+      }
       return;
     }
 
-    // 11. World Clock
+    // ==========================================
+    // 8. EGG TIMER
+    // ==========================================
+    if (ctx.path.includes('egg-timer')) {
+      const presetBtns = Array.from(island.querySelectorAll('button[aria-pressed]'));
+      const display = island.querySelector('.tnum');
+      const mInp = island.querySelector('input[aria-label="Minutes"]');
+      const sInp = island.querySelector('input[aria-label="Seconds"]');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme') && !presetBtns.includes(b));
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause'));
+      const resetBtn = actionBtns.find(b => (b.textContent || '').includes('Reset'));
+
+      let remaining = 9 * 60; // 9 min default (medium)
+      let interval = null;
+
+      function updateDisplay() {
+        if (display) display.textContent = formatSecs(remaining);
+      }
+
+      presetBtns.forEach((btn, idx) => {
+        btn.onclick = () => {
+          presetBtns.forEach(b => {
+            b.className = 'flex flex-col items-center gap-1 rounded-xl border px-3 py-4 text-center transition-colors border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)]';
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.className = 'flex flex-col items-center gap-1 rounded-xl border px-3 py-4 text-center transition-colors border-[var(--accent)] bg-[var(--tint-amber)]';
+          btn.setAttribute('aria-pressed', 'true');
+          const mins = idx === 0 ? 6 : idx === 1 ? 9 : 12;
+          if (mInp) mInp.value = mins;
+          if (sInp) sInp.value = 0;
+          if (interval) { clearInterval(interval); interval = null; }
+          remaining = mins * 60;
+          updateDisplay();
+          if (startBtn) startBtn.innerHTML = `Start`;
+        };
+      });
+
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (!interval) {
+            if (remaining <= 0) {
+              const m = parseInt((mInp && mInp.value) || '9', 10);
+              const s = parseInt((sInp && sInp.value) || '0', 10);
+              remaining = m * 60 + s;
+            }
+            startBtn.innerHTML = `Pause`;
+            interval = setInterval(() => {
+              remaining--;
+              updateDisplay();
+              if (remaining <= 0) {
+                clearInterval(interval);
+                interval = null;
+                playAlarmChime();
+                startBtn.innerHTML = `Start`;
+                alert('🍳 Your eggs are perfectly cooked!');
+              }
+            }, 1000);
+          } else {
+            clearInterval(interval);
+            interval = null;
+            startBtn.innerHTML = `Resume`;
+          }
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          if (interval) { clearInterval(interval); interval = null; }
+          const m = parseInt((mInp && mInp.value) || '9', 10);
+          const s = parseInt((sInp && sInp.value) || '0', 10);
+          remaining = m * 60 + s;
+          updateDisplay();
+          if (startBtn) startBtn.innerHTML = `Start`;
+        };
+      }
+      return;
+    }
+
+    // ==========================================
+    // 9. BOMB TIMER
+    // ==========================================
+    if (ctx.path.includes('bomb-timer')) {
+      const display = island.querySelector('.tnum');
+      const mInp = island.querySelector('input[aria-label="Minutes"]');
+      const sInp = island.querySelector('input[aria-label="Seconds"]');
+      const presetBtns = Array.from(island.querySelectorAll('button')).filter(b => /^\d+:\d+$/.test((b.textContent || '').trim()));
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Arm') || (b.textContent || '').includes('Defuse'));
+      const muteBtn = island.querySelector('button[aria-label*="Mute"]') || Array.from(island.querySelectorAll('button')).find(b => b.querySelector('svg') && !b.textContent.trim());
+
+      let remaining = 30;
+      let interval = null;
+      let isMuted = false;
+
+      function updateDisplay() {
+        if (display) display.textContent = formatSecs(remaining);
+      }
+
+      if (muteBtn) {
+        muteBtn.onclick = () => {
+          isMuted = !isMuted;
+          muteBtn.classList.toggle('text-rose-500', isMuted);
+        };
+      }
+
+      presetBtns.forEach(btn => {
+        btn.onclick = () => {
+          const parts = btn.textContent.trim().split(':');
+          const m = parseInt(parts[0], 10) || 0;
+          const s = parseInt(parts[1], 10) || 0;
+          if (mInp) mInp.value = m;
+          if (sInp) sInp.value = s;
+          if (interval) { clearInterval(interval); interval = null; }
+          remaining = m * 60 + s;
+          updateDisplay();
+        };
+      });
+
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (!interval) {
+            if (remaining <= 0) {
+              const m = parseInt((mInp && mInp.value) || '0', 10);
+              const s = parseInt((sInp && sInp.value) || '30', 10);
+              remaining = m * 60 + s;
+            }
+            startBtn.innerHTML = `Defuse`;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-rose-600 text-white hover:opacity-90 animate-pulse';
+            interval = setInterval(() => {
+              remaining--;
+              updateDisplay();
+              if (!isMuted) {
+                playTone(remaining <= 5 ? 1200 : 800, 'square', 0.04, 0.25);
+              }
+              if (remaining <= 0) {
+                clearInterval(interval);
+                interval = null;
+                playTone(150, 'sawtooth', 0.8, 0.5);
+                display.textContent = '💥 BOOM!';
+                startBtn.innerHTML = `Re-arm`;
+                startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90';
+              }
+            }, 1000);
+          } else {
+            clearInterval(interval);
+            interval = null;
+            startBtn.innerHTML = `Arm the timer`;
+            startBtn.className = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90';
+          }
+        };
+      }
+      return;
+    }
+
+    // ==========================================
+    // 10. SLEEP TIMER
+    // ==========================================
+    if (ctx.path.includes('sleep-timer')) {
+      const display = island.querySelector('.tnum');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const presetBtns = actionBtns.filter(b => /\b\d+\s*min\b/i.test(b.textContent || ''));
+      const minInp = island.querySelector('input[type="number"]');
+      const fadeCheckbox = island.querySelector('input[type="checkbox"]');
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause'));
+      const resetBtn = actionBtns.find(b => (b.textContent || '').includes('Reset'));
+      const card = island.querySelector('.overflow-hidden') || island;
+
+      let remaining = 20 * 60;
+      let total = 20 * 60;
+      let interval = null;
+
+      function updateDisplay() {
+        if (display) display.textContent = formatSecs(remaining);
+        if (fadeCheckbox && fadeCheckbox.checked && total > 0) {
+          const ratio = Math.max(0.2, remaining / total);
+          card.style.opacity = ratio.toFixed(2);
+        } else {
+          card.style.opacity = '1';
+        }
+      }
+
+      presetBtns.forEach(btn => {
+        btn.onclick = () => {
+          presetBtns.forEach(b => {
+            b.className = 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]';
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.className = 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors border-[var(--accent)] bg-[var(--tint-amber)] text-[var(--ink)]';
+          btn.setAttribute('aria-pressed', 'true');
+          const m = parseInt(btn.textContent, 10) || 20;
+          if (minInp) minInp.value = m;
+          if (interval) { clearInterval(interval); interval = null; }
+          remaining = total = m * 60;
+          updateDisplay();
+        };
+      });
+
+      if (minInp) {
+        minInp.oninput = () => {
+          const m = parseInt(minInp.value, 10) || 20;
+          if (!interval) { remaining = total = m * 60; updateDisplay(); }
+        };
+      }
+
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (!interval) {
+            if (remaining <= 0) remaining = total = (parseInt((minInp && minInp.value) || '20', 10) * 60);
+            startBtn.innerHTML = `Pause`;
+            interval = setInterval(() => {
+              remaining--;
+              updateDisplay();
+              if (remaining <= 0) {
+                clearInterval(interval);
+                interval = null;
+                playTone(440, 'sine', 0.5, 0.2);
+                startBtn.innerHTML = `Start`;
+              }
+            }, 1000);
+          } else {
+            clearInterval(interval);
+            interval = null;
+            startBtn.innerHTML = `Resume`;
+          }
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          if (interval) { clearInterval(interval); interval = null; }
+          remaining = total = (parseInt((minInp && minInp.value) || '20', 10) * 60);
+          card.style.opacity = '1';
+          updateDisplay();
+          if (startBtn) startBtn.innerHTML = `Start`;
+        };
+      }
+      return;
+    }
+
+    // ==========================================
+    // 11. TABATA TIMER
+    // ==========================================
+    if (ctx.path.includes('tabata-timer')) {
+      const inputs = Array.from(island.querySelectorAll('input[type="number"]'));
+      const prepInp = inputs[0];
+      const workInp = inputs[1];
+      const restInp = inputs[2];
+      const roundsInp = inputs[3];
+      const classicBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Classic'));
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Stop'));
+      const totalTimeSpan = island.querySelector('p span.font-bold, div.mt-6 span.font-bold:last-child');
+
+      function calculateTotal() {
+        const prep = parseInt((prepInp && prepInp.value) || '10', 10) || 0;
+        const work = parseInt((workInp && workInp.value) || '20', 10) || 0;
+        const rest = parseInt((restInp && restInp.value) || '10', 10) || 0;
+        const rounds = parseInt((roundsInp && roundsInp.value) || '8', 10) || 0;
+        const total = prep + (work + rest) * rounds;
+        if (totalTimeSpan) totalTimeSpan.textContent = formatSecs(total);
+        return { prep, work, rest, rounds, total };
+      }
+
+      inputs.forEach(inp => { if (inp) inp.oninput = calculateTotal; });
+      if (classicBtn) {
+        classicBtn.onclick = () => {
+          if (prepInp) prepInp.value = 10;
+          if (workInp) workInp.value = 20;
+          if (restInp) restInp.value = 10;
+          if (roundsInp) roundsInp.value = 8;
+          calculateTotal();
+        };
+      }
+
+      let workoutInterval = null;
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (!workoutInterval) {
+            const { prep, work, rest, rounds } = calculateTotal();
+            let phase = prep > 0 ? 'prepare' : 'work';
+            let currentRound = 1;
+            let phaseRemaining = phase === 'prepare' ? prep : work;
+
+            let banner = island.querySelector('#workout-banner');
+            if (!banner) {
+              banner = document.createElement('div');
+              banner.id = 'workout-banner';
+              banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-2xl transition-all shadow-lg';
+              startBtn.parentElement.appendChild(banner);
+            }
+
+            const updateBanner = () => {
+              if (phase === 'prepare') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-amber-500/20 text-amber-500 border-2 border-amber-500';
+                banner.innerHTML = `PREPARE<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              } else if (phase === 'work') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-emerald-500/20 text-emerald-500 border-2 border-emerald-500 animate-pulse';
+                banner.innerHTML = `WORK (Round ${currentRound}/${rounds})<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              } else if (phase === 'rest') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-blue-500/20 text-blue-500 border-2 border-blue-500';
+                banner.innerHTML = `REST (Round ${currentRound}/${rounds})<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              }
+            };
+
+            updateBanner();
+            playTone(880, 'sine', 0.2, 0.3);
+            startBtn.innerHTML = `Stop Workout`;
+
+            workoutInterval = setInterval(() => {
+              phaseRemaining--;
+              if (phaseRemaining <= 0) {
+                if (phase === 'prepare') {
+                  phase = 'work';
+                  phaseRemaining = work;
+                  playTone(1200, 'triangle', 0.3, 0.4);
+                } else if (phase === 'work') {
+                  if (currentRound >= rounds) {
+                    clearInterval(workoutInterval);
+                    workoutInterval = null;
+                    banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-emerald-600 text-white';
+                    banner.innerHTML = `🎉 WORKOUT COMPLETE!`;
+                    playAlarmChime();
+                    startBtn.innerHTML = `Start Tabata`;
+                    return;
+                  }
+                  phase = 'rest';
+                  phaseRemaining = rest;
+                  playTone(440, 'sine', 0.3, 0.3);
+                } else if (phase === 'rest') {
+                  currentRound++;
+                  phase = 'work';
+                  phaseRemaining = work;
+                  playTone(1200, 'triangle', 0.3, 0.4);
+                }
+              } else if (phaseRemaining <= 3) {
+                playTone(600, 'sine', 0.08, 0.2);
+              }
+              updateBanner();
+            }, 1000);
+          } else {
+            clearInterval(workoutInterval);
+            workoutInterval = null;
+            const banner = island.querySelector('#workout-banner');
+            if (banner) banner.remove();
+            startBtn.innerHTML = `Start Tabata`;
+          }
+        };
+      }
+      return;
+    }
+
+    // ==========================================
+    // 12. INTERVAL TIMER
+    // ==========================================
+    if (ctx.path.includes('interval-timer')) {
+      const inputs = Array.from(island.querySelectorAll('input[type="number"]'));
+      const prepInp = inputs[0];
+      const workInp = inputs[1];
+      const restInp = inputs[2];
+      const roundsInp = inputs[3];
+      const setsInp = inputs[4];
+      const restSetsInp = inputs[5];
+      const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Stop'));
+      const totalTimeSpan = island.querySelector('p span.font-bold, div.mt-6 span.font-bold:last-child');
+
+      function calculateTotal() {
+        const prep = parseInt((prepInp && prepInp.value) || '10', 10) || 0;
+        const work = parseInt((workInp && workInp.value) || '30', 10) || 0;
+        const rest = parseInt((restInp && restInp.value) || '15', 10) || 0;
+        const rounds = parseInt((roundsInp && roundsInp.value) || '8', 10) || 0;
+        const sets = parseInt((setsInp && setsInp.value) || '1', 10) || 0;
+        const restSets = parseInt((restSetsInp && restSetsInp.value) || '60', 10) || 0;
+        const setDuration = (work + rest) * rounds;
+        const total = prep + setDuration * sets + (sets > 1 ? restSets * (sets - 1) : 0);
+        if (totalTimeSpan) totalTimeSpan.textContent = formatSecs(total);
+        return { prep, work, rest, rounds, sets, restSets, total };
+      }
+
+      inputs.forEach(inp => { if (inp) inp.oninput = calculateTotal; });
+
+      let workoutInterval = null;
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (!workoutInterval) {
+            const { prep, work, rest, rounds, sets, restSets } = calculateTotal();
+            let phase = prep > 0 ? 'prepare' : 'work';
+            let currentSet = 1;
+            let currentRound = 1;
+            let phaseRemaining = phase === 'prepare' ? prep : work;
+
+            let banner = island.querySelector('#workout-banner');
+            if (!banner) {
+              banner = document.createElement('div');
+              banner.id = 'workout-banner';
+              banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-2xl transition-all shadow-lg';
+              startBtn.parentElement.appendChild(banner);
+            }
+
+            const updateBanner = () => {
+              if (phase === 'prepare') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-amber-500/20 text-amber-500 border-2 border-amber-500';
+                banner.innerHTML = `PREPARE<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              } else if (phase === 'work') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-emerald-500/20 text-emerald-500 border-2 border-emerald-500 animate-pulse';
+                banner.innerHTML = `WORK (Set ${currentSet}/${sets} · Round ${currentRound}/${rounds})<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              } else if (phase === 'rest') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-blue-500/20 text-blue-500 border-2 border-blue-500';
+                banner.innerHTML = `REST (Set ${currentSet}/${sets} · Round ${currentRound}/${rounds})<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              } else if (phase === 'set_rest') {
+                banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-purple-500/20 text-purple-500 border-2 border-purple-500';
+                banner.innerHTML = `REST BETWEEN SETS<div class="text-6xl font-black mt-2 font-mono">${phaseRemaining}s</div>`;
+              }
+            };
+
+            updateBanner();
+            playTone(880, 'sine', 0.2, 0.3);
+            startBtn.innerHTML = `Stop Workout`;
+
+            workoutInterval = setInterval(() => {
+              phaseRemaining--;
+              if (phaseRemaining <= 0) {
+                if (phase === 'prepare') {
+                  phase = 'work';
+                  phaseRemaining = work;
+                  playTone(1200, 'triangle', 0.3, 0.4);
+                } else if (phase === 'work') {
+                  if (currentRound >= rounds) {
+                    if (currentSet >= sets) {
+                      clearInterval(workoutInterval);
+                      workoutInterval = null;
+                      banner.className = 'mt-6 p-6 rounded-2xl text-center font-bold text-3xl bg-emerald-600 text-white';
+                      banner.innerHTML = `🎉 WORKOUT COMPLETE!`;
+                      playAlarmChime();
+                      startBtn.innerHTML = `Start workout`;
+                      return;
+                    } else {
+                      currentSet++;
+                      currentRound = 1;
+                      phase = 'set_rest';
+                      phaseRemaining = restSets;
+                      playTone(500, 'sine', 0.4, 0.3);
+                    }
+                  } else {
+                    phase = 'rest';
+                    phaseRemaining = rest;
+                    playTone(440, 'sine', 0.3, 0.3);
+                  }
+                } else if (phase === 'rest' || phase === 'set_rest') {
+                  if (phase === 'rest') currentRound++;
+                  phase = 'work';
+                  phaseRemaining = work;
+                  playTone(1200, 'triangle', 0.3, 0.4);
+                }
+              } else if (phaseRemaining <= 3) {
+                playTone(600, 'sine', 0.08, 0.2);
+              }
+              updateBanner();
+            }, 1000);
+          } else {
+            clearInterval(workoutInterval);
+            workoutInterval = null;
+            const banner = island.querySelector('#workout-banner');
+            if (banner) banner.remove();
+            startBtn.innerHTML = `Start workout`;
+          }
+        };
+      }
+      return;
+    }
+
+    // ==========================================
+    // 13. CLASSROOM TIMER
+    // ==========================================
+    if (ctx.path.includes('classroom-timer')) {
+      const display = island.querySelector('.tnum');
+      const mInp = island.querySelector('input[aria-label="Minutes"]');
+      const sInp = island.querySelector('input[aria-label="Seconds"]');
+      const actionBtns = Array.from(island.querySelectorAll('button')).filter(b => !b.id.includes('theme'));
+      const presetBtns = actionBtns.filter(b => /\b\d+\s*min\b/i.test(b.textContent || ''));
+      const startBtn = actionBtns.find(b => (b.textContent || '').includes('Start') || (b.textContent || '').includes('Pause'));
+      const resetBtn = actionBtns.find(b => (b.textContent || '').includes('Reset'));
+      const fullBtn = island.querySelector('button[aria-label*="Fullscreen"]') || actionBtns.find(b => b.querySelector('svg') && !b.textContent.trim());
+
+      let remaining = 300;
+      let interval = null;
+
+      function updateDisplay() {
+        if (display) display.textContent = formatSecs(remaining);
+      }
+
+      presetBtns.forEach(btn => {
+        btn.onclick = () => {
+          const m = parseInt(btn.textContent, 10) || 5;
+          if (mInp) mInp.value = m;
+          if (sInp) sInp.value = 0;
+          if (interval) { clearInterval(interval); interval = null; }
+          remaining = m * 60;
+          updateDisplay();
+          if (startBtn) startBtn.innerHTML = `Start`;
+        };
+      });
+
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (!interval) {
+            if (remaining <= 0) {
+              const m = parseInt((mInp && mInp.value) || '5', 10);
+              const s = parseInt((sInp && sInp.value) || '0', 10);
+              remaining = m * 60 + s;
+            }
+            startBtn.innerHTML = `Pause`;
+            interval = setInterval(() => {
+              remaining--;
+              updateDisplay();
+              if (remaining <= 0) {
+                clearInterval(interval);
+                interval = null;
+                playAlarmChime();
+                startBtn.innerHTML = `Start`;
+              }
+            }, 1000);
+          } else {
+            clearInterval(interval);
+            interval = null;
+            startBtn.innerHTML = `Resume`;
+          }
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          if (interval) { clearInterval(interval); interval = null; }
+          const m = parseInt((mInp && mInp.value) || '5', 10);
+          const s = parseInt((sInp && sInp.value) || '0', 10);
+          remaining = m * 60 + s;
+          updateDisplay();
+          if (startBtn) startBtn.innerHTML = `Start`;
+        };
+      }
+
+      if (fullBtn) {
+        fullBtn.onclick = () => {
+          const card = island.querySelector('.overflow-hidden') || island;
+          if (!document.fullscreenElement) {
+            if (card.requestFullscreen) card.requestFullscreen();
+          } else {
+            if (document.exitFullscreen) document.exitFullscreen();
+          }
+        };
+      }
+      return;
+    }
+
+    // ==========================================
+    // 14. COUNTDOWN TIMER (Event Countdown)
+    // ==========================================
+    if (ctx.path.includes('countdown-timer')) {
+      const nameInp = island.querySelector('input[placeholder="Launch day"]');
+      const dateInp = island.querySelector('input[type="datetime-local"]');
+      const resetBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Reset'));
+      const titleP = island.querySelector('p.text-lg');
+      const statBoxes = Array.from(island.querySelectorAll('.grid-cols-2 .tnum, .sm\\:grid-cols-4 .tnum'));
+      const [dEl, hEl, mEl, sEl] = statBoxes;
+
+      let targetTime = new Date(Date.now() + 7 * 86400 * 1000);
+      if (dateInp && dateInp.value) {
+        const parsed = new Date(dateInp.value);
+        if (!isNaN(parsed.getTime())) targetTime = parsed;
+      }
+
+      function updateCountdown() {
+        const now = Date.now();
+        const diff = Math.max(0, targetTime.getTime() - now);
+        const days = Math.floor(diff / (86400 * 1000));
+        const hours = Math.floor((diff % (86400 * 1000)) / (3600 * 1000));
+        const mins = Math.floor((diff % (3600 * 1000)) / (60 * 1000));
+        const secs = Math.floor((diff % (60 * 1000)) / 1000);
+
+        if (dEl) dEl.textContent = days.toString();
+        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+        if (mEl) mEl.textContent = String(mins).padStart(2, '0');
+        if (sEl) sEl.textContent = String(secs).padStart(2, '0');
+      }
+
+      if (nameInp && titleP) {
+        nameInp.oninput = () => {
+          titleP.innerHTML = `
+            <svg class="lucide lucide-calendar-clock inline w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 14v2.2l1.6 1"></path><circle cx="16" cy="16" r="6"></circle></svg>${nameInp.value || 'My event'}
+          `;
+        };
+      }
+
+      if (dateInp) {
+        dateInp.onchange = () => {
+          const parsed = new Date(dateInp.value);
+          if (!isNaN(parsed.getTime())) {
+            targetTime = parsed;
+            updateCountdown();
+          }
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          targetTime = new Date(Date.now() + 7 * 86400 * 1000);
+          if (dateInp) {
+            const iso = targetTime.toISOString().slice(0, 16);
+            dateInp.value = iso;
+          }
+          if (nameInp) nameInp.value = 'My event';
+          if (titleP) {
+            titleP.innerHTML = `
+              <svg class="lucide lucide-calendar-clock inline w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 14v2.2l1.6 1"></path><circle cx="16" cy="16" r="6"></circle></svg>My event
+            `;
+          }
+          updateCountdown();
+        };
+      }
+
+      setInterval(updateCountdown, 1000);
+      updateCountdown();
+      return;
+    }
+
+    // ==========================================
+    // 15. WORLD CLOCK
+    // ==========================================
     if (ctx.path.includes('world-clock')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        const cities = [
-          { name: 'London', tz: 'Europe/London' },
-          { name: 'New York', tz: 'America/New_York' },
-          { name: 'Tokyo', tz: 'Asia/Tokyo' },
-          { name: 'Sydney', tz: 'Australia/Sydney' },
-          { name: 'Paris', tz: 'Europe/Paris' },
-          { name: 'Dubai', tz: 'Asia/Dubai' },
-          { name: 'Mumbai (IST)', tz: 'Asia/Kolkata' },
-          { name: 'UTC', tz: 'UTC' }
-        ];
+      const localTimeEl = island.querySelector('.rounded-xl .tnum');
+      const localDateEl = island.querySelector('.rounded-xl p:last-child');
+      const selectEl = island.querySelector('select');
+      const ul = island.querySelector('ul');
 
-        area.innerHTML = `
-          <div class="p-6 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-              ${cities.map((c, i) => `
-                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] space-y-1">
-                  <div class="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">${c.name}</div>
-                  <div id="wc-time-${i}" class="text-2xl font-mono font-black text-[var(--ink)] tabular-nums">--:--:--</div>
-                  <div id="wc-date-${i}" class="text-[10px] text-[var(--muted)]">--</div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
+      function updateWorldClocks() {
+        const now = new Date();
+        if (localTimeEl) {
+          const h = String(now.getHours()).padStart(2, '0');
+          const m = String(now.getMinutes()).padStart(2, '0');
+          const s = String(now.getSeconds()).padStart(2, '0');
+          localTimeEl.textContent = `${h}:${m}:${s}`;
+        }
+        if (localDateEl) {
+          localDateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+        }
 
-        function updateWorldClocks() {
-          const now = new Date();
-          cities.forEach((c, i) => {
-            const timeEl = area.querySelector(`#wc-time-${i}`);
-            const dateEl = area.querySelector(`#wc-date-${i}`);
-            if (timeEl && dateEl) {
-              timeEl.textContent = now.toLocaleTimeString('en-US', { timeZone: c.tz, hour12: false });
-              dateEl.textContent = now.toLocaleDateString('en-US', { timeZone: c.tz, month: 'short', day: 'numeric', weekday: 'short' });
+        if (ul) {
+          Array.from(ul.children).forEach(li => {
+            const city = li.querySelector('p.truncate') ? li.querySelector('p.truncate').textContent.trim() : '';
+            const timeSpan = li.querySelector('.tnum');
+            const dateP = li.querySelector('p.text-xs');
+            const tz = li.dataset.tz || (city === 'New York' ? 'America/New_York' : city === 'London' ? 'Europe/London' : city === 'Tokyo' ? 'Asia/Tokyo' : city === 'Dubai' ? 'Asia/Dubai' : null);
+            if (tz && timeSpan) {
+              try {
+                const optTime = { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+                timeSpan.textContent = new Intl.DateTimeFormat([], optTime).format(now);
+                if (dateP) {
+                  const optDate = { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' };
+                  dateP.textContent = new Intl.DateTimeFormat([], optDate).format(now);
+                }
+              } catch (_) {}
             }
           });
         }
-
-        setInterval(updateWorldClocks, 1000);
-        updateWorldClocks();
       }
-      return;
-    }
 
-    // 12. Classroom Timer
-    if (ctx.path.includes('classroom-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-8 text-center space-y-6">
-            <div class="text-xs uppercase font-extrabold text-[var(--accent-deep)] tracking-widest">Classroom Focus Clock</div>
-            <div id="class-display" class="text-7xl sm:text-8xl font-black font-mono text-[var(--ink)] tabular-nums tracking-widest">10:00</div>
-            <div class="flex flex-wrap items-center justify-center gap-2">
-              ${[1, 2, 5, 10, 15, 20, 30].map(m => `
-                <button type="button" data-m="${m}" class="class-m-btn px-4 py-2 rounded-xl text-sm font-extrabold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-all">${m} min</button>
-              `).join('')}
-            </div>
-            <div class="flex items-center gap-3 pt-2">
-              <button id="class-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-extrabold text-base shadow-lg hover:opacity-90 active:scale-95">Start Clock</button>
-              <button id="class-reset-btn" type="button" class="px-6 py-3 rounded-2xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--muted)] hover:text-[var(--ink)]">Reset</button>
-            </div>
-          </div>
-        `;
-
-        let remaining = 600;
-        let timer = null;
-        const display = area.querySelector('#class-display');
-        const startBtn = area.querySelector('#class-start-btn');
-        const resetBtn = area.querySelector('#class-reset-btn');
-
-        area.querySelectorAll('.class-m-btn').forEach(btn => {
+      function bindRemoveButtons() {
+        if (!ul) return;
+        Array.from(ul.querySelectorAll('button[aria-label*="Remove"]')).forEach(btn => {
           btn.onclick = () => {
-            clearInterval(timer);
-            timer = null;
-            remaining = parseInt(btn.getAttribute('data-m'), 10) * 60;
-            display.textContent = formatSecs(remaining);
-            startBtn.textContent = 'Start Clock';
+            const li = btn.closest('li');
+            if (li) li.remove();
           };
         });
-
-        startBtn.onclick = () => {
-          if (!timer) {
-            timer = setInterval(() => {
-              remaining--;
-              display.textContent = formatSecs(remaining);
-              if (remaining <= 0) {
-                clearInterval(timer);
-                timer = null;
-                playAlarmChime();
-                alert('🔔 Class time is up!');
-                startBtn.textContent = 'Start Clock';
-              }
-            }, 1000);
-            startBtn.textContent = 'Pause';
-          } else {
-            clearInterval(timer);
-            timer = null;
-            startBtn.textContent = 'Resume';
-          }
-        };
-
-        resetBtn.onclick = () => {
-          clearInterval(timer);
-          timer = null;
-          remaining = 600;
-          display.textContent = '10:00';
-          startBtn.textContent = 'Start Clock';
-        };
       }
-      return;
-    }
 
-    // 13. Sleep Timer
-    if (ctx.path.includes('sleep-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-8 text-center space-y-6">
-            <div class="text-6xl">🌙</div>
-            <div id="sleep-display" class="text-6xl font-mono font-black text-indigo-400 tabular-nums">30:00</div>
-            <div class="flex items-center gap-2">
-              ${[15, 30, 45, 60, 90].map(m => `
-                <button type="button" data-m="${m}" class="sleep-preset px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)]">${m}m</button>
-              `).join('')}
+      if (selectEl && ul) {
+        selectEl.onchange = () => {
+          const tz = selectEl.value;
+          if (!tz) return;
+          const cityName = selectEl.options[selectEl.selectedIndex].text;
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] px-4 py-3';
+          li.dataset.tz = tz;
+          li.innerHTML = `
+            <div class="min-w-0">
+              <p class="truncate font-semibold text-[var(--ink)]">${cityName}</p>
+              <p class="text-xs text-[var(--muted)]">...</p>
             </div>
-            <button id="sleep-start-btn" type="button" class="px-8 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow hover:bg-indigo-700">Start Wind-Down</button>
-          </div>
-        `;
-
-        let remaining = 1800;
-        let timer = null;
-        const display = area.querySelector('#sleep-display');
-        const startBtn = area.querySelector('#sleep-start-btn');
-
-        area.querySelectorAll('.sleep-preset').forEach(btn => {
-          btn.onclick = () => {
-            clearInterval(timer);
-            timer = null;
-            remaining = parseInt(btn.getAttribute('data-m'), 10) * 60;
-            display.textContent = formatSecs(remaining);
-            startBtn.textContent = 'Start Wind-Down';
-          };
-        });
-
-        startBtn.onclick = () => {
-          if (!timer) {
-            timer = setInterval(() => {
-              remaining--;
-              display.textContent = formatSecs(remaining);
-              if (remaining <= 0) {
-                clearInterval(timer);
-                timer = null;
-                alert('💤 Sleep time! Goodnight.');
-                startBtn.textContent = 'Start Wind-Down';
-              }
-            }, 1000);
-            startBtn.textContent = 'Pause';
-          } else {
-            clearInterval(timer);
-            timer = null;
-            startBtn.textContent = 'Resume';
-          }
+            <div class="flex items-center gap-3">
+              <span class="tnum font-[var(--font-mono)] text-2xl font-bold text-[var(--ink)] sm:text-3xl">--:--:--</span>
+              <button aria-label="Remove ${cityName}" class="grid h-7 w-7 place-items-center rounded-md text-[var(--muted)] transition-colors hover:bg-[var(--rule)] hover:text-[var(--ink)]" type="button">
+                <svg aria-hidden="true" class="lucide lucide-x" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="15"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+              </button>
+            </div>
+          `;
+          ul.appendChild(li);
+          selectEl.value = '';
+          bindRemoveButtons();
+          updateWorldClocks();
         };
       }
-      return;
-    }
 
-    // 14. Countdown Timer (Target Date)
-    if (ctx.path.includes('countdown-timer')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
-      if (area) {
-        area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 text-center space-y-6">
-            <input id="cd-target-date" type="datetime-local" class="px-4 py-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] font-bold text-sm">
-            <div class="grid grid-cols-4 gap-3 w-full max-w-md">
-              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
-                <div id="cd-days" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
-                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Days</div>
-              </div>
-              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
-                <div id="cd-hours" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
-                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Hours</div>
-              </div>
-              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
-                <div id="cd-mins" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
-                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Mins</div>
-              </div>
-              <div class="p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center">
-                <div id="cd-secs" class="text-3xl font-black font-mono text-[var(--ink)]">00</div>
-                <div class="text-[10px] uppercase font-bold text-[var(--muted)]">Secs</div>
-              </div>
-            </div>
-          </div>
-        `;
-
-        const dateInput = area.querySelector('#cd-target-date');
-        const elDays = area.querySelector('#cd-days');
-        const elHours = area.querySelector('#cd-hours');
-        const elMins = area.querySelector('#cd-mins');
-        const elSecs = area.querySelector('#cd-secs');
-
-        const defaultDate = new Date(Date.now() + 7 * 86400000);
-        dateInput.value = defaultDate.toISOString().slice(0, 16);
-
-        function tick() {
-          const target = new Date(dateInput.value).getTime();
-          const diff = Math.max(0, target - Date.now());
-          const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-          const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-          const m = Math.floor((diff / (1000 * 60)) % 60);
-          const s = Math.floor((diff / 1000) % 60);
-
-          elDays.textContent = String(d).padStart(2, '0');
-          elHours.textContent = String(h).padStart(2, '0');
-          elMins.textContent = String(m).padStart(2, '0');
-          elSecs.textContent = String(s).padStart(2, '0');
-        }
-
-        setInterval(tick, 1000);
-        tick();
-      }
+      bindRemoveButtons();
+      setInterval(updateWorldClocks, 1000);
+      updateWorldClocks();
       return;
     }
   }
 
-  // ------------------------------------------
-  // 15. QR SUITE (Generator & Scanner)
-  // ------------------------------------------
-  // 15. QR SUITE (14 Tools)
-  // ------------------------------------------
-  function setupQrSuite(ctx) {
+
+    function setupQrSuite(ctx) {
     const isDevQr = ctx.path.includes('/dev/qr-code-generator');
     const isQr = isDevQr || ctx.category === 'qr' || ctx.path.includes('/qr/') || ctx.host.startsWith('qr.');
     if (!isQr) return;

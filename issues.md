@@ -115,6 +115,24 @@ This document serves as the master tracking registry for defects, UI/UX regressi
   - In Minesweeper, changing difficulty between Beginner (9x9, 10 mines), Intermediate (16x16, 40 mines), and Expert (16x30, 99 mines) now dynamically rebuilds and resizes the board with full responsive CSS grid column layouts.
   - In Block Puzzle, added dedicated `⚡ Hard Drop` button and spacebar shortcut that drops the active tetromino to the bottom immediately and locks it, and wired all on-page buttons.
 
+### 12. Clock & Timer Suite Unresponsiveness, Dead Buttons & Duplicate Display Rendering (Issue #28)
+- **Paths**: All 15 time tools under `/time/` (`/time/timer/`, `/time/digital-clock/`, `/time/stopwatch/`, `/time/pomodoro-timer/`, `/time/alarm-clock/`, `/time/metronome/`, `/time/chess-clock/`, `/time/egg-timer/`, `/time/bomb-timer/`, `/time/sleep-timer/`, `/time/tabata-timer/`, `/time/interval-timer/`, `/time/classroom-timer/`, `/time/countdown-timer/`, `/time/world-clock/`)
+- **Issue**:
+  - Buttons like Start, Reset, Lap, Fullscreen, preset duration chips (e.g. 1 min, 5 min, 10 min), and mode switches (e.g. 24-hour vs 12-hour, Pomodoro Focus vs Break) were completely unresponsive or non-interactive.
+  - Legacy `setupTimeSuite` overwrote child containers inside the island card, producing broken layouts, stacked duplicate `05:00` timer displays, and leaving native template buttons orphaned with no event listeners.
+- **Fix**:
+  - Completely refactored `setupTimeSuite(ctx)` in `dist/js/hivly-core-engine.js` to eliminate DOM destruction and bind directly to Astro pre-rendered Honeycomb elements.
+  - Stopwatch: Accurately counts up to centisecond resolution with dynamic lap recording table, pause/resume, and clean reset.
+  - Timer & Classroom Timer: Bound preset chips (1m, 3m, 5m, 10m, 15m, 20m, 25m), hours/minutes/seconds inputs, and audio chime notification upon completion.
+  - Digital Clock: Reactive 24-hour vs 12-hour AM/PM toggling, show/hide seconds, show/hide full localized date, and fullscreen mode.
+  - Pomodoro Timer: Filtered mode tabs to focus/short break/long break spans, wired session counter, skip, reset, and configurable settings prompts.
+  - Alarm Clock: Live time display, HTML5 time picker arm/disarm toggle, tone selector, and preview tone via Web Audio API.
+  - Metronome: BPM slider (30–300), precision tap tempo calculation, +1/-1 tempo adjustment, beats-per-bar accents, visual pulsating dots, and Web Audio click.
+  - Chess Clock: Two-player responsive dual clocks with turn-switching click triggers, time increment addition per move, move counters, and tournament presets.
+  - Egg Timer & Bomb Timer: Preset buttons with active state highlights, animated ticking countdowns, and alert cues.
+  - Tabata & Interval Timers: Full preparation, work, rest, and multi-set phases with dynamic color-coded status banners and audio beeps.
+  - World Clock: Live multi-timezone updates, add city from select dropdown with immediate local time calculation, and individual city removal.
+
 ---
 
 ## 🟡 Open Issues (Cataloged for Dedicated Implementation)
