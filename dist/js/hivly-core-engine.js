@@ -16944,127 +16944,762 @@
 
         if (path.includes('rotate-pdf')) {
           const bytes = await files[0].arrayBuffer();
-          const pdf = await PDFDocument.load(bytes);
-          const count = pdf.getPageCount();
+          const pdfDocOrig = await PDFDocument.load(bytes);
+          const count = pdfDocOrig.getPageCount();
+          const origPages = pdfDocOrig.getPages();
+          const pageRotations = new Array(count).fill(0);
+
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (e) {
+            console.warn('PDF.js preview fallback for rotate-pdf:', e);
+          }
 
           resultsContainer.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+            <div class="space-y-6">
+              <!-- Top Header & Bulk Controls -->
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">${count} page${count > 1 ? 's' : ''} detected</p>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-[var(--tint-teal)] text-[var(--accent-deep)]">Rotate PDF</span>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  </div>
+                  <p class="text-xs text-[var(--muted)] mt-0.5">${count} page${count > 1 ? 's' : ''} · Click individual page rotate buttons or use bulk actions</p>
                 </div>
-                <button id="pdf-dl-rotated" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
-                  Rotate & Download PDF
+                <div class="flex items-center gap-3">
+                  <button id="pdf-dl-rotated" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Save & Download Rotated PDF
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Bulk Rotation Actions Bar -->
+              <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-[var(--ink)]">Bulk Rotate:</span>
+                  <button type="button" id="pdf-rot-all-cw" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+                    ↻ Rotate All 90° CW
+                  </button>
+                  <button type="button" id="pdf-rot-all-ccw" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+                    ↺ Rotate All 90° CCW
+                  </button>
+                  <button type="button" id="pdf-rot-all-180" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+                    ⇄ Flip All 180°
+                  </button>
+                </div>
+                <button type="button" id="pdf-rot-reset" class="text-xs font-semibold text-[var(--accent-deep)] hover:underline">
+                  Reset All Rotations
                 </button>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Rotation Angle</label>
-                  <select id="pdf-rotate-angle" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold">
-                    <option value="90">90° Clockwise</option>
-                    <option value="180">180° Half Turn</option>
-                    <option value="270">270° Counter-Clockwise</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Apply To</label>
-                  <select id="pdf-rotate-scope" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold">
-                    <option value="all">All Pages (1 to ${count})</option>
-                    <option value="odd">Odd Pages Only (1, 3, 5...)</option>
-                    <option value="even">Even Pages Only (2, 4, 6...)</option>
-                  </select>
-                </div>
+
+              <!-- Visual Page Grid -->
+              <div id="pdf-rot-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <!-- Dynamically populated page cards -->
               </div>
             </div>
           `;
 
-          document.getElementById('pdf-dl-rotated').addEventListener('click', async () => {
-            const angle = parseInt(document.getElementById('pdf-rotate-angle').value, 10);
-            const scope = document.getElementById('pdf-rotate-scope').value;
-            const pdfDoc = await PDFDocument.load(bytes);
-            const pages = pdfDoc.getPages();
-            pages.forEach((p, idx) => {
-              const pageNum = idx + 1;
-              if (scope === 'all' || (scope === 'odd' && pageNum % 2 === 1) || (scope === 'even' && pageNum % 2 === 0)) {
-                const cur = p.getRotation().angle;
-                p.setRotation(degrees((cur + angle) % 360));
+          const grid = document.getElementById('pdf-rot-grid');
+          const maxThumbnails = Math.min(count, 40);
+
+          for (let i = 0; i < maxThumbnails; i++) {
+            const pageNum = i + 1;
+            const pOrig = origPages[i];
+            const origRot = pOrig ? pOrig.getRotation().angle : 0;
+            const card = document.createElement('div');
+            card.className = 'rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-center space-y-2 shadow-xs transition-shadow hover:shadow-md';
+            card.innerHTML = `
+              <div class="flex items-center justify-between text-xs text-[var(--muted)] pb-1 border-b border-[var(--rule)]">
+                <span class="font-bold text-[var(--ink)]">Page ${pageNum}</span>
+                <span id="pdf-rot-deg-${i}" class="font-mono text-[11px] font-semibold text-[var(--accent-deep)]">${origRot}°</span>
+              </div>
+              <div class="relative w-full aspect-[3/4] rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center p-2">
+                <canvas id="pdf-rot-cv-${i}" class="max-w-full max-h-full transition-transform duration-200 pointer-events-none" style="transform: rotate(0deg);"></canvas>
+              </div>
+              <button type="button" data-idx="${i}" class="pdf-rot-single-btn w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors">
+                ↻ Rotate 90°
+              </button>
+            `;
+            grid.appendChild(card);
+
+            // Render thumbnail
+            (async (idx) => {
+              const cv = document.getElementById(`pdf-rot-cv-${idx}`);
+              if (!cv) return;
+              if (pdfJsDoc) {
+                try {
+                  const jsPage = await pdfJsDoc.getPage(idx + 1);
+                  const unscaled = jsPage.getViewport({ scale: 1.0 });
+                  const scale = 140 / unscaled.width;
+                  const viewport = jsPage.getViewport({ scale: Math.max(0.2, Math.min(1.0, scale)) });
+                  cv.width = Math.round(viewport.width);
+                  cv.height = Math.round(viewport.height);
+                  const ctx = cv.getContext('2d');
+                  await jsPage.render({ canvasContext: ctx, viewport }).promise;
+                  return;
+                } catch (_) {}
               }
+              // Fallback
+              cv.width = 140;
+              cv.height = 190;
+              const ctx = cv.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, 140, 190);
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.strokeRect(8, 8, 124, 174);
+              ctx.fillStyle = '#64748b';
+              ctx.font = '12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`Page ${idx + 1}`, 70, 95);
+            })(i);
+          }
+
+          function updateCardRotation(idx) {
+            const cv = document.getElementById(`pdf-rot-cv-${idx}`);
+            const degLbl = document.getElementById(`pdf-rot-deg-${idx}`);
+            const pOrig = origPages[idx];
+            const baseRot = pOrig ? pOrig.getRotation().angle : 0;
+            const netRot = (baseRot + pageRotations[idx]) % 360;
+            if (cv) cv.style.transform = `rotate(${pageRotations[idx]}deg)`;
+            if (degLbl) degLbl.textContent = `${netRot}°`;
+          }
+
+          grid.querySelectorAll('.pdf-rot-single-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = parseInt(btn.dataset.idx, 10);
+              pageRotations[idx] = (pageRotations[idx] + 90) % 360;
+              updateCardRotation(idx);
             });
-            const outBytes = await pdfDoc.save();
-            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `rotated-${files[0].name}`);
+          });
+
+          document.getElementById('pdf-rot-all-cw').addEventListener('click', () => {
+            for (let i = 0; i < count; i++) {
+              pageRotations[i] = (pageRotations[i] + 90) % 360;
+              updateCardRotation(i);
+            }
+          });
+          document.getElementById('pdf-rot-all-ccw').addEventListener('click', () => {
+            for (let i = 0; i < count; i++) {
+              pageRotations[i] = (pageRotations[i] + 270) % 360;
+              updateCardRotation(i);
+            }
+          });
+          document.getElementById('pdf-rot-all-180').addEventListener('click', () => {
+            for (let i = 0; i < count; i++) {
+              pageRotations[i] = (pageRotations[i] + 180) % 360;
+              updateCardRotation(i);
+            }
+          });
+          document.getElementById('pdf-rot-reset').addEventListener('click', () => {
+            for (let i = 0; i < count; i++) {
+              pageRotations[i] = 0;
+              updateCardRotation(i);
+            }
+          });
+
+          // Download handler
+          document.getElementById('pdf-dl-rotated').addEventListener('click', async () => {
+            const dlBtn = document.getElementById('pdf-dl-rotated');
+            const origHtml = dlBtn.innerHTML;
+            dlBtn.disabled = true;
+            dlBtn.innerHTML = `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                Saving PDF...
+              </span>
+            `;
+            try {
+              const pdfDoc = await PDFDocument.load(bytes);
+              const pages = pdfDoc.getPages();
+              pages.forEach((p, idx) => {
+                const cur = p.getRotation().angle;
+                const added = pageRotations[idx] || 0;
+                p.setRotation(degrees((cur + added) % 360));
+              });
+              const outBytes = await pdfDoc.save();
+              downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `rotated-${files[0].name}`);
+            } catch (err) {
+              console.error('Failed to rotate PDF:', err);
+              alert('Error saving rotated PDF: ' + err.message);
+            } finally {
+              dlBtn.disabled = false;
+              dlBtn.innerHTML = origHtml;
+            }
           });
           return;
         }
 
         if (path.includes('watermark-pdf')) {
           const bytes = await files[0].arrayBuffer();
-          const pdf = await PDFDocument.load(bytes);
-          const count = pdf.getPageCount();
+          const pdfDocOrig = await PDFDocument.load(bytes);
+          const count = pdfDocOrig.getPageCount();
+          const origPages = pdfDocOrig.getPages();
+
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (e) {
+            console.warn('PDF.js preview fallback for watermark-pdf:', e);
+          }
+
+          let activePreviewPage = 1;
+          let currentPosMode = 'preset'; // 'preset' | 'custom'
+          let currentPreset = 'center';
+          let normX = 0.5;
+          let normY = 0.5;
+          let wmText = 'CONFIDENTIAL';
+          let wmAngle = 45;
+          let wmOpacity = 0.35;
+          let wmSize = 36;
+          let wmFontKey = 'Helvetica-Bold';
+          let wmColor = '#dc2626';
+          let isTile = false;
+          let wmScope = 'all'; // 'all' | 'not_first' | 'odd' | 'even'
+
+          function parseHexColor(hex) {
+            let c = (hex || '#dc2626').replace('#', '');
+            if (c.length === 3) c = c.split('').map(x => x + x).join('');
+            const num = parseInt(c, 16) || 0;
+            return {
+              r: ((num >> 16) & 255) / 255,
+              g: ((num >> 8) & 255) / 255,
+              b: (num & 255) / 255
+            };
+          }
 
           resultsContainer.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+            <div class="space-y-6">
+              <!-- Header Bar -->
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">Add custom text watermark across ${count} page${count > 1 ? 's' : ''}</p>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-[var(--tint-teal)] text-[var(--accent-deep)]">Watermark PDF</span>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  </div>
+                  <p class="text-xs text-[var(--muted)] mt-0.5">${count} page${count > 1 ? 's' : ''} · Drag watermark anywhere on the live preview canvas or pick presets</p>
                 </div>
-                <button id="pdf-dl-watermarked" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
-                  Apply Watermark & Download
-                </button>
+                <div class="flex items-center gap-3">
+                  <button id="pdf-dl-watermarked" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Apply Watermark & Download PDF
+                  </button>
+                </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Watermark Text</label>
-                  <input id="pdf-wm-text" type="text" value="CONFIDENTIAL" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+
+              <!-- Main Workspace -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Controls Panel (5 cols) -->
+                <div class="lg:col-span-5 space-y-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 sm:p-5 shadow-xs">
+                  
+                  <!-- Preview Page Selector -->
+                  ${count > 1 ? `
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1.5">Preview Document Page</label>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="pdf-wm-p1" class="rounded-lg border border-[var(--rule)] bg-[var(--accent)] text-[var(--accent-ink)] py-2 text-xs font-bold shadow-xs transition-colors">
+                          Page 1 (Cover)
+                        </button>
+                        <button type="button" id="pdf-wm-p2" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)] py-2 text-xs font-bold shadow-xs hover:border-[var(--accent)] transition-colors">
+                          Page 2
+                        </button>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <!-- Watermark Text -->
+                  <div>
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1">Watermark Text</label>
+                    <input id="pdf-wm-text" type="text" value="CONFIDENTIAL" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-bold text-[var(--ink)]">
+                  </div>
+
+                  <!-- Angle Slider & Presets -->
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="text-xs font-bold text-[var(--ink)]">Rotation Angle</label>
+                      <span id="pdf-wm-angle-val" class="text-xs font-mono font-bold text-[var(--accent-deep)]">45°</span>
+                    </div>
+                    <input id="pdf-wm-angle" type="range" min="-90" max="90" value="45" step="5" class="w-full accent-[var(--accent)] cursor-pointer">
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                      <button type="button" data-angle="45" class="pdf-wm-angle-btn px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">45° Diagonal</button>
+                      <button type="button" data-angle="0" class="pdf-wm-angle-btn px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">0° Horizontal</button>
+                      <button type="button" data-angle="-45" class="pdf-wm-angle-btn px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">-45°</button>
+                      <button type="button" data-angle="90" class="pdf-wm-angle-btn px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">90° Vertical</button>
+                    </div>
+                  </div>
+
+                  <!-- Opacity Slider & Font Size -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold text-[var(--ink)]">Opacity</label>
+                        <span id="pdf-wm-op-val" class="text-xs font-mono font-bold text-[var(--accent-deep)]">35%</span>
+                      </div>
+                      <input id="pdf-wm-opacity" type="range" min="0.05" max="1" value="0.35" step="0.05" class="w-full accent-[var(--accent)] cursor-pointer">
+                    </div>
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold text-[var(--ink)]">Font Size</label>
+                        <span id="pdf-wm-size-val" class="text-xs font-mono font-bold text-[var(--accent-deep)]">36 pt</span>
+                      </div>
+                      <input id="pdf-wm-size" type="range" min="14" max="80" value="36" step="2" class="w-full accent-[var(--accent)] cursor-pointer">
+                    </div>
+                  </div>
+
+                  <!-- Font Family & Color Picker -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1">Font Family</label>
+                      <select id="pdf-wm-font" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                        <option value="Helvetica-Bold" selected>Helvetica Bold</option>
+                        <option value="Helvetica">Helvetica Clean</option>
+                        <option value="Times-Roman-Bold">Times Roman Bold</option>
+                        <option value="Times-Roman">Times Roman</option>
+                        <option value="Courier-Bold">Courier Bold</option>
+                        <option value="Courier">Courier</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1">Watermark Color</label>
+                      <div class="flex items-center gap-2">
+                        <input id="pdf-wm-color" type="color" value="#dc2626" class="h-8 w-10 cursor-pointer rounded border border-[var(--rule)] bg-[var(--bg)] p-0.5">
+                        <div class="flex flex-wrap gap-1" id="pdf-wm-swatches">
+                          <button type="button" data-color="#dc2626" class="h-6 w-6 rounded-full border border-gray-300 bg-[#dc2626] shadow-xs hover:scale-110" title="Crimson Red"></button>
+                          <button type="button" data-color="#1e293b" class="h-6 w-6 rounded-full border border-gray-300 bg-[#1e293b] shadow-xs hover:scale-110" title="Charcoal"></button>
+                          <button type="button" data-color="#0f172a" class="h-6 w-6 rounded-full border border-gray-300 bg-[#0f172a] shadow-xs hover:scale-110" title="Slate Navy"></button>
+                          <button type="button" data-color="#2563eb" class="h-6 w-6 rounded-full border border-gray-300 bg-[#2563eb] shadow-xs hover:scale-110" title="Ocean Blue"></button>
+                          <button type="button" data-color="#059669" class="h-6 w-6 rounded-full border border-gray-300 bg-[#059669] shadow-xs hover:scale-110" title="Emerald"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Positioning Presets & Tile Toggle -->
+                  <div>
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1.5">Position Presets</label>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" data-preset="center" class="pdf-wm-pos-btn rounded border border-[var(--rule)] bg-[var(--accent)] text-[var(--accent-ink)] py-1.5 text-xs font-bold shadow-xs">Center</button>
+                      <button type="button" data-preset="top" class="pdf-wm-pos-btn rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] py-1.5 text-xs font-semibold hover:border-[var(--accent)]">Header</button>
+                      <button type="button" data-preset="bottom" class="pdf-wm-pos-btn rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] py-1.5 text-xs font-semibold hover:border-[var(--accent)]">Footer</button>
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer mt-2.5">
+                      <input id="pdf-wm-tile" type="checkbox" class="rounded border-[var(--rule)] text-[var(--accent)]">
+                      <span class="text-xs font-medium text-[var(--ink)]">Repeat / Tile across entire page</span>
+                    </label>
+                  </div>
+
+                  <!-- Target Scope -->
+                  <div class="pt-2 border-t border-[var(--rule)]">
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1">Apply To</label>
+                    <select id="pdf-wm-scope" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                      <option value="all" selected>All Pages (1 to ${count})</option>
+                      <option value="not_first">Skip First Page (Pages 2 to ${count})</option>
+                      <option value="odd">Odd Pages Only</option>
+                      <option value="even">Even Pages Only</option>
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Opacity</label>
-                  <select id="pdf-wm-opacity" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                    <option value="0.2">20% Light</option>
-                    <option value="0.35" selected>35% Medium</option>
-                    <option value="0.6">60% Dark</option>
-                    <option value="0.85">85% Solid</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-[var(--ink)] mb-1">Angle</label>
-                  <select id="pdf-wm-angle" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                    <option value="45" selected>45° Diagonal</option>
-                    <option value="0">0° Horizontal</option>
-                    <option value="-45">-45° Diagonal</option>
-                  </select>
+
+                <!-- Right: Interactive Live Document Preview (7 cols) -->
+                <div class="lg:col-span-7 space-y-3">
+                  <div class="flex items-center justify-between text-xs text-[var(--muted)] px-1">
+                    <span class="font-bold text-[var(--ink)]">Live Document Preview (<span id="pdf-wm-page-lbl">Page 1 of ${count}</span>)</span>
+                    <span class="inline-flex items-center gap-1 text-[var(--accent-deep)] font-semibold">
+                      <span>👆 Click or drag watermark anywhere</span>
+                    </span>
+                  </div>
+
+                  <!-- Viewport Stage -->
+                  <div class="rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-4 sm:p-6 flex items-center justify-center">
+                    <div id="pdf-wm-stage" class="relative mx-auto rounded-lg shadow-xl border border-slate-300 bg-white overflow-hidden select-none touch-none cursor-crosshair max-w-full">
+                      <canvas id="pdf-wm-canvas" class="block w-full h-auto pointer-events-none"></canvas>
+
+                      <!-- Center Snap Guide -->
+                      <div id="pdf-wm-snap-line" class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] border-l border-dashed border-red-500 opacity-0 pointer-events-none transition-opacity duration-150 z-10"></div>
+
+                      <!-- Draggable Watermark Badge -->
+                      <div id="pdf-wm-badge" class="absolute z-20 cursor-move inline-flex items-center justify-center rounded px-3 py-1 border border-dashed border-red-400 bg-red-50/20 shadow-xs select-none transition-[box-shadow,transform]" style="left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(45deg);">
+                        <span id="pdf-wm-badge-text" class="whitespace-nowrap pointer-events-none font-bold tracking-wider">CONFIDENTIAL</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between px-2 text-xs text-[var(--muted)]">
+                    <span>Placement: <strong id="pdf-wm-mode-indicator" class="text-[var(--ink)]">Preset (Center)</strong></span>
+                    <button type="button" id="pdf-wm-reset-pos" class="font-semibold text-[var(--accent-deep)] hover:underline">
+                      Reset Position
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           `;
 
-          document.getElementById('pdf-dl-watermarked').addEventListener('click', async () => {
-            const txt = (document.getElementById('pdf-wm-text').value || 'CONFIDENTIAL').trim();
-            const opacity = parseFloat(document.getElementById('pdf-wm-opacity').value);
-            const angle = parseInt(document.getElementById('pdf-wm-angle').value, 10);
-            const pdfDoc = await PDFDocument.load(bytes);
-            const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-            const pages = pdfDoc.getPages();
+          const wmStage = document.getElementById('pdf-wm-stage');
+          const wmCanvas = document.getElementById('pdf-wm-canvas');
+          const wmBadge = document.getElementById('pdf-wm-badge');
+          const wmBadgeText = document.getElementById('pdf-wm-badge-text');
+          const wmSnapLine = document.getElementById('pdf-wm-snap-line');
+          const wmModeIndicator = document.getElementById('pdf-wm-mode-indicator');
+          const angleValLbl = document.getElementById('pdf-wm-angle-val');
+          const opValLbl = document.getElementById('pdf-wm-op-val');
+          const sizeValLbl = document.getElementById('pdf-wm-size-val');
+          const wmPageLbl = document.getElementById('pdf-wm-page-lbl');
+          const wmPresetBtns = resultsContainer.querySelectorAll('.pdf-wm-pos-btn');
 
-            pages.forEach(p => {
-              const w = p.getWidth();
-              const h = p.getHeight();
-              const fontSize = Math.max(24, Math.min(64, Math.round(w / 12)));
-              const textWidth = font.widthOfTextAtSize(txt, fontSize);
-              p.drawText(txt, {
-                x: (w - textWidth) / 2,
-                y: h / 2,
-                size: fontSize,
-                font,
-                color: rgb(0.7, 0.2, 0.2),
-                rotate: degrees(angle),
-                opacity
-              });
+          function updateWatermarkBadgeUI() {
+            if (!wmBadge || !wmBadgeText) return;
+
+            if (angleValLbl) angleValLbl.textContent = `${wmAngle}°`;
+            if (opValLbl) opValLbl.textContent = `${Math.round(wmOpacity * 100)}%`;
+            if (sizeValLbl) sizeValLbl.textContent = `${wmSize} pt`;
+            if (wmPageLbl) wmPageLbl.textContent = `Page ${activePreviewPage} of ${count}`;
+
+            if (currentPosMode === 'preset') {
+              if (currentPreset === 'center') { normX = 0.5; normY = 0.5; }
+              else if (currentPreset === 'top') { normX = 0.5; normY = 0.12; }
+              else if (currentPreset === 'bottom') { normX = 0.5; normY = 0.88; }
+              if (wmModeIndicator) wmModeIndicator.textContent = `Preset (${currentPreset})`;
+            } else {
+              if (wmModeIndicator) wmModeIndicator.textContent = `Custom Drag (${Math.round(normX * 100)}%, ${Math.round(normY * 100)}%)`;
+            }
+
+            wmBadge.style.left = `${normX * 100}%`;
+            wmBadge.style.top = `${normY * 100}%`;
+            wmBadge.style.transform = `translate(-50%, -50%) rotate(${wmAngle}deg)`;
+            wmBadge.style.opacity = wmOpacity;
+            wmBadge.style.fontSize = `${wmSize}px`;
+            wmBadge.style.color = wmColor;
+
+            if (wmFontKey.includes('Helvetica')) {
+              wmBadge.style.fontFamily = 'Helvetica, Arial, sans-serif';
+            } else if (wmFontKey.includes('Times')) {
+              wmBadge.style.fontFamily = '"Times New Roman", Times, serif';
+            } else if (wmFontKey.includes('Courier')) {
+              wmBadge.style.fontFamily = '"Courier New", Courier, monospace';
+            }
+            wmBadge.style.fontWeight = wmFontKey.includes('Bold') ? 'bold' : 'normal';
+
+            const isSkipped = (wmScope === 'not_first' && activePreviewPage === 1) || (wmScope === 'odd' && activePreviewPage % 2 === 0) || (wmScope === 'even' && activePreviewPage % 2 === 1);
+            if (isSkipped) {
+              wmBadgeText.textContent = `(${wmText} — Omitted on Page ${activePreviewPage})`;
+              wmBadge.style.opacity = '0.2';
+              wmBadge.style.textDecoration = 'line-through';
+            } else {
+              wmBadge.style.opacity = wmOpacity;
+              wmBadge.style.textDecoration = 'none';
+              wmBadgeText.textContent = wmText || 'CONFIDENTIAL';
+            }
+          }
+
+          async function renderWatermarkPreviewPage(pageIdx) {
+            if (!wmCanvas || !wmStage) return;
+            const pOrig = origPages[Math.min(pageIdx - 1, origPages.length - 1)];
+            const pw = pOrig ? pOrig.getWidth() : 595.28;
+            const ph = pOrig ? pOrig.getHeight() : 841.89;
+
+            let rendered = false;
+            if (pdfJsDoc) {
+              try {
+                const jsPage = await pdfJsDoc.getPage(pageIdx);
+                const unscaled = jsPage.getViewport({ scale: 1.0 });
+                const parentW = wmStage.parentElement ? wmStage.parentElement.clientWidth : 500;
+                const targetW = Math.min(520, Math.max(300, parentW - 48));
+                const scale = targetW / unscaled.width;
+                const viewport = jsPage.getViewport({ scale: Math.max(0.4, Math.min(2.5, scale)) });
+                wmCanvas.width = Math.round(viewport.width);
+                wmCanvas.height = Math.round(viewport.height);
+                const ctx = wmCanvas.getContext('2d');
+                await jsPage.render({ canvasContext: ctx, viewport }).promise;
+                rendered = true;
+              } catch (_) {}
+            }
+
+            if (!rendered) {
+              const parentW = wmStage.parentElement ? wmStage.parentElement.clientWidth : 500;
+              const targetW = Math.min(520, Math.max(300, parentW - 48));
+              const ratio = ph / pw;
+              wmCanvas.width = targetW;
+              wmCanvas.height = Math.round(targetW * ratio);
+              const ctx = wmCanvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, wmCanvas.width, wmCanvas.height);
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.strokeRect(16, 16, wmCanvas.width - 32, wmCanvas.height - 32);
+              ctx.fillStyle = '#0f172a';
+              ctx.font = 'bold 15px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`${files[0].name}`, wmCanvas.width / 2, wmCanvas.height / 2 - 12);
+              ctx.fillStyle = '#64748b';
+              ctx.font = '12px sans-serif';
+              ctx.fillText(`Page ${pageIdx} of ${count}`, wmCanvas.width / 2, wmCanvas.height / 2 + 14);
+            }
+            updateWatermarkBadgeUI();
+          }
+
+          // Initial Render
+          await renderWatermarkPreviewPage(1);
+
+          // Control Listeners
+          const textInp = document.getElementById('pdf-wm-text');
+          if (textInp) textInp.addEventListener('input', (e) => { wmText = e.target.value.trim() || 'CONFIDENTIAL'; updateWatermarkBadgeUI(); });
+
+          const angleRange = document.getElementById('pdf-wm-angle');
+          if (angleRange) angleRange.addEventListener('input', (e) => { wmAngle = parseInt(e.target.value, 10); updateWatermarkBadgeUI(); });
+
+          resultsContainer.querySelectorAll('.pdf-wm-angle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              wmAngle = parseInt(btn.dataset.angle, 10);
+              if (angleRange) angleRange.value = wmAngle;
+              updateWatermarkBadgeUI();
             });
+          });
 
-            const outBytes = await pdfDoc.save();
-            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `watermarked-${files[0].name}`);
+          const opRange = document.getElementById('pdf-wm-opacity');
+          if (opRange) opRange.addEventListener('input', (e) => { wmOpacity = parseFloat(e.target.value); updateWatermarkBadgeUI(); });
+
+          const sizeRange = document.getElementById('pdf-wm-size');
+          if (sizeRange) sizeRange.addEventListener('input', (e) => { wmSize = parseInt(e.target.value, 10); updateWatermarkBadgeUI(); });
+
+          const fontSel = document.getElementById('pdf-wm-font');
+          if (fontSel) fontSel.addEventListener('change', (e) => { wmFontKey = e.target.value; updateWatermarkBadgeUI(); });
+
+          const colorPicker = document.getElementById('pdf-wm-color');
+          if (colorPicker) colorPicker.addEventListener('input', (e) => { wmColor = e.target.value; updateWatermarkBadgeUI(); });
+
+          resultsContainer.querySelectorAll('#pdf-wm-swatches button').forEach(sw => {
+            sw.addEventListener('click', () => {
+              wmColor = sw.dataset.color;
+              if (colorPicker) colorPicker.value = wmColor;
+              updateWatermarkBadgeUI();
+            });
+          });
+
+          const tileChk = document.getElementById('pdf-wm-tile');
+          if (tileChk) tileChk.addEventListener('change', (e) => { isTile = e.target.checked; updateWatermarkBadgeUI(); });
+
+          const scopeSel = document.getElementById('pdf-wm-scope');
+          if (scopeSel) scopeSel.addEventListener('change', (e) => { wmScope = e.target.value; updateWatermarkBadgeUI(); });
+
+          // Presets
+          wmPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+              currentPosMode = 'preset';
+              currentPreset = btn.dataset.preset;
+              wmPresetBtns.forEach(b => {
+                b.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'font-bold');
+                b.classList.add('bg-[var(--bg)]', 'text-[var(--ink)]', 'font-semibold');
+              });
+              btn.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'font-bold');
+              btn.classList.remove('bg-[var(--bg)]', 'text-[var(--ink)]', 'font-semibold');
+              updateWatermarkBadgeUI();
+            });
+          });
+
+          // Reset
+          const resetWmBtn = document.getElementById('pdf-wm-reset-pos');
+          if (resetWmBtn) resetWmBtn.addEventListener('click', () => {
+            currentPosMode = 'preset';
+            currentPreset = 'center';
+            wmAngle = 45;
+            if (angleRange) angleRange.value = 45;
+            wmPresetBtns.forEach(b => {
+              const isDefault = b.dataset.preset === 'center';
+              b.classList.toggle('bg-[var(--accent)]', isDefault);
+              b.classList.toggle('text-[var(--accent-ink)]', isDefault);
+              b.classList.toggle('font-bold', isDefault);
+              b.classList.toggle('bg-[var(--bg)]', !isDefault);
+              b.classList.toggle('text-[var(--ink)]', !isDefault);
+              b.classList.toggle('font-semibold', !isDefault);
+            });
+            updateWatermarkBadgeUI();
+          });
+
+          // Page Switcher
+          const wmP1 = document.getElementById('pdf-wm-p1');
+          const wmP2 = document.getElementById('pdf-wm-p2');
+          if (wmP1) wmP1.addEventListener('click', async () => {
+            if (activePreviewPage === 1) return;
+            activePreviewPage = 1;
+            wmP1.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            wmP1.classList.remove('bg-[var(--bg)]', 'text-[var(--muted)]');
+            if (wmP2) {
+              wmP2.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+              wmP2.classList.add('bg-[var(--bg)]', 'text-[var(--muted)]');
+            }
+            await renderWatermarkPreviewPage(1);
+          });
+          if (wmP2) wmP2.addEventListener('click', async () => {
+            if (activePreviewPage === 2) return;
+            activePreviewPage = 2;
+            wmP2.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            wmP2.classList.remove('bg-[var(--bg)]', 'text-[var(--muted)]');
+            if (wmP1) {
+              wmP1.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+              wmP1.classList.add('bg-[var(--bg)]', 'text-[var(--muted)]');
+            }
+            await renderWatermarkPreviewPage(2);
+          });
+
+          // Drag & Touch Handling
+          let isWmDragging = false;
+
+          function applyWmPointerCoord(clientX, clientY) {
+            const rect = wmStage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            let x = (clientX - rect.left) / rect.width;
+            let y = (clientY - rect.top) / rect.height;
+            x = Math.max(0.08, Math.min(0.92, x));
+            y = Math.max(0.08, Math.min(0.92, y));
+
+            if (Math.abs(x - 0.5) < 0.03) {
+              x = 0.5;
+              if (wmSnapLine) wmSnapLine.style.opacity = '0.85';
+            } else {
+              if (wmSnapLine) wmSnapLine.style.opacity = '0';
+            }
+
+            normX = x;
+            normY = y;
+            currentPosMode = 'custom';
+            wmPresetBtns.forEach(b => {
+              b.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'font-bold');
+              b.classList.add('bg-[var(--bg)]', 'text-[var(--ink)]', 'font-semibold');
+            });
+            updateWatermarkBadgeUI();
+          }
+
+          function startWmDrag(e) {
+            e.stopPropagation();
+            isWmDragging = true;
+            if (wmBadge && wmBadge.setPointerCapture && e.pointerId) {
+              try { wmBadge.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            if (wmBadge) wmBadge.classList.add('ring-2', 'ring-red-500', 'shadow-xl');
+          }
+
+          function moveWmDrag(e) {
+            if (!isWmDragging) return;
+            applyWmPointerCoord(e.clientX, e.clientY);
+          }
+
+          function finishWmDrag(e) {
+            if (isWmDragging) {
+              isWmDragging = false;
+              if (wmSnapLine) wmSnapLine.style.opacity = '0';
+              if (wmBadge) {
+                wmBadge.classList.remove('ring-2', 'ring-red-500', 'shadow-xl');
+                if (wmBadge.releasePointerCapture && e.pointerId) {
+                  try { wmBadge.releasePointerCapture(e.pointerId); } catch (_) {}
+                }
+              }
+            }
+          }
+
+          if (wmBadge) {
+            wmBadge.addEventListener('pointerdown', startWmDrag);
+            wmBadge.addEventListener('mousedown', startWmDrag);
+            window.addEventListener('pointermove', moveWmDrag);
+            window.addEventListener('mousemove', moveWmDrag);
+            window.addEventListener('pointerup', finishWmDrag);
+            window.addEventListener('mouseup', finishWmDrag);
+            window.addEventListener('pointercancel', finishWmDrag);
+          }
+
+          if (wmStage) {
+            const onStageWmTap = (e) => {
+              if (e.target === wmBadge || wmBadge.contains(e.target)) return;
+              applyWmPointerCoord(e.clientX, e.clientY);
+            };
+            wmStage.addEventListener('pointerdown', onStageWmTap);
+            wmStage.addEventListener('mousedown', onStageWmTap);
+          }
+
+          // Stamping Download Handler
+          document.getElementById('pdf-dl-watermarked').addEventListener('click', async () => {
+            const dlBtn = document.getElementById('pdf-dl-watermarked');
+            const origHtml = dlBtn.innerHTML;
+            dlBtn.disabled = true;
+            dlBtn.innerHTML = `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                Stamping Watermark...
+              </span>
+            `;
+
+            try {
+              const pdfDoc = await PDFDocument.load(bytes);
+              let fontName = StandardFonts.HelveticaBold;
+              if (wmFontKey === 'Helvetica') fontName = StandardFonts.Helvetica;
+              else if (wmFontKey === 'Times-Roman-Bold') fontName = StandardFonts.TimesRomanBold;
+              else if (wmFontKey === 'Times-Roman') fontName = StandardFonts.TimesRoman;
+              else if (wmFontKey === 'Courier-Bold') fontName = StandardFonts.CourierBold;
+              else if (wmFontKey === 'Courier') fontName = StandardFonts.Courier;
+
+              const font = await pdfDoc.embedFont(fontName);
+              const pages = pdfDoc.getPages();
+              const rgbColor = parseHexColor(wmColor);
+
+              pages.forEach((p, idx) => {
+                const pageNum = idx + 1;
+                if (wmScope === 'not_first' && pageNum === 1) return;
+                if (wmScope === 'odd' && pageNum % 2 === 0) return;
+                if (wmScope === 'even' && pageNum % 2 === 1) return;
+
+                const pw = p.getWidth();
+                const ph = p.getHeight();
+                const textWidth = font.widthOfTextAtSize(wmText, wmSize);
+
+                if (isTile) {
+                  // Tile across 3x3 grid
+                  for (let gx = 0.2; gx <= 0.8; gx += 0.3) {
+                    for (let gy = 0.2; gy <= 0.8; gy += 0.3) {
+                      const cx = gx * pw;
+                      const cy = gy * ph;
+                      p.drawText(wmText, {
+                        x: cx - textWidth / 2,
+                        y: cy,
+                        size: Math.round(wmSize * 0.75),
+                        font,
+                        color: rgb(rgbColor.r, rgbColor.g, rgbColor.b),
+                        rotate: degrees(wmAngle),
+                        opacity: wmOpacity * 0.8
+                      });
+                    }
+                  }
+                } else {
+                  let cx = pw * normX;
+                  let cy = ph * (1.0 - normY);
+                  if (currentPosMode === 'preset') {
+                    if (currentPreset === 'center') { cx = pw / 2; cy = ph / 2; }
+                    else if (currentPreset === 'top') { cx = pw / 2; cy = ph - 54; }
+                    else if (currentPreset === 'bottom') { cx = pw / 2; cy = 54; }
+                  }
+
+                  p.drawText(wmText, {
+                    x: cx - (textWidth / 2) * Math.cos(wmAngle * Math.PI / 180),
+                    y: cy - (textWidth / 2) * Math.sin(wmAngle * Math.PI / 180),
+                    size: wmSize,
+                    font,
+                    color: rgb(rgbColor.r, rgbColor.g, rgbColor.b),
+                    rotate: degrees(wmAngle),
+                    opacity: wmOpacity
+                  });
+                }
+              });
+
+              const outBytes = await pdfDoc.save();
+              downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `watermarked-${files[0].name}`);
+            } catch (err) {
+              console.error('Failed to watermark PDF:', err);
+              alert('Error applying watermark: ' + err.message);
+            } finally {
+              dlBtn.disabled = false;
+              dlBtn.innerHTML = origHtml;
+            }
           });
           return;
         }
@@ -17726,206 +18361,1081 @@
 
         if (path.includes('crop-pdf')) {
           const bytes = await files[0].arrayBuffer();
-          const pdf = await PDFDocument.load(bytes);
-          const count = pdf.getPageCount();
-          const p0 = pdf.getPages()[0];
-          const w0 = Math.round(p0.getWidth()), h0 = Math.round(p0.getHeight());
+          const pdfDocOrig = await PDFDocument.load(bytes);
+          const count = pdfDocOrig.getPageCount();
+          const origPages = pdfDocOrig.getPages();
+          const p0 = origPages[0];
+          const w0 = Math.round(p0 ? p0.getWidth() : 595.28);
+          const h0 = Math.round(p0 ? p0.getHeight() : 841.89);
+
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (e) {
+            console.warn('PDF.js preview fallback for crop-pdf:', e);
+          }
+
+          let activePreviewPage = 1;
+          let cropTop = 36;
+          let cropBottom = 36;
+          let cropLeft = 36;
+          let cropRight = 36;
+          let cropScope = 'all'; // 'all' | 'odd' | 'even' | 'current'
 
           resultsContainer.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+            <div class="space-y-6">
+              <!-- Top Header -->
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">${count} page${count > 1 ? 's' : ''} · Page 1 size: ${w0} × ${h0} pt (72 pt = 1 inch)</p>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-[var(--tint-teal)] text-[var(--accent-deep)]">Crop PDF</span>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  </div>
+                  <p class="text-xs text-[var(--muted)] mt-0.5">${count} page${count > 1 ? 's' : ''} · Original: ${w0} × ${h0} pt · Adjust margins visually or using sliders</p>
                 </div>
-                <button id="pdf-dl-cropped" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
-                  Crop & Download PDF
-                </button>
+                <div class="flex items-center gap-3">
+                  <button id="pdf-dl-cropped" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Crop & Download PDF
+                  </button>
+                </div>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Top (pt)</label><input id="pdf-crop-top" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
-                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Bottom (pt)</label><input id="pdf-crop-bottom" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
-                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Left (pt)</label><input id="pdf-crop-left" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
-                <div><label class="block text-xs font-bold text-[var(--ink)] mb-1">Right (pt)</label><input id="pdf-crop-right" type="number" min="0" value="36" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono"></div>
-                <div class="col-span-2 sm:col-span-1"><label class="block text-xs font-bold text-[var(--ink)] mb-1">Apply To</label><select id="pdf-crop-scope" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold"><option value="all">All Pages</option><option value="odd">Odd Pages</option><option value="even">Even Pages</option></select></div>
+
+              <!-- Main Workspace -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Margin Sliders & Controls (5 cols) -->
+                <div class="lg:col-span-5 space-y-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 sm:p-5 shadow-xs">
+                  
+                  <!-- Page Preview Selector -->
+                  ${count > 1 ? `
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1.5">Preview Document Page</label>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="pdf-crop-p1" class="rounded-lg border border-[var(--rule)] bg-[var(--accent)] text-[var(--accent-ink)] py-2 text-xs font-bold shadow-xs transition-colors">
+                          Page 1 (Cover)
+                        </button>
+                        <button type="button" id="pdf-crop-p2" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)] py-2 text-xs font-bold shadow-xs hover:border-[var(--accent)] transition-colors">
+                          Page 2
+                        </button>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <!-- Dimension Summary Card -->
+                  <div class="p-3 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs space-y-1">
+                    <div class="flex justify-between font-bold text-[var(--ink)]">
+                      <span>Original Size:</span>
+                      <span class="font-mono">${w0} × ${h0} pt</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-[var(--accent-deep)]">
+                      <span>Cropped Output Size:</span>
+                      <span id="pdf-crop-new-size" class="font-mono">${Math.max(36, w0 - 72)} × ${Math.max(36, h0 - 72)} pt</span>
+                    </div>
+                  </div>
+
+                  <!-- Margin Sliders -->
+                  <div class="space-y-3">
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <label class="font-bold text-[var(--ink)]">Top Margin</label>
+                        <span id="pdf-crop-top-val" class="font-mono text-[var(--accent-deep)] font-bold">36 pt</span>
+                      </div>
+                      <input id="pdf-crop-top-rng" type="range" min="0" max="180" value="36" step="2" class="w-full accent-[var(--accent)] cursor-pointer">
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <label class="font-bold text-[var(--ink)]">Bottom Margin</label>
+                        <span id="pdf-crop-bot-val" class="font-mono text-[var(--accent-deep)] font-bold">36 pt</span>
+                      </div>
+                      <input id="pdf-crop-bot-rng" type="range" min="0" max="180" value="36" step="2" class="w-full accent-[var(--accent)] cursor-pointer">
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <label class="font-bold text-[var(--ink)]">Left Margin</label>
+                        <span id="pdf-crop-left-val" class="font-mono text-[var(--accent-deep)] font-bold">36 pt</span>
+                      </div>
+                      <input id="pdf-crop-left-rng" type="range" min="0" max="180" value="36" step="2" class="w-full accent-[var(--accent)] cursor-pointer">
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <label class="font-bold text-[var(--ink)]">Right Margin</label>
+                        <span id="pdf-crop-right-val" class="font-mono text-[var(--accent-deep)] font-bold">36 pt</span>
+                      </div>
+                      <input id="pdf-crop-right-rng" type="range" min="0" max="180" value="36" step="2" class="w-full accent-[var(--accent)] cursor-pointer">
+                    </div>
+                  </div>
+
+                  <!-- Quick Margin Presets -->
+                  <div>
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1.5">Quick Presets</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" data-margins="36,36,36,36" class="pdf-crop-pre-btn rounded border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">0.5 Inch (36 pt)</button>
+                      <button type="button" data-margins="54,54,18,18" class="pdf-crop-pre-btn rounded border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Trim Headers & Footers</button>
+                      <button type="button" data-margins="18,18,18,18" class="pdf-crop-pre-btn rounded border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Trim Edges (18 pt)</button>
+                      <button type="button" data-margins="0,0,0,0" class="pdf-crop-pre-btn rounded border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Reset (0 pt)</button>
+                    </div>
+                  </div>
+
+                  <!-- Scope -->
+                  <div class="pt-2 border-t border-[var(--rule)]">
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1">Apply Crop To</label>
+                    <select id="pdf-crop-scope" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                      <option value="all" selected>All Pages (1 to ${count})</option>
+                      <option value="current">Current Page Only (Page ${activePreviewPage})</option>
+                      <option value="odd">Odd Pages Only</option>
+                      <option value="even">Even Pages Only</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Right: Interactive Visual Cropping Stage (7 cols) -->
+                <div class="lg:col-span-7 space-y-3">
+                  <div class="flex items-center justify-between text-xs text-[var(--muted)] px-1">
+                    <span class="font-bold text-[var(--ink)]">Live Document Preview (<span id="pdf-crop-page-lbl">Page 1 of ${count}</span>)</span>
+                    <span class="inline-flex items-center gap-1 text-[var(--accent-deep)] font-semibold">
+                      <span>📐 Visual Crop Box Overlay</span>
+                    </span>
+                  </div>
+
+                  <!-- Viewport Stage -->
+                  <div class="rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-4 sm:p-6 flex items-center justify-center">
+                    <div id="pdf-crop-stage" class="relative mx-auto rounded-lg shadow-xl border border-slate-300 bg-white overflow-hidden select-none max-w-full">
+                      <canvas id="pdf-crop-canvas" class="block w-full h-auto pointer-events-none"></canvas>
+
+                      <!-- Shroud masks covering cropped out regions -->
+                      <div id="pdf-shroud-top" class="absolute top-0 left-0 right-0 bg-slate-900/40 pointer-events-none transition-all"></div>
+                      <div id="pdf-shroud-bottom" class="absolute bottom-0 left-0 right-0 bg-slate-900/40 pointer-events-none transition-all"></div>
+                      <div id="pdf-shroud-left" class="absolute left-0 bg-slate-900/40 pointer-events-none transition-all"></div>
+                      <div id="pdf-shroud-right" class="absolute right-0 bg-slate-900/40 pointer-events-none transition-all"></div>
+
+                      <!-- Crop Box Target -->
+                      <div id="pdf-crop-box" class="absolute border-2 border-dashed border-teal-500 bg-teal-500/10 pointer-events-none shadow-md transition-all">
+                        <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-teal-600 text-white shadow-xs">Kept Area</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           `;
 
-          document.getElementById('pdf-dl-cropped').addEventListener('click', async () => {
-            const top = Math.max(0, parseFloat(document.getElementById('pdf-crop-top').value) || 0);
-            const bottom = Math.max(0, parseFloat(document.getElementById('pdf-crop-bottom').value) || 0);
-            const left = Math.max(0, parseFloat(document.getElementById('pdf-crop-left').value) || 0);
-            const right = Math.max(0, parseFloat(document.getElementById('pdf-crop-right').value) || 0);
-            const scope = document.getElementById('pdf-crop-scope').value;
-            const pdfDoc = await PDFDocument.load(bytes);
-            pdfDoc.getPages().forEach((p, idx) => {
-              const n = idx + 1;
-              if (scope === 'all' || (scope === 'odd' && n % 2 === 1) || (scope === 'even' && n % 2 === 0)) {
-                const pw = p.getWidth(), ph = p.getHeight();
-                const cw = Math.max(36, pw - left - right);
-                const ch = Math.max(36, ph - top - bottom);
-                p.setCropBox(left, bottom, cw, ch);
-                p.setMediaBox(left, bottom, cw, ch);
-              }
+          const cropStage = document.getElementById('pdf-crop-stage');
+          const cropCanvas = document.getElementById('pdf-crop-canvas');
+          const shroudTop = document.getElementById('pdf-shroud-top');
+          const shroudBot = document.getElementById('pdf-shroud-bottom');
+          const shroudLeft = document.getElementById('pdf-shroud-left');
+          const shroudRight = document.getElementById('pdf-shroud-right');
+          const cropBox = document.getElementById('pdf-crop-box');
+          const newSizeLbl = document.getElementById('pdf-crop-new-size');
+          const cropPageLbl = document.getElementById('pdf-crop-page-lbl');
+
+          function updateCropOverlayUI() {
+            const pOrig = origPages[Math.min(activePreviewPage - 1, origPages.length - 1)];
+            const pw = pOrig ? pOrig.getWidth() : 595.28;
+            const ph = pOrig ? pOrig.getHeight() : 841.89;
+
+            const topPct = (cropTop / ph) * 100;
+            const botPct = (cropBottom / ph) * 100;
+            const leftPct = (cropLeft / pw) * 100;
+            const rightPct = (cropRight / pw) * 100;
+
+            if (shroudTop) shroudTop.style.height = `${topPct}%`;
+            if (shroudBot) shroudBot.style.height = `${botPct}%`;
+            if (shroudLeft) {
+              shroudLeft.style.top = `${topPct}%`;
+              shroudLeft.style.bottom = `${botPct}%`;
+              shroudLeft.style.width = `${leftPct}%`;
+            }
+            if (shroudRight) {
+              shroudRight.style.top = `${topPct}%`;
+              shroudRight.style.bottom = `${botPct}%`;
+              shroudRight.style.width = `${rightPct}%`;
+            }
+
+            if (cropBox) {
+              cropBox.style.top = `${topPct}%`;
+              cropBox.style.bottom = `${botPct}%`;
+              cropBox.style.left = `${leftPct}%`;
+              cropBox.style.right = `${rightPct}%`;
+            }
+
+            document.getElementById('pdf-crop-top-val').textContent = `${cropTop} pt`;
+            document.getElementById('pdf-crop-bot-val').textContent = `${cropBottom} pt`;
+            document.getElementById('pdf-crop-left-val').textContent = `${cropLeft} pt`;
+            document.getElementById('pdf-crop-right-val').textContent = `${cropRight} pt`;
+
+            const nw = Math.max(36, Math.round(pw - cropLeft - cropRight));
+            const nh = Math.max(36, Math.round(ph - cropTop - cropBottom));
+            if (newSizeLbl) newSizeLbl.textContent = `${nw} × ${nh} pt (${(nw / 72).toFixed(2)}" × ${(nh / 72).toFixed(2)}")`;
+            if (cropPageLbl) cropPageLbl.textContent = `Page ${activePreviewPage} of ${count}`;
+          }
+
+          async function renderCropPreviewPage(pageIdx) {
+            if (!cropCanvas || !cropStage) return;
+            const pOrig = origPages[Math.min(pageIdx - 1, origPages.length - 1)];
+            const pw = pOrig ? pOrig.getWidth() : 595.28;
+            const ph = pOrig ? pOrig.getHeight() : 841.89;
+
+            let rendered = false;
+            if (pdfJsDoc) {
+              try {
+                const jsPage = await pdfJsDoc.getPage(pageIdx);
+                const unscaled = jsPage.getViewport({ scale: 1.0 });
+                const parentW = cropStage.parentElement ? cropStage.parentElement.clientWidth : 500;
+                const targetW = Math.min(520, Math.max(300, parentW - 48));
+                const scale = targetW / unscaled.width;
+                const viewport = jsPage.getViewport({ scale: Math.max(0.4, Math.min(2.5, scale)) });
+                cropCanvas.width = Math.round(viewport.width);
+                cropCanvas.height = Math.round(viewport.height);
+                const ctx = cropCanvas.getContext('2d');
+                await jsPage.render({ canvasContext: ctx, viewport }).promise;
+                rendered = true;
+              } catch (_) {}
+            }
+
+            if (!rendered) {
+              const parentW = cropStage.parentElement ? cropStage.parentElement.clientWidth : 500;
+              const targetW = Math.min(520, Math.max(300, parentW - 48));
+              const ratio = ph / pw;
+              cropCanvas.width = targetW;
+              cropCanvas.height = Math.round(targetW * ratio);
+              const ctx = cropCanvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.strokeRect(16, 16, cropCanvas.width - 32, cropCanvas.height - 32);
+              ctx.fillStyle = '#0f172a';
+              ctx.font = 'bold 15px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`${files[0].name}`, cropCanvas.width / 2, cropCanvas.height / 2 - 12);
+              ctx.fillStyle = '#64748b';
+              ctx.font = '12px sans-serif';
+              ctx.fillText(`Page ${pageIdx} of ${count}`, cropCanvas.width / 2, cropCanvas.height / 2 + 14);
+            }
+            updateCropOverlayUI();
+          }
+
+          // Initial Render
+          await renderCropPreviewPage(1);
+
+          // Slider Listeners
+          const topRng = document.getElementById('pdf-crop-top-rng');
+          const botRng = document.getElementById('pdf-crop-bot-rng');
+          const leftRng = document.getElementById('pdf-crop-left-rng');
+          const rightRng = document.getElementById('pdf-crop-right-rng');
+
+          if (topRng) topRng.addEventListener('input', (e) => { cropTop = parseInt(e.target.value, 10); updateCropOverlayUI(); });
+          if (botRng) botRng.addEventListener('input', (e) => { cropBottom = parseInt(e.target.value, 10); updateCropOverlayUI(); });
+          if (leftRng) leftRng.addEventListener('input', (e) => { cropLeft = parseInt(e.target.value, 10); updateCropOverlayUI(); });
+          if (rightRng) rightRng.addEventListener('input', (e) => { cropRight = parseInt(e.target.value, 10); updateCropOverlayUI(); });
+
+          resultsContainer.querySelectorAll('.pdf-crop-pre-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const parts = btn.dataset.margins.split(',').map(Number);
+              cropTop = parts[0]; cropBottom = parts[1]; cropLeft = parts[2]; cropRight = parts[3];
+              if (topRng) topRng.value = cropTop;
+              if (botRng) botRng.value = cropBottom;
+              if (leftRng) leftRng.value = cropLeft;
+              if (rightRng) rightRng.value = cropRight;
+              updateCropOverlayUI();
             });
-            const outBytes = await pdfDoc.save();
-            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `cropped-${files[0].name}`);
+          });
+
+          const cropScopeSel = document.getElementById('pdf-crop-scope');
+          if (cropScopeSel) cropScopeSel.addEventListener('change', (e) => { cropScope = e.target.value; });
+
+          // Page Switcher
+          const cropP1 = document.getElementById('pdf-crop-p1');
+          const cropP2 = document.getElementById('pdf-crop-p2');
+          if (cropP1) cropP1.addEventListener('click', async () => {
+            if (activePreviewPage === 1) return;
+            activePreviewPage = 1;
+            cropP1.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            cropP1.classList.remove('bg-[var(--bg)]', 'text-[var(--muted)]');
+            if (cropP2) {
+              cropP2.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+              cropP2.classList.add('bg-[var(--bg)]', 'text-[var(--muted)]');
+            }
+            await renderCropPreviewPage(1);
+          });
+          if (cropP2) cropP2.addEventListener('click', async () => {
+            if (activePreviewPage === 2) return;
+            activePreviewPage = 2;
+            cropP2.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            cropP2.classList.remove('bg-[var(--bg)]', 'text-[var(--muted)]');
+            if (cropP1) {
+              cropP1.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+              cropP1.classList.add('bg-[var(--bg)]', 'text-[var(--muted)]');
+            }
+            await renderCropPreviewPage(2);
+          });
+
+          // Crop Download Handler
+          document.getElementById('pdf-dl-cropped').addEventListener('click', async () => {
+            const dlBtn = document.getElementById('pdf-dl-cropped');
+            const origHtml = dlBtn.innerHTML;
+            dlBtn.disabled = true;
+            dlBtn.innerHTML = `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                Cropping PDF...
+              </span>
+            `;
+
+            try {
+              const pdfDoc = await PDFDocument.load(bytes);
+              pdfDoc.getPages().forEach((p, idx) => {
+                const n = idx + 1;
+                if (cropScope === 'current' && n !== activePreviewPage) return;
+                if (cropScope === 'odd' && n % 2 === 0) return;
+                if (cropScope === 'even' && n % 2 === 1) return;
+
+                const pw = p.getWidth();
+                const ph = p.getHeight();
+                const cw = Math.max(36, pw - cropLeft - cropRight);
+                const ch = Math.max(36, ph - cropTop - cropBottom);
+                p.setCropBox(cropLeft, cropBottom, cw, ch);
+                p.setMediaBox(cropLeft, cropBottom, cw, ch);
+              });
+
+              const outBytes = await pdfDoc.save();
+              downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `cropped-${files[0].name}`);
+            } catch (err) {
+              console.error('Failed to crop PDF:', err);
+              alert('Error cropping PDF: ' + err.message);
+            } finally {
+              dlBtn.disabled = false;
+              dlBtn.innerHTML = origHtml;
+            }
           });
           return;
         }
 
         if (path.includes('organize-pdf')) {
           const bytes = await files[0].arrayBuffer();
-          const pdf = await PDFDocument.load(bytes);
-          const count = pdf.getPageCount();
-          const defaultOrder = Array.from({ length: count }, (_, i) => i + 1).join(', ');
+          const pdfDocOrig = await PDFDocument.load(bytes);
+          const count = pdfDocOrig.getPageCount();
+          const origPages = pdfDocOrig.getPages();
+
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (e) {
+            console.warn('PDF.js preview fallback for organize-pdf:', e);
+          }
+
+          let pageItems = Array.from({ length: count }, (_, i) => ({
+            uid: 'p_' + Math.random().toString(36).substring(2, 9),
+            pageNum: i + 1,
+            rot: 0
+          }));
 
           resultsContainer.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+            <div class="space-y-6">
+              <!-- Header Bar -->
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">${count} pages · Reorder, duplicate, or omit pages below</p>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-[var(--tint-teal)] text-[var(--accent-deep)]">Organize PDF</span>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  </div>
+                  <p class="text-xs text-[var(--muted)] mt-0.5"><span id="pdf-org-page-count">${pageItems.length} pages</span> in output · Reorder, duplicate, rotate, or remove pages</p>
                 </div>
-                <div class="flex gap-2">
-                  <button id="pdf-org-rev" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Reverse Order</button>
-                  <button id="pdf-dl-organized" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">Save Organized PDF</button>
+                <div class="flex items-center gap-3">
+                  <button id="pdf-dl-organized" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Save Organized PDF
+                  </button>
                 </div>
               </div>
-              <div id="pdf-org-chips" class="flex flex-wrap gap-2">
-                ${Array.from({ length: count }, (_, i) => `<span class="px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-mono font-bold">Page ${i + 1} (${Math.round(pdf.getPages()[i].getWidth())}×${Math.round(pdf.getPages()[i].getHeight())})</span>`).join('')}
+
+              <!-- Quick Bulk Actions -->
+              <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-[var(--ink)]">Actions:</span>
+                  <button type="button" id="pdf-org-reverse" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+                    ⇄ Reverse Order
+                  </button>
+                  <button type="button" id="pdf-org-rot-all" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+                    ↻ Rotate All 90°
+                  </button>
+                </div>
+                <button type="button" id="pdf-org-reset" class="text-xs font-semibold text-[var(--accent-deep)] hover:underline">
+                  Reset Original Pages
+                </button>
               </div>
-              <div>
-                <label class="block text-xs font-bold text-[var(--ink)] mb-1">Page Sequence (comma-separated 1 to ${count}; repeat to duplicate, omit to remove)</label>
-                <input id="pdf-org-seq" type="text" value="${defaultOrder}" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-mono">
+
+              <!-- Page Cards Grid -->
+              <div id="pdf-org-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <!-- Dynamically rendered page cards -->
               </div>
             </div>
           `;
 
-          const seqInp = document.getElementById('pdf-org-seq');
-          document.getElementById('pdf-org-rev').addEventListener('click', () => {
-            const nums = seqInp.value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n) && n >= 1 && n <= count);
-            seqInp.value = nums.reverse().join(', ');
+          const orgGrid = document.getElementById('pdf-org-grid');
+          const orgCountLbl = document.getElementById('pdf-org-page-count');
+
+          function renderOrganizeGrid() {
+            orgGrid.innerHTML = '';
+            if (orgCountLbl) orgCountLbl.textContent = `${pageItems.length} page${pageItems.length !== 1 ? 's' : ''}`;
+
+            pageItems.forEach((item, idx) => {
+              const card = document.createElement('div');
+              card.className = 'rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-center space-y-2 shadow-xs transition-shadow hover:shadow-md';
+              card.innerHTML = `
+                <div class="flex items-center justify-between text-xs pb-1 border-b border-[var(--rule)]">
+                  <span class="font-bold text-[var(--ink)]">Page ${item.pageNum}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[var(--tint-teal)] text-[var(--accent-deep)] text-[10px] font-mono font-bold">#${idx + 1}</span>
+                </div>
+                <div class="relative w-full aspect-[3/4] rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center p-2">
+                  <canvas id="pdf-org-cv-${item.uid}" class="max-w-full max-h-full transition-transform duration-200 pointer-events-none" style="transform: rotate(${item.rot}deg);"></canvas>
+                </div>
+                <!-- Card action buttons -->
+                <div class="grid grid-cols-4 gap-1 text-xs">
+                  <button type="button" data-act="left" data-idx="${idx}" class="pdf-org-btn p-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] text-[var(--ink)]" title="Move Left" ${idx === 0 ? 'disabled opacity-30' : ''}>←</button>
+                  <button type="button" data-act="right" data-idx="${idx}" class="pdf-org-btn p-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] text-[var(--ink)]" title="Move Right" ${idx === pageItems.length - 1 ? 'disabled opacity-30' : ''}>→</button>
+                  <button type="button" data-act="rot" data-idx="${idx}" class="pdf-org-btn p-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] text-[var(--ink)]" title="Rotate 90°">↻</button>
+                  <button type="button" data-act="del" data-idx="${idx}" class="pdf-org-btn p-1 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-bold" title="Delete Page">✕</button>
+                </div>
+              `;
+              orgGrid.appendChild(card);
+
+              // Render page thumbnail
+              (async (it) => {
+                const cv = document.getElementById(`pdf-org-cv-${it.uid}`);
+                if (!cv) return;
+                if (pdfJsDoc) {
+                  try {
+                    const jsPage = await pdfJsDoc.getPage(it.pageNum);
+                    const unscaled = jsPage.getViewport({ scale: 1.0 });
+                    const scale = 140 / unscaled.width;
+                    const viewport = jsPage.getViewport({ scale: Math.max(0.2, Math.min(1.0, scale)) });
+                    cv.width = Math.round(viewport.width);
+                    cv.height = Math.round(viewport.height);
+                    const ctx = cv.getContext('2d');
+                    await jsPage.render({ canvasContext: ctx, viewport }).promise;
+                    return;
+                  } catch (_) {}
+                }
+                cv.width = 140; cv.height = 190;
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 140, 190);
+                ctx.strokeStyle = '#e2e8f0'; ctx.strokeRect(8, 8, 124, 174);
+                ctx.fillStyle = '#64748b'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(`Page ${it.pageNum}`, 70, 95);
+              })(item);
+            });
+
+            // Attach card button listeners
+            orgGrid.querySelectorAll('.pdf-org-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const act = btn.dataset.act;
+                const idx = parseInt(btn.dataset.idx, 10);
+                if (act === 'left' && idx > 0) {
+                  const temp = pageItems[idx - 1];
+                  pageItems[idx - 1] = pageItems[idx];
+                  pageItems[idx] = temp;
+                  renderOrganizeGrid();
+                } else if (act === 'right' && idx < pageItems.length - 1) {
+                  const temp = pageItems[idx + 1];
+                  pageItems[idx + 1] = pageItems[idx];
+                  pageItems[idx] = temp;
+                  renderOrganizeGrid();
+                } else if (act === 'rot') {
+                  pageItems[idx].rot = (pageItems[idx].rot + 90) % 360;
+                  const cv = document.getElementById(`pdf-org-cv-${pageItems[idx].uid}`);
+                  if (cv) cv.style.transform = `rotate(${pageItems[idx].rot}deg)`;
+                } else if (act === 'del') {
+                  if (pageItems.length <= 1) {
+                    alert('Cannot delete the only page left.');
+                    return;
+                  }
+                  pageItems.splice(idx, 1);
+                  renderOrganizeGrid();
+                }
+              });
+            });
+          }
+
+          renderOrganizeGrid();
+
+          document.getElementById('pdf-org-reverse').addEventListener('click', () => {
+            pageItems.reverse();
+            renderOrganizeGrid();
           });
+          document.getElementById('pdf-org-rot-all').addEventListener('click', () => {
+            pageItems.forEach(it => { it.rot = (it.rot + 90) % 360; });
+            renderOrganizeGrid();
+          });
+          document.getElementById('pdf-org-reset').addEventListener('click', () => {
+            pageItems = Array.from({ length: count }, (_, i) => ({
+              uid: 'p_' + Math.random().toString(36).substring(2, 9),
+              pageNum: i + 1,
+              rot: 0
+            }));
+            renderOrganizeGrid();
+          });
+
+          // Download Organized PDF
           document.getElementById('pdf-dl-organized').addEventListener('click', async () => {
-            const indices = seqInp.value.split(',').map(s => parseInt(s.trim(), 10) - 1).filter(i => !isNaN(i) && i >= 0 && i < count);
-            if (!indices.length) { alert('Enter at least one valid page number.'); return; }
-            const srcDoc = await PDFDocument.load(bytes);
-            const outDoc = await PDFDocument.create();
-            const copied = await outDoc.copyPages(srcDoc, indices);
-            copied.forEach(p => outDoc.addPage(p));
-            const outBytes = await outDoc.save();
-            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `organized-${files[0].name}`);
+            const dlBtn = document.getElementById('pdf-dl-organized');
+            const origHtml = dlBtn.innerHTML;
+            dlBtn.disabled = true;
+            dlBtn.innerHTML = `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                Saving PDF...
+              </span>
+            `;
+
+            try {
+              const srcDoc = await PDFDocument.load(bytes);
+              const outDoc = await PDFDocument.create();
+              const indices = pageItems.map(it => it.pageNum - 1);
+              const copied = await outDoc.copyPages(srcDoc, indices);
+
+              copied.forEach((p, idx) => {
+                const addedRot = pageItems[idx].rot;
+                if (addedRot) {
+                  p.setRotation(degrees((p.getRotation().angle + addedRot) % 360));
+                }
+                outDoc.addPage(p);
+              });
+
+              const outBytes = await outDoc.save();
+              downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `organized-${files[0].name}`);
+            } catch (err) {
+              console.error('Failed to organize PDF:', err);
+              alert('Error saving organized PDF: ' + err.message);
+            } finally {
+              dlBtn.disabled = false;
+              dlBtn.innerHTML = origHtml;
+            }
           });
           return;
         }
 
         if (path.includes('sign-pdf')) {
           const bytes = await files[0].arrayBuffer();
-          const pdf = await PDFDocument.load(bytes);
-          const count = pdf.getPageCount();
+          const pdfDocOrig = await PDFDocument.load(bytes);
+          const count = pdfDocOrig.getPageCount();
+          const origPages = pdfDocOrig.getPages();
+
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (e) {
+            console.warn('PDF.js preview fallback for sign-pdf:', e);
+          }
+
+          let activePreviewPage = count; // Default to last page for signature
+          let sigMode = 'draw'; // 'draw' | 'type'
+          let typedName = 'Alex Morgan';
+          let penColor = '#0f296b';
+          let strokeWidth = 2.4;
+          let includeDate = true;
+          let sigScale = 1.0;
+          let normX = 0.76;
+          let normY = 0.88;
+          let hasStrokes = false;
+          let currentPosMode = 'preset';
+          let currentPreset = 'bottom-right';
 
           resultsContainer.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+            <div class="space-y-6">
+              <!-- Top Header -->
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">Draw or type your signature and stamp onto any page</p>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-[var(--tint-teal)] text-[var(--accent-deep)]">Sign PDF</span>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
+                  </div>
+                  <p class="text-xs text-[var(--muted)] mt-0.5">${count} page${count > 1 ? 's' : ''} · Draw or type signature and drag directly onto the signature line</p>
                 </div>
-                <button id="pdf-dl-signed" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">Sign & Download PDF</button>
+                <div class="flex items-center gap-3">
+                  <button id="pdf-dl-signed" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Sign & Download PDF
+                  </button>
+                </div>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between">
-                    <label class="text-xs font-bold text-[var(--ink)]">Draw Signature</label>
-                    <button id="pdf-sig-clear" type="button" class="text-xs font-semibold text-[var(--accent)] hover:underline">Clear Pad</button>
-                  </div>
-                  <canvas id="pdf-sig-canvas" width="380" height="130" class="w-full rounded-xl border border-[var(--rule)] bg-white cursor-crosshair touch-none"></canvas>
-                </div>
-                <div class="space-y-3">
+
+              <!-- Main Workspace -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Signature Pad & Options (5 cols) -->
+                <div class="lg:col-span-5 space-y-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 sm:p-5 shadow-xs">
+                  
+                  <!-- Target Page Selector -->
                   <div>
-                    <label class="block text-xs font-bold text-[var(--ink)] mb-1">Or Type Name (used if pad is blank)</label>
-                    <input id="pdf-sig-name" type="text" value="Alex Morgan" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                    <label class="block text-xs font-bold text-[var(--ink)] mb-1">Target Document Page</label>
+                    <select id="pdf-sig-page-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                      <option value="${count}" selected>Last Page (Page ${count})</option>
+                      <option value="1">First Page (Page 1)</option>
+                      ${count > 2 ? Array.from({ length: count - 2 }, (_, i) => `<option value="${i + 2}">Page ${i + 2}</option>`).join('') : ''}
+                      <option value="all">Every Page (All ${count} pages)</option>
+                    </select>
                   </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <label class="block text-xs font-bold text-[var(--ink)] mb-1">Target Page</label>
-                      <select id="pdf-sig-page" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                        <option value="last">Last Page (${count})</option>
-                        <option value="first">First Page (1)</option>
-                        <option value="all">Every Page</option>
-                      </select>
+
+                  <!-- Draw vs Type Tabs -->
+                  <div>
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                      <button type="button" id="pdf-sig-tab-draw" class="rounded-lg border border-[var(--rule)] bg-[var(--accent)] text-[var(--accent-ink)] py-2 text-xs font-bold shadow-xs">
+                        ✍️ Draw Signature
+                      </button>
+                      <button type="button" id="pdf-sig-tab-type" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)] py-2 text-xs font-bold shadow-xs hover:border-[var(--accent)]">
+                        ⌨️ Type Name
+                      </button>
                     </div>
-                    <div>
-                      <label class="block text-xs font-bold text-[var(--ink)] mb-1">Position</label>
-                      <select id="pdf-sig-pos" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                        <option value="br">Bottom Right</option>
-                        <option value="bl">Bottom Left</option>
-                        <option value="bc">Bottom Center</option>
-                      </select>
+
+                    <!-- Draw Pad Panel -->
+                    <div id="pdf-sig-draw-panel" class="space-y-2">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="text-[var(--muted)] font-semibold">Draw inside the box:</span>
+                        <button type="button" id="pdf-sig-clear" class="font-bold text-[var(--accent-deep)] hover:underline">Clear Pad</button>
+                      </div>
+                      <canvas id="pdf-sig-canvas" width="380" height="130" class="w-full rounded-xl border border-slate-300 bg-white cursor-crosshair touch-none shadow-xs"></canvas>
+                      <div class="flex items-center justify-between text-xs pt-1">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[var(--muted)] font-semibold">Ink:</span>
+                          <button type="button" data-ink="#0f296b" class="pdf-sig-ink-btn h-5 w-5 rounded-full border border-gray-300 bg-[#0f296b] shadow-xs hover:scale-110" title="Navy Blue"></button>
+                          <button type="button" data-ink="#111827" class="pdf-sig-ink-btn h-5 w-5 rounded-full border border-gray-300 bg-[#111827] shadow-xs hover:scale-110" title="Black"></button>
+                          <button type="button" data-ink="#b91c1c" class="pdf-sig-ink-btn h-5 w-5 rounded-full border border-gray-300 bg-[#b91c1c] shadow-xs hover:scale-110" title="Red"></button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <span class="text-[var(--muted)] font-semibold">Size:</span>
+                          <input id="pdf-sig-scale" type="range" min="0.6" max="1.6" value="1.0" step="0.1" class="w-20 accent-[var(--accent)] cursor-pointer">
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Type Panel -->
+                    <div id="pdf-sig-type-panel" class="space-y-2.5 hidden">
+                      <div>
+                        <label class="block text-xs font-bold text-[var(--ink)] mb-1">Signer Full Name</label>
+                        <input id="pdf-sig-name" type="text" value="Alex Morgan" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-[var(--ink)] mb-1">Calligraphy Style</label>
+                        <select id="pdf-sig-font" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)] font-serif italic text-base">
+                          <option value="Dancing Script" style="font-family: 'Dancing Script', cursive;">Dancing Script (Modern Fluid)</option>
+                          <option value="Great Vibes" style="font-family: 'Great Vibes', cursive;">Great Vibes (Classic Formal)</option>
+                          <option value="Sacramento" style="font-family: 'Sacramento', cursive;">Sacramento (Delicate Cursive)</option>
+                          <option value="HelveticaOblique">Helvetica Oblique (Clean Modern)</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
-                  <label class="inline-flex items-center gap-2 text-xs text-[var(--muted)]">
-                    <input id="pdf-sig-date" type="checkbox" checked> Include date stamp (${new Date().toISOString().slice(0, 10)})
-                  </label>
+
+                  <!-- Date stamp & Presets -->
+                  <div class="pt-2 border-t border-[var(--rule)] space-y-2.5">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input id="pdf-sig-date-chk" type="checkbox" checked class="rounded border-[var(--rule)] text-[var(--accent)]">
+                      <span class="text-xs font-medium text-[var(--ink)]">Include date stamp under signature line</span>
+                    </label>
+                    <div>
+                      <label class="block text-xs font-bold text-[var(--ink)] mb-1.5">Position Presets</label>
+                      <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-preset="bottom-right" class="pdf-sig-pos-btn rounded border border-[var(--rule)] bg-[var(--accent)] text-[var(--accent-ink)] py-1.5 text-xs font-bold shadow-xs">Bottom Right</button>
+                        <button type="button" data-preset="bottom-center" class="pdf-sig-pos-btn rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] py-1.5 text-xs font-semibold hover:border-[var(--accent)]">Bottom Center</button>
+                        <button type="button" data-preset="bottom-left" class="pdf-sig-pos-btn rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] py-1.5 text-xs font-semibold hover:border-[var(--accent)]">Bottom Left</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Interactive Document Preview & Draggable Signature (7 cols) -->
+                <div class="lg:col-span-7 space-y-3">
+                  <div class="flex items-center justify-between text-xs text-[var(--muted)] px-1">
+                    <span class="font-bold text-[var(--ink)]">Live Document Preview (<span id="pdf-sig-page-lbl">Page ${count} of ${count}</span>)</span>
+                    <span class="inline-flex items-center gap-1 text-[var(--accent-deep)] font-semibold">
+                      <span>👆 Click or drag signature badge to place</span>
+                    </span>
+                  </div>
+
+                  <!-- Viewport Stage -->
+                  <div class="rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-4 sm:p-6 flex items-center justify-center">
+                    <div id="pdf-sig-stage" class="relative mx-auto rounded-lg shadow-xl border border-slate-300 bg-white overflow-hidden select-none touch-none cursor-crosshair max-w-full">
+                      <canvas id="pdf-sig-doc-canvas" class="block w-full h-auto pointer-events-none"></canvas>
+
+                      <!-- Floating Draggable Signature Badge -->
+                      <div id="pdf-sig-badge" class="absolute z-20 cursor-move inline-flex flex-col items-center justify-center rounded px-3 py-1.5 border border-dashed border-teal-500 bg-white/95 shadow-md backdrop-blur-xs select-none transition-[box-shadow,transform]" style="left: 76%; top: 88%; transform: translate(-50%, -50%);">
+                        <div id="pdf-sig-preview-content" class="min-w-[130px] flex flex-col items-center pointer-events-none">
+                          <span id="pdf-sig-preview-text" class="text-lg font-serif italic text-[#0f296b]">Alex Morgan</span>
+                        </div>
+                        <div class="w-full border-t border-slate-400 mt-1 pointer-events-none"></div>
+                        <span id="pdf-sig-preview-date" class="text-[9px] text-slate-500 font-mono mt-0.5 pointer-events-none">Signed · ${new Date().toISOString().slice(0, 10)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between px-2 text-xs text-[var(--muted)]">
+                    <span>Placement: <strong id="pdf-sig-mode-indicator" class="text-[var(--ink)]">Preset (Bottom Right)</strong></span>
+                    <button type="button" id="pdf-sig-reset-pos" class="font-semibold text-[var(--accent-deep)] hover:underline">
+                      Reset Position
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           `;
 
-          const sigCanvas = document.getElementById('pdf-sig-canvas');
-          const sctx = sigCanvas.getContext('2d');
-          let hasStrokes = false, drawing = false;
-          sctx.strokeStyle = '#0f296b';
-          sctx.lineWidth = 2.4;
+          const sigStage = document.getElementById('pdf-sig-stage');
+          const sigDocCanvas = document.getElementById('pdf-sig-doc-canvas');
+          const sigBadge = document.getElementById('pdf-sig-badge');
+          const sigPad = document.getElementById('pdf-sig-canvas');
+          const sctx = sigPad.getContext('2d');
+          const sigPreviewContent = document.getElementById('pdf-sig-preview-content');
+          const sigPreviewDate = document.getElementById('pdf-sig-preview-date');
+          const sigModeIndicator = document.getElementById('pdf-sig-mode-indicator');
+          const sigPageLbl = document.getElementById('pdf-sig-page-lbl');
+          const sigPresetBtns = resultsContainer.querySelectorAll('.pdf-sig-pos-btn');
+
+          sctx.strokeStyle = penColor;
+          sctx.lineWidth = strokeWidth;
           sctx.lineCap = 'round';
-          const getPt = (e) => {
-            const r = sigCanvas.getBoundingClientRect();
-            const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
-            const cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
-            return [cx * (sigCanvas.width / (r.width || 380)), cy * (sigCanvas.height / (r.height || 130))];
-          };
-          sigCanvas.addEventListener('pointerdown', (e) => { drawing = true; hasStrokes = true; const [x, y] = getPt(e); sctx.beginPath(); sctx.moveTo(x, y); });
-          sigCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; const [x, y] = getPt(e); sctx.lineTo(x, y); sctx.stroke(); });
-          window.addEventListener('pointerup', () => { drawing = false; });
-          document.getElementById('pdf-sig-clear').addEventListener('click', () => { sctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); hasStrokes = false; });
+          sctx.lineJoin = 'round';
 
-          document.getElementById('pdf-dl-signed').addEventListener('click', async () => {
-            const pdfDoc = await PDFDocument.load(bytes);
-            const font = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
-            const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
-            const typedName = (document.getElementById('pdf-sig-name').value || 'Signed').trim();
-            const pageScope = document.getElementById('pdf-sig-page').value;
-            const pos = document.getElementById('pdf-sig-pos').value;
-            const addDate = document.getElementById('pdf-sig-date').checked;
+          function updateSignatureBadgeUI() {
+            if (!sigBadge) return;
 
-            let pngImg = null;
-            if (hasStrokes) {
-              const dataUrl = sigCanvas.toDataURL('image/png');
-              const b64 = dataUrl.split(',')[1] || '';
-              if (b64.length > 80) pngImg = await pdfDoc.embedPng(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+            if (currentPosMode === 'preset') {
+              if (currentPreset === 'bottom-right') { normX = 0.76; normY = 0.88; }
+              else if (currentPreset === 'bottom-center') { normX = 0.50; normY = 0.88; }
+              else if (currentPreset === 'bottom-left') { normX = 0.24; normY = 0.88; }
+              if (sigModeIndicator) sigModeIndicator.textContent = `Preset (${currentPreset})`;
+            } else {
+              if (sigModeIndicator) sigModeIndicator.textContent = `Custom Drag (${Math.round(normX * 100)}%, ${Math.round(normY * 100)}%)`;
             }
 
-            const pages = pdfDoc.getPages();
-            const targets = pageScope === 'all' ? pages : (pageScope === 'first' ? [pages[0]] : [pages[pages.length - 1]]);
-            targets.forEach(p => {
-              const w = p.getWidth();
-              let x = pos === 'bl' ? 48 : (pos === 'bc' ? (w - 150) / 2 : w - 198);
-              let y = 48;
-              if (pngImg) {
-                p.drawImage(pngImg, { x, y, width: 145, height: 50 });
-              } else {
-                p.drawText(typedName, { x, y: y + 18, size: 20, font, color: rgb(0.06, 0.16, 0.42) });
-              }
-              p.drawLine({ start: { x, y: y + 12 }, end: { x: x + 150, y: y + 12 }, thickness: 0.75, color: rgb(0.5, 0.5, 0.5) });
-              if (addDate) {
-                p.drawText(`Signed ${typedName} · ${new Date().toISOString().slice(0, 10)}`, { x, y: y + 2, size: 8, font: fontReg, color: rgb(0.35, 0.35, 0.35) });
-              }
-            });
-            const outBytes = await pdfDoc.save();
-            downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `signed-${files[0].name}`);
+            sigBadge.style.left = `${normX * 100}%`;
+            sigBadge.style.top = `${normY * 100}%`;
+            sigBadge.style.transform = `translate(-50%, -50%) scale(${sigScale})`;
+
+            if (sigPreviewDate) {
+              sigPreviewDate.style.display = includeDate ? 'block' : 'none';
+              sigPreviewDate.textContent = `Signed ${typedName} · ${new Date().toISOString().slice(0, 10)}`;
+            }
+
+            if (sigMode === 'draw' && hasStrokes) {
+              sigPreviewContent.innerHTML = `<img src="${sigPad.toDataURL('image/png')}" class="h-10 w-auto object-contain pointer-events-none">`;
+            } else {
+              sigPreviewContent.innerHTML = `<span class="text-lg font-serif italic" style="color: ${penColor}; font-family: ${document.getElementById('pdf-sig-font')?.value || 'serif'}">${escapeHtml(typedName)}</span>`;
+            }
+
+            if (sigPageLbl) sigPageLbl.textContent = `Page ${activePreviewPage} of ${count}`;
+          }
+
+          async function renderSignDocPreview(pageIdx) {
+            if (!sigDocCanvas || !sigStage) return;
+            const pOrig = origPages[Math.min(pageIdx - 1, origPages.length - 1)];
+            const pw = pOrig ? pOrig.getWidth() : 595.28;
+            const ph = pOrig ? pOrig.getHeight() : 841.89;
+
+            let rendered = false;
+            if (pdfJsDoc) {
+              try {
+                const jsPage = await pdfJsDoc.getPage(pageIdx);
+                const unscaled = jsPage.getViewport({ scale: 1.0 });
+                const parentW = sigStage.parentElement ? sigStage.parentElement.clientWidth : 500;
+                const targetW = Math.min(520, Math.max(300, parentW - 48));
+                const scale = targetW / unscaled.width;
+                const viewport = jsPage.getViewport({ scale: Math.max(0.4, Math.min(2.5, scale)) });
+                sigDocCanvas.width = Math.round(viewport.width);
+                sigDocCanvas.height = Math.round(viewport.height);
+                const ctx = sigDocCanvas.getContext('2d');
+                await jsPage.render({ canvasContext: ctx, viewport }).promise;
+                rendered = true;
+              } catch (_) {}
+            }
+
+            if (!rendered) {
+              const parentW = sigStage.parentElement ? sigStage.parentElement.clientWidth : 500;
+              const targetW = Math.min(520, Math.max(300, parentW - 48));
+              const ratio = ph / pw;
+              sigDocCanvas.width = targetW;
+              sigDocCanvas.height = Math.round(targetW * ratio);
+              const ctx = sigDocCanvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, sigDocCanvas.width, sigDocCanvas.height);
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.strokeRect(16, 16, sigDocCanvas.width - 32, sigDocCanvas.height - 32);
+              ctx.fillStyle = '#0f172a';
+              ctx.font = 'bold 15px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`${files[0].name}`, sigDocCanvas.width / 2, sigDocCanvas.height / 2 - 12);
+              ctx.fillStyle = '#64748b';
+              ctx.font = '12px sans-serif';
+              ctx.fillText(`Page ${pageIdx} of ${count}`, sigDocCanvas.width / 2, sigDocCanvas.height / 2 + 14);
+            }
+            updateSignatureBadgeUI();
+          }
+
+          // Drawing Pad Logic
+          let isDrawing = false;
+          const getCanvasPoint = (e) => {
+            const r = sigPad.getBoundingClientRect();
+            const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+            const cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+            return [cx * (sigPad.width / (r.width || 380)), cy * (sigPad.height / (r.height || 130))];
+          };
+
+          sigPad.addEventListener('pointerdown', (e) => {
+            isDrawing = true; hasStrokes = true;
+            const [x, y] = getCanvasPoint(e);
+            sctx.beginPath(); sctx.moveTo(x, y);
           });
+          sigPad.addEventListener('pointermove', (e) => {
+            if (!isDrawing) return;
+            const [x, y] = getCanvasPoint(e);
+            sctx.lineTo(x, y); sctx.stroke();
+            updateSignatureBadgeUI();
+          });
+          window.addEventListener('pointerup', () => { isDrawing = false; });
+
+          document.getElementById('pdf-sig-clear').addEventListener('click', () => {
+            sctx.clearRect(0, 0, sigPad.width, sigPad.height);
+            hasStrokes = false;
+            updateSignatureBadgeUI();
+          });
+
+          // Tabs
+          const tabDraw = document.getElementById('pdf-sig-tab-draw');
+          const tabType = document.getElementById('pdf-sig-tab-type');
+          const drawPanel = document.getElementById('pdf-sig-draw-panel');
+          const typePanel = document.getElementById('pdf-sig-type-panel');
+
+          if (tabDraw) tabDraw.addEventListener('click', () => {
+            sigMode = 'draw';
+            tabDraw.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            tabDraw.classList.remove('bg-[var(--bg)]', 'text-[var(--muted)]');
+            tabType.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            tabType.classList.add('bg-[var(--bg)]', 'text-[var(--muted)]');
+            drawPanel.classList.remove('hidden');
+            typePanel.classList.add('hidden');
+            updateSignatureBadgeUI();
+          });
+          if (tabType) tabType.addEventListener('click', () => {
+            sigMode = 'type';
+            tabType.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            tabType.classList.remove('bg-[var(--bg)]', 'text-[var(--muted)]');
+            tabDraw.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+            tabDraw.classList.add('bg-[var(--bg)]', 'text-[var(--muted)]');
+            typePanel.classList.remove('hidden');
+            drawPanel.classList.add('hidden');
+            updateSignatureBadgeUI();
+          });
+
+          const nameInp = document.getElementById('pdf-sig-name');
+          if (nameInp) nameInp.addEventListener('input', (e) => { typedName = e.target.value.trim() || 'Alex Morgan'; updateSignatureBadgeUI(); });
+
+          const fontSel = document.getElementById('pdf-sig-font');
+          if (fontSel) fontSel.addEventListener('change', () => { updateSignatureBadgeUI(); });
+
+          const scaleRng = document.getElementById('pdf-sig-scale');
+          if (scaleRng) scaleRng.addEventListener('input', (e) => { sigScale = parseFloat(e.target.value); updateSignatureBadgeUI(); });
+
+          const dateChk = document.getElementById('pdf-sig-date-chk');
+          if (dateChk) dateChk.addEventListener('change', (e) => { includeDate = e.target.checked; updateSignatureBadgeUI(); });
+
+          resultsContainer.querySelectorAll('.pdf-sig-ink-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              penColor = btn.dataset.ink;
+              sctx.strokeStyle = penColor;
+              updateSignatureBadgeUI();
+            });
+          });
+
+          const pageSel = document.getElementById('pdf-sig-page-sel');
+          if (pageSel) pageSel.addEventListener('change', async (e) => {
+            const v = e.target.value;
+            activePreviewPage = v === 'all' ? count : parseInt(v, 10);
+            await renderSignDocPreview(activePreviewPage);
+          });
+
+          sigPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+              currentPosMode = 'preset';
+              currentPreset = btn.dataset.preset;
+              sigPresetBtns.forEach(b => {
+                b.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'font-bold');
+                b.classList.add('bg-[var(--bg)]', 'text-[var(--ink)]', 'font-semibold');
+              });
+              btn.classList.add('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'font-bold');
+              btn.classList.remove('bg-[var(--bg)]', 'text-[var(--ink)]', 'font-semibold');
+              updateSignatureBadgeUI();
+            });
+          });
+
+          const resetSigBtn = document.getElementById('pdf-sig-reset-pos');
+          if (resetSigBtn) resetSigBtn.addEventListener('click', () => {
+            currentPosMode = 'preset';
+            currentPreset = 'bottom-right';
+            sigPresetBtns.forEach(b => {
+              const isDefault = b.dataset.preset === 'bottom-right';
+              b.classList.toggle('bg-[var(--accent)]', isDefault);
+              b.classList.toggle('text-[var(--accent-ink)]', isDefault);
+              b.classList.toggle('font-bold', isDefault);
+              b.classList.toggle('bg-[var(--bg)]', !isDefault);
+              b.classList.toggle('text-[var(--ink)]', !isDefault);
+              b.classList.toggle('font-semibold', !isDefault);
+            });
+            updateSignatureBadgeUI();
+          });
+
+          // Drag & Touch Signature Placement
+          let isSigDragging = false;
+
+          function applySigPointerCoord(clientX, clientY) {
+            const rect = sigStage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            let x = (clientX - rect.left) / rect.width;
+            let y = (clientY - rect.top) / rect.height;
+            x = Math.max(0.12, Math.min(0.88, x));
+            y = Math.max(0.08, Math.min(0.92, y));
+
+            normX = x;
+            normY = y;
+            currentPosMode = 'custom';
+            sigPresetBtns.forEach(b => {
+              b.classList.remove('bg-[var(--accent)]', 'text-[var(--accent-ink)]', 'font-bold');
+              b.classList.add('bg-[var(--bg)]', 'text-[var(--ink)]', 'font-semibold');
+            });
+            updateSignatureBadgeUI();
+          }
+
+          function startSigDrag(e) {
+            e.stopPropagation();
+            isSigDragging = true;
+            if (sigBadge && sigBadge.setPointerCapture && e.pointerId) {
+              try { sigBadge.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            if (sigBadge) sigBadge.classList.add('ring-2', 'ring-teal-500', 'shadow-xl');
+          }
+
+          function moveSigDrag(e) {
+            if (!isSigDragging) return;
+            applySigPointerCoord(e.clientX, e.clientY);
+          }
+
+          function finishSigDrag(e) {
+            if (isSigDragging) {
+              isSigDragging = false;
+              if (sigBadge) {
+                sigBadge.classList.remove('ring-2', 'ring-teal-500', 'shadow-xl');
+                if (sigBadge.releasePointerCapture && e.pointerId) {
+                  try { sigBadge.releasePointerCapture(e.pointerId); } catch (_) {}
+                }
+              }
+            }
+          }
+
+          if (sigBadge) {
+            sigBadge.addEventListener('pointerdown', startSigDrag);
+            sigBadge.addEventListener('mousedown', startSigDrag);
+            window.addEventListener('pointermove', moveSigDrag);
+            window.addEventListener('mousemove', moveSigDrag);
+            window.addEventListener('pointerup', finishSigDrag);
+            window.addEventListener('mouseup', finishSigDrag);
+            window.addEventListener('pointercancel', finishSigDrag);
+          }
+
+          if (sigStage) {
+            const onStageSigTap = (e) => {
+              if (e.target === sigBadge || sigBadge.contains(e.target)) return;
+              applySigPointerCoord(e.clientX, e.clientY);
+            };
+            sigStage.addEventListener('pointerdown', onStageSigTap);
+            sigStage.addEventListener('mousedown', onStageSigTap);
+          }
+
+          // Sign & Download Handler
+          document.getElementById('pdf-dl-signed').addEventListener('click', async () => {
+            const dlBtn = document.getElementById('pdf-dl-signed');
+            const origHtml = dlBtn.innerHTML;
+            dlBtn.disabled = true;
+            dlBtn.innerHTML = `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                Signing PDF...
+              </span>
+            `;
+
+            try {
+              const pdfDoc = await PDFDocument.load(bytes);
+              const fontOblique = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+              const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+              const targetScope = pageSel ? pageSel.value : 'last';
+
+              let pngImg = null;
+              if (sigMode === 'draw' && hasStrokes) {
+                const dataUrl = sigPad.toDataURL('image/png');
+                const b64 = dataUrl.split(',')[1] || '';
+                if (b64.length > 80) pngImg = await pdfDoc.embedPng(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+              }
+
+              const pages = pdfDoc.getPages();
+              let targets = [pages[pages.length - 1]];
+              if (targetScope === 'all') targets = pages;
+              else if (targetScope === '1') targets = [pages[0]];
+              else if (parseInt(targetScope, 10)) targets = [pages[parseInt(targetScope, 10) - 1]];
+
+              targets.forEach(p => {
+                const pw = p.getWidth();
+                const ph = p.getHeight();
+                const sigW = Math.round(145 * sigScale);
+                const sigH = Math.round(50 * sigScale);
+
+                let x = Math.max(20, Math.min(pw - sigW - 20, pw * normX - sigW / 2));
+                let y = Math.max(20, Math.min(ph - sigH - 30, ph * (1.0 - normY) - sigH / 2));
+
+                if (currentPosMode === 'preset') {
+                  if (currentPreset === 'bottom-right') { x = pw - sigW - 36; y = 36; }
+                  else if (currentPreset === 'bottom-center') { x = (pw - sigW) / 2; y = 36; }
+                  else if (currentPreset === 'bottom-left') { x = 36; y = 36; }
+                }
+
+                if (pngImg) {
+                  p.drawImage(pngImg, { x, y: y + 14, width: sigW, height: sigH });
+                } else {
+                  p.drawText(typedName, { x: x + 8, y: y + 20, size: Math.round(18 * sigScale), font: fontOblique, color: rgb(0.06, 0.16, 0.42) });
+                }
+
+                // Signature baseline rule
+                p.drawLine({
+                  start: { x, y: y + 12 },
+                  end: { x: x + sigW, y: y + 12 },
+                  thickness: 0.75,
+                  color: rgb(0.4, 0.4, 0.4)
+                });
+
+                // Date stamp
+                if (includeDate) {
+                  p.drawText(`Signed ${typedName} · ${new Date().toISOString().slice(0, 10)}`, {
+                    x,
+                    y: y + 2,
+                    size: 7.5,
+                    font: fontReg,
+                    color: rgb(0.35, 0.35, 0.35)
+                  });
+                }
+              });
+
+              const outBytes = await pdfDoc.save();
+              downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `signed-${files[0].name}`);
+            } catch (err) {
+              console.error('Failed to sign PDF:', err);
+              alert('Error signing PDF: ' + err.message);
+            } finally {
+              dlBtn.disabled = false;
+              dlBtn.innerHTML = origHtml;
+            }
+          });
+
+          // Initial Render
+          await renderSignDocPreview(activePreviewPage);
           return;
         }
 
@@ -18007,65 +19517,223 @@
           const pdf = await PDFDocument.load(bytes);
           const pages = pdf.getPages();
           const count = pages.length;
-          const maxRender = Math.min(count, 20);
-          const renderedPngs = [];
 
-          for (let i = 0; i < maxRender; i++) {
-            const p = pages[i];
-            const pw = Math.round(p.getWidth()), ph = Math.round(p.getHeight());
-            const cv = document.createElement('canvas');
-            cv.width = Math.round(pw * 1.5);
-            cv.height = Math.round(ph * 1.5);
-            const c2 = cv.getContext('2d');
-            c2.fillStyle = '#ffffff';
-            c2.fillRect(0, 0, cv.width, cv.height);
-            c2.strokeStyle = '#e2e8f0';
-            c2.lineWidth = 3;
-            c2.strokeRect(18, 18, cv.width - 36, cv.height - 36);
-            c2.fillStyle = '#0f172a';
-            c2.font = 'bold 24px sans-serif';
-            c2.fillText(`${files[0].name} — Page ${i + 1} of ${count}`, 44, 68);
-            c2.fillStyle = '#475569';
-            c2.font = '16px monospace';
-            c2.fillText(`Dimensions: ${pw} × ${ph} pt (${(pw / 72).toFixed(2)}" × ${(ph / 72).toFixed(2)}")`, 44, 104);
-            renderedPngs.push({ page: i + 1, name: `${files[0].name.replace(/\.pdf$/i, '')}-page-${i + 1}.png`, url: cv.toDataURL('image/png') });
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (e) {
+            console.warn('PDF.js preview fallback for pdf-to-image:', e);
           }
+
+          let renderedImages = [];
 
           resultsContainer.innerHTML = `
             <div class="space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--rule)]">
                 <div>
                   <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">Rendered ${renderedPngs.length} of ${count} page(s) to PNG</p>
+                  <p class="text-xs text-[var(--muted)]" id="pdf-img-status">${count} page(s) ready to convert</p>
                 </div>
-                <button id="pdf-img-zip" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download All PNGs (.ZIP)</button>
+                <div class="flex items-center gap-2">
+                  <button id="pdf-img-zip" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] shadow-sm hover:opacity-90 disabled:opacity-50" disabled>Download All (.ZIP)</button>
+                </div>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                ${renderedPngs.map((item, idx) => `
-                  <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-center space-y-2">
-                    <img src="${item.url}" alt="Page ${item.page}" class="w-full rounded border border-[var(--rule)] bg-white">
-                    <button data-pidx="${idx}" type="button" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]">Page ${item.page} PNG</button>
-                  </div>
-                `).join('')}
+
+              <!-- Conversion Controls -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs">
+                <div>
+                  <label class="block font-semibold text-[var(--ink)] mb-1">Image Format</label>
+                  <select id="pdf-img-fmt" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] p-2 text-xs text-[var(--ink)]">
+                    <option value="png" selected>PNG (Lossless, High Quality)</option>
+                    <option value="jpeg">JPG (Compressed, Smaller Size)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold text-[var(--ink)] mb-1">Resolution / Scale</label>
+                  <select id="pdf-img-scale" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] p-2 text-xs text-[var(--ink)]">
+                    <option value="1.0">Standard 72 DPI (1.0x)</option>
+                    <option value="1.5" selected>Sharp 108 DPI (1.5x - Recommended)</option>
+                    <option value="2.0">High-Res 144 DPI (2.0x)</option>
+                    <option value="3.0">Ultra-Crisp 216 DPI (3.0x)</option>
+                  </select>
+                </div>
+                <div class="flex items-end">
+                  <button id="pdf-img-rerender" type="button" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]">
+                    🔄 Re-render Pages
+                  </button>
+                </div>
+              </div>
+
+              <!-- Rendering Progress Bar -->
+              <div id="pdf-img-progress-wrap" class="hidden space-y-1">
+                <div class="flex justify-between text-xs text-[var(--muted)]">
+                  <span>Rendering document pages...</span>
+                  <span id="pdf-img-progress-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[var(--card)] overflow-hidden">
+                  <div id="pdf-img-progress-bar" class="h-full bg-[var(--accent)] transition-all duration-200" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Gallery Grid -->
+              <div id="pdf-img-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               </div>
             </div>
           `;
-          resultsContainer.querySelectorAll('[data-pidx]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const it = renderedPngs[parseInt(btn.dataset.pidx, 10)];
-              const a = document.createElement('a');
-              a.href = it.url; a.download = it.name; a.click();
+
+          const grid = document.getElementById('pdf-img-grid');
+          const zipBtn = document.getElementById('pdf-img-zip');
+          const statusText = document.getElementById('pdf-img-status');
+          const progressWrap = document.getElementById('pdf-img-progress-wrap');
+          const progressBar = document.getElementById('pdf-img-progress-bar');
+          const progressText = document.getElementById('pdf-img-progress-text');
+
+          async function renderAllPages() {
+            zipBtn.disabled = true;
+            progressWrap.classList.remove('hidden');
+            grid.innerHTML = '';
+            renderedImages = [];
+
+            const fmt = document.getElementById('pdf-img-fmt').value;
+            const mime = fmt === 'jpeg' ? 'image/jpeg' : 'image/png';
+            const ext = fmt === 'jpeg' ? 'jpg' : 'png';
+            const scale = parseFloat(document.getElementById('pdf-img-scale').value) || 1.5;
+
+            for (let i = 0; i < count; i++) {
+              const pNum = i + 1;
+              progressBar.style.width = `${Math.round(((i) / count) * 100)}%`;
+              progressText.textContent = `${Math.round(((i) / count) * 100)}% (Page ${pNum} of ${count})`;
+
+              let dataUrl = '';
+              let w = 0, h = 0;
+
+              if (pdfJsDoc) {
+                try {
+                  const page = await pdfJsDoc.getPage(pNum);
+                  const viewport = page.getViewport({ scale });
+                  const cv = document.createElement('canvas');
+                  cv.width = Math.round(viewport.width);
+                  cv.height = Math.round(viewport.height);
+                  w = cv.width;
+                  h = cv.height;
+                  const ctx = cv.getContext('2d');
+                  if (fmt === 'jpeg') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                  }
+                  await page.render({ canvasContext: ctx, viewport }).promise;
+                  dataUrl = cv.toDataURL(mime, 0.92);
+                } catch (renderErr) {
+                  console.warn('PDF.js render failure for page', pNum, renderErr);
+                }
+              }
+
+              if (!dataUrl) {
+                const p = pages[i];
+                const pw = Math.round(p ? p.getWidth() : 595.28);
+                const ph = Math.round(p ? p.getHeight() : 841.89);
+                const cv = document.createElement('canvas');
+                cv.width = Math.round(pw * scale);
+                cv.height = Math.round(ph * scale);
+                w = cv.width;
+                h = cv.height;
+                const c2 = cv.getContext('2d');
+                c2.fillStyle = '#ffffff';
+                c2.fillRect(0, 0, cv.width, cv.height);
+                c2.strokeStyle = '#e2e8f0';
+                c2.lineWidth = 3;
+                c2.strokeRect(18, 18, cv.width - 36, cv.height - 36);
+                c2.fillStyle = '#0f172a';
+                c2.font = 'bold 24px sans-serif';
+                c2.fillText(`${files[0].name} — Page ${pNum} of ${count}`, 44, 68);
+                dataUrl = cv.toDataURL(mime, 0.92);
+              }
+
+              const item = {
+                page: pNum,
+                width: w,
+                height: h,
+                name: `${files[0].name.replace(/\.pdf$/i, '')}-page-${pNum}.${ext}`,
+                url: dataUrl
+              };
+              renderedImages.push(item);
+
+              const card = document.createElement('div');
+              card.className = 'rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-center space-y-2 shadow-xs flex flex-col justify-between';
+              card.innerHTML = `
+                <div class="space-y-1">
+                  <div class="relative overflow-hidden rounded border border-[var(--rule)] bg-white shadow-xs">
+                    <img src="${item.url}" alt="Page ${item.page}" class="w-full h-auto max-h-48 object-contain mx-auto">
+                    <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-black/70 text-white">Page ${item.page}</span>
+                    <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-mono bg-black/60 text-white">${w}×${h}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 pt-1">
+                  <button data-dl-idx="${renderedImages.length - 1}" type="button" class="flex-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] transition-all">
+                    Download .${ext.toUpperCase()}
+                  </button>
+                  <button data-view-idx="${renderedImages.length - 1}" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs text-[var(--ink)] hover:text-[var(--accent)]" title="Open full size">
+                    🔍
+                  </button>
+                </div>
+              `;
+              grid.appendChild(card);
+            }
+
+            progressBar.style.width = '100%';
+            progressText.textContent = '100%';
+            setTimeout(() => {
+              progressWrap.classList.add('hidden');
+            }, 400);
+
+            statusText.textContent = `Converted ${renderedImages.length} page(s) to ${fmt.toUpperCase()} (${scale}x scale)`;
+            zipBtn.disabled = false;
+
+            grid.querySelectorAll('[data-dl-idx]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const it = renderedImages[parseInt(btn.dataset.dlIdx, 10)];
+                const a = document.createElement('a');
+                a.href = it.url;
+                a.download = it.name;
+                a.click();
+              });
             });
+
+            grid.querySelectorAll('[data-view-idx]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const it = renderedImages[parseInt(btn.dataset.viewIdx, 10)];
+                const w = window.open('');
+                if (w) {
+                  w.document.write(`<title>${it.name}</title><body style="margin:0;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${it.url}" style="max-width:96vw;max-height:96vh;box-shadow:0 8px 30px rgba(0,0,0,0.5);border-radius:4px;background:#fff;" /></body>`);
+                }
+              });
+            });
+          }
+
+          document.getElementById('pdf-img-rerender').addEventListener('click', () => {
+            renderAllPages();
           });
-          document.getElementById('pdf-img-zip').addEventListener('click', async () => {
+
+          zipBtn.addEventListener('click', async () => {
             if (!window.JSZip) {
-              await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+              await new Promise((res, rej) => {
+                const s = document.createElement('script');
+                s.src = '/js/jszip.min.js';
+                s.onload = res;
+                s.onerror = rej;
+                document.head.appendChild(s);
+              });
             }
             const zip = new window.JSZip();
-            renderedPngs.forEach(it => zip.file(it.name, it.url.split(',')[1], { base64: true }));
+            renderedImages.forEach(it => {
+              zip.file(it.name, it.url.split(',')[1], { base64: true });
+            });
             const blob = await zip.generateAsync({ type: 'blob' });
             downloadBlob(blob, `${files[0].name.replace(/\.pdf$/i, '')}-images.zip`);
           });
+
+          await renderAllPages();
           return;
         }
 
