@@ -99,29 +99,85 @@
           </div>
 
           <!-- Interactive Area Container -->
-          <div id="tool-interactive-area" class="p-4 sm:p-6 space-y-4">
-            <!-- Dynamic workspace populated by hivly-core-engine.js -->
-            <div class="space-y-4">
-              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Input</label>
-              <textarea id="tool-input-text" class="w-full min-h-[140px] p-3 text-sm font-mono rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--accent)] resize-y" placeholder="Enter input here..."></textarea>
-              
-              <div class="flex flex-wrap items-center gap-3">
-                <button id="tool-action-btn" type="button" class="rounded-xl px-5 py-2.5 text-sm font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 shadow-sm transition-all active:scale-95 cursor-pointer">
-                  Process
+          <div id="tool-interactive-area" class="p-4 sm:p-6 space-y-6">
+            <!-- Game Header Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
+              <div class="flex items-center gap-3">
+                <label class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Large Numbers:</label>
+                <div class="inline-flex rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-0.5" id="cnd-large-select">
+                  <button type="button" data-large="1" class="cnd-large-btn rounded-md px-2.5 py-1 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)]">1 Large</button>
+                  <button type="button" data-large="2" class="cnd-large-btn rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]">2 Large</button>
+                  <button type="button" data-large="3" class="cnd-large-btn rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]">3 Large</button>
+                  <button type="button" data-large="4" class="cnd-large-btn rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]">4 Large</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="cnd-deal-btn" type="button" class="rounded-xl px-4 py-2 text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
+                  <span>🎲</span> Deal Numbers
                 </button>
-                <button id="tool-clear-btn" type="button" class="rounded-xl px-4 py-2 text-sm font-semibold border border-[var(--rule)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
-                  Clear
-                </button>
-                <button id="tool-copy-btn" type="button" class="rounded-xl px-4 py-2 text-sm font-semibold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
-                  Copy Result
+                <button id="cnd-timer-btn" type="button" class="rounded-xl px-3 py-2 text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
+                  ⏱️ 30s Clock
                 </button>
               </div>
+            </div>
 
-              <div class="pt-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Result</label>
-                <div id="tool-output-box" class="w-full min-h-[80px] p-4 text-sm font-mono rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] whitespace-pre-wrap select-all">
-                  Result will appear here...
+            <!-- Target & Timer Display -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 py-4">
+              <div class="text-center">
+                <span class="block text-xs font-bold uppercase tracking-widest text-[var(--muted)] mb-1">Target Number</span>
+                <div id="cnd-target" class="text-5xl sm:text-6xl font-black text-[var(--ink)] tracking-wider px-8 py-3 rounded-2xl bg-[var(--editor-bg)] border-2 border-[var(--rule)] shadow-inner">
+                  ---
                 </div>
+              </div>
+              <div id="cnd-clock-box" class="hidden flex flex-col items-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Time Left</span>
+                <div id="cnd-clock" class="text-3xl font-black text-rose-500 tabular-nums px-4 py-2 rounded-xl bg-rose-50 border border-rose-200">
+                  30s
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Number Tiles -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Available Tiles (Click tile, then operator, then tile)</span>
+                <span id="cnd-status-msg" class="text-xs font-semibold text-[var(--accent-deep)]"></span>
+              </div>
+              <div id="cnd-tiles-row" class="grid grid-cols-3 sm:grid-cols-6 gap-3 select-none">
+                <!-- Tiles injected dynamically -->
+              </div>
+            </div>
+
+            <!-- Operators Row -->
+            <div class="flex items-center justify-center gap-3 py-2 select-none">
+              <button type="button" data-op="+" class="cnd-op-btn w-12 h-12 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xl font-black text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-amber)] transition-all active:scale-95 cursor-pointer">+</button>
+              <button type="button" data-op="-" class="cnd-op-btn w-12 h-12 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xl font-black text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-amber)] transition-all active:scale-95 cursor-pointer">−</button>
+              <button type="button" data-op="×" class="cnd-op-btn w-12 h-12 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xl font-black text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-amber)] transition-all active:scale-95 cursor-pointer">×</button>
+              <button type="button" data-op="÷" class="cnd-op-btn w-12 h-12 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-xl font-black text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--tint-amber)] transition-all active:scale-95 cursor-pointer">÷</button>
+            </div>
+
+            <!-- Step History & Actions -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[var(--rule)]">
+              <div>
+                <span class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-2">Calculation Steps</span>
+                <div id="cnd-history" class="min-h-[100px] max-h-[160px] overflow-y-auto p-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] font-mono text-sm space-y-1 text-[var(--ink)]">
+                  <span class="text-xs text-[var(--muted)]">No calculations made yet.</span>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <span class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Controls & Solver</span>
+                <div class="flex flex-wrap gap-2">
+                  <button id="cnd-undo-btn" type="button" class="rounded-xl px-4 py-2 text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
+                    ↩ Undo Step
+                  </button>
+                  <button id="cnd-reset-btn" type="button" class="rounded-xl px-4 py-2 text-xs font-bold border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--accent)] transition-all cursor-pointer">
+                    ↺ Reset Tiles
+                  </button>
+                  <button id="cnd-solve-btn" type="button" class="rounded-xl px-4 py-2 text-xs font-bold bg-[var(--tint-teal)] text-teal-900 border border-teal-300 hover:opacity-90 transition-all cursor-pointer">
+                    💡 Show Solution
+                  </button>
+                </div>
+                <div id="cnd-solution-box" class="hidden p-3 rounded-xl border border-teal-200 bg-teal-50 text-xs font-mono text-teal-950 space-y-1 whitespace-pre-wrap"></div>
               </div>
             </div>
           </div>

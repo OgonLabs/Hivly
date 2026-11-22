@@ -405,73 +405,138 @@
         <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
           <div class="flex items-center justify-between border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
             <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Fake Tweet Generator</span>
-            <button id="tw-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90">
-              Download Tweet (PNG)
+            <button id="tw-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Download High-Res (PNG)
             </button>
           </div>
-          <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div class="space-y-4">
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Display Name</label>
-                  <input id="tw-name" type="text" value="Sam Altman" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-sm font-semibold">
+                  <input id="tw-name" type="text" value="Sam Altman" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-sm font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Handle (@username)</label>
-                  <input id="tw-handle" type="text" value="sama" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-sm font-mono">
+                  <input id="tw-handle" type="text" value="sama" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-sm font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]">
                 </div>
               </div>
+
               <div>
-                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Tweet Text</label>
-                <textarea id="tw-text" rows="3" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-sm resize-none">agi will be achieved internally before 2029.</textarea>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Tweet Content</label>
+                <textarea id="tw-text" rows="3" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-sm leading-relaxed text-[var(--ink)] resize-none focus:outline-none focus:border-[var(--accent)]">agi will be achieved internally before 2029.</textarea>
               </div>
-              <div class="grid grid-cols-3 gap-2">
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>
-                  <label class="block text-[10px] font-semibold text-[var(--muted)] mb-1">Retweets</label>
-                  <input id="tw-retweets" type="text" value="12.4K" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono">
+                  <label class="block text-[10px] font-semibold text-[var(--muted)] mb-1">Replies</label>
+                  <input id="tw-replies" type="text" value="4.1K" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono text-[var(--ink)]">
                 </div>
                 <div>
-                  <label class="block text-[10px] font-semibold text-[var(--muted)] mb-1">Quotes</label>
-                  <input id="tw-quotes" type="text" value="2,840" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono">
+                  <label class="block text-[10px] font-semibold text-[var(--muted)] mb-1">Reposts</label>
+                  <input id="tw-retweets" type="text" value="12.4K" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono text-[var(--ink)]">
                 </div>
                 <div>
                   <label class="block text-[10px] font-semibold text-[var(--muted)] mb-1">Likes</label>
-                  <input id="tw-likes" type="text" value="84.9K" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono">
+                  <input id="tw-likes" type="text" value="84.9K" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono text-[var(--ink)]">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-[var(--muted)] mb-1">Views</label>
+                  <input id="tw-views" type="text" value="2.4M" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono text-[var(--ink)]">
                 </div>
               </div>
-              <div class="flex items-center gap-4 pt-1">
-                <label class="flex items-center gap-2 text-xs font-semibold">
-                  <input id="tw-verified" type="checkbox" checked class="accent-[var(--accent)]"> Verified Badge
+
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Verified Badge</label>
+                  <select id="tw-badge-type" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                    <option value="blue" selected>Blue Checkmark</option>
+                    <option value="gold">Gold Organization</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Theme</label>
+                  <select id="tw-theme" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                    <option value="dark" selected>Lights Out (Dark)</option>
+                    <option value="dim">Dim (Dark Navy)</option>
+                    <option value="light">Light Mode</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--rule)]">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+                  <span class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]">📷 Upload Profile Photo</span>
+                  <input id="tw-avatar-file" type="file" accept="image/*" class="hidden">
                 </label>
-                <label class="flex items-center gap-2 text-xs font-semibold">
-                  <input id="tw-dark" type="checkbox" checked class="accent-[var(--accent)]"> Dark Mode
-                </label>
+                <button id="tw-avatar-reset" type="button" class="text-xs text-[var(--muted)] hover:underline">Reset Photo</button>
               </div>
             </div>
 
             <div class="flex flex-col items-center justify-center p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)]">
-              <span class="text-xs font-bold uppercase text-[var(--muted)] mb-3">Live Card Preview</span>
-              <div id="tw-card" class="w-full max-w-md p-5 rounded-2xl border transition-colors bg-[#000000] text-white border-zinc-800 shadow-xl space-y-3 font-sans">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <div id="tw-avatar" class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center font-bold text-white text-sm">S</div>
-                    <div>
-                      <div class="flex items-center gap-1">
-                        <span id="tw-card-name" class="font-bold text-sm">Sam Altman</span>
-                        <svg id="tw-card-badge" class="w-4 h-4 text-sky-400 fill-current" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-3">Pixel-Perfect Live Preview</span>
+              
+              <!-- Tweet Card Container -->
+              <div id="tw-card" style="width: 100%; max-width: 480px; padding: 20px; border-radius: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #000000; color: #ffffff; border: 1px solid #2f3336; box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5); box-sizing: border-box;">
+                
+                <!-- Tweet Header -->
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px;">
+                  <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="position: relative; width: 44px; height: 44px; flex-shrink: 0;">
+                      <img id="tw-avatar-img" src="" alt="" style="display: none; width: 100%; height: 100%; border-radius: 9999px; object-fit: cover;" />
+                      <div id="tw-avatar-fallback" style="width: 100%; height: 100%; border-radius: 9999px; background: linear-gradient(135deg, #f59e0b, #ef4444); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; color: #ffffff; text-transform: uppercase;">
+                        S
                       </div>
-                      <span id="tw-card-handle" class="text-xs text-zinc-400 font-mono">@sama</span>
+                    </div>
+                    <div>
+                      <div style="display: flex; align-items: center; gap: 4px;">
+                        <span id="tw-card-name" style="font-weight: 700; font-size: 0.95rem; line-height: 1.25; color: inherit;">Sam Altman</span>
+                        <span id="tw-card-badge-wrap">
+                          <svg viewBox="0 0 22 22" style="width: 18px; height: 18px; fill: #1d9bf0;"><g><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.136 2.136 5.432-5.432 1.293 1.302-6.725 6.724z"></path></g></svg>
+                        </span>
+                      </div>
+                      <span id="tw-card-handle" style="font-size: 0.85rem; color: #71767b; font-family: monospace;">@sama</span>
                     </div>
                   </div>
-                  <svg class="w-4 h-4 text-zinc-500 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 24.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+                  <!-- X Logo -->
+                  <svg style="width: 18px; height: 18px; fill: #71767b;" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 24.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
                 </div>
-                <p id="tw-card-text" class="text-sm leading-relaxed whitespace-pre-wrap">agi will be achieved internally before 2029.</p>
-                <div class="text-xs text-zinc-500 pt-1 border-b border-zinc-800 pb-3">9:41 PM · Nov 20, 2026 · <span class="font-bold text-zinc-400">2.4M</span> Views</div>
-                <div class="flex items-center justify-between text-xs text-zinc-400 pt-1 px-1">
-                  <span>💬 4.1K</span>
-                  <span id="tw-card-rt">🔁 12.4K</span>
-                  <span id="tw-card-like">❤️ 84.9K</span>
-                  <span>🔖 3.2K</span>
+
+                <!-- Tweet Text -->
+                <p id="tw-card-text" style="font-size: 1.05rem; line-height: 1.45; margin: 0 0 14px 0; word-break: break-word; white-space: pre-wrap; color: inherit;">agi will be achieved internally before 2029.</p>
+
+                <!-- Metadata Row -->
+                <div id="tw-card-meta" style="font-size: 0.85rem; color: #71767b; padding: 10px 0; border-top: 1px solid #2f3336; border-bottom: 1px solid #2f3336; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px;">
+                  <span id="tw-card-time">9:41 PM</span>
+                  <span>·</span>
+                  <span id="tw-card-date">Nov 20, 2026</span>
+                  <span>·</span>
+                  <span style="font-weight: 700; color: inherit;" id="tw-card-views">2.4M</span>
+                  <span style="color: #71767b;">Views</span>
+                </div>
+
+                <!-- Interaction Counters Row (Exact X Vector SVGs) -->
+                <div id="tw-card-actions" style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; color: #71767b; padding: 2px 4px;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <svg style="width: 16px; height: 16px; fill: currentColor;" viewBox="0 0 24 24"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-1.187.65 1.163 2.87c.2.5-.23 1.04-.77.94l-4.47-.84c-1.01.24-2.07.34-3.14.34-4.421 0-8.005-3.58-8.005-8z"></path></svg>
+                    <span id="tw-card-replies">4.1K</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <svg style="width: 16px; height: 16px; fill: currentColor;" viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 20.12l-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14z"></path></svg>
+                    <span id="tw-card-rt">12.4K</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <svg style="width: 16px; height: 16px; fill: currentColor;" viewBox="0 0 24 24"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-2.427.13-4.555 2.14-4.555 4.96 0 2.45 1.737 4.96 4.354 7.6 2.194 2.22 4.316 3.73 4.404 3.79l.493.35.493-.35c.088-.06 2.21-1.57 4.404-3.79 2.617-2.64 4.354-5.15 4.354-7.6 0-2.82-2.128-4.83-4.554-4.96z"></path></svg>
+                    <span id="tw-card-like">84.9K</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <svg style="width: 16px; height: 16px; fill: currentColor;" viewBox="0 0 24 24"><path d="M4 4.5C4 3.12 5.119 2 6.5 2h11C18.881 2 20 3.12 20 4.5v16.71c0 .49-.57.77-.95.46L12 16.27l-7.05 5.4c-.38.31-.95.03-.95-.46V4.5z"></path></svg>
+                    <span>3.2K</span>
+                  </div>
+                  <div style="display: flex; align-items: center;">
+                    <svg style="width: 16px; height: 16px; fill: currentColor;" viewBox="0 0 24 24"><path d="M12 2.59l5.7 5.7-1.41 1.42L13 6.41V16h-2V6.41L7.71 9.71 6.3 8.29 12 2.59zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21.09 3 19.98 3 18.6V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z"></path></svg>
+                  </div>
                 </div>
               </div>
             </div>
@@ -479,44 +544,153 @@
         </div>
       `;
 
+      let customAvatarDataUrl = null;
+
       function updateTweet() {
-        document.getElementById('tw-card-name').textContent = document.getElementById('tw-name').value || 'User';
-        document.getElementById('tw-card-handle').textContent = '@' + (document.getElementById('tw-handle').value || 'username').replace(/^@/, '');
+        const nameVal = document.getElementById('tw-name').value || 'User';
+        const handleVal = (document.getElementById('tw-handle').value || 'username').replace(/^@/, '');
+        
+        document.getElementById('tw-card-name').textContent = nameVal;
+        document.getElementById('tw-card-handle').textContent = '@' + handleVal;
         document.getElementById('tw-card-text').textContent = document.getElementById('tw-text').value;
-        document.getElementById('tw-card-rt').textContent = '🔁 ' + (document.getElementById('tw-retweets').value || '0');
-        document.getElementById('tw-card-like').textContent = '❤️ ' + (document.getElementById('tw-likes').value || '0');
-        document.getElementById('tw-avatar').textContent = (document.getElementById('tw-name').value || 'U')[0].toUpperCase();
+        document.getElementById('tw-card-replies').textContent = document.getElementById('tw-replies').value || '0';
+        document.getElementById('tw-card-rt').textContent = document.getElementById('tw-retweets').value || '0';
+        document.getElementById('tw-card-like').textContent = document.getElementById('tw-likes').value || '0';
+        document.getElementById('tw-card-views').textContent = document.getElementById('tw-views').value || '0';
 
-        const badge = document.getElementById('tw-card-badge');
-        badge.style.display = document.getElementById('tw-verified').checked ? 'inline-block' : 'none';
-
-        const isDark = document.getElementById('tw-dark').checked;
-        const card = document.getElementById('tw-card');
-        if (isDark) {
-          card.className = 'w-full max-w-md p-5 rounded-2xl border transition-colors bg-[#000000] text-white border-zinc-800 shadow-xl space-y-3 font-sans';
+        // Avatar
+        const avatarImg = document.getElementById('tw-avatar-img');
+        const avatarFallback = document.getElementById('tw-avatar-fallback');
+        if (customAvatarDataUrl) {
+          avatarImg.src = customAvatarDataUrl;
+          avatarImg.style.display = 'block';
+          avatarFallback.style.display = 'none';
         } else {
-          card.className = 'w-full max-w-md p-5 rounded-2xl border transition-colors bg-white text-zinc-900 border-zinc-200 shadow-xl space-y-3 font-sans';
+          avatarImg.style.display = 'none';
+          avatarFallback.style.display = 'flex';
+          avatarFallback.textContent = (nameVal[0] || 'U').toUpperCase();
+        }
+
+        // Badge
+        const badgeType = document.getElementById('tw-badge-type').value;
+        const badgeWrap = document.getElementById('tw-card-badge-wrap');
+        if (badgeType === 'blue') {
+          badgeWrap.innerHTML = '<svg viewBox="0 0 22 22" style="width: 18px; height: 18px; fill: #1d9bf0;"><g><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.136 2.136 5.432-5.432 1.293 1.302-6.725 6.724z"></path></g></svg>';
+          badgeWrap.style.display = 'inline-flex';
+        } else if (badgeType === 'gold') {
+          badgeWrap.innerHTML = '<svg viewBox="0 0 22 22" style="width: 18px; height: 18px; fill: #e2b719;"><g><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.136 2.136 5.432-5.432 1.293 1.302-6.725 6.724z"></path></g></svg>';
+          badgeWrap.style.display = 'inline-flex';
+        } else {
+          badgeWrap.innerHTML = '';
+          badgeWrap.style.display = 'none';
+        }
+
+        // Theme
+        const theme = document.getElementById('tw-theme').value;
+        const card = document.getElementById('tw-card');
+        const meta = document.getElementById('tw-card-meta');
+        const actions = document.getElementById('tw-card-actions');
+
+        if (theme === 'dim') {
+          card.style.backgroundColor = '#15202b';
+          card.style.color = '#ffffff';
+          card.style.borderColor = '#38444d';
+          meta.style.borderColor = '#38444d';
+          meta.style.color = '#8b98a5';
+          actions.style.color = '#8b98a5';
+        } else if (theme === 'light') {
+          card.style.backgroundColor = '#ffffff';
+          card.style.color = '#0f1419';
+          card.style.borderColor = '#cfd9de';
+          meta.style.borderColor = '#eff3f4';
+          meta.style.color = '#536471';
+          actions.style.color = '#536471';
+        } else {
+          // Dark
+          card.style.backgroundColor = '#000000';
+          card.style.color = '#ffffff';
+          card.style.borderColor = '#2f3336';
+          meta.style.borderColor = '#2f3336';
+          meta.style.color = '#71767b';
+          actions.style.color = '#71767b';
         }
       }
 
-      ['tw-name', 'tw-handle', 'tw-text', 'tw-retweets', 'tw-quotes', 'tw-likes'].forEach(id => document.getElementById(id).oninput = updateTweet);
-      ['tw-verified', 'tw-dark'].forEach(id => document.getElementById(id).onchange = updateTweet);
+      ['tw-name', 'tw-handle', 'tw-text', 'tw-replies', 'tw-retweets', 'tw-likes', 'tw-views'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.oninput = updateTweet;
+      });
+      ['tw-badge-type', 'tw-theme'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onchange = updateTweet;
+      });
 
-      document.getElementById('tw-dl-btn').onclick = () => {
-        const card = document.getElementById('tw-card');
-        const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${card.offsetWidth}" height="${card.offsetHeight}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${card.outerHTML}</div></foreignObject></svg>`;
-        const canvas = document.createElement('canvas');
-        canvas.width = card.offsetWidth * 2;
-        canvas.height = card.offsetHeight * 2;
-        const ctx = canvas.getContext('2d');
-        ctx.scale(2, 2);
-        const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0);
-          canvas.toBlob(blob => downloadBlob(blob, `tweet-${document.getElementById('tw-handle').value}.png`));
+      const fileInput = document.getElementById('tw-avatar-file');
+      if (fileInput) {
+        fileInput.onchange = () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            customAvatarDataUrl = e.target.result;
+            updateTweet();
+          };
+          reader.readAsDataURL(file);
         };
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgContent);
-      };
+      }
+
+      const resetAvatarBtn = document.getElementById('tw-avatar-reset');
+      if (resetAvatarBtn) {
+        resetAvatarBtn.onclick = () => {
+          customAvatarDataUrl = null;
+          if (fileInput) fileInput.value = '';
+          updateTweet();
+        };
+      }
+
+      function ensureHtml2Canvas() {
+        if (window.html2canvas) return Promise.resolve(window.html2canvas);
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+          s.onload = () => resolve(window.html2canvas);
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+
+      const dlBtn = document.getElementById('tw-dl-btn');
+      if (dlBtn) {
+        dlBtn.onclick = async () => {
+          const origHtml = dlBtn.innerHTML;
+          dlBtn.innerHTML = 'Rendering High-Res PNG...';
+          dlBtn.disabled = true;
+
+          try {
+            const h2c = await ensureHtml2Canvas();
+            const card = document.getElementById('tw-card');
+            const handle = (document.getElementById('tw-handle').value || 'tweet').replace(/^@/, '');
+            
+            const canvas = await h2c(card, {
+              scale: 3,
+              useCORS: true,
+              allowTaint: true,
+              backgroundColor: null,
+              logging: false
+            });
+
+            canvas.toBlob(blob => {
+              downloadBlob(blob, `tweet-${handle}.png`);
+              dlBtn.innerHTML = origHtml;
+              dlBtn.disabled = false;
+            }, 'image/png');
+          } catch (err) {
+            console.error('Tweet download failed:', err);
+            dlBtn.innerHTML = origHtml;
+            dlBtn.disabled = false;
+          }
+        };
+      }
 
       updateTweet();
       return true;

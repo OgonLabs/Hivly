@@ -5,6 +5,48 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-11-22 19:15 IST
+
+### Added
+* Authentic Wordle Game (`/game/wordle/`, `/wordle`, `/guides/game/wordle/`, `dist/js/hivly-game-engine.js`):
+  - Built an authentic client-side recreation of The New York Times Wordle with 6-try 5-letter word guessing across 670+ target words ([#22](https://github.com/Fire162/hivly/issues/22), [#23](https://github.com/Fire162/hivly/pull/23)).
+  - Implemented exact 2-pass clue evaluation with letter frequency counting: Green (exact position), Yellow (in word, wrong position), and Gray (absent).
+  - Added physical keyboard event support and full virtual on-screen keyboard with matching clue colors.
+  - Added Daily Wordle mode (deterministic date seed) and Unlimited Practice mode with on-demand random word generation.
+  - Added tile flip animations, invalid word shake animations, persistent player statistics in `localStorage`, and copyable emoji score share grid.
+  - Added `/wordle` top-level 301 redirect in `src/worker.js` and comprehensive canonical guide at `/guides/game/wordle/`.
+* Interactive Countdown Numbers Game (`dist/brain/countdown-numbers-game/index.html`, `dist/js/hivly-core-engine.js`):
+  - Replaced generic textarea placeholder with a complete interactive Countdown Numbers workbench.
+  - Added 6 selectable number tiles with customizable large numbers (1 to 4 large tiles from [25, 50, 75, 100], remaining small tiles from [1–10]).
+  - Added 3-digit random target generator (101–999) and 30-second official game clock with audio tick/chime indicators.
+  - Added interactive operator bench (`+`, `−`, `×`, `÷`) enforcing integer arithmetic rules, step-by-step history with undo/reset, and recursive target solver.
+* Master Discovered Issues & Action Log (`issues.md`):
+  - Created persistent project tracking registry auditing all 13 remaining generic textarea tools across `/brain/` and `/play/` for dedicated interactive overhauls.
+
+### Fixed
+* Fake Tweet Generator Quality & Download Overhaul (`dist/js/image-tools-engine.js`, `/image/fake-tweet-generator/`):
+  - Overhauled tweet card layout with authentic Twitter/X typography, spacing, and vector SVG action icons (Reply, Repost, Like, Bookmark, Share).
+  - Added verified checkmark badge support (Blue subscriber and Gold organization badges).
+  - Added custom user avatar upload support with instant live preview and high-quality default fallback.
+  - Added 3 authentic Twitter themes: Dark (`#000000`), Dim (`#15202b`), and Light (`#ffffff`).
+  - Upgraded PNG export to high-resolution `html2canvas` at `scale: 3` (`image/png`), eliminating previous blurry SVG `<foreignObject>` capture issues.
+* Resume Builder Skills Section & Pristine A4 Export (`dist/js/hivly-core-engine.js`, `/resume/resume-builder/`):
+  - Fixed skills pill badge wrapping with `display: inline-flex; white-space: nowrap; max-width: 100%; break-inside: avoid; page-break-inside: avoid;`, preventing awkward text wrapping inside badges and preventing page break slicing.
+  - Upgraded `exportExactElementPdf` to stage an off-screen pristine A4 clone (`794px × 1123px`, 0 border-radius, clean `#ffffff` background, no drop shadows, no preview card borders) before rendering to canvas at `scale: 2.5`.
+* Chimp Test Tile Shrinking (`dist/js/hivly-core-engine.js`, `/brain/chimp-test/`):
+  - Styled tiles with fixed aspect ratio (`min-w-[36px] min-h-[36px] aspect-square`) and set `opacity: 0` on numbers after clicking tile 1 so tiles maintain their exact layout without shrinking.
+* Mental Math Test Equation Overwrite & Difficulty Controls (`dist/js/hivly-core-engine.js`, `/brain/mental-math-test/`):
+  - Scoped countdown timer updates to header stat elements so `#math-prob-text` is never overwritten by the clock.
+  - Wired `Easy`, `Medium`, and `Hard` difficulty buttons, dynamically scaling problem complexity.
+* Game & Brain Difficulty / Mode Button Fixes (`dist/js/hivly-core-engine.js`):
+  - **Sudoku (`/game/sudoku/`)**: Removed duplicate 3-puzzle engine from `hivly-core-engine.js` so `hivly-game-engine.js`'s full dynamic generator, solver, pencil notes, hints, and difficulty selector (`Easy`, `Medium`, `Hard`, `Expert`) run without interference.
+  - **Memory Match Game (`/game/memory-match/`)**: Removed duplicate fruit-only engine from `hivly-core-engine.js`, delegating full control to `hivly-game-engine.js` (supporting 4x4, 4x5, 6x6 grid sizes, moves, timer).
+  - **Checkers (`/game/checkers/`)**: Attached click listeners to `vs Computer` and `2 players` mode buttons, and connected the difficulty selector (`Easy`, `Medium`, `Hard`) to adjust AI heuristic evaluation and search depth.
+  - **Solitaire (`/game/solitaire/`)**: Attached listeners to `Draw 1` and `Draw 3` buttons, correctly managing draw count during deck cycling.
+  - **Memory Match Brain (`/brain/memory-match/`)**: Wired `Easy` (6 pairs / 12 cards), `Medium` (8 pairs / 16 cards), and `Hard` (12 pairs / 24 cards) difficulty selectors.
+  - **Dual N-Back (`/brain/dual-n-back/`)**: Attached listeners to `2-back`, `3-back`, and `4-back` buttons, dynamically adjusting N-back target evaluation and trial statistics.
+  - **Trail Making Test (`/brain/trail-making-test/`)**: Fixed SVG line creation crash by switching to `document.createElementNS('http://www.w3.org/2000/svg', 'line')`.
+
 ## [2.2.9] - 2026-11-22 17:45 IST
 
 ### Added
