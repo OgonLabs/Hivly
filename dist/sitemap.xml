@@ -4531,6 +4531,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://hivly.live/video/lyric-video-generator/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://hivly.live/video/watermark-video/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -9042,6 +9047,11 @@
   </url>
   <url>
     <loc>https://hivly.live/guides/video/video-to-mp3/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://hivly.live/guides/video/lyric-video-generator/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

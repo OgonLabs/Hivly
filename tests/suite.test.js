@@ -488,7 +488,7 @@ const shortMsgRes = await makeRequest('/api/report', 'POST', JSON.stringify({ ..
 assert.strictEqual(shortMsgRes.statusCode, 400, 'Short message must return HTTP 400');
 
 // Verify Rate Limiting (HTTP 429 after 5 requests)
-const rlIp = '198.51.100.88';
+const rlIp = '198.51.100.' + (Math.floor(Date.now() / 1000) % 150 + 100);
 for (let i = 0; i < 5; i++) {
   const r = await makeRequest('/api/report', 'POST', JSON.stringify(testReportPayload), { 'CF-Connecting-IP': rlIp });
   assert.strictEqual(r.statusCode, 200, `Rate limit attempt ${i + 1} must return HTTP 200`);
@@ -497,5 +497,36 @@ const rlExceededRes = await makeRequest('/api/report', 'POST', JSON.stringify(te
 assert.strictEqual(rlExceededRes.statusCode, 429, '6th report from same IP within window must return HTTP 429');
 assert.ok(rlExceededRes.headers['retry-after'], 'HTTP 429 must include Retry-After header');
 console.log('   ✓ Tool issue reporting system, rate limiting, and privacy policy disclosures verified.');
+
+// 16. Verifying Lyric Video & Reel Studio Suite (Issue #32)...
+console.log('16. Verifying Lyric Video & Reel Studio Suite (Issue #32)...');
+const lvrHtmlPath = path.join(DIST_DIR, 'video', 'lyric-video-generator', 'index.html');
+const lvrGuidePath = path.join(DIST_DIR, 'guides', 'video', 'lyric-video-generator', 'index.html');
+assert.ok(fs.existsSync(lvrHtmlPath), 'Lyric video generator HTML must exist');
+assert.ok(fs.existsSync(lvrGuidePath), 'Lyric video generator guide must exist');
+
+const lvrHtml = fs.readFileSync(lvrHtmlPath, 'utf8');
+assert.ok(lvrHtml.includes('id="lvr-canvas"'), 'Canvas element #lvr-canvas must be defined');
+assert.ok(lvrHtml.includes('id="lvr-play-btn"'), 'Play button #lvr-play-btn must be defined');
+assert.ok(lvrHtml.includes('id="lvr-export-btn"'), 'Export button #lvr-export-btn must be defined');
+assert.ok(lvrHtml.includes('id="lvr-text-mode"'), 'Text mode select #lvr-text-mode must be defined');
+
+const lvrGuide = fs.readFileSync(lvrGuidePath, 'utf8');
+assert.ok(lvrGuide.includes('Lyric Video Generator'), 'Guide must document Lyric Video Generator');
+
+const latestSitemap = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
+assert.ok(latestSitemap.includes('https://hivly.live/video/lyric-video-generator/'), 'Lyric video generator must be indexed in sitemap.xml');
+assert.ok(latestSitemap.includes('https://hivly.live/guides/video/lyric-video-generator/'), 'Lyric video guide must be indexed in sitemap.xml');
+
+const reReadCoreEngine = fs.readFileSync(path.join(DIST_DIR, 'js', 'hivly-core-engine.js'), 'utf8');
+assert.ok(reReadCoreEngine.includes('setupLyricVideoStudio'), 'setupLyricVideoStudio must be defined in core engine');
+assert.ok(reReadCoreEngine.includes('TEXT CUTOUT MASK'), 'TEXT CUTOUT MASK must be implemented');
+
+// Test HTTP server response for /video/lyric-video-generator/
+const lvrServerRes = await makeRequest('/video/lyric-video-generator/');
+assert.strictEqual(lvrServerRes.statusCode, 200, '/video/lyric-video-generator/ must return HTTP 200');
+assert.ok(lvrServerRes.body.includes('Lyric Video &amp; Reel Studio'), 'Server response must serve Lyric Video & Reel Studio');
+
+console.log('   ✓ Lyric video generator studio, canvas engine, sitemap indexing, and guide verified.');
 
 console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');
