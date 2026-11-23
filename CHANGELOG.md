@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.5.1] - 2026-11-23 18:15 IST
+
+### Fixed
+* **Homepage Search Discovery & Stacking Context** ([#34](https://github.com/Fire162/hivly/issues/34), [#35](https://github.com/Fire162/hivly/pull/35)):
+  - Fixed search dropdown results being clipped and overlapping sibling suggestion buttons by adding `z-50` stacking context to the search wrapper in `dist/index.html`.
+  - Expanded search indexing across all 822 tools from `cmdk-index`, enabling direct discovery of specific tools (e.g. "Video Caption Generator", "Compress Video", "Lyric Video Generator") directly on the homepage with high-contrast tool badges and direct URLs.
+* **Category Color Fidelity in Dark & Light Modes**:
+  - Refactored `dist/css/honeycomb-theme.css` to eliminate the blanket monochromatic dark-mode override on `.bg-[var(--tint-*)]`. Restored vibrant, distinctive category colors (coral, teal, sage, plum, gold, rose, violet, cyan) across the All Tools directory (`/tools/`) and `Tools` navigation dropdown.
+* **Report Button Layout & Endpoint Robustness**:
+  - Enforced permanent fixed positioning (`bottom: 1rem; right: 1rem;`) on `#hivly-floating-report` so it never jumps to the top header on pages without Tailwind utilities.
+  - Added HTTP OPTIONS CORS preflight support and trailing-slash handling to `/api/report` in `server.js` and `src/worker.js`.
+
 ## [2.5.0] - 2026-11-23 17:24 IST
 
 ### Added
