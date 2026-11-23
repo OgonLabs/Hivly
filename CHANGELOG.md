@@ -5,6 +5,21 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] - 2026-11-23 17:24 IST
+
+### Added
+* In-Browser Lyric Video Generator & Audio Slideshow Reel Studio (`/video/lyric-video-generator/`) ([#32](https://github.com/Fire162/hivly/issues/32), [#33](https://github.com/Fire162/hivly/pull/33)):
+  - Launched **Lyric Video & Reel Studio** allowing users to create animated lyric reels, audio slideshows, and kinetic text videos 100% in their browser with zero server uploads.
+  - **Text Cutout Mask Mode**: Replicated the viral Instagram Reel effect where video and photos shine through giant bold typography against a solid black background.
+  - **Kinetic Word Flash Mode**: Renders bold text words flashing sequentially on the beat over photos with punchy entry scaling and deep drop shadows.
+  - **Cinematic Subtitle Mode**: Lower-third subtitle phrases with semi-transparent rounded backdrops.
+  - **Multi-Photo Slideshow**: Upload multiple photos with smooth transitions (Smooth Crossfade, Ken Burns slow zoom and pan, Fade Through Black, and Motion Slide) and adjustable slide duration.
+  - **Web Audio Engine & Sample Phonk Beat**: Upload custom audio (`.mp3`, `.wav`, `.m4a`) or instantly generate an in-memory 16-second synthesized 120BPM Phonk/Trap beat (sub 808 bass, kick, snare, and hi-hats).
+  - **Multi-Format Canvas Support**: 9:16 Vertical (Reels / TikTok / Shorts), 16:9 Landscape (YouTube), and 1:1 Square (Instagram).
+  - **In-Browser Video Exporter**: Records canvas and mixed audio track via `canvas.captureStream()` and `MediaRecorder` to produce downloadable HD WebM/MP4 videos directly on the client.
+  - Created step-by-step documentation guide at `/guides/video/lyric-video-generator/` and indexed in sitemaps.
+  - Added automated Test Suite #16 in `tests/suite.test.js`.
+
 ## [2.4.0] - 2026-11-22 22:35 IST
 
 ### Added
