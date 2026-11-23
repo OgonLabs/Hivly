@@ -108,6 +108,7 @@
     setupGlobalThemeToggle();
     if (window.location.pathname === '/guides' || window.location.pathname.startsWith('/guides/')) {
       setupGlobalUtilities();
+      setupToolReportingSystem({ category: 'guides', tool: 'guide' });
       return;
     }
     setupCodeMirrorFallbacks();
@@ -503,13 +504,14 @@
 
     // 2. Inject floating button on tool pages
     const hasIsland = document.querySelector('astro-island');
-    const isTool = ctx && (ctx.tool || ctx.category);
+    const isTool = ctx && (ctx.tool || ctx.category || window.location.pathname !== '/');
     if ((hasIsland || isTool) && !document.getElementById('hivly-floating-report')) {
       const floatBtn = document.createElement('button');
       floatBtn.id = 'hivly-floating-report';
       floatBtn.type = 'button';
       floatBtn.setAttribute('aria-label', 'Report an issue with this tool');
-      floatBtn.className = 'hivly-report-trigger fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--rule)] bg-[var(--card)]/90 backdrop-blur text-xs font-semibold text-[var(--muted)] hover:text-amber-500 hover:border-amber-500/50 shadow-md transition-all cursor-pointer';
+      floatBtn.style.cssText = 'position:fixed !important; bottom:16px !important; right:16px !important; top:auto !important; left:auto !important; z-index:9990 !important;';
+      floatBtn.className = 'hivly-report-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--rule)] bg-[var(--card)]/90 backdrop-blur text-xs font-semibold text-[var(--muted)] hover:text-amber-500 hover:border-amber-500/50 shadow-md transition-all cursor-pointer';
       floatBtn.innerHTML = `
         <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
         <span>Report issue</span>

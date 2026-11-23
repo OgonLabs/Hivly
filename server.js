@@ -94,10 +94,11 @@ function withSecurityHeaders(extra = {}) {
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, withSecurityHeaders({
-      'Allow': 'GET, HEAD, OPTIONS',
+      'Allow': 'GET, HEAD, POST, OPTIONS',
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Range'
+      'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Range, CF-Connecting-IP, X-Forwarded-For',
+      'Access-Control-Max-Age': '86400'
     }));
     res.end();
     return;
@@ -130,7 +131,17 @@ const server = http.createServer((req, res) => {
   }
 
   // Route /api/report (Tool issue reporting with device metadata, rate limiting, and local storage)
-  if (reqCleanPath === '/api/report' && req.method === 'POST') {
+  if ((reqCleanPath === '/api/report' || reqCleanPath === '/api/report/') && req.method === 'OPTIONS') {
+    res.writeHead(204, withSecurityHeaders({
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400'
+    }));
+    return res.end();
+  }
+
+  if ((reqCleanPath === '/api/report' || reqCleanPath === '/api/report/') && req.method === 'POST') {
     const ip = req.headers['cf-connecting-ip'] ||
                (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
                req.socket.remoteAddress || '127.0.0.1';

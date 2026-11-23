@@ -935,7 +935,19 @@ export default {
       return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
     }
 
-    if (pathname === '/api/report' && request.method === 'POST') {
+    if ((pathname === '/api/report' || pathname === '/api/report/') && request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: withSecurityHeaders({
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '86400'
+        })
+      });
+    }
+
+    if ((pathname === '/api/report' || pathname === '/api/report/') && request.method === 'POST') {
       const clientIp = request.headers.get('cf-connecting-ip') ||
                        (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
       const now = Date.now();

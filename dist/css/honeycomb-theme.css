@@ -472,23 +472,48 @@ html.dark [class*="bg-white/90"] {
 }
 
 /* Category & Tool Hex Badges */
+/* Category & Tool Hex Badges - Distinct Category Colors */
+html.dark .bg-\[var\(--tint-coral\)\] { background-color: rgba(251, 146, 60, 0.15) !important; color: #fdba74 !important; }
 html.dark .bg-\[var\(--tint-amber\)\],
-html.dark .bg-\[var\(--tint-gold\)\],
-html.dark .bg-\[var\(--tint-teal\)\],
-html.dark .bg-\[var\(--tint-cyan\)\],
-html.dark .bg-\[var\(--tint-coral\)\],
-html.dark .bg-\[var\(--tint-sage\)\],
-html.dark .bg-\[var\(--tint-lime\)\],
+html.dark .bg-\[var\(--tint-gold\)\] { background-color: rgba(251, 191, 36, 0.15) !important; color: #fde047 !important; }
+html.dark .bg-\[var\(--tint-teal\)\] { background-color: rgba(45, 212, 191, 0.15) !important; color: #5eead4 !important; }
+html.dark .bg-\[var\(--tint-sage\)\] { background-color: rgba(74, 222, 128, 0.15) !important; color: #86efac !important; }
 html.dark .bg-\[var\(--tint-sky\)\],
-html.dark .bg-\[var\(--tint-azure\)\],
-html.dark .bg-\[var\(--tint-indigo\)\],
-html.dark .bg-\[var\(--tint-violet\)\],
+html.dark .bg-\[var\(--tint-azure\)\] { background-color: rgba(56, 189, 248, 0.15) !important; color: #7dd3fc !important; }
+html.dark .bg-\[var\(--tint-indigo\)\] { background-color: rgba(129, 140, 248, 0.15) !important; color: #a5b4fc !important; }
+html.dark .bg-\[var\(--tint-violet\)\] { background-color: rgba(167, 139, 250, 0.15) !important; color: #c4b5fd !important; }
 html.dark .bg-\[var\(--tint-plum\)\],
-html.dark .bg-\[var\(--tint-magenta\)\],
-html.dark .bg-\[var\(--tint-rose\)\],
-html.dark .bg-\[var\(--tint-slate\)\] {
-  background-color: #272115 !important;
-  color: #fbbb1f !important;
+html.dark .bg-\[var\(--tint-magenta\)\] { background-color: rgba(232, 121, 249, 0.15) !important; color: #f0abfc !important; }
+html.dark .bg-\[var\(--tint-rose\)\] { background-color: rgba(251, 113, 133, 0.15) !important; color: #fda4af !important; }
+html.dark .bg-\[var\(--tint-cyan\)\] { background-color: rgba(34, 211, 238, 0.15) !important; color: #67e8f9 !important; }
+html.dark .bg-\[var\(--tint-lime\)\] { background-color: rgba(163, 230, 53, 0.15) !important; color: #bef264 !important; }
+html.dark .bg-\[var\(--tint-slate\)\] { background-color: rgba(148, 163, 184, 0.15) !important; color: #cbd5e1 !important; }
+
+/* Light mode category contrast icons */
+html:not(.dark) .bg-\[var\(--tint-coral\)\] { background-color: #ffedd5 !important; color: #c2410c !important; }
+html:not(.dark) .bg-\[var\(--tint-amber\)\],
+html:not(.dark) .bg-\[var\(--tint-gold\)\] { background-color: #fef3c7 !important; color: #b45309 !important; }
+html:not(.dark) .bg-\[var\(--tint-teal\)\] { background-color: #ccfbf1 !important; color: #0f766e !important; }
+html:not(.dark) .bg-\[var\(--tint-sage\)\] { background-color: #dcfce7 !important; color: #15803d !important; }
+html:not(.dark) .bg-\[var\(--tint-sky\)\],
+html:not(.dark) .bg-\[var\(--tint-azure\)\] { background-color: #e0f2fe !important; color: #0369a1 !important; }
+html:not(.dark) .bg-\[var\(--tint-indigo\)\] { background-color: #e0e7ff !important; color: #4338ca !important; }
+html:not(.dark) .bg-\[var\(--tint-violet\)\] { background-color: #ede9fe !important; color: #6d28d9 !important; }
+html:not(.dark) .bg-\[var\(--tint-plum\)\],
+html:not(.dark) .bg-\[var\(--tint-magenta\)\] { background-color: #fae8ff !important; color: #a21caf !important; }
+html:not(.dark) .bg-\[var\(--tint-rose\)\] { background-color: #ffe4e6 !important; color: #be123c !important; }
+html:not(.dark) .bg-\[var\(--tint-cyan\)\] { background-color: #cffafe !important; color: #0e7490 !important; }
+html:not(.dark) .bg-\[var\(--tint-lime\)\] { background-color: #ecfccb !important; color: #4d7c0f !important; }
+html:not(.dark) .bg-\[var\(--tint-slate\)\] { background-color: #f1f5f9 !important; color: #475569 !important; }
+
+/* Floating report button permanent anchor */
+#hivly-floating-report {
+  position: fixed !important;
+  bottom: 1rem !important;
+  right: 1rem !important;
+  top: auto !important;
+  left: auto !important;
+  z-index: 9990 !important;
 }
 
 /* File Dropzones */

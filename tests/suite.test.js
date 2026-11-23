@@ -488,7 +488,7 @@ const shortMsgRes = await makeRequest('/api/report', 'POST', JSON.stringify({ ..
 assert.strictEqual(shortMsgRes.statusCode, 400, 'Short message must return HTTP 400');
 
 // Verify Rate Limiting (HTTP 429 after 5 requests)
-const rlIp = '198.51.100.' + (Math.floor(Date.now() / 1000) % 150 + 100);
+const rlIp = '198.51.' + (Math.floor(Math.random() * 200) + 1) + '.' + (Math.floor(Math.random() * 200) + 1);
 for (let i = 0; i < 5; i++) {
   const r = await makeRequest('/api/report', 'POST', JSON.stringify(testReportPayload), { 'CF-Connecting-IP': rlIp });
   assert.strictEqual(r.statusCode, 200, `Rate limit attempt ${i + 1} must return HTTP 200`);
@@ -529,4 +529,44 @@ assert.ok(lvrServerRes.body.includes('Lyric Video &amp; Reel Studio'), 'Server r
 
 console.log('   ✓ Lyric video generator studio, canvas engine, sitemap indexing, and guide verified.');
 
-console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY!');
+// 17. Verifying Homepage Search Discovery & Stacking Context, Category Colors & Report Robustness (Issue #34)...
+console.log("17. Verifying Homepage Search Discovery & Stacking Context, Category Colors & Report Robustness (Issue #34)...");
+const indexHtmlContent = fs.readFileSync(path.join(DIST_DIR, "index.html"), "utf8");
+assert.ok(indexHtmlContent.includes("id=\"cmdk-index\""), "Homepage must embed cmdk-index JSON");
+assert.ok(indexHtmlContent.includes("rise relative z-50"), "Homepage search box must have z-50 stacking context to avoid overlay clipping");
+assert.ok(indexHtmlContent.includes("getIndexedTools"), "Homepage search function must use getIndexedTools");
+assert.ok(indexHtmlContent.includes("isTool:!0"), "Homepage search results must tag specific tools with isTool:!0");
+
+const cmdkIndexMatch = indexHtmlContent.match(/<script id="cmdk-index" type="application\/json">(.*?)<\/script>/s);
+assert.ok(cmdkIndexMatch, "cmdk-index script tag must exist");
+const allIndexedTools = JSON.parse(cmdkIndexMatch[1]);
+assert.ok(allIndexedTools.length >= 800, "cmdk-index must contain at least 800 tools");
+assert.ok(allIndexedTools.some(t => t.url === "/tools/video-caption-generator/"), "Video Caption Generator must be indexed");
+assert.ok(allIndexedTools.some(t => t.url === "/video/lyric-video-generator/"), "Lyric Video Generator must be indexed");
+
+const themeCssContent = fs.readFileSync(path.join(DIST_DIR, "css", "honeycomb-theme.css"), "utf8");
+assert.ok(themeCssContent.includes("html.dark .bg-\\[var\\(--tint-coral\\)\\]"), "Theme CSS must define dark mode coral category tint");
+assert.ok(themeCssContent.includes("html.dark .bg-\\[var\\(--tint-teal\\)\\]"), "Theme CSS must define dark mode teal category tint");
+assert.ok(themeCssContent.includes("html:not(.dark) .bg-\\[var\\(--tint-coral\\)\\]"), "Theme CSS must define light mode coral contrast");
+assert.ok(themeCssContent.includes("#hivly-floating-report"), "Theme CSS must define #hivly-floating-report permanent positioning");
+
+const engineContent = fs.readFileSync(path.join(DIST_DIR, "js", "hivly-core-engine.js"), "utf8");
+assert.ok(engineContent.includes("bottom:16px !important;"), "Engine must enforce fixed bottom style on floating report button");
+
+// Test HTTP OPTIONS /api/report preflight
+const optionsReportRes = await makeRequest("/api/report", "OPTIONS");
+assert.strictEqual(optionsReportRes.statusCode, 204, "OPTIONS /api/report must return HTTP 204");
+assert.strictEqual(optionsReportRes.headers["access-control-allow-origin"], "*", "OPTIONS must include CORS allow origin *");
+assert.ok(optionsReportRes.headers["access-control-allow-methods"].includes("POST"), "OPTIONS must allow POST method");
+
+// Test POST /api/report/ with trailing slash
+const slashReportRes = await makeRequest("/api/report/", "POST", JSON.stringify({
+  category: "other",
+  message: "Testing trailing slash report endpoint dispatch.",
+  metadata: { url: "http://localhost:3333/test/" }
+}), { "CF-Connecting-IP": "198.51.100.99" });
+assert.strictEqual(slashReportRes.statusCode, 200, "POST /api/report/ must return HTTP 200 with trailing slash");
+
+console.log("   ✓ Homepage search tool discovery, stacking context, category colors, and report robustness verified.");
+
+console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");
