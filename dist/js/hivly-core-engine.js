@@ -3117,6 +3117,826 @@
   // VISUAL PREVIEW & GENERATOR SUITES (23 Tools)
   // Replaces generic textareas with domain-tailored interactive controls & live visual previews
   // ==========================================
+  // ==========================================
+  // LYRIC VIDEO & REEL STUDIO (/video/lyric-video-generator/)
+  // 100% Client-Side In-Browser Video + Audio + Text Animation & MediaRecorder Export
+  // ==========================================
+  function setupLyricVideoStudio(area) {
+    const canvas = area.querySelector('#lvr-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    // Controls
+    const aspectSelect = area.querySelector('#lvr-aspect');
+    const audioFileInput = area.querySelector('#lvr-audio-file');
+    const sampleAudioBtn = area.querySelector('#lvr-sample-audio-btn');
+    const audioNameSpan = area.querySelector('#lvr-audio-name');
+    const audioDurSpan = area.querySelector('#lvr-audio-duration');
+    const imageFilesInput = area.querySelector('#lvr-image-files');
+    const demoImagesBtn = area.querySelector('#lvr-demo-images-btn');
+    const imgCountSpan = area.querySelector('#lvr-img-count');
+    const thumbnailsDiv = area.querySelector('#lvr-thumbnails');
+    const transitionSelect = area.querySelector('#lvr-transition');
+    const slideDurInput = area.querySelector('#lvr-slide-dur');
+    const slideDurVal = area.querySelector('#lvr-slide-dur-val');
+    const textModeSelect = area.querySelector('#lvr-text-mode');
+    const lyricsTextarea = area.querySelector('#lvr-lyrics-text');
+    const wordCountSpan = area.querySelector('#lvr-word-count');
+    const textSpeedSelect = area.querySelector('#lvr-text-speed');
+    const fontFamilySelect = area.querySelector('#lvr-font-family');
+    const fontSizeInput = area.querySelector('#lvr-font-size');
+    const fontSizeVal = area.querySelector('#lvr-font-size-val');
+    const uppercaseCheck = area.querySelector('#lvr-uppercase');
+    const vignetteCheck = area.querySelector('#lvr-vignette');
+    const scrubber = area.querySelector('#lvr-scrubber');
+    const timeCurSpan = area.querySelector('#lvr-time-cur');
+    const timeTotalSpan = area.querySelector('#lvr-time-total');
+    const playBtn = area.querySelector('#lvr-play-btn');
+    const playIcon = area.querySelector('#lvr-play-icon');
+    const playText = area.querySelector('#lvr-play-text');
+    const restartBtn = area.querySelector('#lvr-restart-btn');
+    const exportBtn = area.querySelector('#lvr-export-btn');
+    const exportOverlay = area.querySelector('#lvr-export-overlay');
+    const exportStatus = area.querySelector('#lvr-export-status');
+    const exportBar = area.querySelector('#lvr-export-bar');
+
+    // State
+    let images = []; // array of Image objects
+    let audioCtx = null;
+    let audioBuffer = null;
+    let audioDuration = 16.0;
+    let audioSourceNode = null;
+    let isPlaying = false;
+    let currentTime = 0;
+    let playStartCtxTime = 0;
+    let animFrameId = null;
+
+    // Canvas resolution presets
+    function updateCanvasResolution() {
+      const mode = aspectSelect ? aspectSelect.value : '9:16';
+      if (mode === '9:16') {
+        canvas.width = 720;
+        canvas.height = 1280;
+      } else if (mode === '16:9') {
+        canvas.width = 1280;
+        canvas.height = 720;
+      } else {
+        canvas.width = 1080;
+        canvas.height = 1080;
+      }
+      render(currentTime);
+    }
+
+    function formatTime(secs) {
+      const s = Math.max(0, Math.floor(secs));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+    }
+
+    // Generate 3 high-quality cinematic demo images on offscreen canvas
+    function generateDemoImages() {
+      images = [];
+      const presets = [
+        // 1. Midnight Muscle Car with Headlights in Fog
+        (c, cx) => {
+          c.width = 1080; c.height = 1080;
+          const bgGrad = cx.createRadialGradient(540, 500, 50, 540, 540, 700);
+          bgGrad.addColorStop(0, '#111827');
+          bgGrad.addColorStop(0.5, '#090d16');
+          bgGrad.addColorStop(1, '#000000');
+          cx.fillStyle = bgGrad;
+          cx.fillRect(0, 0, 1080, 1080);
+
+          // Ground reflection
+          const gGrad = cx.createLinearGradient(0, 700, 0, 1080);
+          gGrad.addColorStop(0, 'rgba(30, 58, 138, 0.25)');
+          gGrad.addColorStop(1, '#000000');
+          cx.fillStyle = gGrad;
+          cx.fillRect(0, 700, 1080, 380);
+
+          // Car Body Silhouette
+          cx.fillStyle = '#0f172a';
+          cx.beginPath();
+          cx.moveTo(220, 700);
+          cx.bezierCurveTo(240, 560, 380, 520, 540, 520);
+          cx.bezierCurveTo(700, 520, 840, 560, 860, 700);
+          cx.lineTo(880, 760);
+          cx.lineTo(200, 760);
+          cx.closePath();
+          cx.fill();
+
+          // Glowing Headlights (Cyan/Blue)
+          cx.shadowColor = '#06b6d4';
+          cx.shadowBlur = 40;
+          cx.fillStyle = '#22d3ee';
+          // Left light
+          cx.beginPath();
+          cx.ellipse(340, 620, 55, 14, -0.15, 0, Math.PI * 2);
+          cx.fill();
+          // Right light
+          cx.beginPath();
+          cx.ellipse(740, 620, 55, 14, 0.15, 0, Math.PI * 2);
+          cx.fill();
+          cx.shadowBlur = 0;
+        },
+        // 2. Cyberpunk Neon Grid Horizon
+        (c, cx) => {
+          c.width = 1080; c.height = 1080;
+          const sky = cx.createLinearGradient(0, 0, 0, 650);
+          sky.addColorStop(0, '#1e1b4b');
+          sky.addColorStop(0.6, '#4c1d95');
+          sky.addColorStop(1, '#831843');
+          cx.fillStyle = sky;
+          cx.fillRect(0, 0, 1080, 650);
+
+          // Neon Sun
+          cx.shadowColor = '#f43f5e';
+          cx.shadowBlur = 50;
+          cx.fillStyle = '#fb7185';
+          cx.beginPath();
+          cx.arc(540, 480, 140, 0, Math.PI * 2);
+          cx.fill();
+          cx.shadowBlur = 0;
+
+          // Horizon Floor & Grid
+          cx.fillStyle = '#090514';
+          cx.fillRect(0, 650, 1080, 430);
+          cx.strokeStyle = '#c026d3';
+          cx.lineWidth = 2;
+          for (let x = -200; x <= 1280; x += 80) {
+            cx.beginPath();
+            cx.moveTo(540, 650);
+            cx.lineTo(x, 1080);
+            cx.stroke();
+          }
+          for (let y = 650; y <= 1080; y += 40) {
+            cx.beginPath();
+            cx.moveTo(0, y);
+            cx.lineTo(1080, y);
+            cx.stroke();
+          }
+        },
+        // 3. Twilight Mountain Horizon
+        (c, cx) => {
+          c.width = 1080; c.height = 1080;
+          const grad = cx.createLinearGradient(0, 0, 0, 750);
+          grad.addColorStop(0, '#0c1a2c');
+          grad.addColorStop(0.4, '#1d3557');
+          grad.addColorStop(0.7, '#e63946');
+          grad.addColorStop(1, '#f1faee');
+          cx.fillStyle = grad;
+          cx.fillRect(0, 0, 1080, 750);
+
+          // Mountain Silhouettes
+          cx.fillStyle = '#08111e';
+          cx.beginPath();
+          cx.moveTo(0, 750);
+          cx.lineTo(180, 520);
+          cx.lineTo(360, 620);
+          cx.lineTo(540, 460);
+          cx.lineTo(760, 610);
+          cx.lineTo(920, 510);
+          cx.lineTo(1080, 750);
+          cx.closePath();
+          cx.fill();
+
+          // Dark lake reflection
+          cx.fillStyle = '#050b14';
+          cx.fillRect(0, 750, 1080, 330);
+        }
+      ];
+
+      presets.forEach((fn, idx) => {
+        const off = document.createElement('canvas');
+        fn(off, off.getContext('2d'));
+        const img = new Image();
+        img.src = off.toDataURL('image/jpeg', 0.9);
+        img.onload = () => {
+          images.push(img);
+          updateThumbnails();
+          if (idx === 0) render(currentTime);
+        };
+      });
+    }
+
+    function updateThumbnails() {
+      if (!thumbnailsDiv) return;
+      thumbnailsDiv.innerHTML = '';
+      if (imgCountSpan) imgCountSpan.textContent = String(images.length);
+
+      images.forEach((img, idx) => {
+        const thumb = document.createElement('div');
+        thumb.className = 'relative shrink-0 w-12 h-12 rounded-lg border-2 border-[var(--rule)] overflow-hidden group shadow-sm bg-black';
+        thumb.innerHTML = `
+          <img src="${img.src}" class="w-full h-full object-cover"/>
+          <button type="button" class="absolute inset-0 bg-red-600/80 text-white font-bold text-xs opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity" title="Remove slide">✕</button>
+        `;
+        thumb.querySelector('button').onclick = (e) => {
+          e.stopPropagation();
+          images.splice(idx, 1);
+          updateThumbnails();
+          render(currentTime);
+        };
+        thumbnailsDiv.appendChild(thumb);
+      });
+    }
+
+    // Synthesize a punchy 16-second Phonk / Trap beat using Web Audio API
+    function generateSampleBeat() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+
+      const sampleRate = audioCtx.sampleRate;
+      const totalSecs = 16;
+      const numSamples = sampleRate * totalSecs;
+      const buffer = audioCtx.createBuffer(2, numSamples, sampleRate);
+      const chL = buffer.getChannelData(0);
+      const chR = buffer.getChannelData(1);
+
+      const bpm = 120;
+      const beatLen = 60 / bpm; // 0.5s per quarter note
+      const totalBeats = totalSecs / beatLen; // 32 beats
+
+      for (let b = 0; b < totalBeats; b++) {
+        const tStart = b * beatLen;
+        const sStart = Math.floor(tStart * sampleRate);
+
+        // Kick on beat 0, 2, 4... (with syncopations)
+        const isKick = (b % 4 === 0) || (b % 4 === 2.5);
+        if (isKick) {
+          const kickSamples = Math.floor(0.25 * sampleRate);
+          for (let i = 0; i < kickSamples && (sStart + i) < numSamples; i++) {
+            const frac = i / kickSamples;
+            const freq = 120 * Math.exp(-frac * 14) + 40;
+            const val = Math.sin(2 * Math.PI * freq * (i / sampleRate)) * (1 - frac) * 0.75;
+            chL[sStart + i] += val;
+            chR[sStart + i] += val;
+          }
+        }
+
+        // Snare / Clap on beat 1, 3
+        const isSnare = (b % 2 === 1);
+        if (isSnare) {
+          const snareSamples = Math.floor(0.2 * sampleRate);
+          for (let i = 0; i < snareSamples && (sStart + i) < numSamples; i++) {
+            const frac = i / snareSamples;
+            const noise = (Math.random() * 2 - 1) * Math.exp(-frac * 9) * 0.45;
+            const body = Math.sin(2 * Math.PI * 180 * (i / sampleRate)) * (1 - frac) * 0.2;
+            const val = noise + body;
+            chL[sStart + i] += val;
+            chR[sStart + i] += val;
+          }
+        }
+
+        // Hi-Hats on 8th notes
+        for (let sub = 0; sub < 2; sub++) {
+          const hatStart = Math.floor((tStart + sub * (beatLen / 2)) * sampleRate);
+          const hatSamples = Math.floor(0.04 * sampleRate);
+          for (let i = 0; i < hatSamples && (hatStart + i) < numSamples; i++) {
+            const frac = i / hatSamples;
+            const noise = (Math.random() * 2 - 1) * (1 - frac) * 0.18;
+            chL[hatStart + i] += noise;
+            chR[hatStart + i] += noise;
+          }
+        }
+
+        // 808 Sub-bass pulse
+        const bassFreq = [55, 55, 65, 49][Math.floor(b / 8) % 4];
+        const bassSamples = Math.floor(beatLen * sampleRate);
+        for (let i = 0; i < bassSamples && (sStart + i) < numSamples; i++) {
+          const frac = i / bassSamples;
+          const val = Math.sin(2 * Math.PI * bassFreq * (i / sampleRate)) * (1 - frac * 0.5) * 0.35;
+          chL[sStart + i] += val;
+          chR[sStart + i] += val;
+        }
+      }
+
+      audioBuffer = buffer;
+      audioDuration = totalSecs;
+      if (audioNameSpan) audioNameSpan.textContent = 'Synth Phonk Beat (120 BPM)';
+      if (audioDurSpan) audioDurSpan.textContent = formatTime(totalSecs);
+      if (timeTotalSpan) timeTotalSpan.textContent = formatTime(totalSecs);
+      if (scrubber) scrubber.max = totalSecs;
+    }
+
+    // Parse lyrics lines
+    function getLyricsList() {
+      const raw = lyricsTextarea ? lyricsTextarea.value : '';
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length) return lines;
+      return ['REALLY', "DON'T", 'THINK', 'FIND', 'ELSE', 'NEW', 'YOU', 'AND'];
+    }
+
+    function updateLyricsStats() {
+      const list = getLyricsList();
+      if (wordCountSpan) wordCountSpan.textContent = `${list.length} item${list.length === 1 ? '' : 's'}`;
+    }
+
+    // Main Canvas Render
+    function render(t) {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Background fill
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      const slideDur = parseFloat(slideDurInput ? slideDurInput.value : '3.0') || 3.0;
+      const transitionType = transitionSelect ? transitionSelect.value : 'fade';
+      const textMode = textModeSelect ? textModeSelect.value : 'cutout';
+      const lyrics = getLyricsList();
+
+      // Draw background image slide
+      if (images.length > 0) {
+        const slideIndex = Math.floor(t / slideDur) % images.length;
+        const nextIndex = (slideIndex + 1) % images.length;
+        const slideProgress = (t % slideDur) / slideDur;
+        const curImg = images[slideIndex];
+        const nextImg = images[nextIndex];
+
+        // Draw image helper with cover aspect ratio & scale
+        function drawCover(img, scale = 1, alpha = 1, offsetX = 0) {
+          if (!img || !img.complete || img.naturalWidth === 0) return;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+          const iRatio = img.naturalWidth / img.naturalHeight;
+          const cRatio = W / H;
+          let dw, dh;
+          if (iRatio > cRatio) {
+            dh = H * scale;
+            dw = dh * iRatio;
+          } else {
+            dw = W * scale;
+            dh = dw / iRatio;
+          }
+          const dx = (W - dw) / 2 + offsetX;
+          const dy = (H - dh) / 2;
+          ctx.drawImage(img, dx, dy, dw, dh);
+          ctx.restore();
+        }
+
+        // Apply transition effects
+        if (transitionType === 'kenburns') {
+          const kbScale = 1.0 + slideProgress * 0.15;
+          const transWindow = 0.25;
+          if (slideProgress > (1 - transWindow)) {
+            const transP = (slideProgress - (1 - transWindow)) / transWindow;
+            drawCover(curImg, kbScale, 1 - transP);
+            drawCover(nextImg, 1.0 + transP * 0.05, transP);
+          } else {
+            drawCover(curImg, kbScale, 1.0);
+          }
+        } else if (transitionType === 'blackfade') {
+          if (slideProgress > 0.8) {
+            const transP = (slideProgress - 0.8) / 0.2;
+            drawCover(curImg, 1.0, 1 - transP * 2);
+          } else if (slideProgress < 0.2) {
+            drawCover(curImg, 1.0, slideProgress * 5);
+          } else {
+            drawCover(curImg, 1.0, 1.0);
+          }
+        } else if (transitionType === 'slide') {
+          if (slideProgress > 0.75) {
+            const transP = (slideProgress - 0.75) / 0.25;
+            drawCover(curImg, 1.0, 1, -transP * W);
+            drawCover(nextImg, 1.0, 1, (1 - transP) * W);
+          } else {
+            drawCover(curImg, 1.0, 1.0, 0);
+          }
+        } else {
+          // Default Smooth Crossfade
+          if (slideProgress > 0.75) {
+            const transP = (slideProgress - 0.75) / 0.25;
+            drawCover(curImg, 1.0, 1.0);
+            drawCover(nextImg, 1.0, transP);
+          } else {
+            drawCover(curImg, 1.0, 1.0);
+          }
+        }
+
+        // Vignette effect
+        if (vignetteCheck && vignetteCheck.checked && textMode !== 'cutout') {
+          const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.75);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(0,0,0,0.65)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      // Compute active text word/phrase
+      const speedSetting = textSpeedSelect ? textSpeedSelect.value : 'auto';
+      let wordDuration = 1.0;
+      if (speedSetting === 'auto') {
+        wordDuration = lyrics.length ? (audioDuration / lyrics.length) : 1.0;
+      } else {
+        wordDuration = parseFloat(speedSetting) || 1.0;
+      }
+      const wordIdx = Math.floor(t / wordDuration) % lyrics.length;
+      let text = lyrics[wordIdx] || '';
+      if (uppercaseCheck && uppercaseCheck.checked) text = text.toUpperCase();
+
+      const fontSize = parseInt(fontSizeInput ? fontSizeInput.value : '80', 10) || 80;
+      const fontFamily = fontFamilySelect ? fontFamilySelect.value : 'Impact, sans-serif';
+
+      // MODE 1: 🔥 TEXT CUTOUT MASK (THE INSTAGRAM REEL EFFECT)
+      if (textMode === 'cutout') {
+        // Create offscreen mask canvas
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = W;
+        maskCanvas.height = H;
+        const mCtx = maskCanvas.getContext('2d');
+
+        // Draw current frame into mask canvas
+        mCtx.drawImage(canvas, 0, 0);
+
+        // Apply text cutout mask
+        mCtx.globalCompositeOperation = 'destination-in';
+        mCtx.font = `900 ${fontSize}px ${fontFamily}`;
+        mCtx.textAlign = 'center';
+        mCtx.textBaseline = 'middle';
+        mCtx.fillStyle = '#ffffff';
+        mCtx.fillText(text, W / 2, H / 2);
+
+        // Clear main canvas to black and draw masked text
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(maskCanvas, 0, 0);
+
+        // Subtle outline for definition
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.font = `900 ${fontSize}px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeText(text, W / 2, H / 2);
+
+      // MODE 2: ✨ KINETIC WORD FLASH (OVERLAY ON BEAT)
+      } else if (textMode === 'flash') {
+        const wordAge = (t % wordDuration) / wordDuration;
+        // Punch scale entry: snaps from 1.25 down to 1.0
+        const scale = wordAge < 0.15 ? (1.25 - (wordAge / 0.15) * 0.25) : 1.0;
+
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(scale, scale);
+
+        ctx.font = `900 ${fontSize}px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Deep drop shadow
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 6;
+
+        // Outline
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 10;
+        ctx.strokeText(text, 0, 0);
+
+        // White fill
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, 0, 0);
+
+        ctx.restore();
+
+      // MODE 3: 🎬 CINEMATIC SUBTITLE LOWER THIRD
+      } else {
+        ctx.save();
+        ctx.font = `700 ${Math.round(fontSize * 0.55)}px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const textMetrics = ctx.measureText(text);
+        const padX = 28;
+        const padY = 16;
+        const boxW = textMetrics.width + padX * 2;
+        const boxH = Math.round(fontSize * 0.55) + padY * 2;
+        const boxX = (W - boxW) / 2;
+        const boxY = H * 0.82 - boxH / 2;
+
+        // Semi-transparent pill backdrop
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+        } else {
+          ctx.rect(boxX, boxY, boxW, boxH);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, W / 2, H * 0.82);
+        ctx.restore();
+      }
+    }
+
+    // Playback loop
+    function startPlayback() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AC) audioCtx = new AC();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!audioBuffer) generateSampleBeat();
+
+      if (audioBuffer && audioCtx) {
+        audioSourceNode = audioCtx.createBufferSource();
+        audioSourceNode.buffer = audioBuffer;
+        audioSourceNode.connect(audioCtx.destination);
+        const offset = Math.min(currentTime, audioDuration - 0.01);
+        audioSourceNode.start(0, offset);
+      }
+
+      playStartCtxTime = (audioCtx ? audioCtx.currentTime : 0) - currentTime;
+      isPlaying = true;
+      if (playIcon) playIcon.textContent = '⏸';
+      if (playText) playText.textContent = 'Pause';
+
+      function loop() {
+        if (!isPlaying) return;
+        const now = (audioCtx ? audioCtx.currentTime : 0);
+        currentTime = now - playStartCtxTime;
+
+        if (currentTime >= audioDuration) {
+          stopPlayback();
+          currentTime = 0;
+          render(0);
+          updateTimeDisplay();
+          return;
+        }
+
+        render(currentTime);
+        updateTimeDisplay();
+        animFrameId = requestAnimationFrame(loop);
+      }
+      animFrameId = requestAnimationFrame(loop);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      if (audioSourceNode) {
+        try { audioSourceNode.stop(); } catch(e) {}
+        audioSourceNode = null;
+      }
+      if (playIcon) playIcon.textContent = '▶';
+      if (playText) playText.textContent = 'Play Preview';
+    }
+
+    function updateTimeDisplay() {
+      if (timeCurSpan) timeCurSpan.textContent = formatTime(currentTime);
+      if (scrubber) scrubber.value = currentTime;
+    }
+
+    // Export Video (MediaRecorder)
+    async function exportVideo() {
+      if (isPlaying) stopPlayback();
+
+      if (!audioBuffer) generateSampleBeat();
+
+      if (!window.MediaRecorder) {
+        alert('MediaRecorder is not supported in this browser. Please use Chrome, Edge, or Firefox.');
+        return;
+      }
+
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AC) audioCtx = new AC();
+      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+
+      // Show overlay
+      if (exportOverlay) exportOverlay.classList.remove('hidden');
+      if (exportStatus) exportStatus.textContent = 'Preparing render stream...';
+      if (exportBar) exportBar.style.width = '0%';
+
+      try {
+        // Setup audio stream
+        const audioDest = audioCtx.createMediaStreamDestination();
+        const exportSource = audioCtx.createBufferSource();
+        exportSource.buffer = audioBuffer;
+        exportSource.connect(audioDest);
+
+        // Setup canvas video stream (30 fps)
+        const canvasStream = canvas.captureStream(30);
+
+        // Combined stream
+        const combinedStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...audioDest.getAudioTracks()
+        ]);
+
+        const mimeTypes = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+          'video/mp4'
+        ];
+        let chosenMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+        const recorder = new MediaRecorder(combinedStream, {
+          mimeType: chosenMime,
+          videoBitsPerSecond: 4500000
+        });
+
+        const chunks = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: chosenMime });
+          const ext = chosenMime.includes('mp4') ? 'mp4' : 'webm';
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `hivly-lyric-reel-${Date.now()}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          if (exportOverlay) exportOverlay.classList.add('hidden');
+          render(currentTime);
+        };
+
+        recorder.start();
+        exportSource.start(0);
+
+        const startTime = performance.now();
+        const totalMs = audioDuration * 1000;
+
+        function renderExportLoop(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(elapsed / 1000, audioDuration);
+          render(t);
+
+          const percent = Math.min(100, Math.round((elapsed / totalMs) * 100));
+          if (exportStatus) exportStatus.textContent = `Rendering Reel... ${percent}%`;
+          if (exportBar) exportBar.style.width = `${percent}%`;
+
+          if (elapsed < totalMs) {
+            requestAnimationFrame(renderExportLoop);
+          } else {
+            recorder.stop();
+            exportSource.stop();
+          }
+        }
+        requestAnimationFrame(renderExportLoop);
+
+      } catch(err) {
+        if (exportOverlay) exportOverlay.classList.add('hidden');
+        alert('Export error: ' + err.message);
+      }
+    }
+
+    // Wire Event Listeners
+    if (aspectSelect) aspectSelect.onchange = updateCanvasResolution;
+
+    if (sampleAudioBtn) {
+      sampleAudioBtn.onclick = () => {
+        if (isPlaying) stopPlayback();
+        generateSampleBeat();
+        currentTime = 0;
+        updateTimeDisplay();
+        render(0);
+      };
+    }
+
+    if (audioFileInput) {
+      audioFileInput.onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (isPlaying) stopPlayback();
+
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) audioCtx = new AC();
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          audioCtx.decodeAudioData(ev.target.result, (buf) => {
+            audioBuffer = buf;
+            audioDuration = buf.duration;
+            if (audioNameSpan) audioNameSpan.textContent = file.name;
+            if (audioDurSpan) audioDurSpan.textContent = formatTime(buf.duration);
+            if (timeTotalSpan) timeTotalSpan.textContent = formatTime(buf.duration);
+            if (scrubber) scrubber.max = buf.duration;
+            currentTime = 0;
+            updateTimeDisplay();
+            render(0);
+          }, () => {
+            alert('Failed to decode audio file.');
+          });
+        };
+        reader.readAsArrayBuffer(file);
+      };
+    }
+
+    if (imageFilesInput) {
+      imageFilesInput.onchange = (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let loaded = 0;
+        files.forEach(f => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              images.push(img);
+              loaded++;
+              if (loaded === files.length) {
+                updateThumbnails();
+                render(currentTime);
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(f);
+        });
+      };
+    }
+
+    if (demoImagesBtn) {
+      demoImagesBtn.onclick = () => {
+        generateDemoImages();
+      };
+    }
+
+    if (transitionSelect) transitionSelect.onchange = () => render(currentTime);
+
+    if (slideDurInput) {
+      slideDurInput.oninput = () => {
+        if (slideDurVal) slideDurVal.textContent = parseFloat(slideDurInput.value).toFixed(1) + 's';
+        render(currentTime);
+      };
+    }
+
+    if (textModeSelect) textModeSelect.onchange = () => render(currentTime);
+
+    if (lyricsTextarea) {
+      lyricsTextarea.oninput = () => {
+        updateLyricsStats();
+        render(currentTime);
+      };
+    }
+
+    if (textSpeedSelect) textSpeedSelect.onchange = () => render(currentTime);
+    if (fontFamilySelect) fontFamilySelect.onchange = () => render(currentTime);
+
+    if (fontSizeInput) {
+      fontSizeInput.oninput = () => {
+        if (fontSizeVal) fontSizeVal.textContent = fontSizeInput.value + 'px';
+        render(currentTime);
+      };
+    }
+
+    if (uppercaseCheck) uppercaseCheck.onchange = () => render(currentTime);
+    if (vignetteCheck) vignetteCheck.onchange = () => render(currentTime);
+
+    if (scrubber) {
+      scrubber.oninput = () => {
+        currentTime = parseFloat(scrubber.value) || 0;
+        if (timeCurSpan) timeCurSpan.textContent = formatTime(currentTime);
+        if (isPlaying) {
+          stopPlayback();
+          startPlayback();
+        } else {
+          render(currentTime);
+        }
+      };
+    }
+
+    if (playBtn) {
+      playBtn.onclick = () => {
+        if (isPlaying) stopPlayback();
+        else startPlayback();
+      };
+    }
+
+    if (restartBtn) {
+      restartBtn.onclick = () => {
+        stopPlayback();
+        currentTime = 0;
+        updateTimeDisplay();
+        render(0);
+      };
+    }
+
+    if (exportBtn) {
+      exportBtn.onclick = exportVideo;
+    }
+
+    // Initialize resolution, demo images, sample audio, and stats
+    updateCanvasResolution();
+    generateDemoImages();
+    generateSampleBeat();
+    updateLyricsStats();
+  }
+
+
   function setupVisualPreviewSuites(ctx) {
     const area = document.getElementById('tool-interactive-area');
     if (!area) return false;
@@ -3124,6 +3944,12 @@
     const island = area.closest('astro-island');
     const slug = (island && island.getAttribute('data-tool')) || ctx.tool || '';
     const path = ctx.path || window.location.pathname;
+
+    // 0. Lyric Video & Audio Slideshow Reel Studio (/video/lyric-video-generator/)
+    if (slug === 'lyric-video-generator' || path.includes('lyric-video-generator')) {
+      setupLyricVideoStudio(area);
+      return true;
+    }
 
     const copyBtnFeedback = (btn, text) => {
       copyText(text, btn);
