@@ -5,6 +5,19 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.7.2] - 2026-11-24 22:05 IST
+
+### Added
+* **Phase 2 & 3 Interactive Image Studios**:
+  - `image-redactor`: Built interactive click & drag blackout / pixelation redaction canvas with undo/clear and sample medical/financial document generator.
+  - `blur-face`: Built privacy & face blur studio with draggable oval/rect blur shapes, strength slider, and sample portrait generator.
+  - `social-image-resizer`: Built multi-platform social media studio supporting Instagram, Reels, Twitter, Facebook, YouTube, LinkedIn, and Pinterest presets with soft blurred background padding.
+  - `social-media-safe-zone-checker`: Built 9:16 vertical video safe zone inspector with accurate TikTok, Instagram Reels, and YouTube Shorts UI overlays and neon critical bounds.
+  - `change-dpi`: Built DPI print metadata studio with 72/150/300/600 DPI presets, real-time print size calculators (inches/cm), and lossless metadata updates.
+  - `emoji-optimizer`: Built Discord (128×128) and Slack (64×64) emoji optimizer with live Discord dark mode chat preview and 256 KB limit enforcement.
+  - `image-to-ascii`: Built multi-charset ASCII art generator (Standard, Blocks, Matrix Binary, Minimal) with copyable text and text/PNG downloads.
+  - `remove-background`: Built client-side chroma key & corner sampling background remover with tolerance and feathering sliders.
+
 ## [2.7.1] - 2026-11-24 20:38 IST
 
 ### Fixed

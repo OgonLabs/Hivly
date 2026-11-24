@@ -15,6 +15,11 @@
   - Homepage (`/`) and category hubs (`/<category>/`): Sticky navigation header (`sticky top-0 z-50`).
   - Tool workspace pages (`/<category>/<tool>/`): Relative navigation header (`relative z-10`) so the header disappears when scrolling down into the tool workspace.
 
+## Autonomous Issue Remediation Protocol
+- **Immediate Action on Defect Reports**: When the user states or points out that something is wrong, broken, not working, or missing promised features, **DO NOT** stop at mere diagnosis, acknowledge without fixing, or ask for redundant permission.
+- **Fix ASAP**: Immediately investigate the root cause, implement the complete fix end-to-end, verify it with automated tests/browser verification, build and deploy the changes to production, and report the resolved state with proof.
+- **Zero Friction**: The user expects issues to be fixed immediately and autonomously without needing multiple round-trips.
+
 ## Development Workflow
 - Local server: `pnpm start` (or `systemctl status hivly.service`)
 - Deploy to Cloudflare: `pnpm run deploy`
