@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.4] - 2026-11-24 14:40 IST
+
+### Fixed
+* **Video Cropper 60 FPS Export & Universal MP4 Support (`/video/crop-video/`)**:
+  - Replaced legacy 30 FPS hardcoding with high-performance 60 FPS rendering pipeline (`canvas.captureStream(targetFps)`).
+  - Added user-facing Frame Rate selector: `⚡ 60 FPS (Ultra Smooth)` (default), `30 FPS (Standard)`, and `24 FPS (Cinematic 24p)`.
+  - Added universal Output Format selector: `MP4 (H.264 Universal 60fps)` (default for all modern browsers) and `WebM (VP9)`.
+  - Added Quality & Bitrate tiers: `Master (12.0 Mbps - 60fps Crisp)`, `High (8.0 Mbps - 60fps)` (default), `Standard (5.0 Mbps)`, and `Compressed (2.5 Mbps)`.
+  - Replaced throttled compositor calls with fast-path opaque canvas context (`getContext('2d', { alpha: false })`), unthrottled `requestAnimationFrame` loop, and throttled DOM updates (150ms cadence) to prevent layout thrashing and maintain steady 60 FPS frame delivery.
+  - Sliced MediaRecorder stream with `rec.start(100)` (100ms timeslices) to prevent buffer buildup and trailing frame loss.
+  - Verified on live production (`https://hivly.live/video/crop-video/`) with `ffprobe` confirming genuine H.264 MP4 export at 60 FPS.
+
 ## [2.6.3] - 2026-11-24 14:15 IST
 
 ### Added

@@ -3515,13 +3515,29 @@
 
           <!-- Progress Bar & Export -->
           <div class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Output Quality / Bitrate</label>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Frame Rate (FPS)</label>
+                <select id="crop-fps" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  <option value="60" selected>⚡ 60 FPS (Ultra Smooth)</option>
+                  <option value="30">30 FPS (Standard)</option>
+                  <option value="24">24 FPS (Cinematic 24p)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Output Format</label>
+                <select id="crop-format" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  <option value="mp4" selected>MP4 (H.264 Universal 60fps)</option>
+                  <option value="webm">WebM (VP9)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Quality & Bitrate</label>
                 <select id="crop-bitrate" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                  <option value="4000000">High Quality (4.0 Mbps)</option>
-                  <option value="2500000" selected>Standard (2.5 Mbps)</option>
-                  <option value="1200000">Compressed (1.2 Mbps)</option>
+                  <option value="12000000">Master (12.0 Mbps - 60fps Crisp)</option>
+                  <option value="8000000" selected>High (8.0 Mbps - 60fps)</option>
+                  <option value="5000000">Standard (5.0 Mbps)</option>
+                  <option value="2500000">Compressed (2.5 Mbps)</option>
                 </select>
               </div>
               <div>
@@ -3782,24 +3798,39 @@
         const canvas = document.createElement('canvas');
         canvas.width = targetW;
         canvas.height = targetH;
-        const ctx = canvas.getContext('2d');
+        // Fast-path opaque 2D canvas context
+        const ctx = canvas.getContext('2d', { alpha: false });
 
-        const bitrate = parseInt(document.getElementById('crop-bitrate').value, 10);
-        const maxDurChoice = document.getElementById('crop-duration-sel').value;
+        const targetFps = parseInt(document.getElementById('crop-fps')?.value || '60', 10);
+        const formatChoice = document.getElementById('crop-format')?.value || 'mp4';
+        const bitrate = parseInt(document.getElementById('crop-bitrate')?.value || '8000000', 10);
+        const maxDurChoice = document.getElementById('crop-duration-sel')?.value || 'full';
         const maxDuration = maxDurChoice === 'full' ? (v.duration || 60) : Math.min(v.duration || 60, parseFloat(maxDurChoice));
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(targetFps);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
-        if (vStream && vStream.getAudioTracks) {
+        if (vStream && vStream.getAudioTracks && vStream.getAudioTracks().length > 0) {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
         }
 
-        let mimeType = 'video/webm;codecs=vp9,opus';
-        if (!MediaRecorder.isTypeSupported(mimeType)) {
+        let mimeType = 'video/mp4;codecs=avc1';
+        let ext = 'mp4';
+
+        if (formatChoice === 'mp4' && MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
+          mimeType = 'video/mp4;codecs=avc1';
+          ext = 'mp4';
+        } else if (formatChoice === 'mp4' && MediaRecorder.isTypeSupported('video/mp4')) {
+          mimeType = 'video/mp4';
+          ext = 'mp4';
+        } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+          mimeType = 'video/webm;codecs=vp9,opus';
+          ext = 'webm';
+        } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
           mimeType = 'video/webm;codecs=vp8,opus';
-          if (!MediaRecorder.isTypeSupported(mimeType)) {
-            mimeType = 'video/webm';
-          }
+          ext = 'webm';
+        } else {
+          mimeType = 'video/webm';
+          ext = 'webm';
         }
 
         let rec;
@@ -3815,13 +3846,25 @@
         const chunks = [];
         rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
 
+        let isRecording = false;
+        let animId = null;
+        let lastProgressTime = 0;
+
+        // Temporarily detach preview renderer during recording to avoid thread contention
+        const prevOntimeupdate = v.ontimeupdate;
+        v.ontimeupdate = null;
+
         rec.onstop = () => {
+          isRecording = false;
+          if (animId) cancelAnimationFrame(animId);
+          v.ontimeupdate = prevOntimeupdate;
           v.pause();
+
           const blob = new Blob(chunks, { type: mimeType });
           const safeRatioTag = currentRatio.replace(':', 'x');
-          downloadBlob(blob, `${origBase}-cropped-${safeRatioTag}.webm`);
+          downloadBlob(blob, `${origBase}-cropped-${safeRatioTag}.${ext}`);
           btn.textContent = '✓ Cropped Video Downloaded!';
-          progressLabel.textContent = '✓ Export complete!';
+          progressLabel.textContent = `✓ Export complete (${targetFps} FPS, ${ext.toUpperCase()})!`;
           progressBar.style.width = '100%';
           progressPct.textContent = '100%';
           setTimeout(() => {
@@ -3831,42 +3874,66 @@
           }, 3000);
         };
 
-        v.pause();
-        v.currentTime = 0;
+        function drawCropFrame() {
+          if (!isRecording) return;
+          if (v.ended || v.currentTime >= maxDuration) {
+            isRecording = false;
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
 
-        v.oncanplay = function onReady() {
-          v.oncanplay = null;
-          v.play();
-          rec.start();
+          ctx.drawImage(
+            v,
+            nativeCrop.x, nativeCrop.y, nativeCrop.w, nativeCrop.h,
+            0, 0, targetW, targetH
+          );
 
-          function drawCropFrame() {
-            if (v.paused || v.ended || v.currentTime >= maxDuration) {
-              if (rec.state === 'recording') rec.stop();
-              return;
-            }
-
-            ctx.drawImage(
-              v,
-              nativeCrop.x, nativeCrop.y, nativeCrop.w, nativeCrop.h,
-              0, 0, targetW, targetH
-            );
-
+          const now = performance.now();
+          if (now - lastProgressTime > 150) {
+            lastProgressTime = now;
             const pct = Math.min(100, Math.round((v.currentTime / maxDuration) * 100));
             progressBar.style.width = `${pct}%`;
             progressPct.textContent = `${pct}%`;
-            progressLabel.textContent = `Cropping video (${v.currentTime.toFixed(1)}s / ${maxDuration.toFixed(1)}s)...`;
-
-            requestAnimationFrame(drawCropFrame);
+            progressLabel.textContent = `Cropping video at ${targetFps} FPS (${v.currentTime.toFixed(1)}s / ${maxDuration.toFixed(1)}s)...`;
           }
 
-          drawCropFrame();
-        };
+          animId = requestAnimationFrame(drawCropFrame);
+        }
 
-        // Fallback safety timeout
+        function startExportPlayback() {
+          isRecording = true;
+          v.play().then(() => {
+            rec.start(100);
+            animId = requestAnimationFrame(drawCropFrame);
+          }).catch(() => {
+            v.ontimeupdate = prevOntimeupdate;
+            btn.disabled = false;
+            btn.textContent = 'Crop & Download Video';
+            progressWrap.classList.add('hidden');
+          });
+        }
+
+        v.pause();
+        if (v.currentTime > 0.05) {
+          v.currentTime = 0;
+          v.onseeked = function() {
+            v.onseeked = null;
+            startExportPlayback();
+          };
+        } else {
+          startExportPlayback();
+        }
+
+        // Safety timeout
         setTimeout(() => {
-          if (rec.state === 'recording') rec.stop();
-        }, (maxDuration + 3) * 1000);
+          if (rec.state === 'recording') {
+            isRecording = false;
+            rec.stop();
+          }
+        }, (maxDuration + 5) * 1000);
       };
+
+
 
       return;
     }
@@ -3953,7 +4020,7 @@
         v.currentTime = 0;
         v.play();
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
         if (vStream && vStream.getAudioTracks) {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -4049,7 +4116,7 @@
         v.currentTime = 0;
         v.play();
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
         if (vStream && vStream.getAudioTracks) {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -4165,7 +4232,7 @@
         v.currentTime = 0;
         v.play();
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
         if (vStream && vStream.getAudioTracks) {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -4292,7 +4359,7 @@
         v.currentTime = 0;
         v.play();
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
         if (vStream && vStream.getAudioTracks) {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -4393,7 +4460,7 @@
         v.currentTime = 0;
         v.play();
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
         if (vStream && vStream.getAudioTracks) {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -4477,7 +4544,7 @@
         v.currentTime = 0;
         v.play();
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
         if (vStream && vStream.getAudioTracks && targetFmt !== 'gif') {
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -4687,7 +4754,7 @@
         canvas.height = 720;
         const ctx = canvas.getContext('2d');
 
-        const stream = canvas.captureStream(30);
+        const stream = canvas.captureStream(60);
         const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
         const chunks = [];
         rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
@@ -4797,7 +4864,7 @@
       v.currentTime = 0;
       v.play();
 
-      const stream = canvas.captureStream(30);
+      const stream = canvas.captureStream(60);
       const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
       vStream.getAudioTracks().forEach(t => stream.addTrack(t));
 
