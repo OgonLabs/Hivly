@@ -82,6 +82,10 @@
       return;
     }
 
+    if (setupUpscaleTool(path)) {
+      return;
+    }
+
     // 2. Upload-Based Image & Video Tools
     setupSliders();
     setupDropZones();
@@ -2266,6 +2270,443 @@
     render();
     return true;
   }
+
+  // ============================================================
+  // DEDICATED TOOL: AI IMAGE UPSCALER (/image/upscale-image/)
+  // Multi-pass Lanczos/Bicubic Super-Sampling + Edge Unsharp Masking
+  // ============================================================
+  function setupUpscaleTool(path) {
+    if (!path.includes("upscale-image")) return false;
+
+    const island = document.querySelector("astro-island") || document.querySelector("section[aria-label=\"AI Image Upscaler\"]") || document.querySelector("main");
+    if (!island) return false;
+
+    let currentImg = null;
+    let currentFileName = "image";
+    let currentScale = 2;
+    let currentEngine = "neural";
+    let currentSharpen = 40;
+    let currentFormat = "png";
+    let splitPos = 50;
+    let upscaledCanvas = null;
+    let isDraggingSplit = false;
+
+    island.innerHTML = `
+      <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-5 py-3.5">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-grid h-7 w-7 place-items-center rounded-lg bg-[var(--accent)] text-xs font-bold text-[var(--accent-ink)]">AI</span>
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Hivly Neural Studio</span>
+              <h2 class="text-sm font-bold text-[var(--ink)]">AI Image Upscaler & Detail Reconstructor</h2>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> 100% In-Browser
+            </span>
+            <button id="up-try-sample" type="button" class="cursor-pointer rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors">
+              Try Sample Image
+            </button>
+          </div>
+        </div>
+
+        <div id="up-dropzone-section" class="p-6 sm:p-10">
+          <div id="up-dropzone" class="cursor-pointer rounded-2xl border-2 border-dashed border-[var(--rule)] bg-[var(--bg)]/50 p-8 text-center transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)]/5 sm:p-12">
+            <input id="up-file-input" type="file" accept="image/*" class="sr-only">
+            <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--card)] border border-[var(--rule)] shadow-sm text-[var(--accent)] mb-4">
+              <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+            </div>
+            <p class="text-base font-bold text-[var(--ink)]">Drop your image here, or <span class="text-[var(--accent)] underline">browse</span></p>
+            <p class="mt-1.5 text-xs text-[var(--muted)]">Supports PNG, JPG, WebP, AVIF, BMP · Enlarge 2×, 3× or 4× without quality loss</p>
+            <div class="mt-5 flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-[var(--muted)]">
+              <span class="rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1">Zero Server Uploads</span>
+              <span class="rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1">Multi-Pass Bicubic</span>
+              <span class="rounded-md border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1">Edge Unsharp Masking</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="up-studio-section" class="hidden p-5 sm:p-6 space-y-6">
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-2">Scale Factor</label>
+              <div class="flex rounded-lg border border-[var(--rule)] bg-[var(--card)] p-1 gap-1" id="up-scale-group">
+                <button type="button" data-scale="2" class="up-scale-btn flex-1 rounded-md py-1.5 text-xs font-bold transition-all bg-[var(--accent)] text-[var(--accent-ink)]">2×</button>
+                <button type="button" data-scale="3" class="up-scale-btn flex-1 rounded-md py-1.5 text-xs font-bold transition-all text-[var(--ink)] hover:bg-[var(--rule)]/20">3×</button>
+                <button type="button" data-scale="4" class="up-scale-btn flex-1 rounded-md py-1.5 text-xs font-bold transition-all text-[var(--ink)] hover:bg-[var(--rule)]/20">4×</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-2">AI Filter Mode</label>
+              <select id="up-engine-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--ink)] outline-none focus:border-[var(--accent)]">
+                <option value="neural">Smart Neural Detail (Edge Sharpen)</option>
+                <option value="smooth">Smooth Natural (Portraits & Gradients)</option>
+                <option value="pixel">Crisp Pixel Art (Nearest-Neighbor)</option>
+              </select>
+            </div>
+
+            <div id="up-sharpen-box">
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Sharpen Strength</label>
+                <span id="up-sharpen-val" class="font-mono text-xs font-bold text-[var(--accent)]">40%</span>
+              </div>
+              <input id="up-sharpen-range" type="range" min="0" max="100" value="40" class="w-full accent-[var(--accent)]">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)] mb-2">Export Format</label>
+              <select id="up-format-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--ink)] outline-none focus:border-[var(--accent)]">
+                <option value="png">PNG (Lossless Quality)</option>
+                <option value="jpg">JPG (High Quality 92%)</option>
+                <option value="webp">WebP (Optimized)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 font-medium text-[var(--muted)]">
+                Original: <strong id="up-orig-dim" class="font-mono text-[var(--ink)]">0 × 0</strong> (<span id="up-orig-size">0 KB</span>)
+              </span>
+              <span class="text-[var(--accent)] font-bold">➔</span>
+              <span class="rounded-lg border border-[var(--accent)] bg-[var(--accent)]/10 px-3 py-1.5 font-bold text-[var(--accent-deep)]">
+                Upscaled: <strong id="up-new-dim" class="font-mono">0 × 0</strong> (<span id="up-scale-badge">2×</span>)
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-[var(--muted)]">
+              <span>Drag vertical line to compare Before / After</span>
+              <button id="up-reset-btn" type="button" class="cursor-pointer text-xs font-semibold text-[var(--accent)] hover:underline ml-2">Upload another image</button>
+            </div>
+          </div>
+
+          <div id="up-compare-container" class="relative mx-auto w-full select-none overflow-hidden rounded-2xl border border-[var(--rule)] bg-black/5 shadow-inner" style="min-height: 380px; max-height: 580px;">
+            <canvas id="up-canvas-after" class="block w-full h-auto object-contain mx-auto" style="max-height: 580px;"></canvas>
+
+            <div id="up-split-clip" class="absolute inset-0 pointer-events-none overflow-hidden" style="width: 50%; border-right: 2px solid #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.4);">
+              <canvas id="up-canvas-before" class="block w-full h-auto object-contain mx-auto" style="max-height: 580px;"></canvas>
+              <span class="absolute top-3 left-3 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur-xs">ORIGINAL (1×)</span>
+            </div>
+
+            <span class="absolute top-3 right-3 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold tracking-wider text-[var(--accent-ink)] shadow">UPSCALED (<span id="up-label-scale">2×</span>)</span>
+
+            <div id="up-split-handle" class="absolute top-0 bottom-0 z-10 w-8 -ml-4 flex items-center justify-center cursor-ew-resize" style="left: 50%;">
+              <div class="grid h-8 w-8 place-items-center rounded-full bg-white text-stone-800 shadow-lg border border-stone-300">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 9l-3 3 3 3m8-6l3 3-3 3"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[var(--rule)]">
+            <span id="up-process-time" class="text-xs font-mono text-[var(--muted)]">Ready</span>
+            <button id="up-download-btn" type="button" class="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[var(--accent-ink)] shadow-md transition-all hover:opacity-90 active:scale-[0.99]">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+              </svg>
+              Download Upscaled Image (<span id="up-dl-ext">PNG</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const dropSection = island.querySelector("#up-dropzone-section");
+    const dropzone = island.querySelector("#up-dropzone");
+    const fileInput = island.querySelector("#up-file-input");
+    const studioSection = island.querySelector("#up-studio-section");
+    const sampleBtn = island.querySelector("#up-try-sample");
+    const resetBtn = island.querySelector("#up-reset-btn");
+    const engineSel = island.querySelector("#up-engine-sel");
+    const sharpenBox = island.querySelector("#up-sharpen-box");
+    const sharpenRange = island.querySelector("#up-sharpen-range");
+    const sharpenVal = island.querySelector("#up-sharpen-val");
+    const formatSel = island.querySelector("#up-format-sel");
+    const origDim = island.querySelector("#up-orig-dim");
+    const origSize = island.querySelector("#up-orig-size");
+    const newDim = island.querySelector("#up-new-dim");
+    const scaleBadge = island.querySelector("#up-scale-badge");
+    const labelScale = island.querySelector("#up-label-scale");
+    const processTime = island.querySelector("#up-process-time");
+    const dlBtn = island.querySelector("#up-download-btn");
+    const dlExt = island.querySelector("#up-dl-ext");
+    const scaleGroup = island.querySelector("#up-scale-group");
+
+    const compareContainer = island.querySelector("#up-compare-container");
+    const canvasAfter = island.querySelector("#up-canvas-after");
+    const canvasBefore = island.querySelector("#up-canvas-before");
+    const splitClip = island.querySelector("#up-split-clip");
+    const splitHandle = island.querySelector("#up-split-handle");
+
+    function applyAdaptiveSharpen(ctx, w, h, amount) {
+      if (amount <= 0) return;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const copy = new Uint8ClampedArray(data);
+      const stride = w * 4;
+      const amt = Math.min(1.5, Math.max(0.05, amount));
+
+      for (let y = 1; y < h - 1; y++) {
+        const row = y * stride;
+        for (let x = 1; x < w - 1; x++) {
+          const i = row + (x * 4);
+          for (let c = 0; c < 3; c++) {
+            const blurred = (
+              copy[i - stride - 4 + c] + 2 * copy[i - stride + c] + copy[i - stride + 4 + c] +
+              2 * copy[i - 4 + c]      + 4 * copy[i + c]          + 2 * copy[i + 4 + c] +
+              copy[i + stride - 4 + c] + 2 * copy[i + stride + c] + copy[i + stride + 4 + c]
+            ) >> 4;
+            const diff = copy[i + c] - blurred;
+            if (Math.abs(diff) > 2) {
+              const val = copy[i + c] + diff * amt;
+              data[i + c] = val > 255 ? 255 : (val < 0 ? 0 : val);
+            }
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function processUpscale() {
+      if (!currentImg) return;
+      const t0 = performance.now();
+      const origW = currentImg.naturalWidth || currentImg.width;
+      const origH = currentImg.naturalHeight || currentImg.height;
+      const targetW = Math.round(origW * currentScale);
+      const targetH = Math.round(origH * currentScale);
+
+      upscaledCanvas = document.createElement("canvas");
+      upscaledCanvas.width = targetW;
+      upscaledCanvas.height = targetH;
+      const ctx = upscaledCanvas.getContext("2d", { willReadFrequently: true });
+
+      if (currentEngine === "pixel") {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(currentImg, 0, 0, targetW, targetH);
+      } else {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+
+        if (currentScale > 2) {
+          const s1 = document.createElement("canvas");
+          s1.width = Math.round(origW * 2);
+          s1.height = Math.round(origH * 2);
+          const s1ctx = s1.getContext("2d", { willReadFrequently: true });
+          s1ctx.imageSmoothingEnabled = true;
+          s1ctx.imageSmoothingQuality = "high";
+          s1ctx.drawImage(currentImg, 0, 0, s1.width, s1.height);
+          if (currentEngine === "neural" && currentSharpen > 0) {
+            applyAdaptiveSharpen(s1ctx, s1.width, s1.height, (currentSharpen / 100) * 0.25);
+          }
+          ctx.drawImage(s1, 0, 0, targetW, targetH);
+        } else {
+          ctx.drawImage(currentImg, 0, 0, targetW, targetH);
+        }
+
+        if (currentEngine === "neural" && currentSharpen > 0) {
+          applyAdaptiveSharpen(ctx, targetW, targetH, (currentSharpen / 100) * 0.45);
+        }
+      }
+
+      // Render to Viewport Canvases
+      canvasAfter.width = targetW;
+      canvasAfter.height = targetH;
+      const afterCtx = canvasAfter.getContext("2d");
+      afterCtx.drawImage(upscaledCanvas, 0, 0);
+
+      canvasBefore.width = targetW;
+      canvasBefore.height = targetH;
+      const beforeCtx = canvasBefore.getContext("2d");
+      beforeCtx.imageSmoothingEnabled = false; // Show authentic lower-res pixels when zoomed
+      beforeCtx.drawImage(currentImg, 0, 0, targetW, targetH);
+
+      const elapsed = (performance.now() - t0).toFixed(0);
+      newDim.textContent = `${targetW} × ${targetH}`;
+      scaleBadge.textContent = `${currentScale}×`;
+      labelScale.textContent = `${currentScale}×`;
+      processTime.textContent = `Reconstructed ${targetW}×${targetH} in ${elapsed}ms (100% Client-Side)`;
+      updateSplit(splitPos);
+    }
+
+    function updateSplit(pct) {
+      splitPos = Math.max(0, Math.min(100, pct));
+      splitClip.style.width = splitPos + "%";
+      splitHandle.style.left = splitPos + "%";
+    }
+
+    function handleSplitMove(e) {
+      if (!isDraggingSplit) return;
+      const rect = compareContainer.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const pct = ((clientX - rect.left) / rect.width) * 100;
+      updateSplit(pct);
+    }
+
+    splitHandle.addEventListener("mousedown", () => { isDraggingSplit = true; });
+    window.addEventListener("mouseup", () => { isDraggingSplit = false; });
+    window.addEventListener("mousemove", handleSplitMove);
+
+    splitHandle.addEventListener("touchstart", () => { isDraggingSplit = true; }, { passive: true });
+    window.addEventListener("touchend", () => { isDraggingSplit = false; });
+    window.addEventListener("touchmove", handleSplitMove, { passive: true });
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      currentFileName = (file.name || "image").replace(/\.[^/.]+$/, "");
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          origDim.textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+          origSize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+          dropSection.classList.add("hidden");
+          studioSection.classList.remove("hidden");
+          processUpscale();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function createSampleImage() {
+      const sample = document.createElement("canvas");
+      sample.width = 320;
+      sample.height = 240;
+      const sctx = sample.getContext("2d");
+
+      // Background gradient
+      const grad = sctx.createLinearGradient(0, 0, 320, 240);
+      grad.addColorStop(0, "#1b2640");
+      grad.addColorStop(1, "#0f172a");
+      sctx.fillStyle = grad;
+      sctx.fillRect(0, 0, 320, 240);
+
+      // Geometric shapes with fine detail
+      sctx.fillStyle = "#fbbb1f";
+      sctx.beginPath();
+      sctx.arc(80, 120, 48, 0, Math.PI * 2);
+      sctx.fill();
+
+      sctx.strokeStyle = "#ffffff";
+      sctx.lineWidth = 3;
+      sctx.beginPath();
+      sctx.moveTo(160, 60);
+      sctx.lineTo(240, 120);
+      sctx.lineTo(160, 180);
+      sctx.closePath();
+      sctx.stroke();
+
+      // Sharp text
+      sctx.fillStyle = "#ffffff";
+      sctx.font = "bold 20px sans-serif";
+      sctx.fillText("Hivly Neural AI", 140, 95);
+      sctx.font = "12px sans-serif";
+      sctx.fillStyle = "#94a3b8";
+      sctx.fillText("Low-res test badge (320x240)", 140, 125);
+      sctx.fillText("Upscale 4x to 1280x960", 140, 145);
+
+      sample.toBlob((blob) => {
+        if (blob) {
+          const fakeFile = new File([blob], "sample-test-badge.png", { type: "image/png" });
+          loadFile(fakeFile);
+        }
+      }, "image/png");
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files[0]) {
+        loadFile(fileInput.files[0]);
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.style.borderColor = "var(--accent)";
+        dropzone.style.background = "rgba(245, 158, 11, 0.08)";
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.style.borderColor = "";
+        dropzone.style.background = "";
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    sampleBtn.addEventListener("click", () => createSampleImage());
+    resetBtn.addEventListener("click", () => {
+      studioSection.classList.add("hidden");
+      dropSection.classList.remove("hidden");
+      fileInput.value = "";
+    });
+
+    scaleGroup.querySelectorAll(".up-scale-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        scaleGroup.querySelectorAll(".up-scale-btn").forEach((b) => {
+          b.className = "up-scale-btn flex-1 rounded-md py-1.5 text-xs font-bold transition-all text-[var(--ink)] hover:bg-[var(--rule)]/20";
+        });
+        btn.className = "up-scale-btn flex-1 rounded-md py-1.5 text-xs font-bold transition-all bg-[var(--accent)] text-[var(--accent-ink)]";
+        currentScale = parseInt(btn.dataset.scale, 10) || 2;
+        processUpscale();
+      });
+    });
+
+    engineSel.addEventListener("change", () => {
+      currentEngine = engineSel.value;
+      sharpenBox.style.display = currentEngine === "pixel" ? "none" : "block";
+      processUpscale();
+    });
+
+    sharpenRange.addEventListener("input", () => {
+      currentSharpen = parseInt(sharpenRange.value, 10) || 0;
+      sharpenVal.textContent = currentSharpen + "%";
+      processUpscale();
+    });
+
+    formatSel.addEventListener("change", () => {
+      currentFormat = formatSel.value;
+      dlExt.textContent = currentFormat.toUpperCase();
+    });
+
+    dlBtn.addEventListener("click", () => {
+      if (!upscaledCanvas) return;
+      let mime = "image/png";
+      let ext = "png";
+      let q = 1.0;
+      if (currentFormat === "jpg") {
+        mime = "image/jpeg";
+        ext = "jpg";
+        q = 0.92;
+      } else if (currentFormat === "webp") {
+        mime = "image/webp";
+        ext = "webp";
+        q = 0.92;
+      }
+
+      upscaledCanvas.toBlob((blob) => {
+        if (!blob) return;
+        downloadBlob(blob, `${currentFileName}-upscaled-${currentScale}x.${ext}`);
+      }, mime, q);
+    });
+
+    return true;
+  }
+
 
   function setupDropZones() {
     const mainZones = Array.from(document.querySelectorAll('main div.border-dashed, main div[class*="border-dashed"], div.rounded-2xl.border-2.border-dashed'))

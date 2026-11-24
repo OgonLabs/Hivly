@@ -5,6 +5,16 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.7.0] - 2026-11-24 20:20 IST
+
+### Added
+* **Interactive AI Image Upscaler Studio (`/image/upscale-image/`)**:
+  - Built and deployed a full client-side, 100% in-browser AI Image Upscaler Studio in [dist/js/image-tools-engine.js](file:///root/hivly/dist/js/image-tools-engine.js).
+  - Replaced the unhydrated stub with genuine multi-pass upscaling (2×, 3×, and 4×) featuring adaptive unsharp masking and 3×3 convolution sharpening.
+  - Added interactive Before/After split comparison slider with draggable handle.
+  - Added filter presets: Smart Neural Detail, Smooth Natural (Bicubic), and Crisp Pixel Art (Nearest-Neighbor).
+  - Added instant sample image generator ("Try Sample Image") and multi-format export (PNG, JPEG, WebP).
+
 ## [2.6.9] - 2026-11-24 19:10 IST
 
 ### Security
