@@ -1,0 +1,86 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { SearchProvider } from "@/components/SearchContext";
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf7ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#120f08" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+};
+
+export const metadata: Metadata = {
+  title: "Hivly — A hive of small, sharp tools",
+  description:
+    "850+ free, private tools across 34 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
+  metadataBase: new URL("https://hivly.live"),
+  keywords: [
+    "utilities",
+    "browser-tools",
+    "privacy-first",
+    "image compressor",
+    "pdf tools",
+    "developer tools",
+    "calculators",
+    "lyric video generator",
+  ],
+  openGraph: {
+    title: "Hivly — A hive of small, sharp tools",
+    description:
+      "850+ free, private tools across 34 workspaces. 100% client-side, zero files uploaded.",
+    url: "https://hivly.live",
+    siteName: "Hivly",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Hivly — A hive of small, sharp tools",
+    description:
+      "850+ free, private tools across 34 workspaces. 100% client-side, zero files uploaded.",
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("hivly:theme");if(t!=="light"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}`,
+          }}
+        />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4078921734446949"
+          crossOrigin="anonymous"
+        />
+      </head>
+      <body className="min-h-screen bg-comb text-ink antialiased transition-colors duration-200 dark:bg-night dark:text-stone-100">
+        <SearchProvider>
+          <div className="flex min-h-screen flex-col overflow-x-clip">
+            <Header />
+            <div className="flex-1">{children}</div>
+            <Footer />
+          </div>
+        </SearchProvider>
+      </body>
+    </html>
+  );
+}
