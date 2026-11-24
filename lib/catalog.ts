@@ -335,7 +335,7 @@ export const workspaces: Workspace[] = [
     "cat": "fun",
     "icon": "Gamepad2",
     "keywords": "sudoku 2048 minesweeper puzzle word search 2048 snake tic tac toe",
-    "tools": 15,
+    "tools": 17,
     "href": "/game/"
   },
   {
@@ -6132,6 +6132,20 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Video tools · Kinetic reels & phonk slideshows",
     "url": "/video/lyric-video-generator/",
     "kw": "lyric video generator kinetic audio slideshow phonk reel word flash text cutout mask subtitles captions"
+  },
+  {
+    "t": "tool",
+    "label": "Flappy Bird",
+    "sub": "Browser games",
+    "url": "/game/flappy-bird/",
+    "kw": "flappy bird arcade flap fly dodge pipes score honeybee bee tap space"
+  },
+  {
+    "t": "tool",
+    "label": "Brick Breaker",
+    "sub": "Browser games",
+    "url": "/game/brick-breaker/",
+    "kw": "brick breaker breakout arcade paddle ball smash bounce blocks points"
   },
   {
     "t": "tool",

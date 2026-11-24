@@ -5,6 +5,25 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.6] - 2026-11-24 16:10 IST
+
+### Added
+* **Flappy Bird Arcade Game (`/game/flappy-bird/`)**:
+  - Implemented 60 FPS HTML5 canvas physics with gravity, flap impulse, and dynamic sprite rotation.
+  - Procedural honeycomb pillar generation with collision detection and medals (Bronze, Silver, Gold, Platinum).
+  - Web Audio API synthesizer for flap, score chime, and collision hit sound effects.
+  - Integrated local score persistence with best score tracking.
+* **Brick Breaker Retro Breakout (`/game/brick-breaker/`)**:
+  - Implemented classic 60 FPS arcade breakout game with 5-tier colored brick matrices (50, 40, 30, 20, 10 pts).
+  - Responsive paddle physics with angle deflection based on strike location, controllable via Mouse, Touch, or Arrow/WASD keys.
+  - Particle burst effects on brick impact and Web Audio synthesized sound effects.
+  - Lives system (❤️ 3) and stage clearance detection with `localStorage` high score saving.
+
+### Fixed
+* **Connect Four Engine Initialization (`/game/connect-four/`)**:
+  - Fixed selector failure where prerendered demo discs caused `slotBtns.length !== 42` to abort execution.
+  - Bound slot buttons to the board grid container and initialized clean state, enabling instant 2-player and smart CPU minimax play.
+
 ## [2.6.5] - 2026-11-24 15:35 IST
 
 ### Added
