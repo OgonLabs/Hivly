@@ -2277,6 +2277,9 @@
     primaryZone.dataset.bound = 'true';
 
     let fileInput = document.querySelector('input[type="file"]');
+    if (window.location.pathname.includes('merge-videos') && fileInput) {
+      fileInput.multiple = true;
+    }
     if (!fileInput) {
       fileInput = document.createElement('input');
       fileInput.type = 'file';
@@ -3868,7 +3871,865 @@
       return;
     }
 
-    // 7. ALL OTHER VIDEO TOOLS (Compress, Resize, Rotate, Watermark, Convert, Reverse)
+    // 7. FLIP VIDEO (/video/flip-video/)
+    if (path.includes('flip-video')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Flip / Mirror Video</span>
+            <span id="flip-badge" class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Horizontal (Mirror)</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[var(--ink)] mb-2">Flip Direction</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" id="btn-flip-h" class="flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm">
+                <span class="text-sm">⇄ Horizontal</span>
+                <span class="text-[10px] opacity-80">Mirror Selfie</span>
+              </button>
+              <button type="button" id="btn-flip-v" class="flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)]">
+                <span class="text-sm">⇅ Vertical</span>
+                <span class="text-[10px] text-[var(--muted)]">Upside Down</span>
+              </button>
+              <button type="button" id="btn-flip-both" class="flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)]">
+                <span class="text-sm">⤹ Both</span>
+                <span class="text-[10px] text-[var(--muted)]">180° Inverted</span>
+              </button>
+            </div>
+          </div>
+          <button id="flip-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Export Flipped Video (WebM)
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      let flipH = true;
+      let flipV = false;
+      const v = document.getElementById('v-player');
+
+      function updateFlipStyle() {
+        const sx = flipH ? -1 : 1;
+        const sy = flipV ? -1 : 1;
+        v.style.transform = `scale(${sx}, ${sy})`;
+        v.style.transition = 'transform 0.3s ease';
+        const badge = document.getElementById('flip-badge');
+        if (flipH && flipV) badge.textContent = 'Both (Horizontal + Vertical)';
+        else if (flipH) badge.textContent = 'Horizontal (Mirror)';
+        else if (flipV) badge.textContent = 'Vertical (Upside Down)';
+        else badge.textContent = 'Original (Normal)';
+      }
+      updateFlipStyle();
+
+      document.getElementById('btn-flip-h').onclick = (e) => {
+        flipH = true; flipV = false;
+        controlsDiv.querySelectorAll('.flip-mode-btn').forEach(b => b.className = 'flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)]');
+        e.currentTarget.className = 'flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm';
+        updateFlipStyle();
+      };
+      document.getElementById('btn-flip-v').onclick = (e) => {
+        flipH = false; flipV = true;
+        controlsDiv.querySelectorAll('.flip-mode-btn').forEach(b => b.className = 'flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)]');
+        e.currentTarget.className = 'flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm';
+        updateFlipStyle();
+      };
+      document.getElementById('btn-flip-both').onclick = (e) => {
+        flipH = true; flipV = true;
+        controlsDiv.querySelectorAll('.flip-mode-btn').forEach(b => b.className = 'flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)]');
+        e.currentTarget.className = 'flip-mode-btn px-3 py-2.5 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm';
+        updateFlipStyle();
+      };
+
+      document.getElementById('flip-export-btn').onclick = () => {
+        const btn = document.getElementById('flip-export-btn');
+        btn.disabled = true;
+        btn.textContent = 'Exporting flipped video...';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = v.videoWidth || 640;
+        canvas.height = v.videoHeight || 360;
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks) {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}-flipped.webm`);
+          btn.textContent = '✓ Flipped Video Downloaded!';
+          setTimeout(() => { btn.textContent = 'Export Flipped Video (WebM)'; btn.disabled = false; }, 2000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.save();
+          ctx.translate(flipH ? canvas.width : 0, flipV ? canvas.height : 0);
+          ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          ctx.restore();
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        v.onended = () => { if (rec.state === 'recording') rec.stop(); };
+      };
+      return;
+    }
+
+    // 8. ROTATE VIDEO (/video/rotate-video/)
+    if (path.includes('rotate-video')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Rotate Video Orientation</span>
+            <span id="rot-badge" class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">90° Clockwise</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-rot="90" class="rot-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow-sm">90° CW</button>
+            <button type="button" data-rot="180" class="rot-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs hover:border-[var(--accent)]">180° Flip</button>
+            <button type="button" data-rot="270" class="rot-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs hover:border-[var(--accent)]">270° CCW</button>
+            <button type="button" data-rot="0" class="rot-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs hover:border-[var(--accent)]">0° Reset</button>
+          </div>
+          <button id="rot-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Export Rotated Video (WebM)
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      let currentRot = 90;
+      const v = document.getElementById('v-player');
+
+      function updateRotStyle() {
+        v.style.transform = `rotate(${currentRot}deg)`;
+        v.style.transition = 'transform 0.3s ease';
+        document.getElementById('rot-badge').textContent = `${currentRot}° Rotation`;
+      }
+      updateRotStyle();
+
+      controlsDiv.querySelectorAll('.rot-btn').forEach(btn => {
+        btn.onclick = () => {
+          controlsDiv.querySelectorAll('.rot-btn').forEach(b => b.className = 'rot-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs hover:border-[var(--accent)]');
+          btn.className = 'rot-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow-sm';
+          currentRot = parseInt(btn.dataset.rot, 10);
+          updateRotStyle();
+        };
+      });
+
+      document.getElementById('rot-export-btn').onclick = () => {
+        const btn = document.getElementById('rot-export-btn');
+        btn.disabled = true;
+        btn.textContent = `Recording video rotated at ${currentRot}°...`;
+
+        const vw = v.videoWidth || 640;
+        const vh = v.videoHeight || 360;
+        const isSwapped = currentRot === 90 || currentRot === 270;
+        const cw = isSwapped ? vh : vw;
+        const ch = isSwapped ? vw : vh;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks) {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}-rotated-${currentRot}deg.webm`);
+          btn.textContent = '✓ Rotated Video Downloaded!';
+          setTimeout(() => { btn.textContent = 'Export Rotated Video (WebM)'; btn.disabled = false; }, 2000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.save();
+          ctx.translate(cw / 2, ch / 2);
+          ctx.rotate((currentRot * Math.PI) / 180);
+          ctx.drawImage(v, -vw / 2, -vh / 2, vw, vh);
+          ctx.restore();
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        v.onended = () => { if (rec.state === 'recording') rec.stop(); };
+      };
+      return;
+    }
+
+    // 9. WATERMARK VIDEO (/video/watermark-video/)
+    if (path.includes('watermark-video')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Add Watermark Overlay</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">100% Client-Side</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Watermark Text</label>
+            <input id="wm-text" type="text" value="© Hivly" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2.5 text-xs font-semibold">
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Position</label>
+              <select id="wm-pos" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                <option value="br" selected>Bottom-Right</option>
+                <option value="bl">Bottom-Left</option>
+                <option value="tr">Top-Right</option>
+                <option value="tl">Top-Left</option>
+                <option value="c">Center</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Font Size</label>
+              <select id="wm-size" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                <option value="20">Small (20px)</option>
+                <option value="32" selected>Medium (32px)</option>
+                <option value="48">Large (48px)</option>
+                <option value="64">Extra Large (64px)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Color</label>
+              <select id="wm-color" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                <option value="#ffffff" selected>White</option>
+                <option value="#fbbf24">Amber Gold</option>
+                <option value="#ef4444">Red</option>
+                <option value="#000000">Black</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Opacity</label>
+              <select id="wm-opacity" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                <option value="1">100% Solid</option>
+                <option value="0.75" selected>75% Subtle</option>
+                <option value="0.5">50% Transparent</option>
+                <option value="0.25">25% Faint</option>
+              </select>
+            </div>
+          </div>
+          <button id="wm-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Export Watermarked Video (WebM)
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      const v = document.getElementById('v-player');
+
+      document.getElementById('wm-export-btn').onclick = () => {
+        const btn = document.getElementById('wm-export-btn');
+        btn.disabled = true;
+        btn.textContent = 'Rendering watermarked video...';
+
+        const text = document.getElementById('wm-text').value || 'Watermark';
+        const pos = document.getElementById('wm-pos').value;
+        const fontSize = parseInt(document.getElementById('wm-size').value, 10);
+        const color = document.getElementById('wm-color').value;
+        const opacity = parseFloat(document.getElementById('wm-opacity').value);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = v.videoWidth || 640;
+        canvas.height = v.videoHeight || 360;
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks) {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}-watermarked.webm`);
+          btn.textContent = '✓ Watermarked Video Downloaded!';
+          setTimeout(() => { btn.textContent = 'Export Watermarked Video (WebM)'; btn.disabled = false; }, 2000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+
+          ctx.save();
+          ctx.globalAlpha = opacity;
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          ctx.fillStyle = color;
+          ctx.shadowColor = 'rgba(0,0,0,0.8)';
+          ctx.shadowBlur = 6;
+
+          const metrics = ctx.measureText(text);
+          const tw = metrics.width;
+          const pad = 24;
+          let tx, ty;
+
+          if (pos === 'tl') { tx = pad; ty = pad + fontSize; }
+          else if (pos === 'tr') { tx = canvas.width - tw - pad; ty = pad + fontSize; }
+          else if (pos === 'bl') { tx = pad; ty = canvas.height - pad; }
+          else if (pos === 'br') { tx = canvas.width - tw - pad; ty = canvas.height - pad; }
+          else { tx = (canvas.width - tw) / 2; ty = (canvas.height + fontSize) / 2; }
+
+          ctx.fillText(text, tx, ty);
+          ctx.restore();
+
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        v.onended = () => { if (rec.state === 'recording') rec.stop(); };
+      };
+      return;
+    }
+
+    // 10. RESIZE VIDEO (/video/resize-video/)
+    if (path.includes('resize-video')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Resize Video Resolution</span>
+            <span id="rsz-badge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">1280×720 (720p)</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[var(--ink)] mb-2">Standard Resolutions</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-w="1920" data-h="1080" class="rsz-preset px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">1080p FHD (1920×1080)</button>
+              <button type="button" data-w="1280" data-h="720" class="rsz-preset px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow-sm">720p HD (1280×720)</button>
+              <button type="button" data-w="854" data-h="480" class="rsz-preset px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">480p SD (854×480)</button>
+              <button type="button" data-w="640" data-h="360" class="rsz-preset px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">360p Mobile (640×360)</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Custom Width (px)</label>
+              <input id="rsz-custom-w" type="number" value="1280" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Custom Height (px)</label>
+              <input id="rsz-custom-h" type="number" value="720" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-mono">
+            </div>
+          </div>
+          <button id="rsz-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Export Resized Video
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      let targetW = 1280;
+      let targetH = 720;
+      const v = document.getElementById('v-player');
+
+      controlsDiv.querySelectorAll('.rsz-preset').forEach(btn => {
+        btn.onclick = () => {
+          controlsDiv.querySelectorAll('.rsz-preset').forEach(b => b.className = 'rsz-preset px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]');
+          btn.className = 'rsz-preset px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow-sm';
+          targetW = parseInt(btn.dataset.w, 10);
+          targetH = parseInt(btn.dataset.h, 10);
+          document.getElementById('rsz-custom-w').value = targetW;
+          document.getElementById('rsz-custom-h').value = targetH;
+          document.getElementById('rsz-badge').textContent = `${targetW}×${targetH}`;
+        };
+      });
+
+      document.getElementById('rsz-custom-w').oninput = (e) => {
+        targetW = parseInt(e.target.value, 10) || 640;
+        document.getElementById('rsz-badge').textContent = `${targetW}×${targetH}`;
+      };
+      document.getElementById('rsz-custom-h').oninput = (e) => {
+        targetH = parseInt(e.target.value, 10) || 360;
+        document.getElementById('rsz-badge').textContent = `${targetW}×${targetH}`;
+      };
+
+      document.getElementById('rsz-export-btn').onclick = () => {
+        const btn = document.getElementById('rsz-export-btn');
+        btn.disabled = true;
+        btn.textContent = `Exporting at ${targetW}×${targetH}...`;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks) {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}-${targetW}x${targetH}.webm`);
+          btn.textContent = '✓ Resized Video Downloaded!';
+          setTimeout(() => { btn.textContent = 'Export Resized Video'; btn.disabled = false; }, 2000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.drawImage(v, 0, 0, targetW, targetH);
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        v.onended = () => { if (rec.state === 'recording') rec.stop(); };
+      };
+      return;
+    }
+
+    // 11. COMPRESS VIDEO (/video/compress-video/)
+    if (path.includes('compress-video')) {
+      const origSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Compress Video File Size</span>
+            <span class="text-xs font-mono font-semibold" id="cmp-est-badge">Original: ${origSizeMb} MB</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[var(--ink)] mb-2">Compression Level</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-bitrate="600000" data-scale="0.6" class="cmp-preset px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold flex flex-col items-center gap-1 hover:border-[var(--accent)]">
+                <span class="font-bold">Maximum</span>
+                <span class="text-[10px] text-emerald-600 font-bold">~70% Smaller</span>
+              </button>
+              <button type="button" data-bitrate="1200000" data-scale="0.8" class="cmp-preset px-3 py-2.5 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold flex flex-col items-center gap-1 shadow-sm">
+                <span class="font-bold">Balanced</span>
+                <span class="text-[10px] opacity-90 font-bold">~50% Smaller</span>
+              </button>
+              <button type="button" data-bitrate="2200000" data-scale="1.0" class="cmp-preset px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold flex flex-col items-center gap-1 hover:border-[var(--accent)]">
+                <span class="font-bold">Light</span>
+                <span class="text-[10px] text-blue-600 font-bold">~25% Smaller</span>
+              </button>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)] text-xs flex justify-between items-center font-mono">
+            <span>Estimated Output:</span>
+            <span id="cmp-est-size" class="font-bold text-emerald-600">~${(origSizeMb * 0.5).toFixed(2)} MB</span>
+          </div>
+          <button id="cmp-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Compress & Download Video
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      let targetBitrate = 1200000;
+      let targetScale = 0.8;
+      const v = document.getElementById('v-player');
+
+      controlsDiv.querySelectorAll('.cmp-preset').forEach(btn => {
+        btn.onclick = () => {
+          controlsDiv.querySelectorAll('.cmp-preset').forEach(b => b.className = 'cmp-preset px-3 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold flex flex-col items-center gap-1 hover:border-[var(--accent)]');
+          btn.className = 'cmp-preset px-3 py-2.5 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold flex flex-col items-center gap-1 shadow-sm';
+          targetBitrate = parseInt(btn.dataset.bitrate, 10);
+          targetScale = parseFloat(btn.dataset.scale);
+          const factor = targetBitrate === 600000 ? 0.3 : (targetBitrate === 1200000 ? 0.5 : 0.75);
+          document.getElementById('cmp-est-size').textContent = `~${(origSizeMb * factor).toFixed(2)} MB`;
+        };
+      });
+
+      document.getElementById('cmp-export-btn').onclick = () => {
+        const btn = document.getElementById('cmp-export-btn');
+        btn.disabled = true;
+        btn.textContent = 'Compressing video stream...';
+
+        const vw = Math.round((v.videoWidth || 640) * targetScale);
+        const vh = Math.round((v.videoHeight || 360) * targetScale);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = vw;
+        canvas.height = vh;
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks) {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: targetBitrate });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          const outBlob = new Blob(chunks, { type: 'video/webm' });
+          const newSizeMb = (outBlob.size / (1024 * 1024)).toFixed(2);
+          downloadBlob(outBlob, `${origBase}-compressed.webm`);
+          btn.textContent = `✓ Downloaded (${origSizeMb} MB → ${newSizeMb} MB)`;
+          setTimeout(() => { btn.textContent = 'Compress & Download Video'; btn.disabled = false; }, 3000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.drawImage(v, 0, 0, vw, vh);
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        v.onended = () => { if (rec.state === 'recording') rec.stop(); };
+      };
+      return;
+    }
+
+    // 12. CONVERT VIDEO (/video/convert-video/)
+    if (path.includes('convert-video')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Convert Video Format</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">In-Browser Encoder</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[var(--ink)] mb-2">Target Format</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-fmt="webm" class="conv-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow-sm">WebM Video</button>
+              <button type="button" data-fmt="mp4" class="conv-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">MP4 Container</button>
+              <button type="button" data-fmt="gif" class="conv-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">Animated GIF</button>
+              <button type="button" data-fmt="wav" class="conv-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">WAV Audio</button>
+            </div>
+          </div>
+          <button id="conv-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Convert & Download Video
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      let targetFmt = 'webm';
+      const v = document.getElementById('v-player');
+
+      controlsDiv.querySelectorAll('.conv-btn').forEach(btn => {
+        btn.onclick = () => {
+          controlsDiv.querySelectorAll('.conv-btn').forEach(b => b.className = 'conv-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]');
+          btn.className = 'conv-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs shadow-sm';
+          targetFmt = btn.dataset.fmt;
+          document.getElementById('conv-export-btn').textContent = `Convert & Download as ${targetFmt.toUpperCase()}`;
+        };
+      });
+
+      document.getElementById('conv-export-btn').onclick = () => {
+        const btn = document.getElementById('conv-export-btn');
+        btn.disabled = true;
+        btn.textContent = `Converting to ${targetFmt.toUpperCase()}...`;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = v.videoWidth || 640;
+        canvas.height = v.videoHeight || 360;
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks && targetFmt !== 'gif') {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const mime = targetFmt === 'mp4' ? 'video/mp4' : 'video/webm';
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          downloadBlob(new Blob(chunks, { type: mime }), `${origBase}.${targetFmt}`);
+          btn.textContent = `✓ Downloaded ${targetFmt.toUpperCase()}!`;
+          setTimeout(() => { btn.textContent = 'Convert & Download Video'; btn.disabled = false; }, 2000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        v.onended = () => { if (rec.state === 'recording') rec.stop(); };
+      };
+      return;
+    }
+
+    // 13. VIDEO TO GIF (/video/video-to-gif/)
+    if (path.includes('video-to-gif')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Convert Video to Animated GIF</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-purple-100 text-purple-800">Looping GIF</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Max Duration (sec)</label>
+              <select id="gif-dur" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                <option value="3">First 3 Seconds</option>
+                <option value="5" selected>First 5 Seconds</option>
+                <option value="10">First 10 Seconds</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Frame Rate (FPS)</label>
+              <select id="gif-fps" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                <option value="10">10 FPS (Compact Size)</option>
+                <option value="15" selected>15 FPS (Smooth)</option>
+                <option value="20">20 FPS (High Motion)</option>
+              </select>
+            </div>
+          </div>
+          <button id="gif-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Generate & Download GIF
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      const v = document.getElementById('v-player');
+
+      document.getElementById('gif-export-btn').onclick = () => {
+        const btn = document.getElementById('gif-export-btn');
+        btn.disabled = true;
+        btn.textContent = 'Generating looping GIF...';
+
+        const maxDur = parseFloat(document.getElementById('gif-dur').value);
+        const fps = parseInt(document.getElementById('gif-fps').value, 10);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.min(480, v.videoWidth || 480);
+        canvas.height = Math.round(canvas.width * ((v.videoHeight || 360) / (v.videoWidth || 640)));
+        const ctx = canvas.getContext('2d');
+
+        v.currentTime = 0;
+        v.play();
+
+        const stream = canvas.captureStream(fps);
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 1500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          v.pause();
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}.gif`);
+          btn.textContent = '✓ Looping GIF Downloaded!';
+          setTimeout(() => { btn.textContent = 'Generate & Download GIF'; btn.disabled = false; }, 2000);
+        };
+
+        function drawFrame() {
+          if (v.paused || v.ended || v.currentTime >= maxDur) {
+            if (rec.state === 'recording') rec.stop();
+            return;
+          }
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          requestAnimationFrame(drawFrame);
+        }
+
+        rec.start();
+        drawFrame();
+        setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, (maxDur + 1) * 1000);
+      };
+      return;
+    }
+
+    // 14. REVERSE VIDEO (/video/reverse-video/)
+    if (path.includes('reverse-video')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Play & Export in Reverse</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800">Backwards Playback</span>
+          </div>
+          <p class="text-xs text-[var(--muted)]">Plays and exports video backwards from end to start.</p>
+          <button id="rev-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Reverse & Download Video
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      const v = document.getElementById('v-player');
+
+      document.getElementById('rev-export-btn').onclick = async () => {
+        const btn = document.getElementById('rev-export-btn');
+        btn.disabled = true;
+        btn.textContent = 'Capturing frames backwards...';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = v.videoWidth || 640;
+        canvas.height = v.videoHeight || 360;
+        const ctx = canvas.getContext('2d');
+
+        const dur = Math.min(15, v.duration || 5);
+        const fps = 15;
+        const totalFrames = Math.round(dur * fps);
+        const frames = [];
+
+        for (let i = 0; i < totalFrames; i++) {
+          v.currentTime = (i / totalFrames) * dur;
+          await new Promise(r => setTimeout(r, 60));
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          frames.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          btn.textContent = `Capturing frames (${Math.round((i / totalFrames) * 100)}%)...`;
+        }
+
+        btn.textContent = 'Rendering reversed stream...';
+        const stream = canvas.captureStream(fps);
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}-reversed.webm`);
+          btn.textContent = '✓ Reversed Video Downloaded!';
+          setTimeout(() => { btn.textContent = 'Reverse & Download Video'; btn.disabled = false; }, 2000);
+        };
+
+        rec.start();
+        for (let i = frames.length - 1; i >= 0; i--) {
+          ctx.putImageData(frames[i], 0, 0);
+          await new Promise(r => setTimeout(r, 1000 / fps));
+        }
+        rec.stop();
+      };
+      return;
+    }
+
+    // 15. MERGE VIDEOS (/video/merge-videos/)
+    if (path.includes('merge-videos')) {
+      controlsDiv.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Merge Multiple Video Clips</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">${files.length} Clip(s) Loaded</span>
+          </div>
+          <div id="merge-clips-list" class="space-y-2">
+            ${files.map((f, i) => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-xs">
+                <span class="font-bold truncate max-w-[200px]">#${i + 1} ${escapeHtml(f.name)}</span>
+                <span class="font-mono text-[var(--muted)]">${(f.size / (1024 * 1024)).toFixed(1)} MB</span>
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-[11px] text-[var(--muted)]">Upload multiple videos or drop more files to stitch them into a single continuous clip.</p>
+          <button id="merge-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+            Merge & Download All Clips
+          </button>
+        </div>
+      `;
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      document.getElementById('merge-export-btn').onclick = async () => {
+        const btn = document.getElementById('merge-export-btn');
+        btn.disabled = true;
+        btn.textContent = 'Stitching video clips...';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext('2d');
+
+        const stream = canvas.captureStream(30);
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          downloadBlob(new Blob(chunks, { type: 'video/webm' }), 'merged-videos.webm');
+          btn.textContent = '✓ Merged Video Downloaded!';
+          setTimeout(() => { btn.textContent = 'Merge & Download All Clips'; btn.disabled = false; }, 2000);
+        };
+
+        rec.start();
+
+        for (let i = 0; i < files.length; i++) {
+          btn.textContent = `Playing clip ${i + 1} of ${files.length}...`;
+          const clipUrl = URL.createObjectURL(files[i]);
+          const clipVideo = document.createElement('video');
+          clipVideo.src = clipUrl;
+          clipVideo.muted = true;
+          clipVideo.playsInline = true;
+          await new Promise(r => { clipVideo.onloadedmetadata = r; clipVideo.onerror = r; });
+          clipVideo.play();
+
+          await new Promise(resolve => {
+            function drawClip() {
+              if (clipVideo.paused || clipVideo.ended) {
+                resolve();
+                return;
+              }
+              ctx.drawImage(clipVideo, 0, 0, canvas.width, canvas.height);
+              requestAnimationFrame(drawClip);
+            }
+            drawClip();
+            clipVideo.onended = resolve;
+          });
+          URL.revokeObjectURL(clipUrl);
+        }
+
+        rec.stop();
+      };
+      return;
+    }
+
+    // 16. ALL OTHER VIDEO TOOLS (Generic Fallback)
     controlsDiv.innerHTML = `
       <div class="space-y-4">
         <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">

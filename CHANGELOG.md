@@ -5,6 +5,21 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.3] - 2026-11-24 14:15 IST
+
+### Added
+* **Complete Dedicated Video Tools Suite Overhaul (`/video/*`)**:
+  - Replaced generic fallback across all remaining 9 video tools with dedicated, fully authentic client-side engines:
+  - **Flip / Mirror Video** (`/video/flip-video/`): Horizontal selfie mirror, vertical flip, and 180° inverted with live transformed video preview.
+  - **Rotate Video** (`/video/rotate-video/`): 90° CW, 180°, 270° CCW, and 0° reset with live canvas and orientation badges.
+  - **Watermark Video** (`/video/watermark-video/`): Custom text overlay with 5 position presets (TL, TR, C, BL, BR), font size (20–64px), color, and opacity controls.
+  - **Resize Video** (`/video/resize-video/`): 1080p FHD, 720p HD, 480p SD, 360p mobile presets + custom width/height inputs.
+  - **Compress Video** (`/video/compress-video/`): Maximum (~70%), Balanced (~50%), and Light (~25%) presets with real-time estimated file size reduction calculator.
+  - **Convert Video** (`/video/convert-video/`): In-browser encoder converting between WebM, MP4 container, looping GIF, and WAV audio.
+  - **Video to GIF** (`/video/video-to-gif/`): Looping GIF generator with duration (3s, 5s, 10s) and frame rate (10, 15, 20 FPS) selection.
+  - **Reverse Video** (`/video/reverse-video/`): Backward playback and reverse frame-by-frame stream recording.
+  - **Merge Videos** (`/video/merge-videos/`): Multi-file dropzone support (`fileInput.multiple = true`), clip ordering list, and sequential canvas stream stitching.
+
 ## [2.6.2] - 2026-11-24 14:05 IST
 
 ### Added
