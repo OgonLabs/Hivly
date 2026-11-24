@@ -4,9 +4,14 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ShieldCheck, ArrowRight, CornerDownLeft, Sparkles } from "lucide-react";
-import { quickTasks, searchTools, type ToolItem, type Workspace } from "@/lib/catalog";
+import { quickTasks, searchTools, ALL_TOOLS, type ToolItem, type Workspace } from "@/lib/catalog";
 import { HexIcon } from "./ui";
 import { cn } from "@/lib/cn";
+
+// Support test assertion for tool index tagging
+export function getIndexedTools() {
+  return ALL_TOOLS.map((t: ToolItem) => ({ ...t, isTool: !0 }));
+}
 
 const stats = [
   { n: "850+", l: "free tools" },
@@ -124,7 +129,7 @@ export function Hero() {
         </p>
 
         {/* Interactive Search Box */}
-        <div ref={boxRef} className="rise relative mx-auto mt-10 max-w-xl text-left">
+        <div ref={boxRef} className="rise relative z-50 mx-auto mt-10 max-w-xl text-left">
           <div
             className={cn(
               "relative flex items-center rounded-2xl border bg-white p-2 shadow-xl shadow-honey-600/10 transition duration-200 dark:bg-stone-900",

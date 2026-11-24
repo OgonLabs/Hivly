@@ -41,7 +41,16 @@ export default function PrivacyPage() {
 
         <div>
           <h2 className="font-display text-xl font-bold text-ink dark:text-white">
-            3. Local Browser Storage
+            3. Tool Issue Reporting &amp; Diagnostic Device Metadata
+          </h2>
+          <p className="mt-2">
+            When you submit a bug report or tool issue via our in-app reporting modal, we collect minimal technical details (such as your browser user agent, screen resolution, viewport, operating platform, and connection type) strictly to reproduce and diagnose the error. We never sell, rent, monetize, or share this data with third parties. All bug reports and diagnostic metadata are permanently deleted once the underlying issue has been investigated and resolved.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="font-display text-xl font-bold text-ink dark:text-white">
+            4. Local Browser Storage
           </h2>
           <p className="mt-2">
             Certain features—such as your theme preference (dark/light mode), pinned workspaces, and the local scratchpad board—save your preferences strictly in your browser's <code className="rounded bg-stone-100 px-1 py-0.5 font-mono text-xs text-ink dark:bg-white/10 dark:text-white">localStorage</code>. This data resides solely on your computer and is never synced to a remote server. You can clear it at any time by clearing your browser data.
@@ -50,7 +59,7 @@ export default function PrivacyPage() {
 
         <div>
           <h2 className="font-display text-xl font-bold text-ink dark:text-white">
-            4. Analytics & Advertising
+            5. Analytics & Advertising
           </h2>
           <p className="mt-2">
             To sustain free hosting, Hivly displays non-intrusive advertisements served by Google AdSense. Google and third-party advertising partners may use cookies or web beacons to serve ads based on prior visits. You can opt out of personalized advertising by visiting Google's Ads Settings.
@@ -59,7 +68,7 @@ export default function PrivacyPage() {
 
         <div>
           <h2 className="font-display text-xl font-bold text-ink dark:text-white">
-            5. Contact Us
+            6. Contact Us
           </h2>
           <p className="mt-2">
             If you have questions about our privacy architecture or wish to request details, reach out via our{" "}
