@@ -117,7 +117,8 @@ export function Workspaces({
       {/* Category Tabs & Sorting Controls */}
       <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div
-          className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none overscroll-contain lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          style={{ WebkitOverflowScrolling: "touch" }}
           role="tablist"
         >
           {[
@@ -128,7 +129,10 @@ export function Workspaces({
               key={c.id}
               role="tab"
               aria-selected={cat === c.id}
-              onClick={() => setCat(c.id)}
+              onClick={(e) => {
+                setCat(c.id);
+                e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+              }}
               className={cn(
                 "flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition",
                 cat === c.id

@@ -5,6 +5,25 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.5] - 2026-11-24 15:35 IST
+
+### Added
+* **Pro Studio Video Cropper Suite (`/video/crop-video/`)**:
+  - Added ultra-high bitrate quality tiers including `50 Mbps` (Pro Studio / Visually Lossless) and custom manual bitrate input.
+  - Added 21:9 Ultrawide aspect ratio alongside 1:1, 9:16, 16:9, 4:5, 4:3, and Freeform.
+  - Added synchronized pixel-precision numeric inputs (`W`, `H`, `X`, `Y`) with bidirectional slider binding.
+  - Added quick alignment buttons: `Left`, `Center`, `Right`, `Top`, and `Bottom`.
+  - Added timeline trimmer with millisecond timecode display, timeline scrubber, and frame stepper buttons (`◀ -1 Frame` and `+1 Frame ▶`).
+  - Added audio track toggle (`Keep Original Audio Track`) and bicubic smoothing filter (`High-Fidelity Bicubic Smoothing`).
+
+### Fixed
+* **Global Navigation & Dropdown Scrolling Issues**:
+  - **Homepage Hero Search**: Auto-scrolls active search result into container view during keyboard navigation (`ArrowDown` / `ArrowUp`).
+  - **Search Modal (`Ctrl+K`)**: Applied background body scroll lock (`overflow: hidden`) on modal open to eliminate background page scroll bleed; added `overscroll-contain` and auto-scroll on active item.
+  - **Workspaces Category Tabs**: Added `.scrollbar-none`, `-webkit-overflow-scrolling: touch`, `overscroll-contain`, and smooth auto-centering on tab click.
+  - **Header Anchor Navigation**: Intercepts `/#tools` links to perform smooth in-page scrolling (`document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' })`).
+  - **Global Horizontal Overflow**: Constrained `html, body` to `max-width: 100vw; overflow-x: hidden` with `.custom-scrollbar` across the site.
+
 ## [2.6.4] - 2026-11-24 14:40 IST
 
 ### Fixed

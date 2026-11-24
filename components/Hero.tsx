@@ -27,6 +27,7 @@ export function Hero() {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
   const { tools, workspaces } = useMemo(() => {
     return searchTools(query, 6);
@@ -44,6 +45,12 @@ export function Hero() {
   useEffect(() => {
     setActive(0);
   }, [query]);
+
+  useEffect(() => {
+    if (activeItemRef.current) {
+      activeItemRef.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [active]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -166,7 +173,7 @@ export function Hero() {
 
           {/* Live Search dropdown */}
           {showPanel && (
-            <div className="rise absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/10 dark:bg-stone-900">
+            <div className="rise custom-scrollbar overscroll-contain absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/10 dark:bg-stone-900">
               {flatItems.length === 0 ? (
                 <div className="p-6 text-center text-sm text-stone-500">
                   No tools found matching "{query}". Try another keyword or browse below.
@@ -183,6 +190,7 @@ export function Hero() {
                         return (
                           <Link
                             key={w.slug}
+                            ref={isSelected ? activeItemRef : null}
                             href={w.href}
                             className={cn(
                               "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition",
@@ -214,6 +222,7 @@ export function Hero() {
                         return (
                           <Link
                             key={t.url}
+                            ref={isSelected ? activeItemRef : null}
                             href={t.url}
                             className={cn(
                               "flex items-center justify-between rounded-xl px-3 py-2 text-sm transition",

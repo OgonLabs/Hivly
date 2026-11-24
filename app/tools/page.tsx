@@ -66,13 +66,20 @@ export default function ToolsDirectoryPage() {
       </div>
 
       {/* Category Tabs */}
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2 scrollbar-none" role="tablist">
+      <div
+        className="mt-6 flex gap-2 overflow-x-auto pb-2 scrollbar-none overscroll-contain"
+        style={{ WebkitOverflowScrolling: "touch" }}
+        role="tablist"
+      >
         {[{ id: "all" as const, label: "All Workspaces" }, ...categories].map((c) => (
           <button
             key={c.id}
             role="tab"
             aria-selected={selectedCat === c.id}
-            onClick={() => setSelectedCat(c.id)}
+            onClick={(e) => {
+              setSelectedCat(c.id);
+              e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+            }}
             className={cn(
               "flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition",
               selectedCat === c.id

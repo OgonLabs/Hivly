@@ -18,6 +18,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
   const { tools, workspaces } = useMemo(() => {
     return searchTools(query, 12);
@@ -33,8 +34,13 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   useEffect(() => {
     if (isOpen) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
       setTimeout(() => inputRef.current?.focus(), 50);
       setActiveIndex(0);
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
     } else {
       setQuery("");
     }
@@ -43,6 +49,12 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   useEffect(() => {
     setActiveIndex(0);
   }, [query]);
+
+  useEffect(() => {
+    if (activeItemRef.current) {
+      activeItemRef.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [activeIndex]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
@@ -95,7 +107,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         </div>
 
         {/* Results area */}
-        <div className="max-h-[60vh] overflow-y-auto p-2">
+        <div className="max-h-[60vh] overflow-y-auto p-2 custom-scrollbar overscroll-contain">
           {query.trim().length === 0 ? (
             <div className="p-6 text-center text-sm text-stone-500">
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-honey-500 opacity-80" />
@@ -120,6 +132,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       return (
                         <Link
                           key={w.slug}
+                          ref={isSelected ? activeItemRef : null}
                           href={w.href}
                           onClick={onClose}
                           className={cn(
@@ -157,6 +170,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       return (
                         <Link
                           key={t.url}
+                          ref={isSelected ? activeItemRef : null}
                           href={t.url}
                           onClick={onClose}
                           className={cn(

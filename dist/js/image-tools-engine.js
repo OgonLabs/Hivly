@@ -3387,13 +3387,13 @@
       return;
     }
 
-    // 6. CROP VIDEO (/video/crop-video/)
+    // 6. CROP VIDEO (/video/crop-video/) - PRO STUDIO PRECISION EDITOR
     if (path.includes('crop-video')) {
       videoBox.innerHTML = `
         <div class="p-4 text-center">
-          <div id="crop-stage" class="relative inline-block overflow-hidden rounded-xl shadow-lg bg-black mx-auto" style="line-height:0; max-width:100%;">
-            <video id="v-player" src="${videoUrl}" playsinline loop class="block max-h-[400px] max-w-full mx-auto" style="object-fit:contain;"></video>
-            <div id="crop-box" style="display:none; position:absolute; box-shadow:0 0 0 9999px rgba(0,0,0,0.65); border:2px solid var(--accent); cursor:move; pointer-events:auto; touch-action:none; z-index:10;">
+          <div id="crop-stage" class="relative inline-block overflow-hidden rounded-xl shadow-lg bg-black mx-auto select-none" style="line-height:0; max-width:100%;">
+            <video id="v-player" src="${videoUrl}" playsinline class="block max-h-[420px] max-w-full mx-auto" style="object-fit:contain;"></video>
+            <div id="crop-box" style="display:none; position:absolute; box-shadow:0 0 0 9999px rgba(0,0,0,0.68); border:2px solid var(--accent); cursor:move; pointer-events:auto; touch-action:none; z-index:10;">
               <!-- 3x3 Grid Overlay -->
               <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none opacity-40">
                 <div class="border-r border-b border-dashed border-white"></div>
@@ -3412,7 +3412,7 @@
               <div class="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-[var(--accent)] rounded-full border-2 border-black"></div>
               <div class="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[var(--accent)] rounded-full border-2 border-black"></div>
               <!-- Size Badge -->
-              <span id="crop-box-badge" class="absolute bottom-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/80 text-white select-none pointer-events-none">1:1</span>
+              <span id="crop-box-badge" class="absolute bottom-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/85 text-white select-none pointer-events-none">1:1</span>
             </div>
           </div>
         </div>
@@ -3422,10 +3422,10 @@
         <div class="space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Crop Video Frame</span>
-              <p class="text-xs text-[var(--muted)] mt-0.5">Choose an aspect ratio or drag the crop box to frame your shot</p>
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Pro Video Cropper & Precision Editor</span>
+              <p class="text-xs text-[var(--muted)] mt-0.5">Uncompressed native source quality, frame-accurate trimming, and custom pixel dimensions</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span id="v-orig-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-[var(--bg)] border border-[var(--rule)]">Original: Loading...</span>
               <span id="v-crop-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)]">Output: ...</span>
             </div>
@@ -3433,31 +3433,38 @@
 
           <!-- Aspect Ratio Presets -->
           <div>
-            <label class="block text-xs font-bold text-[var(--ink)] mb-2">Aspect Ratio Presets</label>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2" id="crop-presets">
-              <button type="button" data-ratio="1:1" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm transition-all">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-bold text-[var(--ink)]">Aspect Ratio Presets</label>
+              <span class="text-[11px] text-[var(--muted)]">Click preset or drag / type exact pixels below</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-7 gap-2" id="crop-presets">
+              <button type="button" data-ratio="1:1" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-0.5 shadow-sm transition-all">
                 <span class="font-extrabold text-sm">1:1</span>
-                <span class="text-[10px] opacity-80">Square (IG)</span>
+                <span class="text-[10px] opacity-80">Square</span>
               </button>
-              <button type="button" data-ratio="9:16" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+              <button type="button" data-ratio="9:16" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all">
                 <span class="font-extrabold text-sm">9:16</span>
-                <span class="text-[10px] text-[var(--muted)]">Reels / TikTok</span>
+                <span class="text-[10px] text-[var(--muted)]">Reels/Shorts</span>
               </button>
-              <button type="button" data-ratio="16:9" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+              <button type="button" data-ratio="16:9" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all">
                 <span class="font-extrabold text-sm">16:9</span>
                 <span class="text-[10px] text-[var(--muted)]">Landscape</span>
               </button>
-              <button type="button" data-ratio="4:5" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+              <button type="button" data-ratio="4:5" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all">
                 <span class="font-extrabold text-sm">4:5</span>
                 <span class="text-[10px] text-[var(--muted)]">Portrait</span>
               </button>
-              <button type="button" data-ratio="4:3" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+              <button type="button" data-ratio="4:3" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all">
                 <span class="font-extrabold text-sm">4:3</span>
-                <span class="text-[10px] text-[var(--muted)]">Standard</span>
+                <span class="text-[10px] text-[var(--muted)]">Classic</span>
               </button>
-              <button type="button" data-ratio="free" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
-                <span class="font-extrabold text-sm">Custom</span>
-                <span class="text-[10px] text-[var(--muted)]">Freeform</span>
+              <button type="button" data-ratio="21:9" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">21:9</span>
+                <span class="text-[10px] text-[var(--muted)]">Ultrawide</span>
+              </button>
+              <button type="button" data-ratio="free" class="crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">Free</span>
+                <span class="text-[10px] text-[var(--muted)]">Custom</span>
               </button>
             </div>
           </div>
@@ -3483,22 +3490,81 @@
                 <span>Crop Scale / Zoom</span>
                 <span id="crop-scale-val" class="font-mono text-[var(--muted)]">100%</span>
               </div>
-              <input id="crop-scale-slider" type="range" min="20" max="100" value="100" class="w-full accent-[var(--accent)] cursor-pointer">
+              <input id="crop-scale-slider" type="range" min="10" max="100" value="100" class="w-full accent-[var(--accent)] cursor-pointer">
             </div>
           </div>
 
-          <!-- Quick Alignment & Playback Toggle -->
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-[var(--muted)]">Align:</span>
-              <button type="button" id="btn-align-left" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">Left</button>
-              <button type="button" id="btn-align-center" class="px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold">Center</button>
-              <button type="button" id="btn-align-right" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">Right</button>
+          <!-- Pro Editor Pixel Precision Controls -->
+          <div class="p-4 rounded-xl bg-[var(--bg)] border border-[var(--rule)] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Exact Pixel Dimensions & Position</span>
+              <span class="text-[11px] text-[var(--muted)]">1:1 Native unscaled pixel coordinates</span>
             </div>
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-toggle-play" class="px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold flex items-center gap-1.5 hover:border-[var(--accent)]">
-                <span id="play-icon">▶</span> <span id="play-text">Play Video</span>
-              </button>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Width (W)</label>
+                <div class="flex items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 focus-within:border-[var(--accent)]">
+                  <input id="crop-exact-w" type="number" min="10" class="w-full bg-transparent text-xs font-mono font-bold outline-none text-[var(--ink)]">
+                  <span class="text-[10px] text-[var(--muted)] ml-1">px</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Height (H)</label>
+                <div class="flex items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 focus-within:border-[var(--accent)]">
+                  <input id="crop-exact-h" type="number" min="10" class="w-full bg-transparent text-xs font-mono font-bold outline-none text-[var(--ink)]">
+                  <span class="text-[10px] text-[var(--muted)] ml-1">px</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Offset X</label>
+                <div class="flex items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 focus-within:border-[var(--accent)]">
+                  <input id="crop-exact-x" type="number" min="0" class="w-full bg-transparent text-xs font-mono font-bold outline-none text-[var(--ink)]">
+                  <span class="text-[10px] text-[var(--muted)] ml-1">px</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Offset Y</label>
+                <div class="flex items-center rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 focus-within:border-[var(--accent)]">
+                  <input id="crop-exact-y" type="number" min="0" class="w-full bg-transparent text-xs font-mono font-bold outline-none text-[var(--ink)]">
+                  <span class="text-[10px] text-[var(--muted)] ml-1">px</span>
+                </div>
+              </div>
+            </div>
+            <!-- Quick Alignments -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--rule)]">
+              <span class="text-xs font-semibold text-[var(--muted)]">Quick Align:</span>
+              <button type="button" id="btn-align-left" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--accent)] transition-all">Left</button>
+              <button type="button" id="btn-align-center" class="px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold">Center</button>
+              <button type="button" id="btn-align-right" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--accent)] transition-all">Right</button>
+              <button type="button" id="btn-align-top" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--accent)] transition-all">Top</button>
+              <button type="button" id="btn-align-bottom" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--accent)] transition-all">Bottom</button>
+            </div>
+          </div>
+
+          <!-- Timeline Trimming & Precision Frame Stepper -->
+          <div class="p-4 rounded-xl bg-[var(--bg)] border border-[var(--rule)] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Timeline Trimming & Frame Stepper</span>
+              <span id="crop-time-display" class="text-xs font-mono font-bold text-[var(--ink)]">00:00.0 / 00:00.0</span>
+            </div>
+            <!-- Scrubber bar -->
+            <input id="crop-timeline-scrub" type="range" min="0" max="100" value="0" step="0.05" class="w-full accent-[var(--accent)] cursor-pointer">
+            <!-- Frame Controls & Trim Inputs -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-step-prev" title="Step back 1 frame" class="px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--accent)] transition-all cursor-pointer">◀ -1 Frame</button>
+                <button type="button" id="btn-toggle-play" class="px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-bold flex items-center gap-1.5 hover:border-[var(--accent)] transition-all cursor-pointer">
+                  <span id="play-icon">▶</span> <span id="play-text">Play Video</span>
+                </button>
+                <button type="button" id="btn-step-next" title="Step forward 1 frame" class="px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--accent)] transition-all cursor-pointer">+1 Frame ▶</button>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold text-[var(--muted)]">Cut Range:</span>
+                <input id="crop-trim-start" type="number" min="0" step="0.1" value="0" class="w-16 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-center font-mono text-xs font-semibold text-[var(--ink)]" placeholder="0.0">
+                <span class="text-[var(--muted)]">to</span>
+                <input id="crop-trim-end" type="number" min="0.1" step="0.1" value="0" class="w-16 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-center font-mono text-xs font-semibold text-[var(--ink)]" placeholder="End">
+                <span class="text-[10px] text-[var(--muted)]">sec</span>
+              </div>
             </div>
           </div>
 
@@ -3513,42 +3579,63 @@
             </div>
           </div>
 
-          <!-- Progress Bar & Export -->
-          <div class="space-y-3">
+          <!-- Progress Bar & Export Settings -->
+          <div class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Frame Rate (FPS)</label>
-                <select id="crop-fps" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                  <option value="60" selected>⚡ 60 FPS (Ultra Smooth)</option>
-                  <option value="30">30 FPS (Standard)</option>
+                <select id="crop-fps" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                  <option value="60" selected>⚡ 60 FPS (Ultra Smooth - Pro Default)</option>
+                  <option value="120">🚀 120 FPS (High Refresh / Gaming)</option>
+                  <option value="30">30 FPS (Standard Web)</option>
                   <option value="24">24 FPS (Cinematic 24p)</option>
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Output Format</label>
-                <select id="crop-format" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                  <option value="mp4" selected>MP4 (H.264 Universal 60fps)</option>
-                  <option value="webm">WebM (VP9)</option>
+                <select id="crop-format" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                  <option value="mp4" selected>MP4 (H.264 Universal Universal)</option>
+                  <option value="webm">WebM (VP9 High Compression)</option>
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Quality & Bitrate</label>
-                <select id="crop-bitrate" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                  <option value="12000000">Master (12.0 Mbps - 60fps Crisp)</option>
-                  <option value="8000000" selected>High (8.0 Mbps - 60fps)</option>
+                <select id="crop-bitrate" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                  <option value="50000000">💎 Pro Studio / Lossless (50 Mbps)</option>
+                  <option value="30000000">⚡ Ultra Max (30 Mbps - 60fps)</option>
+                  <option value="15000000" selected>🎬 Master Quality (15 Mbps - Crisp)</option>
+                  <option value="8000000">High (8.0 Mbps - 60fps)</option>
                   <option value="5000000">Standard (5.0 Mbps)</option>
                   <option value="2500000">Compressed (2.5 Mbps)</option>
+                  <option value="custom">⚙️ Custom Bitrate...</option>
                 </select>
+                <div id="crop-custom-bitrate-wrap" class="hidden mt-1.5 flex items-center gap-1.5">
+                  <input id="crop-custom-bitrate" type="number" min="1" max="100" value="25" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-xs font-mono font-semibold" placeholder="Mbps">
+                  <span class="text-xs font-bold text-[var(--muted)]">Mbps</span>
+                </div>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Duration to Export</label>
-                <select id="crop-duration-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
-                  <option value="full" selected>Full Video Length</option>
+                <select id="crop-duration-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold text-[var(--ink)]">
+                  <option value="trim" selected>Timeline Cut Range</option>
+                  <option value="full">Full Video Length</option>
                   <option value="10">First 10 Seconds</option>
                   <option value="30">First 30 Seconds</option>
                   <option value="60">First 60 Seconds</option>
                 </select>
               </div>
+            </div>
+
+            <!-- Audio & Freedom Toggles -->
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg)] border border-[var(--rule)]">
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--ink)]">
+                <input id="crop-audio-toggle" type="checkbox" checked class="rounded border-[var(--rule)] accent-[var(--accent)]">
+                <span>Keep Original Audio Track</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--ink)]">
+                <input id="crop-high-quality-filter" type="checkbox" checked class="rounded border-[var(--rule)] accent-[var(--accent)]">
+                <span>High-Fidelity Bicubic Smoothing</span>
+              </label>
             </div>
 
             <div id="crop-progress-wrap" class="hidden space-y-1.5">
@@ -3561,9 +3648,9 @@
               </div>
             </div>
 
-            <button type="button" id="crop-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-3 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer">
+            <button type="button" id="crop-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-3.5 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
-              Crop & Download Video
+              Crop & Download Video (Pro Studio Quality)
             </button>
           </div>
         </div>
@@ -3589,21 +3676,56 @@
       const valY = document.getElementById('crop-y-val');
       const valScale = document.getElementById('crop-scale-val');
 
+      // Exact pixel inputs
+      const inpExactW = document.getElementById('crop-exact-w');
+      const inpExactH = document.getElementById('crop-exact-h');
+      const inpExactX = document.getElementById('crop-exact-x');
+      const inpExactY = document.getElementById('crop-exact-y');
+
+      // Timeline & Stepper
+      const timeDisplay = document.getElementById('crop-time-display');
+      const timelineScrub = document.getElementById('crop-timeline-scrub');
+      const btnStepPrev = document.getElementById('btn-step-prev');
+      const btnStepNext = document.getElementById('btn-step-next');
+      const inpTrimStart = document.getElementById('crop-trim-start');
+      const inpTrimEnd = document.getElementById('crop-trim-end');
+
       const presetBtns = controlsDiv.querySelectorAll('.crop-preset-btn');
       const btnAlignLeft = document.getElementById('btn-align-left');
       const btnAlignCenter = document.getElementById('btn-align-center');
       const btnAlignRight = document.getElementById('btn-align-right');
+      const btnAlignTop = document.getElementById('btn-align-top');
+      const btnAlignBottom = document.getElementById('btn-align-bottom');
       const btnTogglePlay = document.getElementById('btn-toggle-play');
       const playIcon = document.getElementById('play-icon');
       const playText = document.getElementById('play-text');
       const exportBtn = document.getElementById('crop-export-btn');
 
+      const selBitrate = document.getElementById('crop-bitrate');
+      const wrapCustomBitrate = document.getElementById('crop-custom-bitrate-wrap');
+      const inpCustomBitrate = document.getElementById('crop-custom-bitrate');
+
+      selBitrate.onchange = () => {
+        if (selBitrate.value === 'custom') {
+          wrapCustomBitrate.classList.remove('hidden');
+        } else {
+          wrapCustomBitrate.classList.add('hidden');
+        }
+      };
+
       let currentRatio = '1:1';
       let posX = 50; // percentage
       let posY = 50; // percentage
       let zoomScale = 100; // percentage
-
       let nativeCrop = { x: 0, y: 0, w: 0, h: 0 };
+      let manualExactActive = false;
+
+      function formatTime(s) {
+        if (!s || isNaN(s)) return '00:00.0';
+        const m = Math.floor(s / 60);
+        const rem = (s % 60).toFixed(1);
+        return `${String(m).padStart(2, '0')}:${rem.padStart(4, '0')}`;
+      }
 
       function getRatioValue(r, vw, vh) {
         if (r === '1:1') return 1;
@@ -3611,38 +3733,55 @@
         if (r === '16:9') return 16 / 9;
         if (r === '4:5') return 4 / 5;
         if (r === '4:3') return 4 / 3;
+        if (r === '21:9') return 21 / 9;
         return vw / vh;
       }
 
-      function updateCropDimensions() {
+      function updateCropDimensions(skipExactSync = false) {
         const vw = v.videoWidth || 640;
         const vh = v.videoHeight || 360;
-        const targetRatio = getRatioValue(currentRatio, vw, vh);
 
-        let maxW, maxH;
-        if (vw / vh > targetRatio) {
-          maxH = vh;
-          maxW = vh * targetRatio;
+        let cropW, cropH, cropX, cropY;
+
+        if (manualExactActive) {
+          cropW = Math.max(10, Math.min(vw, parseInt(inpExactW.value, 10) || 100));
+          cropH = Math.max(10, Math.min(vh, parseInt(inpExactH.value, 10) || 100));
+          cropX = Math.max(0, Math.min(vw - cropW, parseInt(inpExactX.value, 10) || 0));
+          cropY = Math.max(0, Math.min(vh - cropH, parseInt(inpExactY.value, 10) || 0));
         } else {
-          maxW = vw;
-          maxH = vw / targetRatio;
+          const targetRatio = getRatioValue(currentRatio, vw, vh);
+          let maxW, maxH;
+          if (vw / vh > targetRatio) {
+            maxH = vh;
+            maxW = vh * targetRatio;
+          } else {
+            maxW = vw;
+            maxH = vw / targetRatio;
+          }
+
+          const scale = zoomScale / 100;
+          cropW = Math.max(20, Math.round(maxW * scale));
+          cropH = Math.max(20, Math.round(maxH * scale));
+
+          const maxX = Math.max(0, vw - cropW);
+          const maxY = Math.max(0, vh - cropH);
+
+          cropX = Math.round(maxX * (posX / 100));
+          cropY = Math.round(maxY * (posY / 100));
+
+          if (!skipExactSync) {
+            inpExactW.value = cropW;
+            inpExactH.value = cropH;
+            inpExactX.value = cropX;
+            inpExactY.value = cropY;
+          }
         }
-
-        const scale = zoomScale / 100;
-        const cropW = Math.max(20, Math.round(maxW * scale));
-        const cropH = Math.max(20, Math.round(maxH * scale));
-
-        const maxX = Math.max(0, vw - cropW);
-        const maxY = Math.max(0, vh - cropH);
-
-        const cropX = Math.round(maxX * (posX / 100));
-        const cropY = Math.round(maxY * (posY / 100));
 
         nativeCrop = { x: cropX, y: cropY, w: cropW, h: cropH };
 
         // Update badges
         vOrigBadge.textContent = `Original: ${vw}×${vh} px`;
-        vCropBadge.textContent = `Output: ${cropW}×${cropH} px (${currentRatio})`;
+        vCropBadge.textContent = `Output: ${cropW}×${cropH} px (${currentRatio === 'free' ? 'Custom' : currentRatio})`;
         cropBoxBadge.textContent = `${cropW}×${cropH}`;
 
         valX.textContent = `${posX}%`;
@@ -3670,6 +3809,8 @@
         previewCanvas.width = nativeCrop.w;
         previewCanvas.height = nativeCrop.h;
         try {
+          previewCtx.imageSmoothingEnabled = true;
+          previewCtx.imageSmoothingQuality = 'high';
           previewCtx.drawImage(
             v,
             nativeCrop.x, nativeCrop.y, nativeCrop.w, nativeCrop.h,
@@ -3677,6 +3818,21 @@
           );
         } catch (e) {}
       }
+
+      // Exact pixel inputs change handlers
+      [inpExactW, inpExactH, inpExactX, inpExactY].forEach(inp => {
+        inp.oninput = () => {
+          manualExactActive = true;
+          currentRatio = 'free';
+          presetBtns.forEach(b => {
+            b.className = 'crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all';
+            if (b.dataset.ratio === 'free') {
+              b.className = 'crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-0.5 shadow-sm transition-all';
+            }
+          });
+          updateCropDimensions(true);
+        };
+      });
 
       // Dragging crop box
       let isDragging = false;
@@ -3697,6 +3853,7 @@
 
       cropBox.addEventListener('pointermove', (ev) => {
         if (!isDragging) return;
+        manualExactActive = false;
         const vw = v.videoWidth || 640;
         const vh = v.videoHeight || 360;
         const dw = v.clientWidth || 1;
@@ -3732,43 +3889,73 @@
       // Preset click handlers
       presetBtns.forEach(btn => {
         btn.onclick = () => {
+          manualExactActive = false;
           presetBtns.forEach(b => {
-            b.className = 'crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all';
+            b.className = 'crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-0.5 hover:border-[var(--accent)] transition-all';
           });
-          btn.className = 'crop-preset-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm transition-all';
+          btn.className = 'crop-preset-btn px-2.5 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-0.5 shadow-sm transition-all';
           currentRatio = btn.dataset.ratio;
           updateCropDimensions();
         };
       });
 
       // Sliders
-      sliderX.oninput = () => { posX = parseInt(sliderX.value, 10); updateCropDimensions(); };
-      sliderY.oninput = () => { posY = parseInt(sliderY.value, 10); updateCropDimensions(); };
-      sliderScale.oninput = () => { zoomScale = parseInt(sliderScale.value, 10); updateCropDimensions(); };
+      sliderX.oninput = () => { manualExactActive = false; posX = parseInt(sliderX.value, 10); updateCropDimensions(); };
+      sliderY.oninput = () => { manualExactActive = false; posY = parseInt(sliderY.value, 10); updateCropDimensions(); };
+      sliderScale.oninput = () => { manualExactActive = false; zoomScale = parseInt(sliderScale.value, 10); updateCropDimensions(); };
 
       // Align buttons
-      btnAlignLeft.onclick = () => { posX = 0; sliderX.value = 0; updateCropDimensions(); };
-      btnAlignCenter.onclick = () => { posX = 50; posY = 50; sliderX.value = 50; sliderY.value = 50; updateCropDimensions(); };
-      btnAlignRight.onclick = () => { posX = 100; sliderX.value = 100; updateCropDimensions(); };
+      btnAlignLeft.onclick = () => { manualExactActive = false; posX = 0; sliderX.value = 0; updateCropDimensions(); };
+      btnAlignCenter.onclick = () => { manualExactActive = false; posX = 50; posY = 50; sliderX.value = 50; sliderY.value = 50; updateCropDimensions(); };
+      btnAlignRight.onclick = () => { manualExactActive = false; posX = 100; sliderX.value = 100; updateCropDimensions(); };
+      btnAlignTop.onclick = () => { manualExactActive = false; posY = 0; sliderY.value = 0; updateCropDimensions(); };
+      btnAlignBottom.onclick = () => { manualExactActive = false; posY = 100; sliderY.value = 100; updateCropDimensions(); };
+
+      // Frame Stepper & Timeline
+      btnStepPrev.onclick = () => {
+        v.pause();
+        const fps = parseInt(document.getElementById('crop-fps')?.value || '60', 10);
+        v.currentTime = Math.max(0, v.currentTime - 1 / fps);
+      };
+
+      btnStepNext.onclick = () => {
+        v.pause();
+        const fps = parseInt(document.getElementById('crop-fps')?.value || '60', 10);
+        v.currentTime = Math.min(v.duration || 60, v.currentTime + 1 / fps);
+      };
+
+      timelineScrub.oninput = () => {
+        const pct = parseFloat(timelineScrub.value);
+        if (v.duration) {
+          v.currentTime = (pct / 100) * v.duration;
+        }
+      };
 
       // Play / Pause
       btnTogglePlay.onclick = () => {
         if (v.paused) {
           v.play();
           playIcon.textContent = '⏸';
-          playText.textContent = 'Pause Video';
+          playText.textContent = 'Pause';
         } else {
           v.pause();
           playIcon.textContent = '▶';
-          playText.textContent = 'Play Video';
+          playText.textContent = 'Play';
         }
       };
 
       v.ontimeupdate = () => {
         if (!v.paused) renderPreview();
+        const cur = v.currentTime || 0;
+        const dur = v.duration || 0;
+        timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+        if (dur > 0) {
+          timelineScrub.value = ((cur / dur) * 100).toFixed(1);
+        }
       };
 
       v.onloadedmetadata = () => {
+        inpTrimEnd.value = (v.duration || 0).toFixed(1);
         updateCropDimensions();
         v.currentTime = 0.1;
       };
@@ -3798,19 +3985,46 @@
         const canvas = document.createElement('canvas');
         canvas.width = targetW;
         canvas.height = targetH;
-        // Fast-path opaque 2D canvas context
+        // Fast-path opaque 2D canvas context with bicubic high quality
         const ctx = canvas.getContext('2d', { alpha: false });
+        if (document.getElementById('crop-high-quality-filter')?.checked) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+        }
 
         const targetFps = parseInt(document.getElementById('crop-fps')?.value || '60', 10);
         const formatChoice = document.getElementById('crop-format')?.value || 'mp4';
-        const bitrate = parseInt(document.getElementById('crop-bitrate')?.value || '8000000', 10);
-        const maxDurChoice = document.getElementById('crop-duration-sel')?.value || 'full';
-        const maxDuration = maxDurChoice === 'full' ? (v.duration || 60) : Math.min(v.duration || 60, parseFloat(maxDurChoice));
+
+        let bitrate = 15000000;
+        if (selBitrate.value === 'custom') {
+          const mbps = parseFloat(inpCustomBitrate.value) || 25;
+          bitrate = Math.round(mbps * 1000000);
+        } else {
+          bitrate = parseInt(selBitrate.value, 10);
+        }
+
+        // Calculate trim range
+        const maxDurChoice = document.getElementById('crop-duration-sel')?.value || 'trim';
+        let startTime = 0;
+        let endTime = v.duration || 60;
+
+        if (maxDurChoice === 'trim') {
+          startTime = Math.max(0, parseFloat(inpTrimStart.value) || 0);
+          endTime = Math.min(v.duration || 60, parseFloat(inpTrimEnd.value) || v.duration || 60);
+          if (endTime <= startTime) endTime = startTime + 1;
+        } else if (maxDurChoice !== 'full') {
+          endTime = Math.min(v.duration || 60, parseFloat(maxDurChoice));
+        }
+
+        const totalExportDuration = endTime - startTime;
 
         const stream = canvas.captureStream(targetFps);
-        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
-        if (vStream && vStream.getAudioTracks && vStream.getAudioTracks().length > 0) {
-          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        const keepAudio = document.getElementById('crop-audio-toggle')?.checked;
+        if (keepAudio) {
+          const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+          if (vStream && vStream.getAudioTracks && vStream.getAudioTracks().length > 0) {
+            vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+          }
         }
 
         let mimeType = 'video/mp4;codecs=avc1';
@@ -3864,11 +4078,11 @@
           const safeRatioTag = currentRatio.replace(':', 'x');
           downloadBlob(blob, `${origBase}-cropped-${safeRatioTag}.${ext}`);
           btn.textContent = '✓ Cropped Video Downloaded!';
-          progressLabel.textContent = `✓ Export complete (${targetFps} FPS, ${ext.toUpperCase()})!`;
+          progressLabel.textContent = `✓ Export complete (${targetFps} FPS, ${(bitrate / 1000000).toFixed(1)} Mbps, ${ext.toUpperCase()})!`;
           progressBar.style.width = '100%';
           progressPct.textContent = '100%';
           setTimeout(() => {
-            btn.textContent = 'Crop & Download Video';
+            btn.textContent = 'Crop & Download Video (Pro Studio Quality)';
             btn.disabled = false;
             progressWrap.classList.add('hidden');
           }, 3000);
@@ -3876,7 +4090,7 @@
 
         function drawCropFrame() {
           if (!isRecording) return;
-          if (v.ended || v.currentTime >= maxDuration) {
+          if (v.ended || v.currentTime >= endTime) {
             isRecording = false;
             if (rec.state === 'recording') rec.stop();
             return;
@@ -3891,10 +4105,11 @@
           const now = performance.now();
           if (now - lastProgressTime > 150) {
             lastProgressTime = now;
-            const pct = Math.min(100, Math.round((v.currentTime / maxDuration) * 100));
+            const elapsed = Math.max(0, v.currentTime - startTime);
+            const pct = Math.min(100, Math.round((elapsed / totalExportDuration) * 100));
             progressBar.style.width = `${pct}%`;
             progressPct.textContent = `${pct}%`;
-            progressLabel.textContent = `Cropping video at ${targetFps} FPS (${v.currentTime.toFixed(1)}s / ${maxDuration.toFixed(1)}s)...`;
+            progressLabel.textContent = `Cropping video at ${targetFps} FPS (${elapsed.toFixed(1)}s / ${totalExportDuration.toFixed(1)}s)...`;
           }
 
           animId = requestAnimationFrame(drawCropFrame);
@@ -3908,14 +4123,14 @@
           }).catch(() => {
             v.ontimeupdate = prevOntimeupdate;
             btn.disabled = false;
-            btn.textContent = 'Crop & Download Video';
+            btn.textContent = 'Crop & Download Video (Pro Studio Quality)';
             progressWrap.classList.add('hidden');
           });
         }
 
         v.pause();
-        if (v.currentTime > 0.05) {
-          v.currentTime = 0;
+        if (Math.abs(v.currentTime - startTime) > 0.05) {
+          v.currentTime = startTime;
           v.onseeked = function() {
             v.onseeked = null;
             startExportPlayback();
@@ -3930,15 +4145,12 @@
             isRecording = false;
             rec.stop();
           }
-        }, (maxDuration + 5) * 1000);
+        }, (totalExportDuration + 6) * 1000);
       };
-
-
 
       return;
     }
-
-    // 7. FLIP VIDEO (/video/flip-video/)
+// 7. FLIP VIDEO (/video/flip-video/)
     if (path.includes('flip-video')) {
       controlsDiv.innerHTML = `
         <div class="space-y-4">

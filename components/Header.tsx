@@ -33,6 +33,16 @@ export function Header({ onOpenSearch }: { onOpenSearch?: () => void }) {
             <Link
               key={link.href}
               href={link.href}
+              onClick={(e) => {
+                if (link.href === "/#tools" && typeof window !== "undefined" && (window.location.pathname === "/" || window.location.pathname === "")) {
+                  const target = document.getElementById("tools");
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth" });
+                    history.pushState(null, "", "/#tools");
+                  }
+                }
+              }}
               className="rounded-full px-3.5 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-900/5 hover:text-ink dark:text-stone-300 dark:hover:bg-white/5 dark:hover:text-white"
             >
               {link.label}
@@ -94,7 +104,17 @@ export function Header({ onOpenSearch }: { onOpenSearch?: () => void }) {
             <Link
               key={link.href}
               href={link.href}
-              onClick={() => setMobileOpen(false)}
+              onClick={(e) => {
+                setMobileOpen(false);
+                if (link.href === "/#tools" && typeof window !== "undefined" && (window.location.pathname === "/" || window.location.pathname === "")) {
+                  const target = document.getElementById("tools");
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth" });
+                    history.pushState(null, "", "/#tools");
+                  }
+                }
+              }}
               className="block rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-stone-900/5 dark:hover:bg-white/5"
             >
               {link.label}
