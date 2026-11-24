@@ -80,6 +80,6 @@ export const faqs: { q: string; a: string }[] = [
   { q: "Are the tools really free?", a: "Yes. Every tool is free, with no account and no trial. The tools run client-side in your browser." },
   { q: "Do my files get uploaded anywhere?", a: "No. Your browser handles your files on your own device and they never reach a server. Open your browser's network tab and watch, or use the proof page to hash a file locally and confirm nothing leaves." },
   { q: "Do I need to sign up or install anything?", a: "No account, no download, no extension. Open a tool and use it. Most keep working offline once the page has loaded." },
-  { q: "Who is behind Hivly?", a: "Hivly is a suite of focused, private tools for everyday file work, built to handle tasks directly in your browser without tracking or logins." },
+  { q: "Who is behind Hivly?", a: "Hivly is a suite of focused, private tools for everyday file work, built to handle tasks directly in your browser without file uploads or logins." },
   { q: "How many tools are there, and are more coming?", a: "There are 819 tools across 33 workspaces today, and the set grows as we build tools we need for our own work. If one you want is missing, tell us." },
 ];

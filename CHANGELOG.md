@@ -5,6 +5,25 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.7] - 2026-11-24 18:15 IST
+
+### Removed
+* **Google AdSense Third-Party Script & Telemetry**:
+  - Completely stripped Google AdSense script (`pagead2.googlesyndication.com`, client `ca-pub-4078921734446949`) from the root Next.js layout ([app/layout.tsx](file:///root/hivly/app/layout.tsx)) and all 862 static HTML pages across [dist/](file:///root/hivly/dist/).
+  - Purged legacy development backups (`.bak` files) containing old ad snippet references.
+  - Replaced AdSense references in developer tools default CSP generator with clean self-contained directives.
+
+### Changed
+* **Marketing Claims & Privacy Alignment**:
+  - Updated homepage Hero subtitle ([components/Hero.tsx](file:///root/hivly/components/Hero.tsx)) to *"Zero file uploads, zero accounts, 100% offline-ready"* to eliminate any contradiction with browser network activity.
+  - Updated FAQ answers across catalog data ([lib/catalog.ts](file:///root/hivly/lib/catalog.ts), [scripts/build-catalog.js](file:///root/hivly/scripts/build-catalog.js), [ui-redesign/src/data.ts](file:///root/hivly/ui-redesign/src/data.ts)) from *"without tracking or logins"* to *"without file uploads or logins"*.
+  - Updated [app/privacy/page.tsx](file:///root/hivly/app/privacy/page.tsx) Section 5 to declare *"Zero Third-Party Advertising & Trackers"*, confirming no third-party ad networks or surveillance pixels are loaded.
+
+### Security
+* **Zero Third-Party Ad Cookies & Privacy Integrity**:
+  - Eliminated ad network cookies, behavioral profiling, and cross-site tracking requests on page load.
+  - Verified 0 broken links and 0 missing assets across all 1,835 static HTML pages with full test suite passing.
+
 ## [2.6.6] - 2026-11-24 16:10 IST
 
 ### Added

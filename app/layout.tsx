@@ -66,11 +66,6 @@ export default function RootLayout({
             __html: `try{var t=localStorage.getItem("hivly:theme");if(t!=="light"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}`,
           }}
         />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4078921734446949"
-          crossOrigin="anonymous"
-        />
       </head>
       <body className="min-h-screen bg-comb text-ink antialiased transition-colors duration-200 dark:bg-night dark:text-stone-100">
         <SearchProvider>

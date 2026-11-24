@@ -59,10 +59,10 @@ export default function PrivacyPage() {
 
         <div>
           <h2 className="font-display text-xl font-bold text-ink dark:text-white">
-            5. Analytics & Advertising
+            5. Zero Third-Party Advertising &amp; Trackers
           </h2>
           <p className="mt-2">
-            To sustain free hosting, Hivly displays non-intrusive advertisements served by Google AdSense. Google and third-party advertising partners may use cookies or web beacons to serve ads based on prior visits. You can opt out of personalized advertising by visiting Google's Ads Settings.
+            Hivly does not display third-party advertisements and does not load advertising tracker scripts or surveillance pixels. We do not profile users or sell your data.
           </p>
         </div>
 

@@ -132,7 +132,7 @@ export function Hero() {
 
         {/* Subtitle */}
         <p className="rise mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-stone-600 sm:text-xl dark:text-stone-300">
-          Fast, private browser utilities for images, PDFs, code, audio, video, calculations and everyday files. Zero accounts, zero tracking, 100% offline-ready.
+          Fast, private browser utilities for images, PDFs, code, audio, video, calculations and everyday files. Zero file uploads, zero accounts, 100% offline-ready.
         </p>
 
         {/* Interactive Search Box */}
