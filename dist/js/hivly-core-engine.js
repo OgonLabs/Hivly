@@ -9719,7 +9719,7 @@
     // 1. AIM TRAINER (30 Targets Drill)
     // ==========================================
     if (ctx.path.includes('aim-trainer')) {
-      const area = island.querySelector('.relative') || island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = island.querySelector('.overflow-hidden .relative') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
       
       const totalTargets = 30;
@@ -10288,13 +10288,27 @@
       const area = island.querySelector('.px-6.py-10, .grid.place-items-center, .overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > :nth-child(2)');
       const startBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Start'));
 
-      const vocabulary = [
+      const defaultVocab = [
         'planet', 'window', 'bridge', 'silver', 'garden', 'forest', 'dragon', 'rocket',
         'castle', 'orange', 'guitar', 'puzzle', 'desert', 'candle', 'stream', 'shadow',
         'compass', 'feather', 'blanket', 'anchor', 'breeze', 'mirror', 'lantern', 'thunder',
         'copper', 'velvet', 'crystal', 'tunnel', 'island', 'harbor', 'voyage', 'meadow',
         'falcon', 'ribbon', 'shield', 'banner', 'fossil', 'beacon', 'valley', 'timber'
       ];
+      let vocabulary = (window.HivlyWords && window.HivlyWords.words && window.HivlyWords.words.length >= 500)
+        ? window.HivlyWords.words
+        : defaultVocab;
+      if (!window.HivlyWords || !window.HivlyWords.words || window.HivlyWords.words.length < 500) {
+        fetch('/data/words-10k.json')
+          .then(r => r.json())
+          .then(arr => {
+            if (Array.isArray(arr) && arr.length >= 500) {
+              vocabulary = arr;
+              if (window.HivlyWords) window.HivlyWords.words = arr;
+            }
+          })
+          .catch(() => {});
+      }
 
       let seenWords = new Set();
       let score = 0;
@@ -23719,7 +23733,8 @@
       const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('Computer') || (b.textContent || '').includes('players'));
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || b.querySelector('svg.lucide-rotate-ccw'));
       const statusP = island.querySelector('.text-center p.font-semibold, p.font-semibold');
-      const squares = Array.from(island.querySelectorAll('.grid-cols-8 > button'));
+      const squares = Array.from(island.querySelectorAll('.grid-cols-8 > button, .grid-cols-8 > div'));
+      squares.forEach(sq => { if (sq.disabled) { sq.disabled = false; sq.removeAttribute('disabled'); } });
       const diffSelect = island.querySelector('select');
       let aiDifficulty = diffSelect ? diffSelect.value.toLowerCase() : 'medium';
 
@@ -23779,7 +23794,10 @@
             const disc = document.createElement('div');
             const isRed = piece > 0;
             const isKing = Math.abs(piece) === 2;
-            disc.className = 'w-4/5 h-4/5 rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform';
+            disc.className = 'rounded-full border-2 flex items-center justify-center font-bold text-sm shadow-md transition-transform';
+            disc.style.width = '80%';
+            disc.style.height = '80%';
+            disc.style.borderRadius = '9999px';
             disc.style.backgroundColor = isRed ? '#dc2626' : '#18181b';
             disc.style.borderColor = isRed ? '#991b1b' : '#09090b';
             disc.style.color = isRed ? '#ffffff' : '#fbbf24';
@@ -24073,9 +24091,10 @@
     // ==========================================
     if (ctx.path.includes('block-puzzle')) {
       const area = island.querySelector('.overflow-hidden > :nth-child(2)');
-      const scoreEl = island.querySelectorAll('.font-bold.tabular-nums')[0];
-      const linesEl = island.querySelectorAll('.font-bold.tabular-nums')[1];
-      const bestEl = island.querySelectorAll('.font-bold.tabular-nums')[2];
+      const statNums = Array.from(island.querySelectorAll('.font-bold.tabular-nums'));
+      const scoreEl = statNums[0];
+      const bestEl = statNums[1];
+      const linesEl = statNums[2] || null;
       const newGameBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('New') || (b.textContent || '').includes('Play') || (b.textContent || '').includes('Start'));
 
       const cols = 10;

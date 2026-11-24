@@ -9,33 +9,32 @@
   function init() {
     try {
       const path = window.location.pathname.toLowerCase();
-      const host = window.location.hostname.toLowerCase();
 
-      if (path.includes('tic-tac-toe') || document.querySelector('[aria-label="Tic-tac-toe board"]')) {
+      if (path.includes('tic-tac-toe') && !path.includes('/guides/')) {
         initTicTacToe();
       }
-      if (path.includes('snake') || document.querySelector('button[aria-label="Up"]')) {
+      if (path.includes('snake') && !path.includes('/guides/')) {
         initSnake();
       }
-      if (path.includes('minesweeper') || document.querySelector('[aria-label="Minesweeper board"]')) {
+      if (path.includes('minesweeper') && !path.includes('/guides/')) {
         initMinesweeper();
       }
-      if (path.includes('connect-four') || document.querySelector('[aria-label^="Drop in column"]')) {
+      if (path.includes('connect-four') && !path.includes('/guides/')) {
         initConnectFour();
       }
-      if (path.includes('memory-match') || (document.querySelector('select') && document.querySelector('select').innerHTML.includes('4x4'))) {
+      if (path.includes('memory-match') && path.includes('/game/')) {
         initMemoryMatch();
       }
-      if (path.includes('sudoku') || document.querySelector('[aria-label^="Row 1 column 1"]')) {
+      if (path.includes('sudoku') && !path.includes('/guides/') && !path.includes('minesweeper')) {
         initSudoku();
       }
-      if (path.includes('hangman') || document.querySelector('svg[aria-label*="wrong guesses"]')) {
+      if (path.includes('hangman') && !path.includes('/guides/')) {
         initHangman();
       }
-      if (path.includes('2048') || (document.querySelector('.grid.grid-cols-4') && !path.includes('memory'))) {
+      if (path.includes('2048') && !path.includes('/guides/')) {
         init2048();
       }
-      if (path.includes('word-guess') || path.includes('wordle') || document.querySelector('[aria-label="Enter"]')) {
+      if ((path.includes('word-guess') || path.includes('wordle')) && !path.includes('/guides/')) {
         initWordGuess();
       }
     } catch (err) {
@@ -1015,16 +1014,29 @@
           if (val === 'R') {
             slot.style.backgroundColor = '#ef4444';
             slot.style.borderColor = '#dc2626';
+            slot.setAttribute('aria-label', `Red disc row ${r + 1} column ${c + 1}`);
             if (isWin) slot.classList.add('ring-4', 'ring-white', 'shadow-lg', 'animate-pulse');
           } else if (val === 'Y') {
             slot.style.backgroundColor = '#f59e0b';
             slot.style.borderColor = '#d97706';
+            slot.setAttribute('aria-label', `Yellow disc row ${r + 1} column ${c + 1}`);
             if (isWin) slot.classList.add('ring-4', 'ring-white', 'shadow-lg', 'animate-pulse');
           } else {
-            slot.style.backgroundColor = '#0f172a';
-            slot.style.borderColor = '#1e293b';
+            slot.style.backgroundColor = '';
+            slot.style.borderColor = '';
+            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform border-[var(--rule-navy)] bg-[var(--bg)]';
+            slot.setAttribute('aria-label', 'Empty slot');
           }
         }
+      }
+    }
+
+    function highlightColumn(col, isHover) {
+      if (col < 0 || col >= 7) return;
+      const btn = dropBtns[col];
+      if (btn) {
+        if (isHover) btn.classList.add('border-[var(--accent)]', 'bg-[var(--tint-amber)]');
+        else btn.classList.remove('border-[var(--accent)]', 'bg-[var(--tint-amber)]');
       }
     }
 
@@ -1064,7 +1076,7 @@
 
       if (isVsComputer && turn === 'Y') {
         if (statusEl) statusEl.textContent = 'CPU is thinking...';
-        setTimeout(cpuMove, 300);
+        setTimeout(cpuMove, 500);
       } else {
         if (statusEl) {
           statusEl.textContent = isVsComputer
@@ -1144,8 +1156,10 @@
       }
     }
 
-    // Event listeners for drop buttons
+    // Event listeners for drop buttons with column hover
     dropBtns.forEach((btn, colIdx) => {
+      btn.onmouseenter = () => highlightColumn(colIdx, true);
+      btn.onmouseleave = () => highlightColumn(colIdx, false);
       btn.onclick = (e) => {
         e.preventDefault();
         if (isVsComputer && turn === 'Y') return;
@@ -1153,9 +1167,11 @@
       };
     });
 
-    // Event listeners for slots
+    // Event listeners for slots with column hover
     slotBtns.forEach((slot, idx) => {
       const col = idx % 7;
+      slot.onmouseenter = () => highlightColumn(col, true);
+      slot.onmouseleave = () => highlightColumn(col, false);
       slot.onclick = (e) => {
         e.preventDefault();
         if (isVsComputer && turn === 'Y') return;

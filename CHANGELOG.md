@@ -5,6 +5,27 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.1] - 2026-11-24 11:15 IST
+
+### Added
+* **Universal 10k Curated Words Engine (`window.HivlyWords`)**:
+  - Generated cleaned, profanity-filtered 10,000 substantive English words corpus (`/data/words-10k.json` and standalone `/js/hivly-words.js`).
+  - Implemented reusable client-side words API with `getRandom(count, options)`, `getByLength(len, count)`, and `filter({ minLength, maxLength, startsWith, endsWith, contains, sort, limit })`.
+  - Connected Verbal Memory Test (`/brain/verbal-memory/`) to expand pool from 40 words to 10,000 words with seamless local fallback.
+
+### Fixed
+* **Connect Four Discs & Interaction**:
+  - Replaced arbitrary class selectors with resilient DOM queries, added interactive column hover highlights, real-time `aria-label` updates, and natural CPU response timing (500ms).
+* **Minesweeper Board Hijack Collision**:
+  - Enforced strict URL pathname routing guards in `hivly-game-engine.js` so `initSudoku()` never hijacks Minesweeper boards sharing `Row 1 column 1` grid coordinates.
+* **Checkers Pieces & Move Interaction**:
+  - Resolved purged Tailwind utility classes (`w-4/5 h-4/5`) by injecting explicit inline styles (`style.width = '80%'; style.height = '80%'`) on dynamic checker discs.
+  - Removed lingering `disabled=""` attributes on initial checker board buttons so clicks register instantly.
+* **Aim Trainer Layout Scope**:
+  - Scoped play area selector inside `.overflow-hidden` so target generation never wipes out the website navigation header.
+* **Tic-Tac-Toe Label Score Bug**:
+  - Corrected score card queries to target `p.text-2xl` and `p:last-child` rather than destructive `p:first-child` overwriting player labels.
+
 ## [2.6.0] - 2026-11-24 08:57 IST
 
 ### Added

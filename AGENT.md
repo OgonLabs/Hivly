@@ -8,6 +8,7 @@
   - `dist/js/hivly-core-engine.js`: Universal client-side engine powering converters, math, dates, finance, health, cooking, tests, fence, fonts, PDF manipulation, and utilities.
   - `dist/js/audio-tools-engine.js`: Web Audio API engine for audio manipulation.
   - `dist/js/game-engine.js`: Client-side game engine for 2048, Snake, Tic-Tac-Toe, and Spin the Wheel.
+  - `dist/js/hivly-words.js`: Universal client-side 10,000 curated words engine (`window.HivlyWords`) with filtering, length indexing, and sorting for word games (Verbal Memory, Wordle, Hangman, Crossword Maker, Word Search).
   - `dist/js/pdf.min.js` & `dist/js/pdf.worker.min.js`: Mozilla PDF.js standalone bundles loaded lazily via `loadPdfJs()` for high-fidelity in-browser PDF page rendering without CDN dependencies.
   - `dist/js/html2canvas.min.js`: Retina-resolution DOM canvas renderer for exact 1:1 styled element PDF exports (`exportExactElementPdf`).
 - **Header & Layout Conventions**:

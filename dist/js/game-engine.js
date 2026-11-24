@@ -9,33 +9,32 @@
   function init() {
     try {
       const path = window.location.pathname.toLowerCase();
-      const host = window.location.hostname.toLowerCase();
 
-      if (path.includes('tic-tac-toe') || document.querySelector('[aria-label="Tic-tac-toe board"]')) {
+      if (path.includes('tic-tac-toe') && !path.includes('/guides/')) {
         initTicTacToe();
       }
-      if (path.includes('snake') || document.querySelector('button[aria-label="Up"]')) {
+      if (path.includes('snake') && !path.includes('/guides/')) {
         initSnake();
       }
-      if (path.includes('minesweeper') || document.querySelector('[aria-label="Minesweeper board"]')) {
+      if (path.includes('minesweeper') && !path.includes('/guides/')) {
         initMinesweeper();
       }
-      if (path.includes('connect-four') || document.querySelector('[aria-label^="Drop in column"]')) {
+      if (path.includes('connect-four') && !path.includes('/guides/')) {
         initConnectFour();
       }
-      if (path.includes('memory-match') || (document.querySelector('select') && document.querySelector('select').innerHTML.includes('4x4'))) {
+      if (path.includes('memory-match') && path.includes('/game/')) {
         initMemoryMatch();
       }
-      if (path.includes('sudoku') || document.querySelector('[aria-label^="Row 1 column 1"]')) {
+      if (path.includes('sudoku') && !path.includes('/guides/') && !path.includes('minesweeper')) {
         initSudoku();
       }
-      if (path.includes('hangman') || document.querySelector('svg[aria-label*="wrong guesses"]')) {
+      if (path.includes('hangman') && !path.includes('/guides/')) {
         initHangman();
       }
-      if (path.includes('2048') || (document.querySelector('.grid.grid-cols-4') && !path.includes('memory'))) {
+      if (path.includes('2048') && !path.includes('/guides/')) {
         init2048();
       }
-      if (path.includes('word-guess')) {
+      if ((path.includes('word-guess') || path.includes('wordle')) && !path.includes('/guides/')) {
         initWordGuess();
       }
     } catch (err) {
@@ -1015,16 +1014,29 @@
           if (val === 'R') {
             slot.style.backgroundColor = '#ef4444';
             slot.style.borderColor = '#dc2626';
+            slot.setAttribute('aria-label', `Red disc row ${r + 1} column ${c + 1}`);
             if (isWin) slot.classList.add('ring-4', 'ring-white', 'shadow-lg', 'animate-pulse');
           } else if (val === 'Y') {
             slot.style.backgroundColor = '#f59e0b';
             slot.style.borderColor = '#d97706';
+            slot.setAttribute('aria-label', `Yellow disc row ${r + 1} column ${c + 1}`);
             if (isWin) slot.classList.add('ring-4', 'ring-white', 'shadow-lg', 'animate-pulse');
           } else {
-            slot.style.backgroundColor = '#0f172a';
-            slot.style.borderColor = '#1e293b';
+            slot.style.backgroundColor = '';
+            slot.style.borderColor = '';
+            slot.className = 'aspect-square w-9 sm:w-11 rounded-full border-2 transition-transform border-[var(--rule-navy)] bg-[var(--bg)]';
+            slot.setAttribute('aria-label', 'Empty slot');
           }
         }
+      }
+    }
+
+    function highlightColumn(col, isHover) {
+      if (col < 0 || col >= 7) return;
+      const btn = dropBtns[col];
+      if (btn) {
+        if (isHover) btn.classList.add('border-[var(--accent)]', 'bg-[var(--tint-amber)]');
+        else btn.classList.remove('border-[var(--accent)]', 'bg-[var(--tint-amber)]');
       }
     }
 
@@ -1064,7 +1076,7 @@
 
       if (isVsComputer && turn === 'Y') {
         if (statusEl) statusEl.textContent = 'CPU is thinking...';
-        setTimeout(cpuMove, 300);
+        setTimeout(cpuMove, 500);
       } else {
         if (statusEl) {
           statusEl.textContent = isVsComputer
@@ -1144,8 +1156,10 @@
       }
     }
 
-    // Event listeners for drop buttons
+    // Event listeners for drop buttons with column hover
     dropBtns.forEach((btn, colIdx) => {
+      btn.onmouseenter = () => highlightColumn(colIdx, true);
+      btn.onmouseleave = () => highlightColumn(colIdx, false);
       btn.onclick = (e) => {
         e.preventDefault();
         if (isVsComputer && turn === 'Y') return;
@@ -1153,9 +1167,11 @@
       };
     });
 
-    // Event listeners for slots
+    // Event listeners for slots with column hover
     slotBtns.forEach((slot, idx) => {
       const col = idx % 7;
+      slot.onmouseenter = () => highlightColumn(col, true);
+      slot.onmouseleave = () => highlightColumn(col, false);
       slot.onclick = (e) => {
         e.preventDefault();
         if (isVsComputer && turn === 'Y') return;
@@ -2011,84 +2027,1102 @@
   // ==========================================
   // 9. WORD GUESS ENGINE
   // ==========================================
+    // ==========================================
+  // 9. WORDLE & WORD GUESS ENGINE
+  // ==========================================
   function initWordGuess() {
     const rows = Array.from(document.querySelectorAll('.grid.grid-cols-5'));
     if (!rows.length) return;
 
-    const WORDS = ['CRANE', 'GHOST', 'PLANT', 'SPARK', 'BRAVE', 'CLOUD', 'RIVER', 'FLAME', 'LIGHT', 'TRAIN'];
-    let secret = WORDS[Math.floor(Math.random() * WORDS.length)];
+    const WORDS = [
+    'ABACK',
+    'ABBEY',
+    'ABIDE',
+    'ABODE',
+    'ABOUT',
+    'ABOVE',
+    'ABUSE',
+    'ABYSS',
+    'ACORN',
+    'ACRID',
+    'ACTOR',
+    'ACUTE',
+    'ADAGE',
+    'ADAPT',
+    'ADEPT',
+    'ADMIT',
+    'ADOPT',
+    'ADORN',
+    'ADULT',
+    'AFFIX',
+    'AFIRE',
+    'AFOOT',
+    'AFTER',
+    'AGAIN',
+    'AGATE',
+    'AGENT',
+    'AGILE',
+    'AGING',
+    'AGLOW',
+    'AGONY',
+    'AGREE',
+    'AHEAD',
+    'AISLE',
+    'ALARM',
+    'ALBUM',
+    'ALERT',
+    'ALIKE',
+    'ALIVE',
+    'ALLEY',
+    'ALLOW',
+    'ALLOY',
+    'ALOFT',
+    'ALONE',
+    'ALONG',
+    'ALOOF',
+    'ALOUD',
+    'ALPHA',
+    'ALTAR',
+    'ALTER',
+    'AMASS',
+    'AMAZE',
+    'AMBER',
+    'AMBLE',
+    'AMEND',
+    'AMISS',
+    'AMITY',
+    'AMONG',
+    'AMPLE',
+    'AMPLY',
+    'AMUSE',
+    'ANGEL',
+    'ANGER',
+    'ANGLE',
+    'ANGRY',
+    'ANIME',
+    'ANKLE',
+    'ANNEX',
+    'ANNOY',
+    'ANNUL',
+    'ANTIC',
+    'ANVIL',
+    'AORTA',
+    'APART',
+    'APPLE',
+    'APPLY',
+    'APRON',
+    'APTLY',
+    'ARBOR',
+    'ARDOR',
+    'ARENA',
+    'ARGOT',
+    'ARGUE',
+    'ARISE',
+    'ARMOR',
+    'AROMA',
+    'AROSE',
+    'ARRAY',
+    'ARROW',
+    'ARSON',
+    'ASCOT',
+    'ASHEN',
+    'ASIDE',
+    'ASKEW',
+    'ASSET',
+    'ATLAS',
+    'ATOLL',
+    'ATONE',
+    'ATTIC',
+    'AUDIO',
+    'AUDIT',
+    'AUGUR',
+    'AUNTY',
+    'AVAIL',
+    'AVERT',
+    'AVOID',
+    'AWAIT',
+    'AWAKE',
+    'AWARD',
+    'AWARE',
+    'AWASH',
+    'AWFUL',
+    'AXIAL',
+    'AXIOM',
+    'AXION',
+    'AZURE',
+    'BACON',
+    'BADGE',
+    'BADLY',
+    'BAGEL',
+    'BAKER',
+    'BALMY',
+    'BANJO',
+    'BARGE',
+    'BARON',
+    'BASAL',
+    'BASES',
+    'BASIC',
+    'BASIS',
+    'BATHE',
+    'BATON',
+    'BAYOU',
+    'BEACH',
+    'BEADY',
+    'BEAST',
+    'BEECH',
+    'BEEFY',
+    'BEFIT',
+    'BEGAN',
+    'BEGAT',
+    'BEGET',
+    'BEGIN',
+    'BEGUN',
+    'BEIGE',
+    'BEING',
+    'BELIE',
+    'BELLY',
+    'BELOW',
+    'BENCH',
+    'BERET',
+    'BERRY',
+    'BERTH',
+    'BESET',
+    'BETEL',
+    'BEVEL',
+    'BEZEL',
+    'BIBLE',
+    'BICEP',
+    'BIDDY',
+    'BIGOT',
+    'BILGE',
+    'BILLY',
+    'BINGE',
+    'BINGO',
+    'BIOME',
+    'BIRCH',
+    'BIRTH',
+    'BISON',
+    'BITTY',
+    'BLACK',
+    'BLAME',
+    'BLAND',
+    'BLANK',
+    'BLARE',
+    'BLAST',
+    'BLAZE',
+    'BLEAK',
+    'BLEAT',
+    'BLEED',
+    'BLEEP',
+    'BLEND',
+    'BLESS',
+    'BLIMP',
+    'BLIND',
+    'BLISS',
+    'BLITZ',
+    'BLOAT',
+    'BLOCK',
+    'BLOKE',
+    'BLOND',
+    'BLOOD',
+    'BLOOM',
+    'BLOWN',
+    'BLUFF',
+    'BLUNT',
+    'BLURB',
+    'BLURT',
+    'BLUSH',
+    'BOARD',
+    'BOAST',
+    'BOBBY',
+    'BODED',
+    'BOGEY',
+    'BOGGY',
+    'BOGUS',
+    'BOILS',
+    'BOLUS',
+    'BONEY',
+    'BONGO',
+    'BONUS',
+    'BOOBY',
+    'BOOST',
+    'BOOTH',
+    'BOOTY',
+    'BOOZE',
+    'BOOZY',
+    'BORAX',
+    'BORED',
+    'BOSOM',
+    'BOSSY',
+    'BOTCH',
+    'BOUGH',
+    'BOUND',
+    'BOWEL',
+    'BOXER',
+    'BRACE',
+    'BRAID',
+    'BRAIN',
+    'BRAND',
+    'BRAVO',
+    'BRAWL',
+    'BRAWN',
+    'BREAD',
+    'BREAK',
+    'BREED',
+    'BRIEF',
+    'BRING',
+    'BROAD',
+    'BROKE',
+    'BROWN',
+    'BUILD',
+    'BUILT',
+    'BUYER',
+    'CABLE',
+    'CARRY',
+    'CATCH',
+    'CAUSE',
+    'CHAIN',
+    'CHAIR',
+    'CHART',
+    'CHASE',
+    'CHEAP',
+    'CHECK',
+    'CHEST',
+    'CHIEF',
+    'CHILD',
+    'CHINA',
+    'CHOSE',
+    'CIVIL',
+    'CLAIM',
+    'CLASS',
+    'CLEAN',
+    'CLEAR',
+    'CLICK',
+    'CLOCK',
+    'CLOSE',
+    'COACH',
+    'COAST',
+    'COULD',
+    'COUNT',
+    'COURT',
+    'COVER',
+    'CRAFT',
+    'CRANE',
+    'CRASH',
+    'CRAZY',
+    'CREAM',
+    'CRIME',
+    'CROSS',
+    'CROWD',
+    'CROWN',
+    'CURVE',
+    'CYCLE',
+    'DAILY',
+    'DANCE',
+    'DATED',
+    'DEALT',
+    'DEATH',
+    'DEBUT',
+    'DELAY',
+    'DEPTH',
+    'DOING',
+    'DOUBT',
+    'DOZEN',
+    'DRAFT',
+    'DRAMA',
+    'DRAWN',
+    'DREAM',
+    'DRESS',
+    'DRILL',
+    'DRINK',
+    'DRIVE',
+    'DROVE',
+    'DYING',
+    'EAGER',
+    'EARLY',
+    'EARTH',
+    'EIGHT',
+    'ELITE',
+    'EMPTY',
+    'ENEMY',
+    'ENJOY',
+    'ENTER',
+    'ENTRY',
+    'EQUAL',
+    'ERROR',
+    'EVENT',
+    'EVERY',
+    'EXACT',
+    'EXIST',
+    'EXTRA',
+    'FAITH',
+    'FALSE',
+    'FAULT',
+    'FIBER',
+    'FIELD',
+    'FIFTH',
+    'FIFTY',
+    'FIGHT',
+    'FINAL',
+    'FIRST',
+    'FIXED',
+    'FLASH',
+    'FLEET',
+    'FLOOR',
+    'FLUID',
+    'FOCUS',
+    'FORCE',
+    'FORTH',
+    'FORTY',
+    'FORUM',
+    'FOUND',
+    'FRAME',
+    'FRANK',
+    'FRAUD',
+    'FRESH',
+    'FRONT',
+    'FRUIT',
+    'FULLY',
+    'FUNNY',
+    'GIANT',
+    'GIVEN',
+    'GLASS',
+    'GLOBE',
+    'GOING',
+    'GRACE',
+    'GRADE',
+    'GRAND',
+    'GRANT',
+    'GRASS',
+    'GREAT',
+    'GREEN',
+    'GROSS',
+    'GROUP',
+    'GROWN',
+    'GUARD',
+    'GUESS',
+    'GUEST',
+    'GUIDE',
+    'HAPPY',
+    'HEART',
+    'HEAVY',
+    'HENCE',
+    'HORSE',
+    'HOTEL',
+    'HOUSE',
+    'HUMAN',
+    'IDEAL',
+    'IMAGE',
+    'INDEX',
+    'INNER',
+    'INPUT',
+    'ISSUE',
+    'JAPAN',
+    'JOINT',
+    'JUDGE',
+    'KNOWN',
+    'LABEL',
+    'LARGE',
+    'LASER',
+    'LATER',
+    'LAUGH',
+    'LAYER',
+    'LEARN',
+    'LEASE',
+    'LEAST',
+    'LEAVE',
+    'LEGAL',
+    'LEVEL',
+    'LIGHT',
+    'LIMIT',
+    'LINKS',
+    'LIVES',
+    'LOCAL',
+    'LOGIC',
+    'LOOSE',
+    'LOWER',
+    'LUCKY',
+    'LUNCH',
+    'LYING',
+    'MAGIC',
+    'MAJOR',
+    'MAKER',
+    'MARCH',
+    'MATCH',
+    'MAYBE',
+    'MAYOR',
+    'MEANT',
+    'MEDIA',
+    'METAL',
+    'MIGHT',
+    'MINOR',
+    'MINUS',
+    'MIXED',
+    'MODEL',
+    'MONEY',
+    'MONTH',
+    'MORAL',
+    'MOTOR',
+    'MOUNT',
+    'MOUSE',
+    'MOUTH',
+    'MOVIE',
+    'MUSIC',
+    'NEEDS',
+    'NEVER',
+    'NEWLY',
+    'NIGHT',
+    'NOISE',
+    'NORTH',
+    'NOTED',
+    'NOVEL',
+    'NURSE',
+    'OCCUR',
+    'OCEAN',
+    'OFFER',
+    'OFTEN',
+    'ORDER',
+    'OTHER',
+    'OUGHT',
+    'PAINT',
+    'PANEL',
+    'PAPER',
+    'PARTY',
+    'PEACE',
+    'PHASE',
+    'PHONE',
+    'PHOTO',
+    'PIECE',
+    'PILOT',
+    'PITCH',
+    'PLACE',
+    'PLAIN',
+    'PLANE',
+    'PLANT',
+    'PLATE',
+    'POINT',
+    'POUND',
+    'POWER',
+    'PRESS',
+    'PRICE',
+    'PRIDE',
+    'PRIME',
+    'PRINT',
+    'PRIOR',
+    'PRIZE',
+    'PROOF',
+    'PROUD',
+    'PROVE',
+    'QUEEN',
+    'QUICK',
+    'QUIET',
+    'QUITE',
+    'RADIO',
+    'RAISE',
+    'RANGE',
+    'RAPID',
+    'RATIO',
+    'REACH',
+    'READY',
+    'REFER',
+    'RIGHT',
+    'RIVAL',
+    'RIVER',
+    'ROBIN',
+    'ROGER',
+    'ROMAN',
+    'ROUGH',
+    'ROUND',
+    'ROUTE',
+    'ROYAL',
+    'RURAL',
+    'SCALE',
+    'SCENE',
+    'SCOPE',
+    'SCORE',
+    'SENSE',
+    'SERVE',
+    'SEVEN',
+    'SHALL',
+    'SHAPE',
+    'SHARE',
+    'SHARP',
+    'SHEET',
+    'SHELF',
+    'SHELL',
+    'SHIFT',
+    'SHIRT',
+    'SHOCK',
+    'SHOOT',
+    'SHORT',
+    'SHOWN',
+    'SIGHT',
+    'SINCE',
+    'SIXTH',
+    'SIXTY',
+    'SIZED',
+    'SKILL',
+    'SLEEP',
+    'SLIDE',
+    'SMALL',
+    'SMART',
+    'SMILE',
+    'SMITH',
+    'SMOKE',
+    'SOLID',
+    'SOLVE',
+    'SORRY',
+    'SOUND',
+    'SOUTH',
+    'SPACE',
+    'SPARE',
+    'SPEAK',
+    'SPEED',
+    'SPEND',
+    'SPENT',
+    'SPLIT',
+    'SPOKE',
+    'SPORT',
+    'STAFF',
+    'STAGE',
+    'STAKE',
+    'STAND',
+    'START',
+    'STATE',
+    'STEAM',
+    'STEEL',
+    'STICK',
+    'STILL',
+    'STOCK',
+    'STONE',
+    'STOOD',
+    'STORE',
+    'STORM',
+    'STORY',
+    'STRIP',
+    'STUCK',
+    'STUDY',
+    'STUFF',
+    'STYLE',
+    'SUGAR',
+    'SUITE',
+    'SUPER',
+    'SWEET',
+    'TABLE',
+    'TAKEN',
+    'TASTE',
+    'TAXES',
+    'TEACH',
+    'TEETH',
+    'THANK',
+    'THEFT',
+    'THEIR',
+    'THEME',
+    'THERE',
+    'THESE',
+    'THICK',
+    'THING',
+    'THINK',
+    'THIRD',
+    'THOSE',
+    'THREE',
+    'THREW',
+    'THROW',
+    'TIGHT',
+    'TIMES',
+    'TIRED',
+    'TITLE',
+    'TODAY',
+    'TOPIC',
+    'TOTAL',
+    'TOUCH',
+    'TOUGH',
+    'TOWER',
+    'TRACK',
+    'TRADE',
+    'TRAIN',
+    'TREAT',
+    'TREND',
+    'TRIAL',
+    'TRIED',
+    'TRIES',
+    'TRUCK',
+    'TRULY',
+    'TRUST',
+    'TRUTH',
+    'TWICE',
+    'UNDER',
+    'UNDUE',
+    'UNION',
+    'UNITY',
+    'UNTIL',
+    'UPPER',
+    'UPSET',
+    'URBAN',
+    'USAGE',
+    'USUAL',
+    'VALID',
+    'VALUE',
+    'VIDEO',
+    'VIRUS',
+    'VISIT',
+    'VITAL',
+    'VOICE',
+    'WASTE',
+    'WATCH',
+    'WATER',
+    'WHEEL',
+    'WHERE',
+    'WHICH',
+    'WHILE',
+    'WHITE',
+    'WHOLE',
+    'WHOSE',
+    'WOMAN',
+    'WOMEN',
+    'WORLD',
+    'WORRY',
+    'WORSE',
+    'WORST',
+    'WORTH',
+    'WOULD',
+    'WOUND',
+    'WRITE',
+    'WRONG',
+    'WROTE',
+    'YIELD',
+    'YOUNG',
+    'YOUTH',
+    'ZEBRA'
+    ];
+
+    const isWordlePage = window.location.pathname.includes('wordle');
+    let isDaily = isWordlePage;
+
+    const STATS_KEY = 'hivly_wordle_stats';
+    function getStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 } };
+    }
+
+    function saveStats(won, tries) {
+      const s = getStats();
+      s.played++;
+      if (won) {
+        s.wins++;
+        s.currentStreak++;
+        if (s.currentStreak > s.maxStreak) s.maxStreak = s.currentStreak;
+        s.distribution[tries] = (s.distribution[tries] || 0) + 1;
+      } else {
+        s.currentStreak = 0;
+      }
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (e) {}
+      updateHeaderBest();
+    }
+
+    function getDailySeedWord() {
+      const d = new Date();
+      const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      let hash = 5381;
+      for (let i = 0; i < dateStr.length; i++) {
+        hash = ((hash << 5) + hash) + dateStr.charCodeAt(i);
+        hash |= 0;
+      }
+      const idx = Math.abs(hash) % WORDS.length;
+      return { word: WORDS[idx], dateStr: dateStr };
+    }
+
+    let secret = '';
     let currentRow = 0;
-    let currentGuess = '';
+    let selectedCol = 0;
+    let currentGuess = ['', '', '', '', ''];
     let isGameOver = false;
+    let guessHistory = [];
+
+    function updateHeaderBest() {
+      const bestEl = document.querySelector('.tabular-nums, #wordle-stat-best');
+      const stats = getStats();
+      if (bestEl) {
+        const pct = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+        bestEl.textContent = stats.wins + '/' + stats.played + ' (' + pct + '%) · Streak: ' + stats.currentStreak;
+      }
+    }
+    updateHeaderBest();
+
+    function updateSelectionVisuals() {
+      if (currentRow >= rows.length || isGameOver) return;
+      const activeCells = rows[currentRow].children;
+      for (let c = 0; c < 5; c++) {
+        const cell = activeCells[c];
+        if (c === selectedCol) {
+          cell.classList.add('ring-2', 'ring-[var(--accent)]', 'border-[var(--accent)]', 'scale-[1.03]');
+        } else {
+          cell.classList.remove('ring-2', 'ring-[var(--accent)]', 'scale-[1.03]');
+          if (!currentGuess[c]) {
+            cell.classList.remove('border-[var(--accent)]');
+          }
+        }
+      }
+    }
+
+    function setupCellClickListeners() {
+      rows.forEach((row, r) => {
+        Array.from(row.children).forEach((cell, c) => {
+          cell.style.cursor = 'pointer';
+          cell.onclick = (e) => {
+            e.preventDefault();
+            if (isGameOver) return;
+            if (r === currentRow) {
+              selectedCol = c;
+              updateSelectionVisuals();
+            } else if (r < currentRow) {
+              showToast('Row already submitted');
+            } else {
+              showToast('Complete row ' + (currentRow + 1) + ' first');
+            }
+          };
+        });
+      });
+    }
+
+    function startNewGame(forceDaily) {
+      if (typeof forceDaily === 'boolean') isDaily = forceDaily;
+      if (isDaily) {
+        const daily = getDailySeedWord();
+        secret = daily.word;
+      } else {
+        secret = WORDS[Math.floor(Math.random() * WORDS.length)];
+      }
+
+      currentRow = 0;
+      selectedCol = 0;
+      currentGuess = ['', '', '', '', ''];
+      isGameOver = false;
+      guessHistory = [];
+
+      rows.forEach(row => {
+        Array.from(row.children).forEach(cell => {
+          cell.textContent = '';
+          cell.className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase bg-[var(--bg)] text-[var(--ink)] border-[var(--rule)] transition-all';
+          cell.style.backgroundColor = '';
+          cell.style.borderColor = '';
+          cell.style.color = '';
+          cell.style.transform = '';
+          cell.classList.remove('ring-2', 'ring-[var(--accent)]', 'scale-[1.03]');
+        });
+      });
+
+      document.querySelectorAll('button').forEach(btn => {
+        const label = (btn.getAttribute('aria-label') || btn.textContent.trim()).toUpperCase();
+        if (/^[A-Z]$/.test(label)) {
+          btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }
+      });
+
+      removeModal();
+      setupCellClickListeners();
+      updateSelectionVisuals();
+    }
 
     function renderCurrent() {
       if (currentRow >= rows.length) return;
       const cells = rows[currentRow].children;
       for (let i = 0; i < 5; i++) {
         cells[i].textContent = currentGuess[i] || '';
+        if (currentGuess[i]) {
+          cells[i].classList.add('border-[var(--accent)]');
+        } else if (i !== selectedCol) {
+          cells[i].classList.remove('border-[var(--accent)]');
+        }
       }
     }
 
+    function showToast(msg) {
+      let toast = document.getElementById('wordle-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'wordle-toast';
+        toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-gray-900 text-white font-bold text-sm shadow-xl transition-all duration-300 pointer-events-none opacity-0';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => { if (toast) toast.style.opacity = '0'; }, 1800);
+    }
+
+    function shakeRow(rowIdx) {
+      const row = rows[rowIdx];
+      if (!row) return;
+      row.style.transform = 'translateX(6px)';
+      setTimeout(() => { row.style.transform = 'translateX(-6px)'; }, 80);
+      setTimeout(() => { row.style.transform = 'translateX(4px)'; }, 160);
+      setTimeout(() => { row.style.transform = 'translateX(0)'; }, 240);
+    }
+
+    function inputLetter(char) {
+      if (isGameOver || currentRow >= rows.length) return;
+      const upper = char.toUpperCase();
+      if (!/^[A-Z]$/.test(upper)) return;
+
+      currentGuess[selectedCol] = upper;
+      renderCurrent();
+
+      if (selectedCol < 4) {
+        selectedCol++;
+      }
+      updateSelectionVisuals();
+    }
+
+    function handleBackspace() {
+      if (isGameOver || currentRow >= rows.length) return;
+
+      if (currentGuess[selectedCol]) {
+        currentGuess[selectedCol] = '';
+      } else if (selectedCol > 0) {
+        selectedCol--;
+        currentGuess[selectedCol] = '';
+      }
+      renderCurrent();
+      updateSelectionVisuals();
+    }
+
+    function moveCursor(dir) {
+      if (isGameOver || currentRow >= rows.length) return;
+      if (dir === 'left') {
+        selectedCol = Math.max(0, selectedCol - 1);
+      } else if (dir === 'right') {
+        selectedCol = Math.min(4, selectedCol + 1);
+      }
+      updateSelectionVisuals();
+    }
+
     function submitGuess() {
-      if (currentGuess.length !== 5 || isGameOver) return;
+      if (isGameOver || currentRow >= rows.length) return;
+      const guessStr = currentGuess.join('');
+      if (guessStr.length < 5 || currentGuess.some(c => !c)) {
+        shakeRow(currentRow);
+        showToast('Must be 5 letters');
+        return;
+      }
+
+      const guess = guessStr;
       const cells = rows[currentRow].children;
-      const guess = currentGuess;
 
       for (let i = 0; i < 5; i++) {
-        const char = guess[i];
-        cells[i].className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase text-white shadow-sm';
-        if (char === secret[i]) {
-          cells[i].style.backgroundColor = '#059669';
-          cells[i].style.borderColor = '#047857';
-        } else if (secret.includes(char)) {
-          cells[i].style.backgroundColor = '#d97706';
-          cells[i].style.borderColor = '#b45309';
-        } else {
-          cells[i].style.backgroundColor = '#4b5563';
-          cells[i].style.borderColor = '#374151';
+        cells[i].classList.remove('ring-2', 'ring-[var(--accent)]', 'scale-[1.03]');
+        cells[i].style.cursor = 'default';
+      }
+
+      const secretArr = secret.split('');
+      const guessArr = guess.split('');
+      const statuses = Array(5).fill('absent');
+      const letterCounts = {};
+
+      for (const ch of secretArr) {
+        letterCounts[ch] = (letterCounts[ch] || 0) + 1;
+      }
+
+      // Pass 1: Exact matches (Green)
+      for (let i = 0; i < 5; i++) {
+        if (guessArr[i] === secretArr[i]) {
+          statuses[i] = 'correct';
+          letterCounts[guessArr[i]]--;
         }
-        const keyBtn = Array.from(document.querySelectorAll('[data-key], button')).find(b => (b.getAttribute('data-key') || b.textContent.trim()).toUpperCase() === char);
-        if (keyBtn) {
-          if (char === secret[i]) {
-            keyBtn.style.backgroundColor = '#059669';
-            keyBtn.style.color = '#ffffff';
-          } else if (secret.includes(char) && keyBtn.style.backgroundColor !== '#059669') {
-            keyBtn.style.backgroundColor = '#d97706';
-            keyBtn.style.color = '#ffffff';
-          } else if (!keyBtn.style.backgroundColor) {
-            keyBtn.style.backgroundColor = '#4b5563';
-            keyBtn.style.color = '#ffffff';
+      }
+
+      // Pass 2: Partial matches (Yellow)
+      for (let i = 0; i < 5; i++) {
+        if (statuses[i] !== 'correct') {
+          const ch = guessArr[i];
+          if (letterCounts[ch] && letterCounts[ch] > 0) {
+            statuses[i] = 'present';
+            letterCounts[ch]--;
           }
         }
       }
 
-      if (guess === secret) {
-        isGameOver = true;
-        setTimeout(() => alert('Brilliant! You guessed the word!'), 200);
-        return;
+      guessHistory.push({ guess: guess, statuses: statuses });
+
+      for (let i = 0; i < 5; i++) {
+        const cell = cells[i];
+        const char = guess[i];
+        const status = statuses[i];
+
+        setTimeout(() => {
+          cell.style.transform = 'rotateX(90deg)';
+          setTimeout(() => {
+            cell.className = 'grid aspect-square place-items-center rounded-lg border-2 text-2xl font-extrabold uppercase text-white shadow-sm transition-transform';
+            if (status === 'correct') {
+              cell.style.backgroundColor = '#059669';
+              cell.style.borderColor = '#047857';
+            } else if (status === 'present') {
+              cell.style.backgroundColor = '#d97706';
+              cell.style.borderColor = '#b45309';
+            } else {
+              cell.style.backgroundColor = '#4b5563';
+              cell.style.borderColor = '#374151';
+            }
+            cell.style.transform = 'rotateX(0deg)';
+          }, 120);
+        }, i * 100);
+
+        const keyBtn = Array.from(document.querySelectorAll('button')).find(b => (b.getAttribute('aria-label') || b.textContent.trim()).toUpperCase() === char);
+        if (keyBtn) {
+          setTimeout(() => {
+            if (status === 'correct') {
+              keyBtn.style.backgroundColor = '#059669';
+              keyBtn.style.color = '#ffffff';
+              keyBtn.style.borderColor = '#047857';
+            } else if (status === 'present' && keyBtn.style.backgroundColor !== 'rgb(5, 150, 105)') {
+              keyBtn.style.backgroundColor = '#d97706';
+              keyBtn.style.color = '#ffffff';
+              keyBtn.style.borderColor = '#b45309';
+            } else if (!keyBtn.style.backgroundColor) {
+              keyBtn.style.backgroundColor = '#374151';
+              keyBtn.style.color = '#9ca3af';
+              keyBtn.style.borderColor = '#1f2937';
+            }
+          }, 5 * 100);
+        }
       }
 
+      const won = (guess === secret);
       currentRow++;
-      currentGuess = '';
-      if (currentRow >= rows.length) {
-        isGameOver = true;
-        setTimeout(() => alert(`Game Over! The word was ${secret}`), 200);
+      currentGuess = ['', '', '', '', ''];
+      selectedCol = 0;
+
+      if (currentRow < rows.length && !won) {
+        updateSelectionVisuals();
       }
+
+      setTimeout(() => {
+        if (won) {
+          isGameOver = true;
+          saveStats(true, currentRow);
+          showGameOverModal(true, currentRow, secret);
+        } else if (currentRow >= rows.length) {
+          isGameOver = true;
+          saveStats(false, currentRow);
+          showGameOverModal(false, currentRow, secret);
+        }
+      }, 5 * 100 + 200);
     }
 
-    window.addEventListener('keydown', (e) => {
-      if (isGameOver) return;
-      if (/^[a-zA-Z]$/.test(e.key) && currentGuess.length < 5) {
-        currentGuess += e.key.toUpperCase();
-        renderCurrent();
-      } else if (e.key === 'Backspace') {
-        currentGuess = currentGuess.slice(0, -1);
-        renderCurrent();
-      } else if (e.key === 'Enter') {
-        submitGuess();
+    function removeModal() {
+      const m = document.getElementById('wordle-modal-overlay');
+      if (m) m.remove();
+    }
+
+    function showGameOverModal(won, tries, solution) {
+      removeModal();
+      const stats = getStats();
+      const emojis = guessHistory.map(g => {
+        return g.statuses.map(st => st === 'correct' ? '🟩' : (st === 'present' ? '🟨' : '⬛')).join('');
+      }).join('\n');
+
+      const modal = document.createElement('div');
+      modal.id = 'wordle-modal-overlay';
+      modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm';
+      modal.innerHTML = `
+        <div class="w-full max-w-sm rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-2xl text-center space-y-4 font-sans text-[var(--ink)]">
+          <div class="text-3xl">${won ? '🏆' : '💔'}</div>
+          <h3 class="text-xl font-bold">${won ? (tries === 1 ? 'Genius!' : tries === 2 ? 'Magnificent!' : tries <= 4 ? 'Great Job!' : 'Phew!') : 'Word Not Found!'}</h3>
+          <p class="text-xs text-[var(--muted)]">${won ? `Solved in <strong class="text-[var(--ink)]">${tries}/6</strong> tries!` : `The word was: <strong class="text-xl font-black text-rose-500 block mt-1">${solution}</strong>`}</p>
+
+          <div class="grid grid-cols-4 gap-2 py-3 border-y border-[var(--rule)]">
+            <div>
+              <div class="text-2xl font-black">${stats.played}</div>
+              <div class="text-[10px] uppercase font-semibold text-[var(--muted)]">Played</div>
+            </div>
+            <div>
+              <div class="text-2xl font-black">${stats.played ? Math.round((stats.wins / stats.played) * 100) : 0}%</div>
+              <div class="text-[10px] uppercase font-semibold text-[var(--muted)]">Win %</div>
+            </div>
+            <div>
+              <div class="text-2xl font-black">${stats.currentStreak}</div>
+              <div class="text-[10px] uppercase font-semibold text-[var(--muted)]">Streak</div>
+            </div>
+            <div>
+              <div class="text-2xl font-black">${stats.maxStreak}</div>
+              <div class="text-[10px] uppercase font-semibold text-[var(--muted)]">Max</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-2">
+            <button id="wordle-share-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>📋</span> Share Score
+            </button>
+            <button id="wordle-again-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:opacity-90 shadow-sm transition-all active:scale-95 cursor-pointer">
+              Play Again
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.querySelector('#wordle-again-btn').onclick = () => {
+        startNewGame(false);
+      };
+
+      modal.querySelector('#wordle-share-btn').onclick = (e) => {
+        const shareText = `Hivly Wordle ${won ? tries : 'X'}/6\n\n${emojis}\n\nhttps://hivly.live/game/wordle/`;
+        navigator.clipboard.writeText(shareText).then(() => {
+          e.currentTarget.textContent = 'Copied! ✓';
+          setTimeout(() => { e.currentTarget.innerHTML = '<span>📋</span> Share Score'; }, 2000);
+        });
+      };
+    }
+
+    // Attach Click Listeners to On-Screen Buttons
+    document.querySelectorAll('button').forEach(btn => {
+      const label = (btn.getAttribute('aria-label') || btn.textContent.trim()).toUpperCase();
+      if (/^[A-Z]$/.test(label)) {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          inputLetter(label);
+        };
+      } else if (label === 'ENTER' || btn.querySelector('svg.lucide-corner-down-left')) {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          submitGuess();
+        };
+      } else if (label === 'BACKSPACE' || btn.querySelector('svg.lucide-delete')) {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          handleBackspace();
+        };
+      } else if (label.includes('NEW') || btn.querySelector('svg.lucide-rotate-ccw')) {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          startNewGame(false);
+        };
       }
     });
+
+    // Physical Keyboard Listener
+    window.addEventListener('keydown', (e) => {
+      if (isGameOver) return;
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        inputLetter(e.key);
+      } else if (e.key === 'Backspace') {
+        handleBackspace();
+      } else if (e.key === 'Enter') {
+        submitGuess();
+      } else if (e.key === 'ArrowLeft') {
+        moveCursor('left');
+      } else if (e.key === 'ArrowRight') {
+        moveCursor('right');
+      }
+    });
+
+    startNewGame();
   }
+
 
   // Auto-init on DOMContentLoaded or immediate
   if (document.readyState === 'loading') {
