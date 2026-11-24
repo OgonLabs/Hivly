@@ -27,6 +27,7 @@ export function Hero() {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
   const { tools, workspaces } = useMemo(() => {
@@ -47,8 +48,16 @@ export function Hero() {
   }, [query]);
 
   useEffect(() => {
-    if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (dropdownRef.current && activeItemRef.current) {
+      const container = dropdownRef.current;
+      const item = activeItemRef.current;
+      const itemTop = item.offsetTop;
+      const itemBottom = itemTop + item.offsetHeight;
+      if (itemTop < container.scrollTop) {
+        container.scrollTop = itemTop;
+      } else if (itemBottom > container.scrollTop + container.clientHeight) {
+        container.scrollTop = itemBottom - container.clientHeight;
+      }
     }
   }, [active]);
 
@@ -173,7 +182,10 @@ export function Hero() {
 
           {/* Live Search dropdown */}
           {showPanel && (
-            <div className="rise custom-scrollbar overscroll-contain absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/10 dark:bg-stone-900">
+            <div
+              ref={dropdownRef}
+              className="rise custom-scrollbar overscroll-contain absolute left-0 right-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/10 dark:bg-stone-900"
+            >
               {flatItems.length === 0 ? (
                 <div className="p-6 text-center text-sm text-stone-500">
                   No tools found matching "{query}". Try another keyword or browse below.

@@ -898,7 +898,10 @@ function withSecurityHeaders(response) {
   newHeaders.set('X-Content-Type-Options', 'nosniff');
   newHeaders.set('X-Frame-Options', 'SAMEORIGIN');
   newHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+  newHeaders.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
+  newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
+  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -910,8 +913,7 @@ export default {
   async fetch(request, env) {
     try {
       const resp = await this.handleFetch(request, env);
-      const withSec = withSecurityHeaders(resp);
-      return injectWebAnalytics(withSec, request);
+      return withSecurityHeaders(resp);
     } catch (err) {
       return withSecurityHeaders(new Response('500 Internal Server Error', { status: 500 }));
     }
@@ -1071,7 +1073,17 @@ export default {
       }
     }
 
-    // 2. Robots.txt and Sitemaps routing (Single Domain)
+    // 2. Robots.txt, Security.txt and Sitemaps routing (Single Domain)
+    if (pathname === '/.well-known/security.txt') {
+      const secText = "Contact: https://hivly.live/contact/\nExpires: 2027-12-31T23:59:59.000Z\nPreferred-Languages: en\nCanonical: https://hivly.live/.well-known/security.txt\nPolicy: https://hivly.live/proof/\n";
+      return new Response(secText, {
+        status: 200,
+        headers: withSecurityHeaders({
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400'
+        })
+      });
+    }
     if (pathname === '/robots.txt') {
       return env.ASSETS.fetch(new Request(new URL('/robots.txt', request.url), request));
     }

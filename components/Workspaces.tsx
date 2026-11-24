@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Pin } from "lucide-react";
 import { categories, workspaces, getToolsByWorkspace, type CategoryId, type Workspace } from "@/lib/catalog";
@@ -21,7 +21,7 @@ function WorkspaceCard({
   }, [w.slug]);
 
   return (
-    <div
+    <article
       className={cn(
         "group relative flex flex-col rounded-2xl border border-stone-200 bg-white p-5 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-honey-600/10 dark:border-white/10 dark:bg-stone-900/60",
         hueStyles[w.cat]?.ring || "hover:border-honey-300",
@@ -78,7 +78,7 @@ function WorkspaceCard({
           ))}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -91,6 +91,7 @@ export function Workspaces({
 }) {
   const [cat, setCat] = useState<CategoryId | "all">("all");
   const [sort, setSort] = useState<"default" | "tools" | "az">("default");
+  const tabListRef = useRef<HTMLDivElement>(null);
 
   const list = useMemo(() => {
     let l = workspaces.filter((w) => cat === "all" || w.cat === cat);
@@ -135,6 +136,7 @@ export function Workspaces({
       {/* Category Tabs & Sorting Controls */}
       <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div
+          ref={tabListRef}
           className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none overscroll-contain lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
           style={{ WebkitOverflowScrolling: "touch" }}
           role="tablist"
@@ -149,7 +151,12 @@ export function Workspaces({
               aria-selected={cat === c.id}
               onClick={(e) => {
                 setCat(c.id);
-                e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+                const btn = e.currentTarget;
+                const container = tabListRef.current;
+                if (container) {
+                  const left = btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2;
+                  container.scrollTo({ left, behavior: "smooth" });
+                }
               }}
               className={cn(
                 "flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition",

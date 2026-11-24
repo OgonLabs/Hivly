@@ -9,14 +9,22 @@ if (!fs.existsSync(outDir)) {
   process.exit(1);
 }
 
-// 1. Copy _astro, css, js into out/
-['_astro', 'css'].forEach((dir) => {
-  const src = path.join(distDir, dir);
-  const dest = path.join(outDir, dir);
-  if (fs.existsSync(src)) {
-    fs.cpSync(src, dest, { recursive: true });
+// 1. Copy _astro and js into out/, and copy static stylesheet files from dist/css/ into out/css/
+const astroSrc = path.join(distDir, '_astro');
+if (fs.existsSync(astroSrc)) {
+  fs.cpSync(astroSrc, path.join(outDir, '_astro'), { recursive: true });
+}
+
+const cssSrc = path.join(distDir, 'css');
+if (fs.existsSync(cssSrc)) {
+  const cssDest = path.join(outDir, 'css');
+  if (!fs.existsSync(cssDest)) fs.mkdirSync(cssDest, { recursive: true });
+  for (const f of fs.readdirSync(cssSrc)) {
+    if (f.endsWith('.css')) {
+      fs.copyFileSync(path.join(cssSrc, f), path.join(cssDest, f));
+    }
   }
-});
+}
 
 // Merge js directory
 fs.cpSync(path.join(distDir, 'js'), path.join(outDir, 'js'), { recursive: true });

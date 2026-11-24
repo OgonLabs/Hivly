@@ -18,6 +18,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const resultsContainerRef = useRef<HTMLDivElement>(null);
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
   const { tools, workspaces } = useMemo(() => {
@@ -51,8 +52,16 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   }, [query]);
 
   useEffect(() => {
-    if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (resultsContainerRef.current && activeItemRef.current) {
+      const container = resultsContainerRef.current;
+      const item = activeItemRef.current;
+      const itemTop = item.offsetTop;
+      const itemBottom = itemTop + item.offsetHeight;
+      if (itemTop < container.scrollTop) {
+        container.scrollTop = itemTop;
+      } else if (itemBottom > container.scrollTop + container.clientHeight) {
+        container.scrollTop = itemBottom - container.clientHeight;
+      }
     }
   }, [activeIndex]);
 
@@ -107,7 +116,10 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         </div>
 
         {/* Results area */}
-        <div className="max-h-[60vh] overflow-y-auto p-2 custom-scrollbar overscroll-contain">
+        <div
+          ref={resultsContainerRef}
+          className="max-h-[60vh] overflow-y-auto p-2 custom-scrollbar overscroll-contain"
+        >
           {query.trim().length === 0 ? (
             <div className="p-6 text-center text-sm text-stone-500">
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-honey-500 opacity-80" />

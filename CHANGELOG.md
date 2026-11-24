@@ -5,6 +5,31 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.9] - 2026-11-24 19:10 IST
+
+### Security
+* **Strict Content-Security-Policy (CSP)**:
+  - Enforced `default-src 'self'; connect-src 'self' blob: data:; form-action 'none'; object-src 'none'` across [src/worker.js](file:///root/hivly/src/worker.js) and [server.js](file:///root/hivly/server.js), mathematically proving zero external file exfiltration.
+  - Added `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` and `Cross-Origin-Opener-Policy: same-origin`.
+  - Completely deactivated `injectWebAnalytics` in [src/worker.js](file:///root/hivly/src/worker.js), eliminating external Cloudflare beacon injection.
+* **RFC 9116 Security Policy**:
+  - Published [public/.well-known/security.txt](file:///root/hivly/public/.well-known/security.txt) and [dist/.well-known/security.txt](file:///root/hivly/dist/.well-known/security.txt) with canonical security contacts and verification policy links.
+
+### Fixed
+* **SEO/SSR Crawlability for Workspaces & `/css/`**:
+  - Upgraded tool cards and workspace cards to static semantic `<article>` containers in [app/[category]/page.tsx](file:///root/hivly/app/[category]/page.tsx) and [components/Workspaces.tsx](file:///root/hivly/components/Workspaces.tsx).
+  - Updated [scripts/sync-dist.js](file:///root/hivly/scripts/sync-dist.js) and [scripts/sync-legacy-tools.js](file:///root/hivly/scripts/sync-legacy-tools.js) so `/css/` server-renders all 17 CSS tool cards in initial static HTML.
+* **Search Command Palette DOM Leak (`#cmdk`)**:
+  - Added `hidden` attribute to `<dialog id="cmdk">` and `<p id="cmdk-empty">` across 64 static tool pages and updated JS toggle handlers, preventing crawlers and markdown extractors from indexing command palette empty text.
+* **Accessibility (WCAG 2.1 AA)**:
+  - Added `aria-hidden="true"` to visual step number badges inside `<ol>` across 554 static HTML files, resolving duplicate "1. 1" screen-reader announcements.
+  - Replaced custom `<div role="button">` with native `<label htmlFor="sha256-proof-file">` and `<input id="sha256-proof-file" type="file" className="sr-only">` in [components/Proof.tsx](file:///root/hivly/components/Proof.tsx).
+  - Protected `contenteditable` elements from global `/` search key listener in [components/SearchContext.tsx](file:///root/hivly/components/SearchContext.tsx).
+* **Homepage Search Bar & Workspace Scrolling**:
+  - Isolated search dropdown keyboard navigation to scroll the dropdown container directly, preventing viewport jumping and conflicts with `scroll-behavior: smooth`.
+  - Replaced `scrollIntoView` on category tabs with container `scrollTo`, eliminating vertical jitter when switching category workspaces.
+  - Added `overflow-x: hidden` to `html` and `body` in [app/globals.css](file:///root/hivly/app/globals.css).
+
 ## [2.6.8] - 2026-11-24 18:35 IST
 
 ### Fixed

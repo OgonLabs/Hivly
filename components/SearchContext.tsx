@@ -23,9 +23,10 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const isInput = /input|textarea|select/i.test(
-        (e.target as HTMLElement)?.tagName || "",
-      );
+      const el = e.target as HTMLElement | null;
+      const isInput =
+        /input|textarea|select/i.test(el?.tagName || "") ||
+        Boolean(el?.isContentEditable);
       if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !isInput)) {
         e.preventDefault();
         setIsOpen((open) => !open);

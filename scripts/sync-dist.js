@@ -29,6 +29,7 @@ for (const item of cmdk) {
 }
 workspaces.add('resonance');
 workspaces.add('brand');
+workspaces.add('css');
 
 for (const ws of workspaces) {
   const src = path.join(outDir, ws, 'index.html');

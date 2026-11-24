@@ -164,6 +164,10 @@ assert.equal(homeRes.headers['x-frame-options'], 'SAMEORIGIN', 'Security header 
 assert.equal(homeRes.headers['access-control-allow-origin'], '*', 'CORS header must be present');
 assert.ok(homeRes.headers['referrer-policy'], 'Referrer-Policy header must be present');
 assert.ok(homeRes.headers['permissions-policy'], 'Permissions-Policy header must be present');
+assert.ok(homeRes.headers['content-security-policy'], 'Homepage must include Content-Security-Policy');
+assert.ok(homeRes.headers['content-security-policy'].includes("connect-src 'self'"), 'CSP must restrict connect-src to self');
+assert.ok(homeRes.headers['content-security-policy'].includes("form-action 'none'"), 'CSP must restrict form-action to none');
+assert.ok(homeRes.headers['strict-transport-security'], 'HSTS must be enabled');
 
 const optRes = await makeRequest('/', 'OPTIONS');
 assert.equal(optRes.statusCode, 204, 'OPTIONS preflight must return HTTP 204');
@@ -202,6 +206,10 @@ assert.equal(badUriRes.headers['x-content-type-options'], 'nosniff', '400 respon
 const traversalRes = await makeRequest('/../../../etc/passwd');
 assert.ok([403, 404].includes(traversalRes.statusCode), 'Path traversal must be rejected with 403 or 404');
 assert.equal(traversalRes.headers['x-content-type-options'], 'nosniff', 'Error responses must carry security headers');
+
+const secTxtRes = await makeRequest('/.well-known/security.txt');
+assert.equal(secTxtRes.statusCode, 200, 'Security.txt must return HTTP 200');
+assert.ok(secTxtRes.body.includes('Contact: https://hivly.live/contact/'), 'Security.txt must contain Contact');
 
 console.log('   ✓ Server HTTP 200, 204, 301, 400, 403/404, POST /api/contact, and security headers verified.');
 

@@ -56,7 +56,8 @@ function ProofDemo() {
 
   return (
     <div className="rounded-3xl border border-stone-200 bg-white p-4 shadow-xl shadow-honey-600/5 dark:border-white/10 dark:bg-stone-900/60">
-      <div
+      <label
+        htmlFor="sha256-proof-file"
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);
@@ -65,14 +66,10 @@ function ProofDemo() {
         onDrop={(e) => {
           e.preventDefault();
           setOver(false);
-          run(e.dataTransfer.files[0]);
+          if (e.dataTransfer.files?.[0]) {
+            run(e.dataTransfer.files[0]);
+          }
         }}
-        onClick={() => inputRef.current?.click()}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) =>
-          (e.key === "Enter" || e.key === " ") && inputRef.current?.click()
-        }
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition",
           over
@@ -88,12 +85,13 @@ function ProofDemo() {
           We will compute its SHA-256 instantly on your device.
         </p>
         <input
+          id="sha256-proof-file"
           ref={inputRef}
           type="file"
-          className="hidden"
+          className="sr-only"
           onChange={(e) => run(e.target.files?.[0])}
         />
-      </div>
+      </label>
 
       {state && (
         <div className="rise mt-4 space-y-3 rounded-2xl bg-stone-50 p-4 dark:bg-white/[0.03]">

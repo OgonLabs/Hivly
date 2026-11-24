@@ -157,6 +157,9 @@ export function getToolsByWorkspace(slug: string): ToolItem[] {
   return ALL_TOOLS.filter((t) => {
     if (t.t === "page") return false;
     const parts = t.url.split("/").filter(Boolean);
+    if (slug === "css") {
+      return parts[0] === "css" || (parts[0] === "dev" && (t.url.includes("css-") || t.url.includes("glassmorphism")));
+    }
     return parts[0] === slug;
   });
 }
