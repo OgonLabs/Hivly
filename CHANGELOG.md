@@ -5,6 +5,18 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.0] - 2026-11-24 08:57 IST
+
+### Added
+* **Next.js Static Export (SSG) App Router Migration**:
+  - Implemented Next.js 16 (`output: 'export'`) App Router architecture with React 19, TypeScript, and Tailwind CSS v4 on `feature/nextjs-ssg-migration`.
+  - Built typed catalog engine (`lib/catalog.ts`) indexing 870 tools and 34 workspaces with client-side fuzzy search scoring.
+  - Built modern React UI suite: sticky `Header`, `Hero` with live tools search, `Workspaces` category grid with local pinning, `LocalTools` private notes and task board, `Proof` SHA-256 verifier, `FAQ` accordion, and global `SearchModal` (`⌘K` / `/` shortcut).
+  - Dynamic SSG workspace hubs (`app/[category]/page.tsx`) prerendering 33 workspace hubs via `generateStaticParams()`.
+  - Master tools directory (`app/tools/page.tsx`) with instant search and category filters.
+  - Static informational routes: `/about/`, `/proof/`, `/privacy/`, `/terms/`, `/contact/`.
+  - Automated sync and URL verification pipeline (`scripts/sync-legacy-tools.js`) merging 904 tool subdirectories into `out/` with 100% URL parity (822/822 canonical URLs verified, 0 missing).
+
 ## [2.5.1] - 2026-11-23 18:15 IST
 
 ### Fixed

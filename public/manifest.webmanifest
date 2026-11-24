@@ -1,0 +1,13 @@
+{
+  "name": "Hivly",
+  "short_name": "Hivly",
+  "description": "A hive of small, sharp tools for everyday file work.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f1e9",
+  "theme_color": "#241f1c",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
