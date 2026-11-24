@@ -86,6 +86,22 @@
       return;
     }
 
+    if (setupRotateAndFlipTool(path)) {
+      return;
+    }
+
+    if (setupConvertImageTool(path)) {
+      return;
+    }
+
+    if (setupResizeImageTool(path)) {
+      return;
+    }
+
+    if (setupCropperStudio(path)) {
+      return;
+    }
+
     // 2. Upload-Based Image & Video Tools
     setupSliders();
     setupDropZones();
@@ -2703,6 +2719,1147 @@
         downloadBlob(blob, `${currentFileName}-upscaled-${currentScale}x.${ext}`);
       }, mime, q);
     });
+
+    return true;
+  }
+
+
+
+  // ============================================================
+  // 1. ROTATE & FLIP TOOL STUDIO (/image/rotate-image/, /image/flip-image/)
+  // ============================================================
+  function setupRotateAndFlipTool(path) {
+    if (!path.includes('rotate-image') && !path.includes('flip-image')) return false;
+
+    const section = document.querySelector('section[aria-label*="Rotate"], section[aria-label*="Flip"], main');
+    if (!section) return false;
+
+    let rotationBase = 0;
+    let rotationFine = 0;
+    let flipH = 1;
+    let flipV = 1;
+    let currentImg = null;
+    let currentFile = null;
+    let currentFileName = 'image';
+
+    // Hook existing SSR buttons
+    const allButtons = Array.from(section.querySelectorAll('button'));
+    const btnRotLeft = allButtons.find(b => b.textContent.includes('Rotate left'));
+    const btnRotRight = allButtons.find(b => b.textContent.includes('Rotate right'));
+    const btn180 = allButtons.find(b => b.textContent.includes('180°'));
+    const btnFlipH = allButtons.find(b => b.textContent.includes('Flip horizontal'));
+    const btnFlipV = allButtons.find(b => b.textContent.includes('Flip vertical'));
+    const sliderFine = section.querySelector('#fine, input[type="range"]');
+    const spanRotation = Array.from(section.querySelectorAll('span.font-mono')).find(s => s.textContent.includes('°'));
+    const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.className = 'sr-only';
+      document.body.appendChild(fileInput);
+    }
+
+    // Add Try Sample Image button into dropZone if not present
+    if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
+      const sampleBtn = document.createElement('button');
+      sampleBtn.type = 'button';
+      sampleBtn.className = 'try-sample-btn mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-deep)] shadow-sm';
+      sampleBtn.innerHTML = '⚡ Try Sample Image';
+      sampleBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        loadSampleImage();
+      };
+      dropZone.appendChild(sampleBtn);
+    }
+
+    // Results container
+    let resultsWrap = document.getElementById('rot-results-wrap');
+    if (!resultsWrap) {
+      resultsWrap = document.createElement('div');
+      resultsWrap.id = 'rot-results-wrap';
+      resultsWrap.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden';
+      resultsWrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4 mb-4">
+          <div>
+            <h3 class="font-bold text-base text-[var(--ink)]">Live Preview & Export</h3>
+            <p id="rot-dim-readout" class="text-xs text-[var(--muted)] font-mono">Original: -- | Rotated: --</p>
+          </div>
+          <button id="rot-download-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5">
+            Download Transformed Image
+          </button>
+        </div>
+        <div class="flex items-center justify-center bg-[var(--bg)] p-4 rounded-xl border border-[var(--rule)] overflow-hidden">
+          <canvas id="rot-preview-canvas" class="max-w-full max-h-[420px] object-contain shadow-sm rounded-lg"></canvas>
+        </div>
+      `;
+      if (dropZone && dropZone.parentElement) {
+        dropZone.parentElement.appendChild(resultsWrap);
+      } else {
+        section.appendChild(resultsWrap);
+      }
+    }
+
+    const previewCanvas = resultsWrap.querySelector('#rot-preview-canvas');
+    const dimReadout = resultsWrap.querySelector('#rot-dim-readout');
+    const dlBtn = resultsWrap.querySelector('#rot-download-btn');
+
+    function updatePreview() {
+      const totalAngle = (rotationBase + rotationFine) % 360;
+      if (spanRotation) {
+        spanRotation.textContent = totalAngle + '°';
+      }
+      if (sliderFine) {
+        const parentLabel = sliderFine.closest('label');
+        if (parentLabel) {
+          const degSpan = parentLabel.querySelector('span.font-mono');
+          if (degSpan) degSpan.textContent = rotationFine + '°';
+        }
+      }
+
+      if (btnFlipH) {
+        if (flipH < 0) {
+          btnFlipH.classList.add('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+          btnFlipH.setAttribute('aria-pressed', 'true');
+        } else {
+          btnFlipH.classList.remove('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+          btnFlipH.setAttribute('aria-pressed', 'false');
+        }
+      }
+
+      if (btnFlipV) {
+        if (flipV < 0) {
+          btnFlipV.classList.add('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+          btnFlipV.setAttribute('aria-pressed', 'true');
+        } else {
+          btnFlipV.classList.remove('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+          btnFlipV.setAttribute('aria-pressed', 'false');
+        }
+      }
+
+      if (!currentImg) return;
+      resultsWrap.classList.remove('hidden');
+
+      const rad = (totalAngle * Math.PI) / 180;
+      const absCos = Math.abs(Math.cos(rad));
+      const absSin = Math.abs(Math.sin(rad));
+      const outW = Math.max(1, Math.round(currentImg.width * absCos + currentImg.height * absSin));
+      const outH = Math.max(1, Math.round(currentImg.width * absSin + currentImg.height * absCos));
+
+      previewCanvas.width = outW;
+      previewCanvas.height = outH;
+      const ctx = previewCanvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, outW, outH);
+      ctx.save();
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate(rad);
+      ctx.scale(flipH, flipV);
+      ctx.drawImage(currentImg, -currentImg.width / 2, -currentImg.height / 2);
+      ctx.restore();
+
+      dimReadout.textContent = `Original: ${currentImg.width}×${currentImg.height} | Output: ${outW}×${outH} (${totalAngle}°, FlipH: ${flipH<0?'Yes':'No'}, FlipV: ${flipV<0?'Yes':'No'})`;
+    }
+
+    if (btnRotLeft) {
+      btnRotLeft.onclick = (e) => { e.preventDefault(); rotationBase = (rotationBase - 90) % 360; updatePreview(); };
+    }
+    if (btnRotRight) {
+      btnRotRight.onclick = (e) => { e.preventDefault(); rotationBase = (rotationBase + 90) % 360; updatePreview(); };
+    }
+    if (btn180) {
+      btn180.onclick = (e) => { e.preventDefault(); rotationBase = (rotationBase + 180) % 360; updatePreview(); };
+    }
+    if (btnFlipH) {
+      btnFlipH.onclick = (e) => { e.preventDefault(); flipH = flipH * -1; updatePreview(); };
+    }
+    if (btnFlipV) {
+      btnFlipV.onclick = (e) => { e.preventDefault(); flipV = flipV * -1; updatePreview(); };
+    }
+    if (sliderFine) {
+      sliderFine.oninput = (e) => { rotationFine = parseInt(e.target.value, 10) || 0; updatePreview(); };
+    }
+
+    function handleImageFile(file) {
+      currentFile = file;
+      currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          updatePreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSampleImage() {
+      const c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 400;
+      const ctx = c.getContext('2d');
+      // Gradient background
+      const grad = ctx.createLinearGradient(0, 0, 640, 400);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 640, 400);
+
+      // Grid pattern
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 640; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 400); ctx.stroke();
+      }
+      for (let y = 0; y < 400; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(640, y); ctx.stroke();
+      }
+
+      // Compass / Direction Badge
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(320, 180, 80, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲ TOP', 320, 192);
+
+      ctx.font = 'bold 18px monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('HIVLY ROTATE & FLIP STUDIO (640 × 400)', 320, 320);
+
+      const dataUrl = c.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        currentImg = img;
+        currentFileName = 'sample-orientation';
+        updatePreview();
+      };
+      img.src = dataUrl;
+    }
+
+    if (dropZone) {
+      dropZone.style.cursor = 'pointer';
+      dropZone.onclick = (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        fileInput.click();
+      };
+      const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
+      if (chooseBtn) {
+        chooseBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          fileInput.click();
+        };
+      }
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent, #f59e0b)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '';
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          handleImageFile(e.dataTransfer.files[0]);
+        }
+      };
+    }
+
+    fileInput.onchange = () => {
+      if (fileInput.files && fileInput.files.length) {
+        handleImageFile(fileInput.files[0]);
+      }
+    };
+
+    dlBtn.onclick = () => {
+      previewCanvas.toBlob(blob => {
+        if (!blob) return;
+        const totalAngle = (rotationBase + rotationFine) % 360;
+        downloadBlob(blob, `${currentFileName}-rot${totalAngle}${flipH<0?'-fliph':''}${flipV<0?'-flipv':''}.png`);
+      }, 'image/png');
+    };
+
+    return true;
+  }
+
+  // ============================================================
+  // 2. CONVERT IMAGE TOOL STUDIO (/image/convert-image/)
+  // ============================================================
+  function setupConvertImageTool(path) {
+    if (!path.includes('convert-image') && !path.includes('heic-to-jpg')) return false;
+
+    const section = document.querySelector('section[aria-label*="Converter"], main');
+    if (!section) return false;
+
+    let targetFormat = 'webp';
+    let targetMime = 'image/webp';
+    let quality = 0.88;
+    let loadedItems = [];
+
+    const allButtons = Array.from(section.querySelectorAll('button'));
+    const fmtButtons = allButtons.filter(b => {
+      const txt = b.textContent.toLowerCase();
+      return txt.includes('webp') || txt.includes('jpg') || txt.includes('png') || txt.includes('avif');
+    });
+
+    const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+    if (fileInput) fileInput.multiple = true;
+
+    // Quality slider
+    let qSlider = section.querySelector('#quality, input[type="range"]');
+    if (qSlider) {
+      qSlider.oninput = (e) => {
+        quality = (parseInt(e.target.value, 10) || 85) / 100;
+        const qLabel = qSlider.closest('div')?.querySelector('span.font-mono');
+        if (qLabel) qLabel.textContent = Math.round(quality * 100) + '%';
+        reprocessConversions();
+      };
+    }
+
+    // Add Try Sample button
+    if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
+      const sampleBtn = document.createElement('button');
+      sampleBtn.type = 'button';
+      sampleBtn.className = 'try-sample-btn mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-deep)] shadow-sm';
+      sampleBtn.innerHTML = '⚡ Try Sample Image';
+      sampleBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        loadSampleImage();
+      };
+      dropZone.appendChild(sampleBtn);
+    }
+
+    // Results container
+    let resultsWrap = document.getElementById('conv-results-wrap');
+    if (!resultsWrap) {
+      resultsWrap = document.createElement('div');
+      resultsWrap.id = 'conv-results-wrap';
+      resultsWrap.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-4';
+      if (dropZone && dropZone.parentElement) {
+        dropZone.parentElement.appendChild(resultsWrap);
+      } else {
+        section.appendChild(resultsWrap);
+      }
+    }
+
+    function selectFormat(fmt, clickedBtn) {
+      targetFormat = fmt;
+      if (fmt === 'webp') targetMime = 'image/webp';
+      else if (fmt === 'jpg' || fmt === 'jpeg') targetMime = 'image/jpeg';
+      else if (fmt === 'png') targetMime = 'image/png';
+      else if (fmt === 'avif') targetMime = 'image/avif';
+
+      fmtButtons.forEach(b => {
+        b.classList.remove('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+        b.classList.add('border-[var(--rule)]');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      if (clickedBtn) {
+        clickedBtn.classList.add('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+        clickedBtn.classList.remove('border-[var(--rule)]');
+        clickedBtn.setAttribute('aria-pressed', 'true');
+      }
+
+      reprocessConversions();
+    }
+
+    fmtButtons.forEach(b => {
+      const txt = b.textContent.toLowerCase();
+      b.onclick = (e) => {
+        e.preventDefault();
+        if (txt.includes('webp')) selectFormat('webp', b);
+        else if (txt.includes('jpg')) selectFormat('jpg', b);
+        else if (txt.includes('png')) selectFormat('png', b);
+        else if (txt.includes('avif')) selectFormat('avif', b);
+      };
+    });
+
+    async function reprocessConversions() {
+      if (!loadedItems.length) return;
+      resultsWrap.classList.remove('hidden');
+      resultsWrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+          <div>
+            <h3 class="font-bold text-base text-[var(--ink)]">${loadedItems.length} Image${loadedItems.length > 1 ? 's' : ''} Ready</h3>
+            <p class="text-xs text-[var(--muted)]">Target Format: <span class="font-bold text-[var(--accent-deep)] uppercase">${targetFormat}</span> ${targetFormat === 'png' ? '(Lossless)' : `(${Math.round(quality*100)}% Quality)`}</p>
+          </div>
+          ${loadedItems.length > 1 ? `
+            <button id="conv-dl-all" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+              Download All as ZIP
+            </button>
+          ` : ''}
+        </div>
+        <div id="conv-list" class="space-y-3"></div>
+      `;
+
+      const list = resultsWrap.querySelector('#conv-list');
+      const convertedBlobs = [];
+
+      for (let i = 0; i < loadedItems.length; i++) {
+        const item = loadedItems[i];
+        const canvas = document.createElement('canvas');
+        canvas.width = item.img.width;
+        canvas.height = item.img.height;
+        const ctx = canvas.getContext('2d');
+        if (targetMime === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(item.img, 0, 0);
+
+        const card = document.createElement('div');
+        card.className = 'flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)]';
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${canvas.toDataURL('image/jpeg', 0.4)}" class="w-14 h-14 object-cover rounded-lg border border-[var(--rule)]">
+            <div>
+              <p class="font-bold text-sm text-[var(--ink)]">${escapeHtml(item.name)}</p>
+              <p class="text-xs text-[var(--muted)] font-mono">${(item.originalSize / 1024).toFixed(1)} KB ${item.originalType} ➔ <span class="text-[var(--ink)] font-bold uppercase">${targetFormat}</span></p>
+            </div>
+          </div>
+          <button id="dl-item-${i}" type="button" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs hover:opacity-90 shadow-sm">
+            Download ${targetFormat.toUpperCase()}
+          </button>
+        `;
+        list.appendChild(card);
+
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          convertedBlobs.push({ name: item.baseName + '.' + targetFormat, blob });
+          const cardBtn = card.querySelector(`#dl-item-${i}`);
+          if (cardBtn) {
+            cardBtn.onclick = () => downloadBlob(blob, item.baseName + '.' + targetFormat);
+          }
+        }, targetMime, targetMime === 'image/png' ? undefined : quality);
+      }
+
+      const dlAllBtn = resultsWrap.querySelector('#conv-dl-all');
+      if (dlAllBtn) {
+        dlAllBtn.onclick = async () => {
+          dlAllBtn.disabled = true;
+          dlAllBtn.textContent = 'Generating ZIP...';
+          try {
+            const JSZip = await loadJsZip();
+            const zip = new JSZip();
+            convertedBlobs.forEach(b => zip.file(b.name, b.blob));
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(zipBlob, `converted-${targetFormat}-images.zip`);
+            dlAllBtn.textContent = '✓ Downloaded!';
+            setTimeout(() => { dlAllBtn.textContent = 'Download All as ZIP'; dlAllBtn.disabled = false; }, 2000);
+          } catch(e) {
+            alert('ZIP creation failed: ' + e.message);
+            dlAllBtn.disabled = false;
+          }
+        };
+      }
+    }
+
+    function addFiles(files) {
+      Array.from(files).forEach(file => {
+        const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedItems.push({
+              name: file.name,
+              baseName,
+              img,
+              originalSize: file.size,
+              originalType: file.type || 'image'
+            });
+            reprocessConversions();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadSampleImage() {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 500;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(0, 0, 800, 500);
+
+      const radGrad = ctx.createRadialGradient(400, 250, 20, 400, 250, 350);
+      radGrad.addColorStop(0, '#4338ca');
+      radGrad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = radGrad;
+      ctx.fillRect(0, 0, 800, 500);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BULK FORMAT CONVERTER SAMPLE', 400, 230);
+
+      ctx.font = 'bold 18px monospace';
+      ctx.fillStyle = '#a5b4fc';
+      ctx.fillText('WEBP · AVIF · JPG · PNG (800 × 500)', 400, 280);
+
+      const dataUrl = c.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        loadedItems = [{
+          name: 'sample-image.png',
+          baseName: 'sample-image',
+          img,
+          originalSize: 94200,
+          originalType: 'image/png'
+        }];
+        reprocessConversions();
+      };
+      img.src = dataUrl;
+    }
+
+    if (dropZone) {
+      dropZone.style.cursor = 'pointer';
+      dropZone.onclick = (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        if (fileInput) fileInput.click();
+      };
+      const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
+      if (chooseBtn && fileInput) {
+        chooseBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          fileInput.click();
+        };
+      }
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent, #f59e0b)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '';
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          addFiles(e.dataTransfer.files);
+        }
+      };
+    }
+
+    if (fileInput) {
+      fileInput.onchange = () => {
+        if (fileInput.files && fileInput.files.length) {
+          addFiles(fileInput.files);
+        }
+      };
+    }
+
+    return true;
+  }
+
+  // ============================================================
+  // 3. RESIZE IMAGE TOOL STUDIO (/image/resize-image/)
+  // ============================================================
+  function setupResizeImageTool(path) {
+    if (!path.includes('resize-image')) return false;
+
+    const section = document.querySelector('section[aria-label*="Resizer"], main');
+    if (!section) return false;
+
+    let mode = 'size';
+    let lockRatio = true;
+    let currentImg = null;
+    let currentFileName = 'image';
+    let origW = 1280;
+    let origH = 720;
+    let targetW = 1280;
+    let targetH = 720;
+    let percentVal = 100;
+
+    const allButtons = Array.from(section.querySelectorAll('button'));
+    const btnBySize = allButtons.find(b => b.textContent.includes('By size'));
+    const btnByPercent = allButtons.find(b => b.textContent.includes('By percent'));
+    const presetPills = allButtons.filter(b => b.textContent.match(/\d+px/));
+
+    const numInputs = Array.from(section.querySelectorAll('input[type="number"]'));
+    const inputW = numInputs[0] || section.querySelector('input[value="1280"]');
+    const inputH = numInputs[1];
+    const chkLock = section.querySelector('input[type="checkbox"]');
+
+    const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+
+    // Add Try Sample Image button
+    if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
+      const sampleBtn = document.createElement('button');
+      sampleBtn.type = 'button';
+      sampleBtn.className = 'try-sample-btn mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-deep)] shadow-sm';
+      sampleBtn.innerHTML = '⚡ Try Sample Image';
+      sampleBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        loadSampleImage();
+      };
+      dropZone.appendChild(sampleBtn);
+    }
+
+    // Results container
+    let resultsWrap = document.getElementById('resize-results-wrap');
+    if (!resultsWrap) {
+      resultsWrap = document.createElement('div');
+      resultsWrap.id = 'resize-results-wrap';
+      resultsWrap.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-4';
+      resultsWrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+          <div>
+            <h3 class="font-bold text-base text-[var(--ink)]">Resized Image Preview</h3>
+            <p id="res-dim-info" class="text-xs text-[var(--muted)] font-mono">Original: -- ➔ Scaled: --</p>
+          </div>
+          <button id="res-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+            Download Resized Image
+          </button>
+        </div>
+        <div class="flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] overflow-hidden">
+          <canvas id="res-preview-canvas" class="max-w-full max-h-[380px] object-contain rounded-lg shadow-sm"></canvas>
+        </div>
+      `;
+      if (dropZone && dropZone.parentElement) {
+        dropZone.parentElement.appendChild(resultsWrap);
+      } else {
+        section.appendChild(resultsWrap);
+      }
+    }
+
+    const previewCanvas = resultsWrap.querySelector('#res-preview-canvas');
+    const dimInfo = resultsWrap.querySelector('#res-dim-info');
+    const dlBtn = resultsWrap.querySelector('#res-dl-btn');
+
+    function renderResizedCanvas() {
+      if (!currentImg) return;
+      resultsWrap.classList.remove('hidden');
+
+      const tw = Math.max(1, Math.round(targetW));
+      const th = Math.max(1, Math.round(targetH));
+
+      previewCanvas.width = tw;
+      previewCanvas.height = th;
+      const ctx = previewCanvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(currentImg, 0, 0, tw, th);
+
+      dimInfo.textContent = `Original: ${origW}×${origH} ➔ Resized: ${tw}×${th} (${Math.round((tw/origW)*100)}% scale)`;
+    }
+
+    if (btnBySize && btnByPercent) {
+      btnBySize.onclick = (e) => {
+        e.preventDefault();
+        mode = 'size';
+        btnBySize.classList.add('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+        btnBySize.classList.remove('border-[var(--rule)]');
+        btnByPercent.classList.remove('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+        btnByPercent.classList.add('border-[var(--rule)]');
+      };
+      btnByPercent.onclick = (e) => {
+        e.preventDefault();
+        mode = 'percent';
+        btnByPercent.classList.add('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+        btnByPercent.classList.remove('border-[var(--rule)]');
+        btnBySize.classList.remove('border-[var(--accent)]', 'bg-[var(--accent)]', 'text-[var(--accent-ink)]');
+        btnBySize.classList.add('border-[var(--rule)]');
+      };
+    }
+
+    presetPills.forEach(pill => {
+      const pxVal = parseInt(pill.textContent.replace(/[^0-9]/g, ''), 10);
+      pill.onclick = (e) => {
+        e.preventDefault();
+        targetW = pxVal;
+        if (inputW) inputW.value = targetW;
+        if (lockRatio) {
+          targetH = Math.round((origH * targetW) / origW);
+          if (inputH) inputH.value = targetH;
+        }
+        renderResizedCanvas();
+      };
+    });
+
+    if (inputW) {
+      inputW.oninput = () => {
+        targetW = parseInt(inputW.value, 10) || origW;
+        if (lockRatio) {
+          targetH = Math.round((origH * targetW) / origW);
+          if (inputH) inputH.value = targetH;
+        }
+        renderResizedCanvas();
+      };
+    }
+
+    if (inputH) {
+      inputH.oninput = () => {
+        targetH = parseInt(inputH.value, 10) || origH;
+        if (lockRatio) {
+          targetW = Math.round((origW * targetH) / origH);
+          if (inputW) inputW.value = targetW;
+        }
+        renderResizedCanvas();
+      };
+    }
+
+    if (chkLock) {
+      chkLock.onchange = () => {
+        lockRatio = chkLock.checked;
+      };
+    }
+
+    function handleImageFile(file) {
+      currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          origW = img.width;
+          origH = img.height;
+          targetW = origW;
+          targetH = origH;
+          if (inputW) inputW.value = targetW;
+          if (inputH) inputH.value = targetH;
+          renderResizedCanvas();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSampleImage() {
+      const c = document.createElement('canvas');
+      c.width = 1920;
+      c.height = 1080;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 1920, 1080);
+      grad.addColorStop(0, '#065f46');
+      grad.addColorStop(1, '#022c22');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1920, 1080);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('1080P MASTER ASSET (1920 × 1080)', 960, 520);
+
+      ctx.font = 'bold 36px monospace';
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillText('RESIZE TO 1280PX · 800PX · 400PX OR PERCENTAGE', 960, 600);
+
+      const dataUrl = c.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        currentImg = img;
+        currentFileName = 'sample-1080p';
+        origW = 1920;
+        origH = 1080;
+        targetW = 1280;
+        targetH = 720;
+        if (inputW) inputW.value = targetW;
+        if (inputH) inputH.value = targetH;
+        renderResizedCanvas();
+      };
+      img.src = dataUrl;
+    }
+
+    if (dropZone) {
+      dropZone.style.cursor = 'pointer';
+      dropZone.onclick = (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        if (fileInput) fileInput.click();
+      };
+      const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
+      if (chooseBtn && fileInput) {
+        chooseBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          fileInput.click();
+        };
+      }
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent, #f59e0b)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '';
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          handleImageFile(e.dataTransfer.files[0]);
+        }
+      };
+    }
+
+    if (fileInput) {
+      fileInput.onchange = () => {
+        if (fileInput.files && fileInput.files.length) {
+          handleImageFile(fileInput.files[0]);
+        }
+      };
+    }
+
+    dlBtn.onclick = () => {
+      previewCanvas.toBlob(blob => {
+        if (!blob) return;
+        downloadBlob(blob, `${currentFileName}-${targetW}x${targetH}.png`);
+      }, 'image/png');
+    };
+
+    return true;
+  }
+
+  // ============================================================
+  // 4. INTERACTIVE CROPPER STUDIO (/image/crop-image/)
+  // ============================================================
+  function setupCropperStudio(path) {
+    if (!path.includes('crop-image')) return false;
+
+    const section = document.querySelector('section[aria-label*="Crop"], main');
+    if (!section) return false;
+
+    let currentImg = null;
+    let currentFileName = 'cropped-image';
+    let aspectPreset = 'free'; // 'free', '1:1', '16:9', '4:3', '9:16', '3:2'
+    let cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }; // Normalized coordinates 0..1
+    let isDragging = false;
+    let dragMode = null; // 'move', 'nw', 'ne', 'sw', 'se'
+    let dragStart = { x: 0, y: 0 };
+    let initialCrop = null;
+
+    const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.className = 'sr-only';
+      document.body.appendChild(fileInput);
+    }
+
+    // Add Try Sample Image button
+    if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
+      const sampleBtn = document.createElement('button');
+      sampleBtn.type = 'button';
+      sampleBtn.className = 'try-sample-btn mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-deep)] shadow-sm';
+      sampleBtn.innerHTML = '⚡ Try Sample Image';
+      sampleBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        loadSampleImage();
+      };
+      dropZone.appendChild(sampleBtn);
+    }
+
+    // Cropper Studio Container
+    let studio = document.getElementById('crop-studio-container');
+    if (!studio) {
+      studio = document.createElement('div');
+      studio.id = 'crop-studio-container';
+      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-6';
+      studio.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+          <div>
+            <h3 class="font-bold text-base text-[var(--ink)]">Interactive Image Cropper Studio</h3>
+            <p id="crop-dim-badge" class="text-xs text-[var(--muted)] font-mono">Crop Area: -- × -- px</p>
+          </div>
+          <button id="crop-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5">
+            Download Cropped Image
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase text-[var(--muted)] mr-2">Aspect Ratio:</span>
+          <button type="button" class="crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold" data-ratio="free">Freeform</button>
+          <button type="button" class="crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold" data-ratio="1:1">1:1 Square</button>
+          <button type="button" class="crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold" data-ratio="16:9">16:9 Landscape</button>
+          <button type="button" class="crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold" data-ratio="4:3">4:3 Standard</button>
+          <button type="button" class="crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold" data-ratio="9:16">9:16 Vertical</button>
+          <button type="button" class="crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold" data-ratio="3:2">3:2 Classic</button>
+        </div>
+
+        <div class="relative flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] select-none overflow-hidden">
+          <canvas id="crop-canvas" class="max-w-full max-h-[500px] object-contain shadow-md rounded cursor-crosshair"></canvas>
+        </div>
+      `;
+      if (dropZone && dropZone.parentElement) {
+        dropZone.parentElement.appendChild(studio);
+      } else {
+        section.appendChild(studio);
+      }
+    }
+
+    const canvas = studio.querySelector('#crop-canvas');
+    const ctx = canvas.getContext('2d');
+    const dimBadge = studio.querySelector('#crop-dim-badge');
+    const dlBtn = studio.querySelector('#crop-dl-btn');
+
+    function drawCropper() {
+      if (!currentImg) return;
+      studio.classList.remove('hidden');
+
+      canvas.width = currentImg.width;
+      canvas.height = currentImg.height;
+
+      // Draw base image
+      ctx.drawImage(currentImg, 0, 0);
+
+      // Dim overlay outside crop box
+      const cx = Math.round(cropRect.x * canvas.width);
+      const cy = Math.round(cropRect.y * canvas.height);
+      const cw = Math.round(cropRect.w * canvas.width);
+      const ch = Math.round(cropRect.h * canvas.height);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      // Top
+      ctx.fillRect(0, 0, canvas.width, cy);
+      // Bottom
+      ctx.fillRect(0, cy + ch, canvas.width, canvas.height - (cy + ch));
+      // Left
+      ctx.fillRect(0, cy, cx, ch);
+      // Right
+      ctx.fillRect(cx + cw, cy, canvas.width - (cx + cw), ch);
+
+      // Crop Bounding Box
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = Math.max(2, Math.round(canvas.width / 400));
+      ctx.strokeRect(cx, cy, cw, ch);
+
+      // Rule of thirds grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + cw / 3, cy); ctx.lineTo(cx + cw / 3, cy + ch);
+      ctx.moveTo(cx + (2 * cw) / 3, cy); ctx.lineTo(cx + (2 * cw) / 3, cy + ch);
+      ctx.moveTo(cx, cy + ch / 3); ctx.lineTo(cx + cw, cy + ch / 3);
+      ctx.moveTo(cx, cy + (2 * ch) / 3); ctx.lineTo(cx + cw, cy + (2 * ch) / 3);
+      ctx.stroke();
+
+      // Corner handles
+      const handleSize = Math.max(8, Math.round(canvas.width / 80));
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      [
+        [cx, cy],
+        [cx + cw, cy],
+        [cx, cy + ch],
+        [cx + cw, cy + ch]
+      ].forEach(([hx, hy]) => {
+        ctx.fillRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+        ctx.strokeRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+      });
+
+      dimBadge.textContent = `Crop Area: ${cw} × ${ch} px (${aspectPreset.toUpperCase()}) | Total: ${canvas.width}×${canvas.height}`;
+    }
+
+    studio.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+      btn.onclick = () => {
+        studio.querySelectorAll('.crop-ratio-btn').forEach(b => {
+          b.className = 'crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold';
+        });
+        btn.className = 'crop-ratio-btn px-3 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold';
+        aspectPreset = btn.dataset.ratio;
+        applyAspectPreset();
+        drawCropper();
+      };
+    });
+
+    function applyAspectPreset() {
+      if (!currentImg) return;
+      if (aspectPreset === 'free') return;
+      let ratio = 1;
+      if (aspectPreset === '1:1') ratio = 1;
+      else if (aspectPreset === '16:9') ratio = 16 / 9;
+      else if (aspectPreset === '4:3') ratio = 4 / 3;
+      else if (aspectPreset === '9:16') ratio = 9 / 16;
+      else if (aspectPreset === '3:2') ratio = 3 / 2;
+
+      // Adjust height to match ratio on current image aspect
+      const imgAspect = currentImg.width / currentImg.height;
+      let targetW = 0.8;
+      let targetH = (targetW * imgAspect) / ratio;
+      if (targetH > 0.9) {
+        targetH = 0.9;
+        targetW = (targetH * ratio) / imgAspect;
+      }
+      cropRect.w = targetW;
+      cropRect.h = targetH;
+      cropRect.x = (1 - targetW) / 2;
+      cropRect.y = (1 - targetH) / 2;
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    canvas.onmousedown = (e) => {
+      if (!currentImg) return;
+      const pos = getCanvasCoords(e);
+      const cx = cropRect.x * canvas.width;
+      const cy = cropRect.y * canvas.height;
+      const cw = cropRect.w * canvas.width;
+      const ch = cropRect.h * canvas.height;
+      const handleSize = 24;
+
+      isDragging = true;
+      dragStart = pos;
+      initialCrop = { ...cropRect };
+
+      // Check corners
+      if (Math.hypot(pos.x - cx, pos.y - cy) < handleSize) dragMode = 'nw';
+      else if (Math.hypot(pos.x - (cx + cw), pos.y - cy) < handleSize) dragMode = 'ne';
+      else if (Math.hypot(pos.x - cx, pos.y - (cy + ch)) < handleSize) dragMode = 'sw';
+      else if (Math.hypot(pos.x - (cx + cw), pos.y - (cy + ch)) < handleSize) dragMode = 'se';
+      else if (pos.x >= cx && pos.x <= cx + cw && pos.y >= cy && pos.y <= cy + ch) dragMode = 'move';
+      else dragMode = null;
+    };
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || !currentImg || !dragMode) return;
+      const pos = getCanvasCoords(e);
+      const dx = (pos.x - dragStart.x) / canvas.width;
+      const dy = (pos.y - dragStart.y) / canvas.height;
+
+      if (dragMode === 'move') {
+        cropRect.x = Math.max(0, Math.min(1 - cropRect.w, initialCrop.x + dx));
+        cropRect.y = Math.max(0, Math.min(1 - cropRect.h, initialCrop.y + dy));
+      } else if (dragMode === 'se') {
+        cropRect.w = Math.max(0.1, Math.min(1 - cropRect.x, initialCrop.w + dx));
+        cropRect.h = Math.max(0.1, Math.min(1 - cropRect.y, initialCrop.h + dy));
+      } else if (dragMode === 'nw') {
+        const newX = Math.max(0, Math.min(initialCrop.x + initialCrop.w - 0.1, initialCrop.x + dx));
+        const newY = Math.max(0, Math.min(initialCrop.y + initialCrop.h - 0.1, initialCrop.y + dy));
+        cropRect.w = initialCrop.w - (newX - initialCrop.x);
+        cropRect.h = initialCrop.h - (newY - initialCrop.y);
+        cropRect.x = newX;
+        cropRect.y = newY;
+      }
+      drawCropper();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      dragMode = null;
+    });
+
+    function handleImageFile(file) {
+      currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+          drawCropper();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSampleImage() {
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = 800;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 1200, 800);
+      grad.addColorStop(0, '#0c4a6e');
+      grad.addColorStop(1, '#082f49');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1200, 800);
+
+      // Target Graphic
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(600, 400, 200, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(600, 400, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(600, 400, 50, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText('INTERACTIVE CROPPER TEST BENCH (1200 × 800)', 600, 120);
+
+      const dataUrl = c.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        currentImg = img;
+        currentFileName = 'sample-cropper';
+        cropRect = { x: 0.15, y: 0.15, w: 0.7, h: 0.7 };
+        drawCropper();
+      };
+      img.src = dataUrl;
+    }
+
+    if (dropZone) {
+      dropZone.style.cursor = 'pointer';
+      dropZone.onclick = (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        if (fileInput) fileInput.click();
+      };
+      const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
+      if (chooseBtn && fileInput) {
+        chooseBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          fileInput.click();
+        };
+      }
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent, #f59e0b)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '';
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          handleImageFile(e.dataTransfer.files[0]);
+        }
+      };
+    }
+
+    if (fileInput) {
+      fileInput.onchange = () => {
+        if (fileInput.files && fileInput.files.length) {
+          handleImageFile(fileInput.files[0]);
+        }
+      };
+    }
+
+    dlBtn.onclick = () => {
+      if (!currentImg) return;
+      const cx = Math.round(cropRect.x * currentImg.width);
+      const cy = Math.round(cropRect.y * currentImg.height);
+      const cw = Math.max(1, Math.round(cropRect.w * currentImg.width));
+      const ch = Math.max(1, Math.round(cropRect.h * currentImg.height));
+
+      const outCan = document.createElement('canvas');
+      outCan.width = cw;
+      outCan.height = ch;
+      const outCtx = outCan.getContext('2d');
+      outCtx.imageSmoothingQuality = 'high';
+      outCtx.drawImage(currentImg, cx, cy, cw, ch, 0, 0, cw, ch);
+
+      outCan.toBlob(blob => {
+        if (!blob) return;
+        downloadBlob(blob, `${currentFileName}-cropped-${cw}x${ch}.png`);
+      }, 'image/png');
+    };
 
     return true;
   }

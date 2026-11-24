@@ -5,6 +5,17 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.7.1] - 2026-11-24 20:38 IST
+
+### Fixed
+* **Core Image Manipulation Tools (`rotate-image`, `flip-image`, `convert-image`, `resize-image`, `crop-image`)**:
+  - Replaced unhydrated Astro island stubs with client-side reactive studios in [dist/js/image-tools-engine.js](file:///root/hivly/dist/js/image-tools-engine.js).
+  - Wired SSR buttons for `rotate-image` (`Rotate left`, `Rotate right`, `180°`, `Flip horizontal`, `Flip vertical`, `#fine` straighten slider) with real-time bounding box canvas rotation.
+  - Wired format selector pills in `convert-image` (`WebP`, `AVIF`, `JPG`, `PNG`) with dynamic quality slider and ZIP packaging.
+  - Wired `resize-image` mode toggles (`By size`, `By percent`), aspect ratio lock, and resolution presets (`1920px`, `1280px`, `800px`, `400px`).
+  - Built interactive draggable & resizable canvas cropper studio for `crop-image` supporting 1:1, 16:9, 4:3, 9:16, 3:2 and Freeform aspect presets with live dimension readout.
+  - Added 1-click sample image generator across all studios for instant zero-file evaluation.
+
 ## [2.7.0] - 2026-11-24 20:20 IST
 
 ### Added
