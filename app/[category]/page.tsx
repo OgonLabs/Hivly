@@ -20,9 +20,37 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   const ws = getWorkspaceBySlug(category);
   if (!ws) return { title: "Workspace Not Found — Hivly" };
 
+  const url = `https://hivly.live/${category}/`;
+  const title = `${ws.name} — Free & Private Browser Tools · Hivly`;
+  const description = `${ws.desc} All ${ws.tools} tools run 100% locally in your web browser. Zero uploads.`;
+
   return {
-    title: `${ws.name} — Free & Private Browser Tools · Hivly`,
-    description: `${ws.desc} All ${ws.tools} tools run 100% locally in your web browser. Zero uploads.`,
+    title,
+    description,
+    alternates: {
+      canonical: url,
+    },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: "Hivly",
+      type: "website",
+      images: [
+        {
+          url: "https://hivly.live/icon-512.png",
+          width: 512,
+          height: 512,
+          alt: `${ws.name} · Hivly`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["https://hivly.live/icon-512.png"],
+    },
   };
 }
 

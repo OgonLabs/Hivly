@@ -43,7 +43,7 @@ export default function ToolsDirectoryPage() {
           All 850+ Tools
         </h1>
         <p className="mt-3 text-base leading-relaxed text-stone-600 dark:text-stone-400">
-          Search and browse every single utility across all 34 workspaces. Every tool runs 100% locally in your web browser.
+          Search and browse every single utility across all 35 workspaces. Every tool runs 100% locally in your web browser.
         </p>
       </div>
 

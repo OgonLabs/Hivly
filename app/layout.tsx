@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Hivly — A hive of small, sharp tools",
   description:
-    "850+ free, private tools across 34 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
+    "850+ free, private tools across 35 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
   metadataBase: new URL("https://hivly.live"),
   keywords: [
     "utilities",
@@ -31,16 +31,25 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Hivly — A hive of small, sharp tools",
     description:
-      "850+ free, private tools across 34 workspaces. 100% client-side, zero files uploaded.",
+      "850+ free, private tools across 35 workspaces. 100% client-side, zero files uploaded.",
     url: "https://hivly.live",
     siteName: "Hivly",
     type: "website",
+    images: [
+      {
+        url: "https://hivly.live/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "Hivly — 850+ Free In-Browser Tools",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Hivly — A hive of small, sharp tools",
     description:
-      "850+ free, private tools across 34 workspaces. 100% client-side, zero files uploaded.",
+      "850+ free, private tools across 35 workspaces. 100% client-side, zero files uploaded.",
+    images: ["https://hivly.live/icon-512.png"],
   },
   icons: {
     icon: "/favicon.ico",

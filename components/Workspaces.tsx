@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Pin } from "lucide-react";
-import { categories, workspaces, type CategoryId, type Workspace } from "@/lib/catalog";
+import { categories, workspaces, getToolsByWorkspace, type CategoryId, type Workspace } from "@/lib/catalog";
 import { HexIcon, SectionHeading, hueStyles } from "./ui";
 import { cn } from "@/lib/cn";
 
@@ -16,6 +16,10 @@ function WorkspaceCard({
   pinned: boolean;
   onPin: () => void;
 }) {
+  const topTools = useMemo(() => {
+    return getToolsByWorkspace(w.slug).slice(0, 3);
+  }, [w.slug]);
+
   return (
     <div
       className={cn(
@@ -60,6 +64,20 @@ function WorkspaceCard({
         </span>
         <ArrowUpRight className="h-4 w-4 text-stone-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink dark:group-hover:text-white" />
       </div>
+
+      {topTools.length > 0 && (
+        <div className="relative z-10 mt-3 flex flex-wrap gap-1.5 border-t border-stone-100 pt-2.5 dark:border-white/5">
+          {topTools.map((t) => (
+            <Link
+              key={t.url}
+              href={t.url}
+              className="rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700 transition hover:bg-honey-400 hover:text-ink dark:bg-white/5 dark:text-stone-300 dark:hover:bg-honey-400 dark:hover:text-ink"
+            >
+              {t.label} ↗
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -87,7 +105,7 @@ export function Workspaces({
   return (
     <section id="tools" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
       <SectionHeading
-        eyebrow="34 workspaces, one hive"
+        eyebrow="35 workspaces, one hive"
         title="Pick the workspace that fits the job."
       >
         Each workspace is its own focused suite of tools. Pin the ones you use most and they'll wait for you at the top.

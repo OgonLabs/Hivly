@@ -5,6 +5,31 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.8] - 2026-11-24 18:35 IST
+
+### Fixed
+* **SEO Blocker in `robots.txt`**:
+  - Removed `Disallow: /_astro/` from [dist/robots.txt](file:///root/hivly/dist/robots.txt) and [public/robots.txt](file:///root/hivly/public/robots.txt), unblocking Googlebot and search crawlers from rendering CSS stylesheets and scripts across all 850+ tool pages.
+  - Cleaned redundant sitemap declarations to point cleanly to `https://hivly.live/sitemap-index.xml`.
+* **Category Canonicalization & Metadata**:
+  - Added dynamic `<link rel="canonical">` and specific `openGraph.url` to all 35 category hub pages in [app/[category]/page.tsx](file:///root/hivly/app/[category]/page.tsx).
+  - Resolved conflicting canonical signals where category hubs previously defaulted to the root URL.
+* **Open Graph & Twitter Card Previews**:
+  - Added dedicated preview image metadata (`https://hivly.live/icon-512.png`) to root [app/layout.tsx](file:///root/hivly/app/layout.tsx) and category pages, ensuring link cards on Discord, Twitter/X, and WhatsApp show graphics.
+
+### Added
+* **35th Workspace (`/css/`) Indexing**:
+  - Registered the `/css/` workspace (CSS & layout tools with 18 generators) in [scripts/build-catalog.js](file:///root/hivly/scripts/build-catalog.js) and [lib/catalog.ts](file:///root/hivly/lib/catalog.ts).
+  - Linked `/css/` on the homepage directory under Developer tools and updated global platform counters to 35 workspaces.
+* **Workspace Quick-Launch Tool Shortcuts**:
+  - Added 3 top tool shortcut pills directly on every homepage workspace card ([components/Workspaces.tsx](file:///root/hivly/components/Workspaces.tsx)), allowing users to jump straight into top utilities in a single click.
+
+### Removed
+* **Legacy Agency Boilerplate Across Tool Footers**:
+  - Stripped leftover commercial lead-gen pitches (*"Need this built properly? We design and ship production web apps"*) and broken *"Built by —"* strings across 554 static HTML files in [dist/](file:///root/hivly/dist/).
+  - Replaced agency text with sincere Hivly student developer platform notices and quick navigation links.
+  - Removed dead dummy Google review links (`href="#"`).
+
 ## [2.6.7] - 2026-11-24 18:15 IST
 
 ### Removed

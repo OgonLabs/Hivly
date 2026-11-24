@@ -15,7 +15,7 @@ export function getIndexedTools() {
 
 const stats = [
   { n: "850+", l: "free tools" },
-  { n: "34", l: "workspaces" },
+  { n: "35", l: "workspaces" },
   { n: "0", l: "bytes uploaded" },
   { n: "0", l: "sign-ups" },
 ];

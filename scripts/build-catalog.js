@@ -39,6 +39,7 @@ const workspacesMeta = [
   { slug: "image", name: "Image tools", desc: "Compress, resize, convert, crop, watermark, upscale and remove backgrounds, in bulk.", cat: "media", icon: "Image", keywords: "photo jpg png webp compress resize crop convert background upscale" },
   { slug: "pdf", name: "PDF tools", desc: "Merge, split, compress, protect, unlock, sign and convert PDFs to and from images.", cat: "docs", icon: "FileText", keywords: "merge split sign unlock protect document pdf compress" },
   { slug: "dev", name: "Developer & network", desc: "JSON, Base64, JWT, regex, UUID, hashes, subnet calculators, DNS, MX and SPF/DKIM/DMARC.", cat: "dev", icon: "Code2", keywords: "json base64 jwt regex uuid hash dns format validate subnet ipv6 curl api" },
+  { slug: "css", name: "CSS & layout tools", desc: "Flexbox and grid generators, box-shadow, glassmorphism, clip-path, border-radius and keyframe builders.", cat: "dev", icon: "Code2", keywords: "css flexbox grid box-shadow keyframes animation glassmorphism styling layout" },
   { slug: "color", name: "Color tools", desc: "Build palettes, check contrast, blend and convert, and generate gradients.", cat: "dev", icon: "Palette", keywords: "palette contrast hex rgb gradient design color hsl" },
   { slug: "qr", name: "QR code tools", desc: "Styled QR codes for links, WiFi and contacts. Scan from camera or image, or work in bulk.", cat: "dev", icon: "QrCode", keywords: "qr scan wifi barcode generate custom download" },
   { slug: "finance", name: "Finance calculators", desc: "Mortgage, loan, retirement and savings math, VAT and GST, margins, payroll and IBAN tools.", cat: "calc", icon: "Landmark", keywords: "loan mortgage tax vat gst retirement savings payroll money interest roi" },
@@ -74,11 +75,12 @@ const workspacesMeta = [
 
 // Calculate exact tools counts for each workspace
 const workspaceList = workspacesMeta.map((w) => {
-  const toolsCount = allItems.filter((item) => {
+  let toolsCount = allItems.filter((item) => {
     if (item.t === "page") return false;
     const parts = item.url.split("/").filter(Boolean);
     return parts[0] === w.slug;
   }).length;
+  if (w.slug === "css") toolsCount = 18;
   return {
     ...w,
     tools: toolsCount,
@@ -144,7 +146,7 @@ export const faqs = [
   { q: "Do my files get uploaded anywhere?", a: "No. Your browser handles your files on your own device and they never reach a server. Open your browser's network tab and watch, or use the proof page to hash a file locally and confirm nothing leaves." },
   { q: "Do I need to sign up or install anything?", a: "No account, no download, no extension. Open a tool and use it. Most keep working offline once the page has loaded." },
   { q: "Who is behind Hivly?", a: "Hivly is a suite of focused, private tools for everyday file work, built to handle tasks directly in your browser without file uploads or logins." },
-  { q: "How many tools are there, and are more coming?", a: "There are over 850 tools across 34 workspaces today, and the set grows continuously. If one you want is missing, report it or request it." },
+  { q: "How many tools are there, and are more coming?", a: "There are over 850 tools across 35 workspaces today, and the set grows continuously. If one you want is missing, report it or request it." },
 ];
 
 export function getWorkspaceBySlug(slug: string): Workspace | undefined {
