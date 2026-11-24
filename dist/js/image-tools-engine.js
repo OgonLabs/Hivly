@@ -3384,7 +3384,491 @@
       return;
     }
 
-    // 6. ALL OTHER VIDEO TOOLS (Compress, Resize, Crop, Rotate, Watermark, Convert, Reverse)
+    // 6. CROP VIDEO (/video/crop-video/)
+    if (path.includes('crop-video')) {
+      videoBox.innerHTML = `
+        <div class="p-4 text-center">
+          <div id="crop-stage" class="relative inline-block overflow-hidden rounded-xl shadow-lg bg-black mx-auto" style="line-height:0; max-width:100%;">
+            <video id="v-player" src="${videoUrl}" playsinline loop class="block max-h-[400px] max-w-full mx-auto" style="object-fit:contain;"></video>
+            <div id="crop-box" style="display:none; position:absolute; box-shadow:0 0 0 9999px rgba(0,0,0,0.65); border:2px solid var(--accent); cursor:move; pointer-events:auto; touch-action:none; z-index:10;">
+              <!-- 3x3 Grid Overlay -->
+              <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none opacity-40">
+                <div class="border-r border-b border-dashed border-white"></div>
+                <div class="border-r border-b border-dashed border-white"></div>
+                <div class="border-b border-dashed border-white"></div>
+                <div class="border-r border-b border-dashed border-white"></div>
+                <div class="border-r border-b border-dashed border-white"></div>
+                <div class="border-b border-dashed border-white"></div>
+                <div class="border-r border-dashed border-white"></div>
+                <div class="border-r border-dashed border-white"></div>
+                <div></div>
+              </div>
+              <!-- Corner Handles -->
+              <div class="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-[var(--accent)] rounded-full border-2 border-black"></div>
+              <div class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-[var(--accent)] rounded-full border-2 border-black"></div>
+              <div class="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-[var(--accent)] rounded-full border-2 border-black"></div>
+              <div class="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[var(--accent)] rounded-full border-2 border-black"></div>
+              <!-- Size Badge -->
+              <span id="crop-box-badge" class="absolute bottom-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/80 text-white select-none pointer-events-none">1:1</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      controlsDiv.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Crop Video Frame</span>
+              <p class="text-xs text-[var(--muted)] mt-0.5">Choose an aspect ratio or drag the crop box to frame your shot</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="v-orig-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-[var(--bg)] border border-[var(--rule)]">Original: Loading...</span>
+              <span id="v-crop-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)]">Output: ...</span>
+            </div>
+          </div>
+
+          <!-- Aspect Ratio Presets -->
+          <div>
+            <label class="block text-xs font-bold text-[var(--ink)] mb-2">Aspect Ratio Presets</label>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2" id="crop-presets">
+              <button type="button" data-ratio="1:1" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm transition-all">
+                <span class="font-extrabold text-sm">1:1</span>
+                <span class="text-[10px] opacity-80">Square (IG)</span>
+              </button>
+              <button type="button" data-ratio="9:16" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">9:16</span>
+                <span class="text-[10px] text-[var(--muted)]">Reels / TikTok</span>
+              </button>
+              <button type="button" data-ratio="16:9" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">16:9</span>
+                <span class="text-[10px] text-[var(--muted)]">Landscape</span>
+              </button>
+              <button type="button" data-ratio="4:5" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">4:5</span>
+                <span class="text-[10px] text-[var(--muted)]">Portrait</span>
+              </button>
+              <button type="button" data-ratio="4:3" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">4:3</span>
+                <span class="text-[10px] text-[var(--muted)]">Standard</span>
+              </button>
+              <button type="button" data-ratio="free" class="crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all">
+                <span class="font-extrabold text-sm">Custom</span>
+                <span class="text-[10px] text-[var(--muted)]">Freeform</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Position & Zoom Sliders -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-[var(--bg)] border border-[var(--rule)]">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>Horizontal Offset (X)</span>
+                <span id="crop-x-val" class="font-mono text-[var(--muted)]">50%</span>
+              </div>
+              <input id="crop-x-slider" type="range" min="0" max="100" value="50" class="w-full accent-[var(--accent)] cursor-pointer">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>Vertical Offset (Y)</span>
+                <span id="crop-y-val" class="font-mono text-[var(--muted)]">50%</span>
+              </div>
+              <input id="crop-y-slider" type="range" min="0" max="100" value="50" class="w-full accent-[var(--accent)] cursor-pointer">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>Crop Scale / Zoom</span>
+                <span id="crop-scale-val" class="font-mono text-[var(--muted)]">100%</span>
+              </div>
+              <input id="crop-scale-slider" type="range" min="20" max="100" value="100" class="w-full accent-[var(--accent)] cursor-pointer">
+            </div>
+          </div>
+
+          <!-- Quick Alignment & Playback Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-[var(--muted)]">Align:</span>
+              <button type="button" id="btn-align-left" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">Left</button>
+              <button type="button" id="btn-align-center" class="px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold">Center</button>
+              <button type="button" id="btn-align-right" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">Right</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-toggle-play" class="px-3 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold flex items-center gap-1.5 hover:border-[var(--accent)]">
+                <span id="play-icon">▶</span> <span id="play-text">Play Video</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Output Preview -->
+          <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Live Cropped Output Preview</span>
+              <span class="text-[11px] text-[var(--muted)]">Real-time render of your cropped region</span>
+            </div>
+            <div class="flex justify-center items-center bg-black rounded-lg p-2 overflow-hidden max-h-[260px]">
+              <canvas id="crop-preview-canvas" class="max-h-[240px] max-w-full rounded shadow object-contain"></canvas>
+            </div>
+          </div>
+
+          <!-- Progress Bar & Export -->
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Output Quality / Bitrate</label>
+                <select id="crop-bitrate" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  <option value="4000000">High Quality (4.0 Mbps)</option>
+                  <option value="2500000" selected>Standard (2.5 Mbps)</option>
+                  <option value="1200000">Compressed (1.2 Mbps)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">Duration to Export</label>
+                <select id="crop-duration-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-2 text-xs font-semibold">
+                  <option value="full" selected>Full Video Length</option>
+                  <option value="10">First 10 Seconds</option>
+                  <option value="30">First 30 Seconds</option>
+                  <option value="60">First 60 Seconds</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="crop-progress-wrap" class="hidden space-y-1.5">
+              <div class="flex justify-between text-xs font-mono font-semibold">
+                <span id="crop-progress-label">Cropping video...</span>
+                <span id="crop-progress-pct">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[var(--bg)] border border-[var(--rule)] overflow-hidden">
+                <div id="crop-progress-bar" class="h-full bg-[var(--accent)] transition-all duration-100" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <button type="button" id="crop-export-btn" class="w-full rounded-xl bg-[var(--accent)] py-3 text-sm font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+              Crop & Download Video
+            </button>
+          </div>
+        </div>
+      `;
+
+      wrap.appendChild(controlsDiv);
+      container.appendChild(wrap);
+
+      // Wire up crop engine
+      const v = document.getElementById('v-player');
+      const cropStage = document.getElementById('crop-stage');
+      const cropBox = document.getElementById('crop-box');
+      const cropBoxBadge = document.getElementById('crop-box-badge');
+      const vOrigBadge = document.getElementById('v-orig-badge');
+      const vCropBadge = document.getElementById('v-crop-badge');
+      const previewCanvas = document.getElementById('crop-preview-canvas');
+      const previewCtx = previewCanvas.getContext('2d');
+
+      const sliderX = document.getElementById('crop-x-slider');
+      const sliderY = document.getElementById('crop-y-slider');
+      const sliderScale = document.getElementById('crop-scale-slider');
+      const valX = document.getElementById('crop-x-val');
+      const valY = document.getElementById('crop-y-val');
+      const valScale = document.getElementById('crop-scale-val');
+
+      const presetBtns = controlsDiv.querySelectorAll('.crop-preset-btn');
+      const btnAlignLeft = document.getElementById('btn-align-left');
+      const btnAlignCenter = document.getElementById('btn-align-center');
+      const btnAlignRight = document.getElementById('btn-align-right');
+      const btnTogglePlay = document.getElementById('btn-toggle-play');
+      const playIcon = document.getElementById('play-icon');
+      const playText = document.getElementById('play-text');
+      const exportBtn = document.getElementById('crop-export-btn');
+
+      let currentRatio = '1:1';
+      let posX = 50; // percentage
+      let posY = 50; // percentage
+      let zoomScale = 100; // percentage
+
+      let nativeCrop = { x: 0, y: 0, w: 0, h: 0 };
+
+      function getRatioValue(r, vw, vh) {
+        if (r === '1:1') return 1;
+        if (r === '9:16') return 9 / 16;
+        if (r === '16:9') return 16 / 9;
+        if (r === '4:5') return 4 / 5;
+        if (r === '4:3') return 4 / 3;
+        return vw / vh;
+      }
+
+      function updateCropDimensions() {
+        const vw = v.videoWidth || 640;
+        const vh = v.videoHeight || 360;
+        const targetRatio = getRatioValue(currentRatio, vw, vh);
+
+        let maxW, maxH;
+        if (vw / vh > targetRatio) {
+          maxH = vh;
+          maxW = vh * targetRatio;
+        } else {
+          maxW = vw;
+          maxH = vw / targetRatio;
+        }
+
+        const scale = zoomScale / 100;
+        const cropW = Math.max(20, Math.round(maxW * scale));
+        const cropH = Math.max(20, Math.round(maxH * scale));
+
+        const maxX = Math.max(0, vw - cropW);
+        const maxY = Math.max(0, vh - cropH);
+
+        const cropX = Math.round(maxX * (posX / 100));
+        const cropY = Math.round(maxY * (posY / 100));
+
+        nativeCrop = { x: cropX, y: cropY, w: cropW, h: cropH };
+
+        // Update badges
+        vOrigBadge.textContent = `Original: ${vw}×${vh} px`;
+        vCropBadge.textContent = `Output: ${cropW}×${cropH} px (${currentRatio})`;
+        cropBoxBadge.textContent = `${cropW}×${cropH}`;
+
+        valX.textContent = `${posX}%`;
+        valY.textContent = `${posY}%`;
+        valScale.textContent = `${zoomScale}%`;
+
+        // Update visual overlay box on display
+        const dw = v.clientWidth;
+        const dh = v.clientHeight;
+        if (dw && dh) {
+          const sx = dw / vw;
+          const sy = dh / vh;
+          cropBox.style.display = 'block';
+          cropBox.style.left = `${cropX * sx}px`;
+          cropBox.style.top = `${cropY * sy}px`;
+          cropBox.style.width = `${cropW * sx}px`;
+          cropBox.style.height = `${cropH * sy}px`;
+        }
+
+        renderPreview();
+      }
+
+      function renderPreview() {
+        if (!nativeCrop.w || !nativeCrop.h) return;
+        previewCanvas.width = nativeCrop.w;
+        previewCanvas.height = nativeCrop.h;
+        try {
+          previewCtx.drawImage(
+            v,
+            nativeCrop.x, nativeCrop.y, nativeCrop.w, nativeCrop.h,
+            0, 0, nativeCrop.w, nativeCrop.h
+          );
+        } catch (e) {}
+      }
+
+      // Dragging crop box
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let startPosX = 50;
+      let startPosY = 50;
+
+      cropBox.addEventListener('pointerdown', (ev) => {
+        isDragging = true;
+        cropBox.setPointerCapture(ev.pointerId);
+        dragStartX = ev.clientX;
+        dragStartY = ev.clientY;
+        startPosX = posX;
+        startPosY = posY;
+        ev.preventDefault();
+      });
+
+      cropBox.addEventListener('pointermove', (ev) => {
+        if (!isDragging) return;
+        const vw = v.videoWidth || 640;
+        const vh = v.videoHeight || 360;
+        const dw = v.clientWidth || 1;
+        const dh = v.clientHeight || 1;
+        const sx = dw / vw;
+        const sy = dh / vh;
+
+        const maxDispX = (vw - nativeCrop.w) * sx;
+        const maxDispY = (vh - nativeCrop.h) * sy;
+
+        const deltaX = ev.clientX - dragStartX;
+        const deltaY = ev.clientY - dragStartY;
+
+        if (maxDispX > 0) {
+          posX = Math.max(0, Math.min(100, Math.round(startPosX + (deltaX / maxDispX) * 100)));
+          sliderX.value = posX;
+        }
+        if (maxDispY > 0) {
+          posY = Math.max(0, Math.min(100, Math.round(startPosY + (deltaY / maxDispY) * 100)));
+          sliderY.value = posY;
+        }
+
+        updateCropDimensions();
+      });
+
+      cropBox.addEventListener('pointerup', (ev) => {
+        isDragging = false;
+        try { cropBox.releasePointerCapture(ev.pointerId); } catch (e) {}
+      });
+
+      cropBox.addEventListener('pointercancel', () => { isDragging = false; });
+
+      // Preset click handlers
+      presetBtns.forEach(btn => {
+        btn.onclick = () => {
+          presetBtns.forEach(b => {
+            b.className = 'crop-preset-btn px-3 py-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold text-xs flex flex-col items-center gap-1 hover:border-[var(--accent)] transition-all';
+          });
+          btn.className = 'crop-preset-btn px-3 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs flex flex-col items-center gap-1 shadow-sm transition-all';
+          currentRatio = btn.dataset.ratio;
+          updateCropDimensions();
+        };
+      });
+
+      // Sliders
+      sliderX.oninput = () => { posX = parseInt(sliderX.value, 10); updateCropDimensions(); };
+      sliderY.oninput = () => { posY = parseInt(sliderY.value, 10); updateCropDimensions(); };
+      sliderScale.oninput = () => { zoomScale = parseInt(sliderScale.value, 10); updateCropDimensions(); };
+
+      // Align buttons
+      btnAlignLeft.onclick = () => { posX = 0; sliderX.value = 0; updateCropDimensions(); };
+      btnAlignCenter.onclick = () => { posX = 50; posY = 50; sliderX.value = 50; sliderY.value = 50; updateCropDimensions(); };
+      btnAlignRight.onclick = () => { posX = 100; sliderX.value = 100; updateCropDimensions(); };
+
+      // Play / Pause
+      btnTogglePlay.onclick = () => {
+        if (v.paused) {
+          v.play();
+          playIcon.textContent = '⏸';
+          playText.textContent = 'Pause Video';
+        } else {
+          v.pause();
+          playIcon.textContent = '▶';
+          playText.textContent = 'Play Video';
+        }
+      };
+
+      v.ontimeupdate = () => {
+        if (!v.paused) renderPreview();
+      };
+
+      v.onloadedmetadata = () => {
+        updateCropDimensions();
+        v.currentTime = 0.1;
+      };
+
+      v.onseeked = () => {
+        updateCropDimensions();
+      };
+
+      // Export Cropped Video
+      exportBtn.onclick = () => {
+        const btn = exportBtn;
+        btn.disabled = true;
+        btn.textContent = 'Preparing cropped video stream...';
+
+        const progressWrap = document.getElementById('crop-progress-wrap');
+        const progressBar = document.getElementById('crop-progress-bar');
+        const progressPct = document.getElementById('crop-progress-pct');
+        const progressLabel = document.getElementById('crop-progress-label');
+
+        progressWrap.classList.remove('hidden');
+        progressBar.style.width = '0%';
+        progressPct.textContent = '0%';
+
+        const targetW = nativeCrop.w;
+        const targetH = nativeCrop.h;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+
+        const bitrate = parseInt(document.getElementById('crop-bitrate').value, 10);
+        const maxDurChoice = document.getElementById('crop-duration-sel').value;
+        const maxDuration = maxDurChoice === 'full' ? (v.duration || 60) : Math.min(v.duration || 60, parseFloat(maxDurChoice));
+
+        const stream = canvas.captureStream(30);
+        const vStream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+        if (vStream && vStream.getAudioTracks) {
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        let mimeType = 'video/webm;codecs=vp9,opus';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = 'video/webm;codecs=vp8,opus';
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = 'video/webm';
+          }
+        }
+
+        let rec;
+        try {
+          rec = new MediaRecorder(stream, {
+            mimeType: MediaRecorder.isTypeSupported(mimeType) ? mimeType : undefined,
+            videoBitsPerSecond: bitrate
+          });
+        } catch (e) {
+          rec = new MediaRecorder(stream);
+        }
+
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+
+        rec.onstop = () => {
+          v.pause();
+          const blob = new Blob(chunks, { type: mimeType });
+          const safeRatioTag = currentRatio.replace(':', 'x');
+          downloadBlob(blob, `${origBase}-cropped-${safeRatioTag}.webm`);
+          btn.textContent = '✓ Cropped Video Downloaded!';
+          progressLabel.textContent = '✓ Export complete!';
+          progressBar.style.width = '100%';
+          progressPct.textContent = '100%';
+          setTimeout(() => {
+            btn.textContent = 'Crop & Download Video';
+            btn.disabled = false;
+            progressWrap.classList.add('hidden');
+          }, 3000);
+        };
+
+        v.pause();
+        v.currentTime = 0;
+
+        v.oncanplay = function onReady() {
+          v.oncanplay = null;
+          v.play();
+          rec.start();
+
+          function drawCropFrame() {
+            if (v.paused || v.ended || v.currentTime >= maxDuration) {
+              if (rec.state === 'recording') rec.stop();
+              return;
+            }
+
+            ctx.drawImage(
+              v,
+              nativeCrop.x, nativeCrop.y, nativeCrop.w, nativeCrop.h,
+              0, 0, targetW, targetH
+            );
+
+            const pct = Math.min(100, Math.round((v.currentTime / maxDuration) * 100));
+            progressBar.style.width = `${pct}%`;
+            progressPct.textContent = `${pct}%`;
+            progressLabel.textContent = `Cropping video (${v.currentTime.toFixed(1)}s / ${maxDuration.toFixed(1)}s)...`;
+
+            requestAnimationFrame(drawCropFrame);
+          }
+
+          drawCropFrame();
+        };
+
+        // Fallback safety timeout
+        setTimeout(() => {
+          if (rec.state === 'recording') rec.stop();
+        }, (maxDuration + 3) * 1000);
+      };
+
+      return;
+    }
+
+    // 7. ALL OTHER VIDEO TOOLS (Compress, Resize, Rotate, Watermark, Convert, Reverse)
     controlsDiv.innerHTML = `
       <div class="space-y-4">
         <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">

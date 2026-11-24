@@ -5,6 +5,16 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.6.2] - 2026-11-24 14:05 IST
+
+### Added
+* **Interactive In-Browser Video Cropper (`/video/crop-video/`)**:
+  - Built dedicated interactive crop studio with draggable bounding box, 3x3 grid guidelines, corner handles, and real-time dimmed masking (`box-shadow: 0 0 0 9999px rgba(0,0,0,0.65)`).
+  - Added one-click aspect ratio presets: `1:1 Square` (Instagram Feed/Profile), `9:16 Vertical` (Reels/TikTok/Shorts), `16:9 Landscape` (YouTube), `4:5 Portrait` (Instagram Post), `4:3 Standard`, and `Custom Freeform`.
+  - Added fine-tuning sliders for Horizontal Offset (X), Vertical Offset (Y), and Zoom/Scale with quick alignment buttons (Left, Center, Right).
+  - Added live synchronized cropped output canvas preview rendered as the video plays.
+  - Implemented high-fidelity frame-by-frame canvas export via `MediaRecorder` with original audio track preserved and animated progress feedback.
+
 ## [2.6.1] - 2026-11-24 11:15 IST
 
 ### Added
