@@ -8,6 +8,7 @@
     "start": "node server.js",
     "test": "node tests/suite.test.js",
     "deploy": "cf deploy",
+    "deploy:live": "node scripts/deploy-live.mjs",
     "dev:next": "next dev -p 3000",
     "build:next": "node scripts/build-catalog.js && next build && node scripts/sync-legacy-tools.js",
     "start:next": "next start -p 3000"
