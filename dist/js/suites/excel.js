@@ -499,8 +499,14 @@
           ? '[\n  {"Name": "Ada Lovelace", "Department": "Engineering", "Score": 98},\n  {"Name": "Alan Turing", "Department": "Research", "Score": 95}\n]'
           : 'Name,Department,Salary\nAda Lovelace,Engineering,125000\nAlan Turing,Research,118000\nAda Lovelace,Engineering,125000';
       }
-      island.addEventListener('input', runExcelFromInputs);
-      island.addEventListener('change', runExcelFromInputs);
+      island.addEventListener('input', (e) => {
+        if (e.target && e.target.type === 'file') return;
+        runExcelFromInputs();
+      });
+      island.addEventListener('change', (e) => {
+        if (e.target && e.target.type === 'file') return;
+        runExcelFromInputs();
+      });
       setTimeout(runExcelFromInputs, 0);
     }
 

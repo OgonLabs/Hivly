@@ -459,11 +459,11 @@
       const decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
       renderToolUI(file, decodedBuffer, container);
     } catch (err) {
-      console.error('Audio decode error:', err);
+      console.warn('Audio decode notice:', err && err.message ? err.message : err);
       container.innerHTML = `
         <div class="rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-center text-red-600 dark:text-red-400">
           <p class="font-bold">Failed to decode audio file</p>
-          <p class="mt-1 text-sm">The browser could not read this audio format. Try an MP3 or WAV file.</p>
+          <p class="mt-1 text-sm">The browser could not extract playable audio from this file. Try a video with an audio track or an MP3/WAV file.</p>
           <button onclick="location.reload()" class="mt-4 rounded-lg bg-[var(--accent,#e5933a)] px-4 py-2 text-sm font-semibold text-[var(--on-accent,#241f1c)]">Try again</button>
         </div>
       `;

@@ -5,6 +5,14 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.3] - 2026-11-25 16:57 IST
+
+### Fixed
+* **Media Decode Handling & Excel Input Race** ([dist/js/suites/visual-previews.js](file:///root/hivly/dist/js/suites/visual-previews.js), [dist/js/audio-tools-engine.js](file:///root/hivly/dist/js/audio-tools-engine.js), [dist/js/suites/excel.js](file:///root/hivly/dist/js/suites/excel.js)):
+  - Handled rejected `decodeAudioData()` promises cleanly in `setupLyricVideoStudio` with inline status UI instead of blocking `alert()` or unhandled promise rejections.
+  - Guarded `island` change/input listeners in `setupExcelSuite` from overriding incoming file uploads with stale textarea contents.
+  - Changed `decodeAudioData` failure logging in `audio-tools-engine.js` (`extract-audio-from-video`) to `console.warn` alongside the existing inline recovery card.
+
 ## [2.8.2] - 2026-11-25 16:47 IST
 
 ### Fixed

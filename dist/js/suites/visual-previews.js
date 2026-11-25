@@ -723,8 +723,9 @@
         if (!audioCtx && AC) audioCtx = new AC();
 
         const reader = new FileReader();
-        reader.onload = (ev) => {
-          audioCtx.decodeAudioData(ev.target.result, (buf) => {
+        reader.onload = async (ev) => {
+          try {
+            const buf = await audioCtx.decodeAudioData(ev.target.result);
             audioBuffer = buf;
             audioDuration = buf.duration;
             if (audioNameSpan) audioNameSpan.textContent = file.name;
@@ -734,9 +735,10 @@
             currentTime = 0;
             updateTimeDisplay();
             render(0);
-          }, () => {
-            alert('Failed to decode audio file.');
-          });
+          } catch (err) {
+            if (audioNameSpan) audioNameSpan.textContent = `Unsupported audio (${file.name})`;
+            if (audioDurSpan) audioDurSpan.textContent = 'Invalid file';
+          }
         };
         reader.readAsArrayBuffer(file);
       };
