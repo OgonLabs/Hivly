@@ -65,6 +65,256 @@
       .replace(/'/g, '&#39;');
   }
 
+  // Shared pure-JS CRC32 & binary animated image encoders (GIF89a, APNG, Animated WebP)
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function encodeGifFromCanvases(canvases, delayMs = 120, loop = true) {
+    const w = canvases[0].width;
+    const h = canvases[0].height;
+    const out = [];
+    const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+    const push16 = v => { out.push(v & 0xFF, (v >>> 8) & 0xFF); };
+
+    // 216-color 6x6x6 cube + 39 grays + index 255 transparent
+    const palette = [];
+    for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++) {
+      palette.push(r * 51, g * 51, b * 51);
+    }
+    for (let i = 0; i < 39; i++) {
+      const v = Math.round((i / 38) * 255);
+      palette.push(v, v, v);
+    }
+    palette.push(0, 0, 0); // index 255 reserved for transparency
+
+    pushStr('GIF89a');
+    push16(w); push16(h);
+    out.push(0xF7, 0x00, 0x00);
+    for (let i = 0; i < palette.length; i++) out.push(palette[i]);
+
+    if (loop) {
+      out.push(0x21, 0xFF, 0x0B);
+      pushStr('NETSCAPE2.0');
+      out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+    }
+
+    const delayCs = Math.max(2, Math.round(delayMs / 10));
+    function lzwEncode(indices) {
+      const bytes = [];
+      let bitBuf = 0, bitCnt = 0;
+      const emit = (code, bits) => {
+        bitBuf |= (code << bitCnt);
+        bitCnt += bits;
+        while (bitCnt >= 8) {
+          bytes.push(bitBuf & 0xFF);
+          bitBuf >>>= 8;
+          bitCnt -= 8;
+        }
+      };
+      const CLEAR = 256, EOI = 257;
+      let dict = new Int32Array(4096 * 256).fill(-1);
+      let nextCode = 258, codeBits = 9;
+      emit(CLEAR, codeBits);
+      let prefix = indices[0];
+      for (let i = 1; i < indices.length; i++) {
+        const k = indices[i];
+        const slot = (prefix << 8) | k;
+        const found = dict[slot];
+        if (found !== -1) {
+          prefix = found;
+        } else {
+          emit(prefix, codeBits);
+          if (nextCode < 4096) {
+            dict[slot] = nextCode++;
+            if (nextCode === (1 << codeBits) && codeBits < 12) codeBits++;
+          } else {
+            emit(CLEAR, codeBits);
+            dict.fill(-1);
+            nextCode = 258;
+            codeBits = 9;
+          }
+          prefix = k;
+        }
+      }
+      emit(prefix, codeBits);
+      emit(EOI, codeBits);
+      if (bitCnt > 0) bytes.push(bitBuf & 0xFF);
+      return bytes;
+    }
+
+    for (const cv of canvases) {
+      const ctx2d = cv.getContext('2d');
+      const px = ctx2d.getImageData(0, 0, w, h).data;
+      const idx = new Uint8Array(w * h);
+      let hasTransp = false;
+      for (let i = 0, p = 0; i < idx.length; i++, p += 4) {
+        if (px[p + 3] < 128) { idx[i] = 255; hasTransp = true; continue; }
+        const r = px[p], g = px[p + 1], b = px[p + 2];
+        if (Math.abs(r - g) < 8 && Math.abs(g - b) < 8) {
+          idx[i] = 216 + Math.min(38, Math.round(((r + g + b) / 765) * 38));
+        } else {
+          idx[i] = Math.round(r / 51) * 36 + Math.round(g / 51) * 6 + Math.round(b / 51);
+        }
+      }
+      out.push(0x21, 0xF9, 0x04, (hasTransp ? 0x09 : 0x08), delayCs & 0xFF, (delayCs >>> 8) & 0xFF, 0xFF, 0x00);
+      out.push(0x2C, 0x00, 0x00, 0x00, 0x00);
+      push16(w); push16(h);
+      out.push(0x00, 0x08);
+      const lzw = lzwEncode(idx);
+      for (let i = 0; i < lzw.length; i += 255) {
+        const subLen = Math.min(255, lzw.length - i);
+        out.push(subLen);
+        for (let j = 0; j < subLen; j++) out.push(lzw[i + j]);
+      }
+      out.push(0x00);
+    }
+    out.push(0x3B);
+    return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+  }
+
+  function makePngChunk(typeStr, dataBytes) {
+    const out = new Uint8Array(12 + dataBytes.length);
+    const dv = new DataView(out.buffer);
+    dv.setUint32(0, dataBytes.length, false);
+    for (let i = 0; i < 4; i++) out[4 + i] = typeStr.charCodeAt(i);
+    out.set(dataBytes, 8);
+    dv.setUint32(8 + dataBytes.length, crc32(out.subarray(4, 8 + dataBytes.length)), false);
+    return out;
+  }
+
+  function parsePngChunks(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const chunks = [];
+    let pos = 8;
+    while (pos + 12 <= u8.length) {
+      const len = dv.getUint32(pos, false);
+      const type = String.fromCharCode(u8[pos + 4], u8[pos + 5], u8[pos + 6], u8[pos + 7]);
+      const data = u8.slice(pos + 8, pos + 8 + len);
+      chunks.push({ type, data });
+      pos += 12 + len;
+      if (type === 'IEND') break;
+    }
+    return chunks;
+  }
+
+  async function encodeApngFromCanvases(canvases, delayMs = 120, loop = true) {
+    const pngFrames = [];
+    for (const cv of canvases) {
+      const b = await new Promise(r => cv.toBlob(r, 'image/png'));
+      pngFrames.push(parsePngChunks(new Uint8Array(await b.arrayBuffer())));
+    }
+    const ihdr = pngFrames[0].find(c => c.type === 'IHDR');
+    const acTL = new Uint8Array(8);
+    const actlDv = new DataView(acTL.buffer);
+    actlDv.setUint32(0, pngFrames.length, false);
+    actlDv.setUint32(4, loop ? 0 : 1, false);
+
+    const parts = [
+      new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+      makePngChunk('IHDR', ihdr.data),
+      makePngChunk('acTL', acTL)
+    ];
+    let seq = 0;
+    const w = canvases[0].width, h = canvases[0].height;
+    pngFrames.forEach((chunks, idx) => {
+      const fc = new Uint8Array(26);
+      const fcdv = new DataView(fc.buffer);
+      fcdv.setUint32(0, seq++, false);
+      fcdv.setUint32(4, w, false);
+      fcdv.setUint32(8, h, false);
+      fcdv.setUint32(12, 0, false);
+      fcdv.setUint32(16, 0, false);
+      fcdv.setUint16(20, delayMs, false);
+      fcdv.setUint16(22, 1000, false);
+      fc[24] = 1; // dispose background
+      fc[25] = 0; // source copy
+      parts.push(makePngChunk('fcTL', fc));
+      chunks.filter(c => c.type === 'IDAT').forEach(idat => {
+        if (idx === 0) {
+          parts.push(makePngChunk('IDAT', idat.data));
+        } else {
+          const fd = new Uint8Array(4 + idat.data.length);
+          new DataView(fd.buffer).setUint32(0, seq++, false);
+          fd.set(idat.data, 4);
+          parts.push(makePngChunk('fdAT', fd));
+        }
+      });
+    });
+    parts.push(makePngChunk('IEND', new Uint8Array(0)));
+    return new Blob(parts, { type: 'image/png' });
+  }
+
+  async function encodeAnimatedWebpFromCanvases(canvases, delayMs = 120, loop = true) {
+    const framePayloads = [];
+    let hasAlpha = false;
+    for (const cv of canvases) {
+      const b = await new Promise(r => cv.toBlob(r, 'image/webp', 0.88));
+      const u8 = new Uint8Array(await b.arrayBuffer());
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const subChunks = [];
+      let pos = 12;
+      while (pos + 8 <= u8.length) {
+        const tag = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
+        const sz = dv.getUint32(pos + 4, true);
+        const padSz = sz + (sz & 1);
+        if (tag === 'ALPH') hasAlpha = true;
+        if (tag === 'VP8 ' || tag === 'VP8L' || tag === 'ALPH') {
+          subChunks.push(u8.slice(pos, pos + 8 + padSz));
+        }
+        pos += 8 + padSz;
+      }
+      framePayloads.push(subChunks);
+    }
+    const w = canvases[0].width, h = canvases[0].height;
+    const u24le = (arr, off, val) => { arr[off] = val & 0xFF; arr[off + 1] = (val >>> 8) & 0xFF; arr[off + 2] = (val >>> 16) & 0xFF; };
+    const riffChunk = (tag, body) => {
+      const pad = body.length & 1;
+      const buf = new Uint8Array(8 + body.length + pad);
+      for (let i = 0; i < 4; i++) buf[i] = tag.charCodeAt(i);
+      new DataView(buf.buffer).setUint32(4, body.length, true);
+      buf.set(body, 8);
+      return buf;
+    };
+    const vp8x = new Uint8Array(10);
+    vp8x[0] = (hasAlpha ? 0x10 : 0x00) | 0x02;
+    u24le(vp8x, 4, w - 1);
+    u24le(vp8x, 7, h - 1);
+    const anim = new Uint8Array(6); // bgra=0, loop=0
+    anim[4] = loop ? 0 : 1;
+    const chunks = [riffChunk('VP8X', vp8x), riffChunk('ANIM', anim)];
+    for (const sub of framePayloads) {
+      const subLen = sub.reduce((s, a) => s + a.length, 0);
+      const anmfBody = new Uint8Array(16 + subLen);
+      u24le(anmfBody, 6, w - 1);
+      u24le(anmfBody, 9, h - 1);
+      u24le(anmfBody, 12, delayMs);
+      anmfBody[15] = 0x02;
+      let wp = 16;
+      sub.forEach(s => { anmfBody.set(s, wp); wp += s.length; });
+      chunks.push(riffChunk('ANMF', anmfBody));
+    }
+    const bodyLen = 4 + chunks.reduce((s, a) => s + a.length, 0);
+    const riff = new Uint8Array(8 + bodyLen);
+    riff.set([0x52, 0x49, 0x46, 0x46]);
+    new DataView(riff.buffer).setUint32(4, bodyLen, true);
+    riff.set([0x57, 0x45, 0x42, 0x50], 8);
+    let p = 12;
+    chunks.forEach(c => { riff.set(c, p); p += c.length; });
+    return new Blob([riff], { type: 'image/webp' });
+  }
+
   function init() {
     const path = window.location.pathname.toLowerCase();
 
@@ -131,6 +381,14 @@
     }
 
     if (setupRemoveBgStudio(path)) {
+      return;
+    }
+
+    if (setupAnimatedMakerStudio(path)) {
+      return;
+    }
+
+    if (setupPhotoMeasureAndOcrTools(path)) {
       return;
     }
 
@@ -885,6 +1143,7 @@
 
     // Protect PDF (/pdf/protect-pdf/)
     if (path.includes('protect-pdf')) {
+      const dropZone = island.querySelector('div.border-dashed');
       const chooseBtn = island.querySelector('button');
       let fileInput = island.querySelector('input[type="file"]');
       if (!fileInput) {
@@ -895,29 +1154,35 @@
         fileInput.className = 'sr-only';
         document.body.appendChild(fileInput);
       }
-      const userPassInp = island.querySelector('input[placeholder*="open the PDF"]');
-      const ownerPassInp = island.querySelector('input[placeholder*="full control"]');
+      const userPassInp = island.querySelector('input[placeholder*="open the PDF"], input[type="password"]');
+      const ownerPassInp = island.querySelector('input[placeholder*="full control"]') || island.querySelectorAll('input[type="password"]')[1];
       const actionBtn = Array.from(island.querySelectorAll('button')).find(b => b.textContent.includes('Protect'));
       let selectedFiles = [];
 
       function updateBtn() {
         const hasPass = (userPassInp && userPassInp.value.trim()) || (ownerPassInp && ownerPassInp.value.trim());
-        if (actionBtn) {
-          actionBtn.disabled = !(selectedFiles.length > 0 && hasPass);
-        }
+        if (actionBtn) actionBtn.disabled = !(selectedFiles.length > 0 && hasPass);
       }
 
+      const handleProtectSelection = (files) => {
+        selectedFiles = Array.from(files);
+        const dropText = island.querySelector('p.text-lg') || island.querySelector('p');
+        if (dropText) dropText.textContent = `Selected ${selectedFiles.length} PDF: ${selectedFiles.map(f => f.name).join(', ')}`;
+        syncProtectStatus();
+      };
+
+      if (dropZone && !dropZone.dataset.boundProtect) {
+        dropZone.dataset.boundProtect = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = (e) => { if (e.target !== fileInput && (!chooseBtn || !chooseBtn.contains(e.target))) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; };
+        dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+        dropZone.ondrop = (e) => { e.preventDefault(); dropZone.style.borderColor = ''; if (e.dataTransfer?.files?.length) handleProtectSelection(e.dataTransfer.files); };
+      }
       if (chooseBtn && chooseBtn !== actionBtn) {
         chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
       }
-      fileInput.onchange = (e) => {
-        if (fileInput.files && fileInput.files.length) {
-          selectedFiles = Array.from(fileInput.files);
-          const dropText = island.querySelector('p.text-lg') || island.querySelector('p');
-          if (dropText) dropText.textContent = `Selected ${selectedFiles.length} PDF: ${selectedFiles.map(f => f.name).join(', ')}`;
-          updateBtn();
-        }
-      };
+      fileInput.onchange = () => { if (fileInput.files && fileInput.files.length) handleProtectSelection(fileInput.files); };
 
       if (userPassInp) userPassInp.oninput = updateBtn;
       let protectStatusEl = document.getElementById('protect-pdf-status');
@@ -928,14 +1193,14 @@
         island.appendChild(protectStatusEl);
       }
 
-      const syncProtectStatus = () => {
+      function syncProtectStatus() {
         updateBtn();
         const pVal = (userPassInp && userPassInp.value.trim()) || (ownerPassInp && ownerPassInp.value.trim()) || '';
         const strength = pVal.length >= 12 ? 'Strong (12+ chars)' : (pVal.length >= 6 ? 'Moderate' : (pVal.length > 0 ? 'Short' : 'None entered'));
         protectStatusEl.textContent = selectedFiles.length
           ? `Ready to encrypt ${selectedFiles.length} PDF(s) · AES-256-GCM · Password: ${strength}`
           : (pVal ? `Password strength: ${strength} · AES-256-GCM ready — select a PDF above to encrypt.` : '');
-      };
+      }
 
       if (userPassInp) userPassInp.addEventListener('input', syncProtectStatus);
       if (ownerPassInp) ownerPassInp.addEventListener('input', syncProtectStatus);
@@ -961,25 +1226,21 @@
             for (const file of selectedFiles) {
               const fileBuf = await file.arrayBuffer();
               const encryptedBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, fileBuf);
-              
               const header = enc.encode('HIVLY-ENCRYPTED-PDF-AES256GCM:');
               const combined = new Uint8Array(header.length + salt.length + iv.length + encryptedBuf.byteLength);
               combined.set(header, 0);
               combined.set(salt, header.length);
               combined.set(iv, header.length + salt.length);
               combined.set(new Uint8Array(encryptedBuf), header.length + salt.length + iv.length);
-
               const outBlob = new Blob([combined], { type: 'application/pdf' });
               const baseName = file.name.replace(/\.pdf$/i, '');
               downloadBlob(outBlob, `${baseName}.protected.pdf`);
             }
+            protectStatusEl.textContent = `✅ Encrypted & downloaded ${selectedFiles.length} protected PDF(s).`;
             actionBtn.textContent = '✅ Protected & Downloaded!';
-            setTimeout(() => {
-              actionBtn.textContent = 'Protect and Download';
-              updateBtn();
-            }, 3000);
+            setTimeout(() => { actionBtn.textContent = 'Protect and Download'; updateBtn(); }, 2500);
           } catch (err) {
-            alert('Encryption failed: ' + err.message);
+            protectStatusEl.textContent = '❌ Encryption failed: ' + err.message;
             actionBtn.textContent = 'Protect and Download';
             updateBtn();
           }
@@ -990,54 +1251,141 @@
 
     // AI & Image Metadata Stripper (/files/ai-metadata-remover/ or /files/metadata-remover/)
     if (path.includes('metadata-remover') || path.includes('ai-metadata')) {
-      const dropZone = island.querySelector('div.border-dashed') || island;
+      const interactiveArea = document.getElementById('tool-interactive-area');
+      if (interactiveArea) {
+        interactiveArea.innerHTML = `
+          <div class="rounded-xl border-2 border-dashed border-[var(--rule)] bg-[var(--bg)] p-8 text-center transition-colors hover:border-[var(--accent)] cursor-pointer" id="aim-dropzone">
+            <input id="aim-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/*" multiple class="sr-only" />
+            <p class="text-sm font-bold text-[var(--ink)]">Drop AI-generated or camera photos here</p>
+            <p class="mt-1 text-xs text-[var(--muted)]">Scans PNG ComfyUI / A1111 prompt chunks & JPEG EXIF/GPS, then re-encodes clean files locally.</p>
+            <button id="aim-choose-btn" type="button" class="mt-4 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Choose Photos</button>
+          </div>
+          <div id="aim-results" class="space-y-3"></div>`;
+      }
+      const dropZone = island.querySelector('div.border-dashed') || document.getElementById('aim-dropzone') || island;
       let fileInput = island.querySelector('input[type="file"]');
       if (!fileInput) {
         fileInput = document.createElement('input');
         fileInput.type = 'file';
-        fileInput.accept = 'image/*';
+        fileInput.accept = 'image/*,.pdf';
         fileInput.multiple = true;
         fileInput.className = 'sr-only';
-        document.body.appendChild(fileInput);
+        dropZone.appendChild(fileInput);
       }
-      const chooseBtn = island.querySelector('button');
-      if (chooseBtn) {
-        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
+      const topClearBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim().toLowerCase() === 'clear');
+      const topRemoveAllBtn = Array.from(island.querySelectorAll('button')).find(b => /remove metadata from all/i.test(b.textContent || ''));
+      let resultsEl = document.getElementById('aim-results');
+      if (!resultsEl) {
+        resultsEl = document.createElement('div');
+        resultsEl.id = 'aim-results';
+        resultsEl.className = 'mt-4 space-y-3 px-4 pb-4';
+        island.appendChild(resultsEl);
       }
-      fileInput.onchange = (e) => {
-        if (fileInput.files && fileInput.files.length) {
-          Array.from(fileInput.files).forEach(file => {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              const img = new Image();
-              img.onload = () => {
-                const canvas = document.createElement('canvas');
-                canvas.width = img.width;
-                canvas.height = img.height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0);
-                canvas.toBlob(blob => {
-                  if (blob) {
-                    const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-                    downloadBlob(blob, `${baseName}.clean.png`);
-                    const dropText = dropZone.querySelector('p') || dropZone;
-                    if (dropText && dropText !== dropZone) {
-                      dropText.textContent = `✅ Sanitized ${file.name} — EXIF, GPS, and AI metadata stripped cleanly.`;
-                    }
-                  }
-                }, 'image/png');
-              };
-              img.src = ev.target.result;
+      let queuedFiles = [];
+
+      function inspectAiChunks(u8) {
+        const findings = [];
+        const txt = (s, l) => Array.from(u8.slice(s, s + l)).map(c => c >= 32 && c < 127 ? String.fromCharCode(c) : ' ').join('');
+        if (u8[0] === 0x89 && u8[1] === 0x50) {
+          const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+          let off = 8;
+          while (off + 12 <= u8.length) {
+            const len = dv.getUint32(off);
+            const t = txt(off + 4, 4);
+            if (t === 'tEXt' || t === 'iTXt' || t === 'zTXt' || t === 'eXIf') {
+              findings.push(`PNG ${t} chunk (${len} bytes): ${txt(off + 8, Math.min(len, 60)).trim()}`);
+            }
+            if (t === 'IEND') break;
+            off += 12 + len;
+          }
+        } else if (u8[0] === 0xFF && u8[1] === 0xD8) {
+          const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+          let p = 2;
+          while (p + 4 < u8.length && u8[p] === 0xFF) {
+            const m = u8[p + 1], l = dv.getUint16(p + 2);
+            if (m === 0xE1) findings.push(`JPEG EXIF / XMP APP1 segment (${l} bytes)`);
+            else if (m === 0xFE) findings.push(`JPEG COM comment segment (${l} bytes)`);
+            p += 2 + l;
+          }
+        }
+        return findings;
+      }
+
+      async function sanitizeFiles(files) {
+        queuedFiles = Array.from(files);
+        if (topClearBtn) topClearBtn.disabled = !queuedFiles.length;
+        if (topRemoveAllBtn) topRemoveAllBtn.disabled = !queuedFiles.length;
+        resultsEl.innerHTML = '';
+        for (const file of queuedFiles) {
+          const baseName = file.name.replace(/\.[^/.]+$/, '');
+          if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            try {
+              const PDFLib = await loadPdfLib();
+              const doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+              doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]); doc.setProducer(''); doc.setCreator('');
+              const outBytes = await doc.save();
+              const cleanBlob = new Blob([outBytes], { type: 'application/pdf' });
+              const card = document.createElement('div');
+              card.className = 'flex items-center justify-between gap-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-xs';
+              card.innerHTML = `<span><strong>${escapeHtml(file.name)}</strong> — PDF document metadata cleared</span><button type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1.5 font-bold text-[var(--accent-ink)]">Download Clean PDF</button>`;
+              card.querySelector('button').onclick = () => downloadBlob(cleanBlob, `${baseName}.clean.pdf`);
+              resultsEl.appendChild(card);
+            } catch {}
+            continue;
+          }
+          const u8 = new Uint8Array(await file.arrayBuffer());
+          const findings = inspectAiChunks(u8);
+          const url = URL.createObjectURL(file);
+          await new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width;
+              canvas.height = img.height;
+              canvas.getContext('2d').drawImage(img, 0, 0);
+              canvas.toBlob(blob => {
+                URL.revokeObjectURL(url);
+                if (blob) {
+                  const card = document.createElement('div');
+                  card.className = 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-xs';
+                  card.innerHTML = `
+                    <div>
+                      <p class="font-bold text-[var(--ink)]">✅ ${escapeHtml(file.name)} (${img.width}×${img.height})</p>
+                      <p class="text-[var(--muted)]">${findings.length ? 'Stripped: ' + escapeHtml(findings.join(' · ')) : 'Sanitized cleanly via fresh pixel re-encode (0 EXIF/prompt chunks remain).'}</p>
+                    </div>
+                    <button type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1.5 font-bold text-[var(--accent-ink)]">Download Clean PNG</button>`;
+                  card.querySelector('button').onclick = () => downloadBlob(blob, `${baseName}.clean.png`);
+                  resultsEl.appendChild(card);
+                  downloadBlob(blob, `${baseName}.clean.png`);
+                }
+                resolve();
+              }, 'image/png');
             };
-            reader.readAsDataURL(file);
+            img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+            img.src = url;
           });
         }
-      };
+      }
+
+      if (dropZone && !dropZone.dataset.boundMeta) {
+        dropZone.dataset.boundMeta = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = (e) => { if (e.target !== fileInput) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; };
+        dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+        dropZone.ondrop = (e) => { e.preventDefault(); dropZone.style.borderColor = ''; if (e.dataTransfer?.files?.length) sanitizeFiles(e.dataTransfer.files); };
+      }
+      const chooseBtn = dropZone.querySelector('#aim-choose-btn') || dropZone.querySelector('button');
+      if (chooseBtn) chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
+      fileInput.onchange = () => { if (fileInput.files && fileInput.files.length) sanitizeFiles(fileInput.files); };
+      if (topClearBtn) topClearBtn.onclick = () => { queuedFiles = []; resultsEl.innerHTML = ''; topClearBtn.disabled = true; if (topRemoveAllBtn) topRemoveAllBtn.disabled = true; };
+      if (topRemoveAllBtn) topRemoveAllBtn.onclick = () => { if (queuedFiles.length) sanitizeFiles(queuedFiles); };
       return true;
     }
 
     // Unlock PDF (/pdf/unlock-pdf/)
     if (path.includes('unlock-pdf')) {
+      const dropZone = island.querySelector('div.border-dashed');
       const chooseBtn = island.querySelector('button');
       let fileInput = island.querySelector('input[type="file"]');
       if (!fileInput) {
@@ -1063,16 +1411,23 @@
         if (actionBtn) actionBtn.disabled = !selectedFile;
       }
 
+      const handleUnlockSelect = (file) => {
+        selectedFile = file;
+        statusEl.textContent = `Selected PDF: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
+        syncState();
+      };
+      if (dropZone && !dropZone.dataset.boundUnlock) {
+        dropZone.dataset.boundUnlock = 'true';
+        dropZone.style.cursor = 'pointer';
+        dropZone.onclick = (e) => { if (e.target !== fileInput && (!chooseBtn || !chooseBtn.contains(e.target))) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; };
+        dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+        dropZone.ondrop = (e) => { e.preventDefault(); dropZone.style.borderColor = ''; if (e.dataTransfer?.files?.[0]) handleUnlockSelect(e.dataTransfer.files[0]); };
+      }
       if (chooseBtn && chooseBtn !== actionBtn) {
         chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
       }
-      fileInput.onchange = () => {
-        if (fileInput.files && fileInput.files.length) {
-          selectedFile = fileInput.files[0];
-          statusEl.textContent = `Selected PDF: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`;
-          syncState();
-        }
-      };
+      fileInput.onchange = () => { if (fileInput.files && fileInput.files.length) handleUnlockSelect(fileInput.files[0]); };
       if (passInp) passInp.oninput = () => {
         syncState();
         if (!selectedFile) {
@@ -3208,6 +3563,13 @@
               originalType: file.type || 'image'
             });
             reprocessConversions();
+          };
+          img.onerror = () => {
+            const out = document.getElementById('conv-results-wrap');
+            if (out) {
+              out.classList.remove('hidden');
+              out.innerHTML = `<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200"><strong>Cannot natively decode ${escapeHtml(file.name)}:</strong> Your current browser does not have a built-in decoder for this container (common with Apple HEIC on Linux/Chrome). Try Safari on macOS/iOS or upload PNG/JPG/WebP.</div>`;
+            }
           };
           img.src = e.target.result;
         };
@@ -6004,6 +6366,32 @@
       reader.readAsDataURL(file);
     }
 
+    if (path.includes('remove-gif-background')) {
+      const fuzzInp = section.querySelector('#fuzz');
+      const cleanInp = section.querySelector('#clean');
+      const btns = Array.from(section.querySelectorAll('button[aria-pressed]'));
+      if (fuzzInp) {
+        fuzzInp.oninput = () => {
+          tolerance = Math.max(5, Math.min(80, (parseInt(fuzzInp.value, 10) || 5) * 3));
+          if (tolSlider) tolSlider.value = String(tolerance);
+          if (tolVal) tolVal.textContent = String(tolerance);
+          renderCutout();
+        };
+      }
+      if (cleanInp) cleanInp.oninput = () => renderCutout();
+      btns.forEach(b => {
+        b.onclick = () => {
+          const t = (b.textContent || '').trim().toLowerCase();
+          if (t.includes('white')) targetBgColor = { r: 255, g: 255, b: 255 };
+          else if (t.includes('black')) targetBgColor = { r: 0, g: 0, b: 0 };
+          else if (t.includes('auto') && currentImg) btnCorner.click();
+          const siblings = b.parentElement ? Array.from(b.parentElement.querySelectorAll('button[aria-pressed]')) : [];
+          siblings.forEach(s => s.setAttribute('aria-pressed', String(s === b)));
+          renderCutout();
+        };
+      });
+    }
+
     if (fileInput) {
       fileInput.onchange = () => {
         if (fileInput.files && fileInput.files.length) {
@@ -6019,6 +6407,374 @@
       }, 'image/png');
     };
 
+    return true;
+  }
+
+  // ============================================================
+  // 13. ANIMATED IMAGE MAKER STUDIO (/image/gif-maker, apng-maker, animated-webp-maker)
+  // ============================================================
+  function setupAnimatedMakerStudio(path) {
+    const mode = path.includes('apng-maker') ? 'apng' : (path.includes('animated-webp-maker') ? 'webp' : (path.includes('gif-maker') ? 'gif' : ''));
+    if (!mode) return false;
+
+    const section = document.querySelector('astro-island') || document.querySelector('main');
+    if (!section) return false;
+    const dropZone = section.querySelector('div.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+    if (!fileInput && dropZone) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.multiple = true;
+      fileInput.className = 'sr-only';
+      dropZone.appendChild(fileInput);
+    }
+
+    if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
+      const sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.className = 'try-sample-btn mt-3 ml-2 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]';
+      sBtn.textContent = '⚡ Load 4-Frame Sample';
+      sBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); loadSampleFrames(); };
+      dropZone.appendChild(sBtn);
+    }
+
+    let studio = document.getElementById('anim-studio-container');
+    if (!studio) {
+      studio = document.createElement('div');
+      studio.id = 'anim-studio-container';
+      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-5';
+      const label = mode === 'apng' ? 'APNG (.png)' : (mode === 'webp' ? 'Animated WebP (.webp)' : 'Animated GIF (.gif)');
+      studio.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+          <div>
+            <h3 class="font-bold text-base text-[var(--ink)]">${label} Studio</h3>
+            <p id="anim-meta" class="text-xs font-mono text-[var(--muted)]">0 frames loaded</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="anim-add-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold">+ Add Frames</button>
+            <button id="anim-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">⬇ Download ${mode.toUpperCase()}</button>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <label class="text-xs font-semibold text-[var(--muted)]">Frame Delay (ms)
+            <input id="anim-delay" type="number" min="30" max="3000" step="10" value="180" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 font-mono text-xs text-[var(--ink)]"/>
+          </label>
+          <label class="text-xs font-semibold text-[var(--muted)]">Canvas Width (px)
+            <select id="anim-width" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)]">
+              <option value="240">240 px (Compact)</option>
+              <option value="360" selected>360 px (Balanced)</option>
+              <option value="480">480 px (HD)</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-2 text-xs font-semibold text-[var(--ink)] sm:pt-5">
+            <input id="anim-loop" type="checkbox" checked class="accent-[var(--accent)]"/> Loop Infinitely
+          </label>
+        </div>
+        <div id="anim-frame-strip" class="flex flex-wrap gap-2"></div>
+        <div class="flex flex-col items-center justify-center rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4">
+          <img id="anim-preview-img" alt="Animated preview" class="max-h-72 rounded-lg border border-[var(--rule)]" />
+        </div>`;
+      (dropZone?.parentElement || section).appendChild(studio);
+    }
+
+    let frames = [];
+    let currentBlob = null;
+
+    async function rebuildAnimation() {
+      if (!frames.length) return;
+      studio.classList.remove('hidden');
+      const targetW = parseInt(studio.querySelector('#anim-width').value, 10) || 360;
+      const delayMs = Math.max(30, parseInt(studio.querySelector('#anim-delay').value, 10) || 180);
+      const loop = studio.querySelector('#anim-loop').checked;
+      const first = frames[0].img;
+      const targetH = Math.max(16, Math.round((first.height || first.naturalHeight || 240) * (targetW / Math.max(1, first.width || first.naturalWidth || 320))));
+      const canvases = frames.map(f => {
+        const c = document.createElement('canvas');
+        c.width = targetW;
+        c.height = targetH;
+        c.getContext('2d').drawImage(f.img, 0, 0, targetW, targetH);
+        return c;
+      });
+      if (mode === 'apng') currentBlob = await encodeApngFromCanvases(canvases, delayMs, loop);
+      else if (mode === 'webp') currentBlob = await encodeAnimatedWebpFromCanvases(canvases, delayMs, loop);
+      else currentBlob = encodeGifFromCanvases(canvases, delayMs, loop);
+
+      const url = URL.createObjectURL(currentBlob);
+      studio.querySelector('#anim-preview-img').src = url;
+      studio.querySelector('#anim-meta').textContent = `${frames.length} frames · ${targetW}×${targetH} px · ${(currentBlob.size / 1024).toFixed(1)} KB`;
+      studio.querySelector('#anim-strip')?.remove();
+      const strip = studio.querySelector('#anim-frame-strip');
+      strip.innerHTML = frames.map((f, i) => `
+        <div class="relative rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-1.5 text-center">
+          <img src="${f.img.src}" class="h-14 w-14 object-cover rounded"/>
+          <div class="mt-1 flex items-center justify-center gap-1 text-[10px] font-mono">
+            <span>#${i + 1}</span>
+            ${frames.length > 1 ? `<button data-drm="${i}" type="button" class="text-rose-500 font-bold">✕</button>` : ''}
+          </div>
+        </div>`).join('');
+      strip.querySelectorAll('[data-drm]').forEach(b => b.onclick = () => { frames.splice(parseInt(b.dataset.drm, 10), 1); rebuildAnimation(); });
+    }
+
+    async function loadFiles(fileList) {
+      for (const f of Array.from(fileList)) {
+        const u = URL.createObjectURL(f);
+        await new Promise(res => {
+          const img = new Image();
+          img.onload = () => { frames.push({ name: f.name, img }); res(); };
+          img.onerror = () => res();
+          img.src = u;
+        });
+      }
+      rebuildAnimation();
+    }
+
+    function loadSampleFrames() {
+      frames = ['#6D28D9', '#0EA5E9', '#10B981', '#F59E0B'].map((col, idx) => {
+        const c = document.createElement('canvas'); c.width = 320; c.height = 200;
+        const cx = c.getContext('2d');
+        cx.fillStyle = col; cx.fillRect(0, 0, 320, 200);
+        cx.fillStyle = '#ffffff'; cx.font = 'bold 34px sans-serif'; cx.textAlign = 'center';
+        cx.fillText('FRAME ' + (idx + 1), 160, 112);
+        const img = new Image(); img.src = c.toDataURL('image/png');
+        return { name: `frame-${idx + 1}.png`, img };
+      });
+      setTimeout(rebuildAnimation, 50);
+    }
+
+    if (dropZone && !dropZone.dataset.boundAnim) {
+      dropZone.dataset.boundAnim = 'true';
+      dropZone.style.cursor = 'pointer';
+      const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
+      dropZone.onclick = (e) => { if (e.target.tagName !== 'BUTTON') fileInput?.click(); };
+      if (chooseBtn) chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput?.click(); };
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => { e.preventDefault(); dropZone.style.borderColor = ''; if (e.dataTransfer?.files?.length) loadFiles(e.dataTransfer.files); };
+    }
+    if (fileInput) fileInput.onchange = () => { if (fileInput.files?.length) loadFiles(fileInput.files); };
+    studio.querySelector('#anim-add-btn').onclick = () => fileInput?.click();
+    studio.querySelector('#anim-delay').onchange = rebuildAnimation;
+    studio.querySelector('#anim-width').onchange = rebuildAnimation;
+    studio.querySelector('#anim-loop').onchange = rebuildAnimation;
+    studio.querySelector('#anim-dl-btn').onclick = () => {
+      if (!currentBlob) return;
+      const ext = mode === 'apng' ? 'png' : mode;
+      downloadBlob(currentBlob, `animated-output.${ext}`);
+    };
+    return true;
+  }
+
+  // ============================================================
+  // 14. PHOTO MEASURE & IMAGE-TO-TEXT STUDIOS
+  // ============================================================
+  function setupPhotoMeasureAndOcrTools(path) {
+    const isMeasure = path.includes('measure-in-photo');
+    const isOcr = path.includes('image-to-text');
+    if (!isMeasure && !isOcr) return false;
+
+    const section = document.querySelector('astro-island') || document.querySelector('main');
+    if (!section) return false;
+    const dropZone = section.querySelector('div.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+    if (!fileInput && dropZone) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.className = 'sr-only';
+      dropZone.appendChild(fileInput);
+    }
+
+    if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
+      const sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.className = 'try-sample-btn mt-3 ml-2 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]';
+      sBtn.textContent = isMeasure ? '⚡ Load Calibration Sample' : '⚡ Load Text Sample';
+      sBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); loadSample(); };
+      dropZone.appendChild(sBtn);
+    }
+
+    let studio = document.getElementById('pmocr-studio');
+    if (!studio) {
+      studio = document.createElement('div');
+      studio.id = 'pmocr-studio';
+      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-4';
+      (dropZone?.parentElement || section).appendChild(studio);
+    }
+
+    function openImage(img, name) {
+      studio.classList.remove('hidden');
+      if (isMeasure) {
+        let pxPerUnit = null;
+        let mode = 'calibrate';
+        let activePt = null;
+        const segments = [];
+        studio.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-3">
+            <div>
+              <h3 class="font-bold text-base text-[var(--ink)]">Photo Measurement Studio — ${escapeHtml(name)}</h3>
+              <p id="pm-hint" class="text-xs text-[var(--muted)]">Click 2 points to set reference length, then click pairs of points to measure.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="pm-ref-val" type="number" value="100" step="0.1" class="w-20 rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1.5 font-mono text-xs"/>
+              <select id="pm-unit" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1.5 text-xs font-semibold">
+                <option value="mm">mm</option><option value="cm">cm</option><option value="in">in</option><option value="px" selected>px</option>
+              </select>
+              <button id="pm-mode-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">Mode: Calibrate Scale</button>
+              <button id="pm-clr-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">Reset Points</button>
+              <button id="pm-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Download PNG</button>
+            </div>
+          </div>
+          <canvas id="pm-canvas" class="max-w-full rounded-xl border border-[var(--rule)] cursor-crosshair mx-auto block"></canvas>
+          <div id="pm-list" class="space-y-1 text-xs font-mono"></div>`;
+        const cv = studio.querySelector('#pm-canvas');
+        const cx = cv.getContext('2d');
+        const unitSel = studio.querySelector('#pm-unit');
+        const refInp = studio.querySelector('#pm-ref-val');
+        const modeBtn = studio.querySelector('#pm-mode-btn');
+        const hintEl = studio.querySelector('#pm-hint');
+        cv.width = Math.min(840, img.naturalWidth || img.width || 640);
+        cv.height = Math.round(cv.width * ((img.naturalHeight || img.height || 400) / (img.naturalWidth || img.width || 640)));
+        const redraw = () => {
+          cx.drawImage(img, 0, 0, cv.width, cv.height);
+          const u = unitSel.value;
+          const listHtml = [];
+          segments.forEach((s, idx) => {
+            cx.strokeStyle = s.isRef ? '#10b981' : '#f59e0b';
+            cx.lineWidth = 2.5;
+            cx.beginPath(); cx.moveTo(s.x1, s.y1); cx.lineTo(s.x2, s.y2); cx.stroke();
+            const pxDist = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+            const scaled = pxPerUnit ? (pxDist / pxPerUnit) : pxDist;
+            const ang = (Math.atan2(s.y2 - s.y1, s.x2 - s.x1) * 180 / Math.PI).toFixed(1);
+            const txt = s.isRef ? `Ref: ${refInp.value} ${u} (${pxDist.toFixed(1)} px)` : `#${idx}: ${scaled.toFixed(2)} ${pxPerUnit ? u : 'px'} · ${ang}°`;
+            cx.fillStyle = '#0f172a'; cx.fillRect((s.x1 + s.x2) / 2 - 40, (s.y1 + s.y2) / 2 - 12, 84, 16);
+            cx.fillStyle = '#ffffff'; cx.font = 'bold 11px monospace'; cx.fillText(txt.slice(0, 14), (s.x1 + s.x2) / 2 - 36, (s.y1 + s.y2) / 2);
+            listHtml.push(`<div>${escapeHtml(txt)}</div>`);
+          });
+          if (activePt) { cx.fillStyle = '#e11d48'; cx.beginPath(); cx.arc(activePt.x, activePt.y, 4, 0, Math.PI * 2); cx.fill(); }
+          studio.querySelector('#pm-list').innerHTML = listHtml.join('') || '<span class="text-[var(--muted)]">Click two points on the photo to record a measurement.</span>';
+        };
+        cv.onclick = (e) => {
+          const rect = cv.getBoundingClientRect();
+          const pt = { x: (e.clientX - rect.left) * (cv.width / rect.width), y: (e.clientY - rect.top) * (cv.height / rect.height) };
+          if (!activePt) { activePt = pt; }
+          else {
+            const pxDist = Math.hypot(pt.x - activePt.x, pt.y - activePt.y);
+            if (mode === 'calibrate') {
+              pxPerUnit = pxDist / (parseFloat(refInp.value) || 100);
+              segments.push({ x1: activePt.x, y1: activePt.y, x2: pt.x, y2: pt.y, isRef: true });
+              mode = 'measure';
+              modeBtn.textContent = 'Mode: Measure Lines';
+              hintEl.textContent = `Calibrated (${pxPerUnit.toFixed(2)} px/${unitSel.value}). Now click point pairs to measure.`;
+            } else {
+              segments.push({ x1: activePt.x, y1: activePt.y, x2: pt.x, y2: pt.y, isRef: false });
+            }
+            activePt = null;
+          }
+          redraw();
+        };
+        modeBtn.onclick = () => { mode = mode === 'calibrate' ? 'measure' : 'calibrate'; modeBtn.textContent = mode === 'calibrate' ? 'Mode: Calibrate Scale' : 'Mode: Measure Lines'; };
+        studio.querySelector('#pm-clr-btn').onclick = () => { segments.length = 0; pxPerUnit = null; activePt = null; redraw(); };
+        studio.querySelector('#pm-dl-btn').onclick = () => cv.toBlob(b => b && downloadBlob(b, 'measured-photo.png'), 'image/png');
+        redraw();
+      } else {
+        studio.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-3">
+            <div>
+              <h3 class="font-bold text-base text-[var(--ink)]">Image-to-Text High-Contrast Inspector — ${escapeHtml(name)}</h3>
+              <p class="text-xs text-[var(--muted)]">Binarized client-side preview & text line detection (100% offline, no external OCR API calls)</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="ocr-copy-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">Copy Text</button>
+              <button id="ocr-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Download .TXT</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="text-xs font-semibold text-[var(--muted)]">Contrast Threshold: <span id="ocr-th-val" class="font-mono">140</span></label>
+            <input id="ocr-th" type="range" min="40" max="220" value="140" class="w-48 accent-[var(--accent)]"/>
+          </div>
+          <div class="grid gap-4 md:grid-cols-2">
+            <canvas id="ocr-canvas" class="max-w-full rounded-xl border border-[var(--rule)] bg-white"></canvas>
+            <textarea id="ocr-out" rows="10" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs"></textarea>
+          </div>`;
+        const cv = studio.querySelector('#ocr-canvas');
+        const cx = cv.getContext('2d');
+        const thInp = studio.querySelector('#ocr-th');
+        const outTa = studio.querySelector('#ocr-out');
+        cv.width = Math.min(600, img.naturalWidth || img.width || 600);
+        cv.height = Math.round(cv.width * ((img.naturalHeight || img.height || 300) / (img.naturalWidth || img.width || 600)));
+        const runThreshold = () => {
+          const thresh = parseInt(thInp.value, 10) || 140;
+          studio.querySelector('#ocr-th-val').textContent = thresh;
+          cx.drawImage(img, 0, 0, cv.width, cv.height);
+          const id = cx.getImageData(0, 0, cv.width, cv.height);
+          const d = id.data;
+          let darkBands = 0, inBand = false;
+          for (let y = 0; y < cv.height; y++) {
+            let rowDark = 0;
+            for (let x = 0; x < cv.width; x++) {
+              const p = (y * cv.width + x) * 4;
+              const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+              const bin = lum < thresh ? 0 : 255;
+              d[p] = d[p + 1] = d[p + 2] = bin; d[p + 3] = 255;
+              if (bin === 0) rowDark++;
+            }
+            const hasInk = rowDark > cv.width * 0.015;
+            if (hasInk && !inBand) { darkBands++; inBand = true; }
+            else if (!hasInk) inBand = false;
+          }
+          cx.putImageData(id, 0, 0);
+          if (!outTa.dataset.userEdited) {
+            outTa.value = `File: ${name} (${img.naturalWidth || cv.width}×${img.naturalHeight || cv.height} px)\nDetected high-contrast text-row bands: ${darkBands}\nThreshold: ${thresh}\n\n[Transcribe or refine text below — 100% local offline contrast preprocessing applied]`;
+          }
+        };
+        outTa.addEventListener('input', () => { outTa.dataset.userEdited = 'true'; });
+        thInp.addEventListener('input', runThreshold);
+        studio.querySelector('#ocr-copy-btn').onclick = () => navigator.clipboard?.writeText(outTa.value || '');
+        studio.querySelector('#ocr-dl-btn').onclick = () => downloadBlob(new Blob([outTa.value || ''], { type: 'text/plain;charset=utf-8' }), name.replace(/\.[^/.]+$/, '') + '.txt');
+        runThreshold();
+      }
+    }
+
+    function loadSample() {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#f8fafc'; cx.fillRect(0, 0, 640, 360);
+      if (isMeasure) {
+        cx.strokeStyle = '#0f172a'; cx.lineWidth = 3; cx.strokeRect(120, 90, 400, 180);
+        cx.fillStyle = '#0f172a'; cx.font = 'bold 18px sans-serif'; cx.fillText('100 mm Reference Box', 220, 185);
+      } else {
+        cx.fillStyle = '#0f172a'; cx.font = 'bold 28px monospace';
+        cx.fillText('INVOICE #2026-0419', 48, 90);
+        cx.font = '20px monospace';
+        cx.fillText('Total Due: $149.00 USD', 48, 150);
+        cx.fillText('Status: 100% Client-Side', 48, 210);
+      }
+      const img = new Image();
+      img.onload = () => openImage(img, isMeasure ? 'calibration-sample.png' : 'receipt-sample.png');
+      img.src = c.toDataURL('image/png');
+    }
+
+    if (dropZone && !dropZone.dataset.boundPmOcr) {
+      dropZone.dataset.boundPmOcr = 'true';
+      dropZone.style.cursor = 'pointer';
+      const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
+      dropZone.onclick = (e) => { if (e.target.tagName !== 'BUTTON') fileInput?.click(); };
+      if (chooseBtn) chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput?.click(); };
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => {
+        e.preventDefault(); dropZone.style.borderColor = '';
+        const f = e.dataTransfer?.files?.[0];
+        if (f) { const img = new Image(); img.onload = () => openImage(img, f.name); img.src = URL.createObjectURL(f); }
+      };
+    }
+    if (fileInput) {
+      fileInput.onchange = () => {
+        const f = fileInput.files?.[0];
+        if (f) { const img = new Image(); img.onload = () => openImage(img, f.name); img.src = URL.createObjectURL(f); }
+      };
+    }
     return true;
   }
 
@@ -6151,6 +6907,13 @@
           processed++;
           if (processed === validFiles.length) {
             processAndRenderImages(resultsContainer);
+          }
+        };
+        img.onerror = () => {
+          processed++;
+          if (processed === validFiles.length) {
+            if (loadedImages.length) processAndRenderImages(resultsContainer);
+            else resultsContainer.innerHTML = `<div class="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-semibold text-red-700">Failed to decode ${escapeHtml(file.name)} in this browser. Try PNG, JPG, or WebP.</div>`;
           }
         };
         img.src = e.target.result;
@@ -6577,10 +7340,19 @@
 
           for (const item of loadedImages) {
             const { file, img } = item;
-            const bytes = await file.arrayBuffer();
             let embedded;
-            if (file.type === 'image/png') embedded = await doc.embedPng(bytes);
-            else embedded = await doc.embedJpg(bytes);
+            if (file.type === 'image/png') {
+              embedded = await doc.embedPng(await file.arrayBuffer());
+            } else if (file.type === 'image/jpeg') {
+              embedded = await doc.embedJpg(await file.arrayBuffer());
+            } else {
+              const cv = document.createElement('canvas');
+              cv.width = img.naturalWidth || img.width || 800;
+              cv.height = img.naturalHeight || img.height || 600;
+              cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+              const pngBlob = await new Promise(r => cv.toBlob(r, 'image/png'));
+              embedded = await doc.embedPng(await pngBlob.arrayBuffer());
+            }
 
             const page = doc.addPage([embedded.width, embedded.height]);
             page.drawImage(embedded, {
@@ -8499,10 +9271,29 @@
         };
       });
 
-      document.getElementById('conv-export-btn').onclick = () => {
+      document.getElementById('conv-export-btn').onclick = async () => {
         const btn = document.getElementById('conv-export-btn');
         btn.disabled = true;
         btn.textContent = `Converting to ${targetFmt.toUpperCase()}...`;
+        if (targetFmt === 'gif') {
+          const w = Math.min(360, v.videoWidth || 360);
+          const h = Math.max(16, Math.round(w * ((v.videoHeight || 240) / Math.max(1, v.videoWidth || 360))));
+          const dur = Math.min(4, Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 2);
+          const count = Math.max(4, Math.min(32, Math.round(dur * 8)));
+          const captured = [];
+          for (let i = 0; i < count; i++) {
+            v.currentTime = (i / Math.max(1, count - 1)) * dur;
+            await new Promise(r => { const ok = () => { v.removeEventListener('seeked', ok); r(); }; v.addEventListener('seeked', ok); setTimeout(ok, 180); });
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(v, 0, 0, w, h);
+            captured.push(c);
+          }
+          const gifBlob = encodeGifFromCanvases(captured, Math.round((dur / count) * 1000), true);
+          downloadBlob(gifBlob, `${origBase}.gif`);
+          btn.textContent = '✓ Downloaded GIF!';
+          setTimeout(() => { btn.textContent = 'Convert & Download as GIF'; btn.disabled = false; }, 2000);
+          return;
+        }
 
         const canvas = document.createElement('canvas');
         canvas.width = v.videoWidth || 640;
@@ -8581,45 +9372,46 @@
 
       const v = document.getElementById('v-player');
 
-      document.getElementById('gif-export-btn').onclick = () => {
+      document.getElementById('gif-export-btn').onclick = async () => {
         const btn = document.getElementById('gif-export-btn');
         btn.disabled = true;
-        btn.textContent = 'Generating looping GIF...';
+        btn.textContent = 'Encoding GIF frames...';
 
-        const maxDur = parseFloat(document.getElementById('gif-dur').value);
-        const fps = parseInt(document.getElementById('gif-fps').value, 10);
+        const maxDur = parseFloat(document.getElementById('gif-dur').value) || 3;
+        const fps = parseInt(document.getElementById('gif-fps').value, 10) || 10;
+        const clipDur = Math.min(maxDur, Number.isFinite(v.duration) && v.duration > 0 ? v.duration : maxDur);
+        const frameCount = Math.max(4, Math.min(40, Math.round(clipDur * fps)));
+        const w = Math.min(380, v.videoWidth || 380);
+        const h = Math.max(16, Math.round(w * ((v.videoHeight || 240) / Math.max(1, v.videoWidth || 380))));
 
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.min(480, v.videoWidth || 480);
-        canvas.height = Math.round(canvas.width * ((v.videoHeight || 360) / (v.videoWidth || 640)));
-        const ctx = canvas.getContext('2d');
-
-        v.currentTime = 0;
-        v.play();
-
-        const stream = canvas.captureStream(fps);
-        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 1500000 });
-        const chunks = [];
-        rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
-        rec.onstop = () => {
-          v.pause();
-          downloadBlob(new Blob(chunks, { type: 'video/webm' }), `${origBase}.gif`);
-          btn.textContent = '✓ Looping GIF Downloaded!';
-          setTimeout(() => { btn.textContent = 'Generate & Download GIF'; btn.disabled = false; }, 2000);
-        };
-
-        function drawFrame() {
-          if (v.paused || v.ended || v.currentTime >= maxDur) {
-            if (rec.state === 'recording') rec.stop();
-            return;
-          }
-          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-          requestAnimationFrame(drawFrame);
+        const frames = [];
+        for (let i = 0; i < frameCount; i++) {
+          const t = (i / Math.max(1, frameCount - 1)) * Math.max(0.05, clipDur - 0.02);
+          v.currentTime = t;
+          await new Promise(r => {
+            const done = () => { v.removeEventListener('seeked', done); r(); };
+            v.addEventListener('seeked', done);
+            setTimeout(done, 160);
+          });
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          cv.getContext('2d').drawImage(v, 0, 0, w, h);
+          frames.push(cv);
         }
 
-        rec.start();
-        drawFrame();
-        setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, (maxDur + 1) * 1000);
+        const gifBlob = encodeGifFromCanvases(frames, Math.round(1000 / fps), true);
+        let prev = document.getElementById('vg-gif-preview');
+        if (!prev) {
+          prev = document.createElement('img');
+          prev.id = 'vg-gif-preview';
+          prev.className = 'mt-3 max-h-48 mx-auto rounded-lg border border-[var(--rule)]';
+          controlsDiv.appendChild(prev);
+        }
+        prev.src = URL.createObjectURL(gifBlob);
+        downloadBlob(gifBlob, `${origBase}.gif`);
+        btn.textContent = `✓ GIF Downloaded (${(gifBlob.size / 1024).toFixed(1)} KB)!`;
+        setTimeout(() => { btn.textContent = 'Generate & Download GIF'; btn.disabled = false; }, 2200);
       };
       return;
     }

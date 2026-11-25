@@ -245,11 +245,13 @@
   function setupAudioDropZones() {
     const dropZones = document.querySelectorAll('div.border-dashed:not(a), div.rounded-2xl.border-2.border-dashed:not(a)');
     if (!dropZones.length) return;
+    const isMerge = window.location.pathname.includes('merge-audio');
 
     dropZones.forEach((zone) => {
       if (zone.tagName === 'A' || zone.closest('a')) return;
       const container = zone.closest('.overflow-hidden.rounded-2xl') || zone.parentElement;
       const fileInput = zone.querySelector('input[type="file"]') || document.querySelector('input[type="file"]');
+      if (fileInput && isMerge) fileInput.multiple = true;
       const chooseBtn = zone.querySelector('button');
 
       if (chooseBtn && fileInput && !chooseBtn.dataset.bound) {
@@ -281,7 +283,8 @@
       zone.addEventListener('drop', (e) => {
         const dt = e.dataTransfer;
         if (dt && dt.files && dt.files.length) {
-          handleAudioFile(dt.files[0], container);
+          if (isMerge) handleMergeAudioFiles(Array.from(dt.files), container);
+          else handleAudioFile(dt.files[0], container);
         }
       });
 
@@ -289,16 +292,155 @@
         fileInput.dataset.bound = 'true';
         fileInput.addEventListener('change', () => {
           if (fileInput.files && fileInput.files.length) {
-            handleAudioFile(fileInput.files[0], container);
+            if (isMerge) handleMergeAudioFiles(Array.from(fileInput.files), container);
+            else handleAudioFile(fileInput.files[0], container);
           }
         });
       }
     });
   }
 
+  function isSupportedMediaFile(file) {
+    return Boolean(file && (file.type.startsWith('audio/') || file.type.startsWith('video/') || /\.(mp3|wav|ogg|m4a|aac|flac|webm|mp4|mov)$/i.test(file.name)));
+  }
+
+  async function handleMergeAudioFiles(files, container, existingTracks = []) {
+    const valid = files.filter(isSupportedMediaFile);
+    if (!valid.length) return;
+    const ctx = getAudioContext();
+    const tracks = existingTracks.slice();
+    container.innerHTML = `<div class="py-12 text-center text-sm font-semibold text-[var(--muted)]">Decoding ${valid.length} audio track${valid.length > 1 ? 's' : ''}...</div>`;
+    for (const file of valid) {
+      try {
+        const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+        tracks.push({ file, buffer: decoded });
+      } catch (err) {
+        console.error('Audio track decode error:', file.name, err);
+      }
+    }
+    if (!tracks.length) {
+      container.innerHTML = `<div class="rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-center text-red-600"><p class="font-bold">Failed to decode audio tracks</p><button onclick="location.reload()" class="mt-3 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Try again</button></div>`;
+      return;
+    }
+    renderMergeUI(tracks, container);
+  }
+
+  function concatAudioTracks(tracks) {
+    const ctx = getAudioContext();
+    const sampleRate = Math.max(...tracks.map(t => t.buffer.sampleRate));
+    const channels = Math.max(...tracks.map(t => t.buffer.numberOfChannels));
+    const totalLen = tracks.reduce((sum, t) => sum + Math.round(t.buffer.duration * sampleRate), 0);
+    const out = ctx.createBuffer(channels, Math.max(1, totalLen), sampleRate);
+    let writeOffset = 0;
+    for (const { buffer } of tracks) {
+      const targetLen = Math.round(buffer.duration * sampleRate);
+      const ratio = buffer.sampleRate / sampleRate;
+      for (let ch = 0; ch < channels; ch++) {
+        const srcCh = buffer.getChannelData(Math.min(ch, buffer.numberOfChannels - 1));
+        const dstCh = out.getChannelData(ch);
+        for (let i = 0; i < targetLen && writeOffset + i < out.length; i++) {
+          const pos = i * ratio;
+          const idx = Math.floor(pos);
+          const frac = pos - idx;
+          const s0 = srcCh[idx] || 0;
+          const s1 = srcCh[Math.min(srcCh.length - 1, idx + 1)] || s0;
+          dstCh[writeOffset + i] = s0 + (s1 - s0) * frac;
+        }
+      }
+      writeOffset += targetLen;
+    }
+    return out;
+  }
+
+  function renderMergeUI(tracks, container) {
+    const totalDur = tracks.reduce((s, t) => s + t.buffer.duration, 0);
+    container.innerHTML = `
+      <div class="p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+          <div>
+            <h3 class="font-bold text-base text-[var(--ink)]">${tracks.length} Audio Track${tracks.length === 1 ? '' : 's'} Ready</h3>
+            <p class="text-xs font-mono text-[var(--muted)]">Combined Duration: ${formatTime(totalDur)} · Concatenated losslessly in browser</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="merge-add-input" type="file" accept="audio/*,video/*" multiple class="sr-only" />
+            <button id="merge-add-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">+ Add Tracks</button>
+            <button id="merge-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">⬇ Merge & Download WAV</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          ${tracks.map((t, idx) => `
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono font-bold text-[var(--accent-deep)]">#${idx + 1}</span>
+                <span class="font-semibold text-[var(--ink)] truncate">${escapeHtml(t.file.name)}</span>
+                <span class="font-mono text-[var(--muted)]">(${formatTime(t.buffer.duration)} · ${t.buffer.sampleRate} Hz)</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-up="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-bold" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                <button data-dn="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-bold" ${idx === tracks.length - 1 ? 'disabled' : ''}>↓</button>
+                <button data-rm="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-bold text-rose-500">✕</button>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="flex items-center gap-3 pt-2">
+          <button id="merge-preview-btn" type="button" class="rounded-xl bg-[var(--ink-surface,#241f1c)] px-5 py-2.5 text-xs font-semibold text-[var(--on-dark,#fff)]">▶ Preview Merged Audio</button>
+          <span id="merge-status" class="text-xs font-mono text-[var(--muted)]">Ready to concatenate ${tracks.length} tracks</span>
+        </div>
+      </div>`;
+
+    const addInp = container.querySelector('#merge-add-input');
+    container.querySelector('#merge-add-btn').onclick = () => addInp.click();
+    addInp.onchange = () => { if (addInp.files?.length) handleMergeAudioFiles(Array.from(addInp.files), container, tracks); };
+    container.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
+      const i = parseInt(b.dataset.up, 10);
+      if (i > 0) { [tracks[i - 1], tracks[i]] = [tracks[i], tracks[i - 1]]; renderMergeUI(tracks, container); }
+    });
+    container.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => {
+      const i = parseInt(b.dataset.dn, 10);
+      if (i < tracks.length - 1) { [tracks[i + 1], tracks[i]] = [tracks[i], tracks[i + 1]]; renderMergeUI(tracks, container); }
+    });
+    container.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+      const i = parseInt(b.dataset.rm, 10);
+      if (tracks.length > 1) { tracks.splice(i, 1); renderMergeUI(tracks, container); }
+    });
+    let activeMergeSrc = null;
+    container.querySelector('#merge-preview-btn').onclick = () => {
+      const pbtn = container.querySelector('#merge-preview-btn');
+      if (activeMergeSrc) {
+        try { activeMergeSrc.stop(); } catch {}
+        activeMergeSrc = null;
+        pbtn.textContent = '▶ Preview Merged Audio';
+        return;
+      }
+      const ctx = getAudioContext();
+      const merged = concatAudioTracks(tracks);
+      const srcNode = ctx.createBufferSource();
+      srcNode.buffer = merged;
+      srcNode.connect(ctx.destination);
+      srcNode.onended = () => { activeMergeSrc = null; pbtn.textContent = '▶ Preview Merged Audio'; };
+      srcNode.start(0);
+      activeMergeSrc = srcNode;
+      pbtn.textContent = '■ Stop Preview';
+    };
+    container.querySelector('#merge-dl-btn').onclick = () => {
+      const merged = concatAudioTracks(tracks);
+      const wavBlob = bufferToWav(merged);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'merged-audio.wav';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      const st = container.querySelector('#merge-status');
+      if (st) st.textContent = `✓ Exported merged-audio.wav (${formatTime(merged.duration)})`;
+    };
+  }
+
   async function handleAudioFile(file, container) {
-    if (!file || (!file.type.startsWith('audio/') && !file.type.startsWith('video/') && !file.name.match(/\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i))) {
-      alert('Please upload a valid audio file (MP3, WAV, M4A, OGG, etc.).');
+    if (!isSupportedMediaFile(file)) {
+      container.innerHTML = '<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-6 text-center text-sm font-semibold text-amber-700">Please upload a valid audio or video file (MP3, WAV, M4A, OGG, MP4, WebM).</div>';
       return;
     }
 
@@ -339,13 +481,15 @@
     const duration = audioBuffer.duration;
 
     let toolType = 'fade';
-    if (path.includes('trim') || path.includes('ringtone') || path.includes('editor') || path.includes('silence')) toolType = 'trim';
+    if (path.includes('silence')) toolType = 'silence';
+    else if (path.includes('trim') || path.includes('ringtone') || path.includes('editor')) toolType = 'trim';
     else if (path.includes('volume')) toolType = 'volume';
     else if (path.includes('speed')) toolType = 'speed';
     else if (path.includes('reverse')) toolType = 'reverse';
     else if (path.includes('bass')) toolType = 'bass';
     else if (path.includes('pitch')) toolType = 'pitch';
-    else if (path.includes('converter') || path.includes('extract') || path.includes('merge') || path.includes('mono')) toolType = 'converter';
+    else if (path.includes('mono')) toolType = 'channels';
+    else if (path.includes('converter') || path.includes('extract') || path.includes('merge')) toolType = 'converter';
 
     let controlsHtml = '';
     if (toolType === 'fade') {
@@ -438,11 +582,72 @@
           <p class="text-xs text-[var(--muted)] mt-1">Reverses audio buffer backwards from end to start.</p>
         </div>
       `;
-    } else {
+    } else if (toolType === 'pitch') {
       controlsHtml = `
         <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-5">
-          <p class="font-bold text-[var(--ink)]">Convert & Export</p>
-          <p class="text-xs text-[var(--muted)] mt-1">Converts input audio directly into high-fidelity uncompressed WAV format.</p>
+          <div class="flex items-center justify-between">
+            <label for="pitch-slider" class="text-sm font-bold text-[var(--ink)]">Pitch Shift (Duration Preserved)</label>
+            <span id="pitch-val" class="font-mono text-sm font-semibold text-[var(--accent-deep,#e5933a)]">+3.0 st</span>
+          </div>
+          <input type="range" id="pitch-slider" min="-12" max="12" step="0.5" value="3" class="w-full mt-3 accent-[var(--accent,#e5933a)] cursor-pointer">
+          <div class="flex justify-between text-[11px] text-[var(--muted)] mt-2">
+            <span>-12 st (-1 Octave)</span><span>0 st (Original)</span><span>+12 st (+1 Octave)</span>
+          </div>
+        </div>
+      `;
+    } else if (toolType === 'silence') {
+      controlsHtml = `
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4">
+            <div class="flex items-center justify-between">
+              <label for="silence-thresh-slider" class="text-sm font-bold text-[var(--ink)]">Silence Threshold</label>
+              <span id="silence-thresh-val" class="font-mono text-sm font-semibold text-[var(--accent-deep,#e5933a)]">-35 dB</span>
+            </div>
+            <input type="range" id="silence-thresh-slider" min="-60" max="-15" step="1" value="-35" class="w-full mt-3 accent-[var(--accent,#e5933a)] cursor-pointer">
+            <p class="text-[11px] text-[var(--muted)] mt-2">Audio quieter than this threshold counts as silence.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4">
+            <div class="flex items-center justify-between">
+              <label for="silence-dur-slider" class="text-sm font-bold text-[var(--ink)]">Min Silence Duration</label>
+              <span id="silence-dur-val" class="font-mono text-sm font-semibold text-[var(--accent-deep,#e5933a)]">0.2s</span>
+            </div>
+            <input type="range" id="silence-dur-slider" min="0.05" max="2.0" step="0.05" value="0.2" class="w-full mt-3 accent-[var(--accent,#e5933a)] cursor-pointer">
+            <p id="silence-preview-summary" class="text-[11px] text-[var(--muted)] mt-2">Removes silent gaps at least this long.</p>
+          </div>
+        </div>
+      `;
+    } else if (toolType === 'channels') {
+      const defMode = audioBuffer.numberOfChannels === 1 ? 'mono-to-stereo' : 'stereo-to-mono';
+      controlsHtml = `
+        <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="channel-mode-sel" class="text-sm font-bold text-[var(--ink)]">Channel Routing Mode</label>
+            <span class="font-mono text-xs text-[var(--accent-deep,#e5933a)]">Input: ${audioBuffer.numberOfChannels} ch</span>
+          </div>
+          <select id="channel-mode-sel" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm font-semibold text-[var(--ink)]">
+            <option value="mono-to-stereo" ${defMode === 'mono-to-stereo' ? 'selected' : ''}>Mono → Dual-Channel Stereo</option>
+            <option value="stereo-wide">Mono/Stereo → Spatial Wide Stereo (L+R Micro-Delay)</option>
+            <option value="stereo-to-mono" ${defMode === 'stereo-to-mono' ? 'selected' : ''}>Stereo → Mono Balanced Mixdown</option>
+            <option value="swap-lr">Swap Left ↔ Right Stereo Channels</option>
+          </select>
+        </div>
+      `;
+    } else {
+      controlsHtml = `
+        <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="font-bold text-[var(--ink)]">Convert & Export WAV</p>
+            <span class="text-xs font-mono text-[var(--muted)]">Source: ${audioBuffer.sampleRate} Hz</span>
+          </div>
+          <label class="flex items-center justify-between gap-3 text-xs font-semibold text-[var(--muted)]">
+            <span>Target Sample Rate</span>
+            <select id="conv-sr-sel" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)]">
+              <option value="0" selected>Keep Original (${audioBuffer.sampleRate} Hz)</option>
+              <option value="48000">48,000 Hz (Studio Video)</option>
+              <option value="44100">44,100 Hz (CD Audio)</option>
+              <option value="22050">22,050 Hz (Compact Voice)</option>
+            </select>
+          </label>
         </div>
       `;
     }
@@ -584,6 +789,16 @@
       } else if (toolType === 'speed') {
         const spd = parseFloat(container.querySelector('#speed-slider')?.value || 1.0);
         source.playbackRate.value = spd;
+      } else if (toolType === 'pitch') {
+        const st = parseFloat(container.querySelector('#pitch-slider')?.value || 0);
+        source.buffer = shiftPitchBuffer(ctx, audioBuffer, st);
+      } else if (toolType === 'silence') {
+        const tDb = parseFloat(container.querySelector('#silence-thresh-slider')?.value || -35);
+        const minS = parseFloat(container.querySelector('#silence-dur-slider')?.value || 0.3);
+        source.buffer = stripSilenceBuffer(ctx, audioBuffer, tDb, minS);
+      } else if (toolType === 'channels') {
+        const mode = container.querySelector('#channel-mode-sel')?.value || 'mono-to-stereo';
+        source.buffer = convertChannelBuffer(ctx, audioBuffer, mode);
       } else if (toolType === 'bass') {
         const bassGain = parseFloat(container.querySelector('#bass-slider')?.value || 6);
         const filter = ctx.createBiquadFilter();
@@ -597,15 +812,18 @@
       lastNode.connect(ctx.destination);
 
       let offset = 0;
-      let playDuration = duration;
+      let playDuration = source.buffer.duration;
       if (toolType === 'trim') {
         const trimStart = parseFloat(container.querySelector('#trim-start-slider')?.value || 0);
         const trimEnd = parseFloat(container.querySelector('#trim-end-slider')?.value || duration);
         offset = trimStart;
         playDuration = Math.max(0.1, trimEnd - trimStart);
+      } else if (toolType === 'speed') {
+        const spd = parseFloat(container.querySelector('#speed-slider')?.value || 1.0);
+        playDuration = playDuration / Math.max(0.25, spd);
       }
 
-      source.start(0, offset, playDuration);
+      source.start(0, offset, toolType === 'speed' ? source.buffer.duration : playDuration);
       activeSource = source;
       isPlaying = true;
       startTime = ctx.currentTime;
@@ -628,16 +846,142 @@
       animId = requestAnimationFrame(update);
     });
 
+    function shiftPitchBuffer(targetCtx, buf, semitones) {
+      if (!semitones) return buf;
+      const ratio = Math.pow(2, semitones / 12);
+      const len = buf.length;
+      const out = targetCtx.createBuffer(buf.numberOfChannels, len, buf.sampleRate);
+      const grainSize = Math.min(2048, Math.max(512, Math.floor(buf.sampleRate * 0.04)));
+      const hop = Math.floor(grainSize / 4);
+      const win = new Float32Array(grainSize);
+      for (let i = 0; i < grainSize; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (grainSize - 1)));
+      for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+        const src = buf.getChannelData(ch);
+        const dst = out.getChannelData(ch);
+        const accW = new Float32Array(len);
+        for (let pos = 0; pos < len; pos += hop) {
+          for (let j = 0; j < grainSize && pos + j < len; j++) {
+            const readPos = pos + j * ratio;
+            const ri = Math.floor(readPos);
+            const frac = readPos - ri;
+            const s0 = ri < len ? src[ri] : 0;
+            const s1 = ri + 1 < len ? src[ri + 1] : s0;
+            const w = win[j];
+            dst[pos + j] += (s0 + (s1 - s0) * frac) * w;
+            accW[pos + j] += w;
+          }
+        }
+        for (let i = 0; i < len; i++) {
+          if (accW[i] > 1e-4) dst[i] /= accW[i];
+        }
+      }
+      return out;
+    }
+
+    function stripSilenceBuffer(targetCtx, buf, threshDb, minSilSec) {
+      const threshLin = Math.pow(10, threshDb / 20);
+      const winLen = Math.max(128, Math.floor(buf.sampleRate * 0.02));
+      const minSilFrames = Math.max(1, Math.floor((minSilSec * buf.sampleRate) / winLen));
+      const ch0 = buf.getChannelData(0);
+      const numFrames = Math.ceil(buf.length / winLen);
+      const isSilentFrame = new Uint8Array(numFrames);
+      for (let f = 0; f < numFrames; f++) {
+        const s = f * winLen;
+        const e = Math.min(buf.length, s + winLen);
+        let peak = 0;
+        for (let i = s; i < e; i++) { const a = Math.abs(ch0[i]); if (a > peak) peak = a; }
+        isSilentFrame[f] = peak < threshLin ? 1 : 0;
+      }
+      const keep = new Uint8Array(numFrames);
+      keep.fill(1);
+      let run = 0;
+      for (let f = 0; f <= numFrames; f++) {
+        if (f < numFrames && isSilentFrame[f]) {
+          run++;
+        } else {
+          if (run >= minSilFrames) {
+            for (let k = f - run; k < f; k++) keep[k] = 0;
+          }
+          run = 0;
+        }
+      }
+      const keptRanges = [];
+      let totalSamples = 0;
+      for (let f = 0; f < numFrames; f++) {
+        if (keep[f]) {
+          const s = f * winLen;
+          const e = Math.min(buf.length, s + winLen);
+          keptRanges.push([s, e]);
+          totalSamples += (e - s);
+        }
+      }
+      if (totalSamples < 64) {
+        totalSamples = Math.min(buf.length, buf.sampleRate);
+        keptRanges.length = 0;
+        keptRanges.push([0, totalSamples]);
+      }
+      const out = targetCtx.createBuffer(buf.numberOfChannels, totalSamples, buf.sampleRate);
+      for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+        const src = buf.getChannelData(ch);
+        const dst = out.getChannelData(ch);
+        let wPos = 0;
+        for (const [s, e] of keptRanges) {
+          dst.set(src.subarray(s, e), wPos);
+          wPos += (e - s);
+        }
+      }
+      return out;
+    }
+
+    function convertChannelBuffer(targetCtx, buf, mode) {
+      const targetChannels = mode === 'stereo-to-mono' ? 1 : 2;
+      const out = targetCtx.createBuffer(targetChannels, buf.length, buf.sampleRate);
+      const lIn = buf.getChannelData(0);
+      const rIn = buf.numberOfChannels > 1 ? buf.getChannelData(1) : lIn;
+      if (targetChannels === 1) {
+        const dst = out.getChannelData(0);
+        for (let i = 0; i < buf.length; i++) dst[i] = 0.5 * (lIn[i] + rIn[i]);
+      } else if (mode === 'swap-lr') {
+        out.getChannelData(0).set(rIn);
+        out.getChannelData(1).set(lIn);
+      } else if (mode === 'stereo-wide') {
+        const delaySamples = Math.floor(buf.sampleRate * 0.012);
+        const dL = out.getChannelData(0), dR = out.getChannelData(1);
+        for (let i = 0; i < buf.length; i++) {
+          dL[i] = lIn[i];
+          dR[i] = i >= delaySamples ? rIn[i - delaySamples] : rIn[i];
+        }
+      } else {
+        out.getChannelData(0).set(lIn);
+        out.getChannelData(1).set(rIn);
+      }
+      return out;
+    }
+
+    const updateSilenceSummary = () => {
+      const el = container.querySelector('#silence-preview-summary');
+      if (!el || toolType !== 'silence') return;
+      const tDb = parseFloat(container.querySelector('#silence-thresh-slider')?.value || -35);
+      const minS = parseFloat(container.querySelector('#silence-dur-slider')?.value || 0.3);
+      const stripped = stripSilenceBuffer(getAudioContext(), audioBuffer, tDb, minS);
+      el.textContent = `Detected ${formatTime(stripped.duration)} active audio (trimmed ${(duration - stripped.duration).toFixed(2)}s silence)`;
+    };
+    if (toolType === 'silence') updateSilenceSummary();
+
     container.querySelectorAll('input[type="range"]').forEach((slider) => {
       slider.addEventListener('input', () => {
         const valSpan = container.querySelector(`#${slider.id.replace('-slider', '-val')}`);
         if (valSpan) {
           let suffix = 's';
+          let prefix = '';
           if (slider.id.includes('volume')) suffix = '%';
           else if (slider.id.includes('speed')) suffix = 'x';
-          else if (slider.id.includes('bass')) suffix = ' dB';
-          valSpan.textContent = (slider.id.includes('bass') ? '+' : '') + slider.value + suffix;
+          else if (slider.id.includes('bass')) { suffix = ' dB'; prefix = '+'; }
+          else if (slider.id.includes('pitch')) { suffix = ' st'; prefix = parseFloat(slider.value) > 0 ? '+' : ''; }
+          else if (slider.id.includes('silence-thresh')) suffix = ' dB';
+          valSpan.textContent = prefix + slider.value + suffix;
         }
+        if (toolType === 'silence') updateSilenceSummary();
       });
     });
 
@@ -656,20 +1000,36 @@
           if (trimEnd <= trimStart) trimEnd = duration;
         }
 
+        let workBuffer = audioBuffer;
+        if (toolType === 'pitch') {
+          const st = parseFloat(container.querySelector('#pitch-slider')?.value || 0);
+          workBuffer = shiftPitchBuffer(getAudioContext(), audioBuffer, st);
+        } else if (toolType === 'silence') {
+          const tDb = parseFloat(container.querySelector('#silence-thresh-slider')?.value || -35);
+          const minS = parseFloat(container.querySelector('#silence-dur-slider')?.value || 0.3);
+          workBuffer = stripSilenceBuffer(getAudioContext(), audioBuffer, tDb, minS);
+          trimEnd = workBuffer.duration;
+        } else if (toolType === 'channels') {
+          const mode = container.querySelector('#channel-mode-sel')?.value || 'mono-to-stereo';
+          workBuffer = convertChannelBuffer(getAudioContext(), audioBuffer, mode);
+        }
+
+        const spd = toolType === 'speed' ? Math.max(0.25, parseFloat(container.querySelector('#speed-slider')?.value || 1.0)) : 1.0;
+        const targetSr = toolType === 'converter' ? (parseInt(container.querySelector('#conv-sr-sel')?.value || '0', 10) || workBuffer.sampleRate) : workBuffer.sampleRate;
         const outDuration = trimEnd - trimStart;
-        const outLength = Math.floor(outDuration * audioBuffer.sampleRate);
+        const outLength = Math.max(1, Math.floor((outDuration / spd) * targetSr));
 
         const offlineCtx = new OfflineAudioContext(
-          audioBuffer.numberOfChannels,
+          workBuffer.numberOfChannels,
           outLength,
-          audioBuffer.sampleRate
+          targetSr
         );
 
         const source = offlineCtx.createBufferSource();
         if (toolType === 'reverse') {
-          const revBuf = offlineCtx.createBuffer(audioBuffer.numberOfChannels, audioBuffer.length, audioBuffer.sampleRate);
-          for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
-            const srcData = audioBuffer.getChannelData(ch);
+          const revBuf = offlineCtx.createBuffer(workBuffer.numberOfChannels, workBuffer.length, workBuffer.sampleRate);
+          for (let ch = 0; ch < workBuffer.numberOfChannels; ch++) {
+            const srcData = workBuffer.getChannelData(ch);
             const dstData = revBuf.getChannelData(ch);
             for (let i = 0; i < srcData.length; i++) {
               dstData[i] = srcData[srcData.length - 1 - i];
@@ -677,7 +1037,11 @@
           }
           source.buffer = revBuf;
         } else {
-          source.buffer = audioBuffer;
+          source.buffer = workBuffer;
+        }
+
+        if (toolType === 'speed') {
+          source.playbackRate.value = spd;
         }
 
         let lastNode = source;
@@ -735,9 +1099,9 @@
         }, 2000);
       } catch (err) {
         console.error('Export error:', err);
-        alert('Export error: ' + err.message);
         downloadBtn.disabled = false;
-        downloadBtn.innerHTML = orig;
+        downloadBtn.innerHTML = `<span>❌ Export error — retry</span>`;
+        setTimeout(() => { downloadBtn.innerHTML = orig; }, 2500);
       }
     });
   }

@@ -87,7 +87,7 @@ const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';"
 };
 
 function withSecurityHeaders(extra = {}) {
@@ -131,6 +131,17 @@ const server = http.createServer((req, res) => {
       }
     });
     return;
+  }
+
+  // Local /cdn-cgi/trace endpoint for what-is-my-ip without external requests or leaked IPs
+  if (reqCleanPath === '/cdn-cgi/trace' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const rawIp = req.headers['cf-connecting-ip'] ||
+                  (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+                  req.socket.remoteAddress || '127.0.0.1';
+    const clientIp = rawIp.replace(/^::ffff:/, '');
+    const traceBody = `fl=local\nh=${req.headers.host || '127.0.0.1'}\nip=${clientIp}\nts=${(Date.now() / 1000).toFixed(3)}\nvisit_scheme=http\nloc=XX\n`;
+    res.writeHead(200, withSecurityHeaders({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }));
+    return res.end(req.method === 'HEAD' ? '' : traceBody);
   }
 
   // Route /api/report (Tool issue reporting with device metadata, rate limiting, and local storage)
