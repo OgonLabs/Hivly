@@ -11,14 +11,27 @@ console.log('Running Hivly comprehensive verification test suite...\n');
 
 // 1. Verify engine syntax and absence of unsafe eval
 console.log('1. Checking JS engines & ES modules for syntax and security...');
+const suitesDir = path.join(DIST_DIR, 'js/suites');
+const suiteFiles = fs.existsSync(suitesDir)
+  ? fs.readdirSync(suitesDir).filter(f => f.endsWith('.js')).sort()
+  : [];
+function readCoreAndSuites() {
+  const base = fs.readFileSync(path.join(DIST_DIR, 'js/hivly-core-engine.js'), 'utf8');
+  const extras = suiteFiles.map(f => fs.readFileSync(path.join(suitesDir, f), 'utf8'));
+  return [base, ...extras].join('\n');
+}
 const coreEngine = fs.readFileSync(path.join(DIST_DIR, 'js/hivly-core-engine.js'), 'utf8');
-assert.ok(!coreEngine.includes('Function(\'"use strict"; return (\' + sanitized + \')\')()'), 'Unsafe Function eval must be eliminated');
-assert.ok(coreEngine.includes('parseExpression') && coreEngine.includes('parseTerm'), 'Recursive descent safe math parser must be present');
-assert.ok(!coreEngine.includes("setResult('abandon ability able about above absent absorb abstract absurd abuse access accident')"), 'Hardcoded BIP-39 seed phrase setResult must be eliminated');
-assert.ok(coreEngine.includes('bip39Words'), 'Dynamic BIP-39 wordlist must be used');
+const allCoreCode = readCoreAndSuites();
+assert.ok(coreEngine.length < 100 * 1024, 'hivly-core-engine.js bootstrap must stay lean (< 100 KB)');
+assert.ok(suiteFiles.length >= 20, 'Modular category suites must exist under dist/js/suites/');
+assert.ok(!allCoreCode.includes('Function(\'"use strict"; return (\' + sanitized + \')\')()'), 'Unsafe Function eval must be eliminated');
+assert.ok(allCoreCode.includes('parseExpression') && allCoreCode.includes('parseTerm'), 'Recursive descent safe math parser must be present');
+assert.ok(!allCoreCode.includes("setResult('abandon ability able about above absent absorb abstract absurd abuse access accident')"), 'Hardcoded BIP-39 seed phrase setResult must be eliminated');
+assert.ok(allCoreCode.includes('bip39Words'), 'Dynamic BIP-39 wordlist must be used');
 
 const jsBundles = [
   'dist/js/hivly-core-engine.js',
+  ...suiteFiles.map(f => `dist/js/suites/${f}`),
   'dist/js/image-tools-engine.js',
   'dist/js/audio-tools-engine.js',
   'dist/js/hivly-game-engine.js',
@@ -218,7 +231,7 @@ console.log('6. Verifying universal file extension enforcement & canvas export o
 const latestImgEngine = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
 assert.ok(coreEngine.includes('function ensureExtension('), 'ensureExtension must be defined in hivly-core-engine.js');
 assert.ok(latestImgEngine.includes('function ensureExtension('), 'ensureExtension must be defined in image-tools-engine.js');
-assert.ok(!coreEngine.includes("downloadFile('hivly-export.txt', val.trim()"), 'Inverted downloadFile arguments in universal fallback must be eliminated');
+assert.ok(!allCoreCode.includes("downloadFile('hivly-export.txt', val.trim()"), 'Inverted downloadFile arguments in universal fallback must be eliminated');
 assert.ok(latestImgEngine.includes('instagram-post-'), 'fake-instagram-post-generator must export dedicated instagram post PNG');
 assert.ok(latestImgEngine.includes('facebook-post-'), 'fake-facebook-post-generator must export dedicated facebook post PNG');
 assert.ok(latestImgEngine.includes('curY += 42;'), 'Dynamic multiline text wrapping must be implemented in post generators');
@@ -226,15 +239,15 @@ console.log('   ✓ File extension enforcement & post generator canvas exports v
 
 // 7. Verify dedicated generator export fidelity across code screenshot, og image, meme, and subtitles
 console.log('7. Verifying dedicated generator export fidelity (Issue #5)...');
-assert.ok(coreEngine.includes("path.includes('code-screenshot')"), 'code-screenshot must have dedicated handling');
-assert.ok(coreEngine.includes('code-${title.replace(/[^a-z0-9._-]/gi, \'\') || \'screenshot\'}.png'), 'code-screenshot must export code-${title}.png');
-assert.ok(coreEngine.includes('code-${title.replace(/[^a-z0-9._-]/gi, \'\') || \'screenshot\'}.svg'), 'code-screenshot must export code-${title}.svg');
-assert.ok(coreEngine.includes("path.includes('og-image-generator')"), 'og-image-generator must have dedicated handling');
-assert.ok(coreEngine.includes('downloadBlob(blob, \'og-image.png\')'), 'og-image-generator must export og-image.png');
-assert.ok(coreEngine.includes("path.includes('meme-generator')"), 'meme-generator must have dedicated handling');
-assert.ok(coreEngine.includes('downloadBlob(blob, \'meme.png\')'), 'meme-generator must export meme.png');
-assert.ok(coreEngine.includes("path.includes('subtitle-editor')"), 'subtitle-editor must have dedicated handling');
-assert.ok(coreEngine.includes("downloadFile(outTa.value, `subtitles.${targetFmt}`"), 'subtitle-editor must export subtitles.srt or subtitles.vtt');
+assert.ok(allCoreCode.includes("path.includes('code-screenshot')"), 'code-screenshot must have dedicated handling');
+assert.ok(allCoreCode.includes('code-${title.replace(/[^a-z0-9._-]/gi, \'\') || \'screenshot\'}.png'), 'code-screenshot must export code-${title}.png');
+assert.ok(allCoreCode.includes('code-${title.replace(/[^a-z0-9._-]/gi, \'\') || \'screenshot\'}.svg'), 'code-screenshot must export code-${title}.svg');
+assert.ok(allCoreCode.includes("path.includes('og-image-generator')"), 'og-image-generator must have dedicated handling');
+assert.ok(allCoreCode.includes('downloadBlob(blob, \'og-image.png\')'), 'og-image-generator must export og-image.png');
+assert.ok(allCoreCode.includes("path.includes('meme-generator')"), 'meme-generator must have dedicated handling');
+assert.ok(allCoreCode.includes('downloadBlob(blob, \'meme.png\')'), 'meme-generator must export meme.png');
+assert.ok(allCoreCode.includes("path.includes('subtitle-editor')"), 'subtitle-editor must have dedicated handling');
+assert.ok(allCoreCode.includes("downloadFile(outTa.value, `subtitles.${targetFmt}`"), 'subtitle-editor must export subtitles.srt or subtitles.vtt');
 console.log('   ✓ Dedicated generator export fidelity verified.');
 
 // 8. Verify Watermark Live Preview and Net Worth Personal Balance Sheet (Issue #7)
@@ -244,12 +257,12 @@ assert.ok(latestImgEngine.includes('watermark-live-preview'), 'watermark-live-pr
 assert.ok(latestImgEngine.includes('wm-download-btn') && latestImgEngine.includes('wm-download-zip'), 'Watermark export buttons (PNG & bulk ZIP) must be wired');
 assert.ok(latestImgEngine.includes('posBtns') && latestImgEngine.includes('tileCheck'), 'Watermark 9-position grid and tiling must be wired');
 
-assert.ok(coreEngine.includes('function setupNetWorthCalculator('), 'setupNetWorthCalculator must be defined in hivly-core-engine.js');
-assert.ok(coreEngine.includes('id="net-worth-app"'), 'Net worth balance sheet app template must be present');
-assert.ok(coreEngine.includes('id="nw-hero-display"') && coreEngine.includes('id="nw-hero-badge"'), 'Net worth hero card with live display and solvency badge must be present');
-assert.ok(coreEngine.includes('nw-asset-inp') && coreEngine.includes('nw-liability-inp'), 'Structured asset and liability inputs must be present');
-assert.ok(coreEngine.includes('nw-preset-btn'), 'Quick financial presets (Early Career, Homeowner, Debt-Free) must be present');
-assert.ok(coreEngine.includes('id="nw-copy-btn"') && coreEngine.includes('id="nw-download-btn"'), 'One-click copy and statement download buttons must be present');
+assert.ok(allCoreCode.includes('function setupNetWorthCalculator('), 'setupNetWorthCalculator must be defined in finance suite');
+assert.ok(allCoreCode.includes('id="net-worth-app"'), 'Net worth balance sheet app template must be present');
+assert.ok(allCoreCode.includes('id="nw-hero-display"') && allCoreCode.includes('id="nw-hero-badge"'), 'Net worth hero card with live display and solvency badge must be present');
+assert.ok(allCoreCode.includes('nw-asset-inp') && allCoreCode.includes('nw-liability-inp'), 'Structured asset and liability inputs must be present');
+assert.ok(allCoreCode.includes('nw-preset-btn'), 'Quick financial presets (Early Career, Homeowner, Debt-Free) must be present');
+assert.ok(allCoreCode.includes('id="nw-copy-btn"') && allCoreCode.includes('id="nw-download-btn"'), 'One-click copy and statement download buttons must be present');
 
 const netWorthHtml = fs.readFileSync(path.join(DIST_DIR, 'finance/net-worth-calculator/index.html'), 'utf8');
 assert.ok(netWorthHtml.includes('How to use the Net Worth Calculator'), 'Net worth page instructions must reflect balance sheet workflow');
@@ -257,7 +270,7 @@ console.log('   ✓ Watermark live preview and Net Worth balance sheet verified.
 
 // 9. Verify Math Suite Reactivity & Interactive Finance Overhauls (Issue #9)
 console.log('9. Verifying Math Suite Reactivity & Interactive Finance Overhauls (Issue #9)...');
-assert.ok(coreEngine.includes('function setupFinanceGenericOverhauls('), 'setupFinanceGenericOverhauls must be defined in hivly-core-engine.js');
+assert.ok(allCoreCode.includes('function setupFinanceGenericOverhauls('), 'setupFinanceGenericOverhauls must be defined in finance suite');
 
 const overhauledFinanceTools = [
   'bill-splitter',
@@ -281,23 +294,23 @@ const overhauledFinanceTools = [
 ];
 
 for (const slug of overhauledFinanceTools) {
-  assert.ok(coreEngine.includes(`slug === '${slug}'`), `Overhaul handler for ${slug} must be registered in hivly-core-engine.js`);
+  assert.ok(allCoreCode.includes(`slug === '${slug}'`), `Overhaul handler for ${slug} must be registered in finance suite`);
   const toolHtmlPath = path.join(DIST_DIR, `finance/${slug}/index.html`);
   assert.ok(fs.existsSync(toolHtmlPath), `${toolHtmlPath} must exist`);
   const html = fs.readFileSync(toolHtmlPath, 'utf8');
   assert.ok(!html.includes('Enter or paste your text or data in the input box above'), `Legacy generic instructions must be eliminated from ${slug}`);
 }
 
-assert.ok(coreEngine.includes('Prime factorization of ${original}'), 'prime-factorization must update title dynamically');
-assert.ok(coreEngine.includes('treeOl.innerHTML = steps.map'), 'prime-factorization must render factor tree dynamically');
-assert.ok(coreEngine.includes('Roots of ${a}x² ${bStr}x ${cStr} = 0'), 'quadratic-formula must update equation title dynamically');
-assert.ok(coreEngine.includes('combBtn.onclick = () => { isPerm = false; calcCombPerm(); };'), 'combination-permutation must toggle between nCr and nPr');
-assert.ok(coreEngine.includes('Scientific notation for ${val}'), 'scientific-notation-converter must update title dynamically');
+assert.ok(allCoreCode.includes('Prime factorization of ${original}'), 'prime-factorization must update title dynamically');
+assert.ok(allCoreCode.includes('treeOl.innerHTML = steps.map'), 'prime-factorization must render factor tree dynamically');
+assert.ok(allCoreCode.includes('Roots of ${a}x² ${bStr}x ${cStr} = 0'), 'quadratic-formula must update equation title dynamically');
+assert.ok(allCoreCode.includes('combBtn.onclick = () => { isPerm = false; calcCombPerm(); };'), 'combination-permutation must toggle between nCr and nPr');
+assert.ok(allCoreCode.includes('Scientific notation for ${val}'), 'scientific-notation-converter must update title dynamically');
 console.log('   ✓ Math Suite reactivity and 18 interactive finance overhauls verified.');
 
 // 10. Verify Styled PDF Template Export Fidelity & 23 Live Visual Preview Suites (Issue #11)
 console.log('10. Verifying Styled PDF Template Export Fidelity & 23 Live Visual Preview Suites (Issue #11)...');
-const latestCoreEngine = fs.readFileSync(path.join(DIST_DIR, 'js/hivly-core-engine.js'), 'utf8');
+const latestCoreEngine = readCoreAndSuites();
 
 assert.ok(latestCoreEngine.includes('async function exportStyledResumePdf('), 'exportStyledResumePdf must be defined');
 assert.ok(latestCoreEngine.includes("tplStyle === 'sidebar'"), 'exportStyledResumePdf must support sidebar template');
@@ -526,8 +539,8 @@ const latestSitemap = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8'
 assert.ok(latestSitemap.includes('https://hivly.live/video/lyric-video-generator/'), 'Lyric video generator must be indexed in sitemap.xml');
 assert.ok(latestSitemap.includes('https://hivly.live/guides/video/lyric-video-generator/'), 'Lyric video guide must be indexed in sitemap.xml');
 
-const reReadCoreEngine = fs.readFileSync(path.join(DIST_DIR, 'js', 'hivly-core-engine.js'), 'utf8');
-assert.ok(reReadCoreEngine.includes('setupLyricVideoStudio'), 'setupLyricVideoStudio must be defined in core engine');
+const reReadCoreEngine = readCoreAndSuites();
+assert.ok(reReadCoreEngine.includes('setupLyricVideoStudio'), 'setupLyricVideoStudio must be defined in visual-previews suite');
 assert.ok(reReadCoreEngine.includes('TEXT CUTOUT MASK'), 'TEXT CUTOUT MASK must be implemented');
 
 // Test HTTP server response for /video/lyric-video-generator/
@@ -558,7 +571,7 @@ assert.ok(themeCssContent.includes("html.dark .bg-\\[var\\(--tint-teal\\)\\]"), 
 assert.ok(themeCssContent.includes("html:not(.dark) .bg-\\[var\\(--tint-coral\\)\\]"), "Theme CSS must define light mode coral contrast");
 assert.ok(themeCssContent.includes("#hivly-floating-report"), "Theme CSS must define #hivly-floating-report permanent positioning");
 
-const engineContent = fs.readFileSync(path.join(DIST_DIR, "js", "hivly-core-engine.js"), "utf8");
+const engineContent = readCoreAndSuites();
 assert.ok(engineContent.includes("bottom:16px !important;"), "Engine must enforce fixed bottom style on floating report button");
 
 // Test HTTP OPTIONS /api/report preflight
@@ -576,5 +589,35 @@ const slashReportRes = await makeRequest("/api/report/", "POST", JSON.stringify(
 assert.strictEqual(slashReportRes.statusCode, 200, "POST /api/report/ must return HTTP 200 with trailing slash");
 
 console.log("   ✓ Homepage search tool discovery, stacking context, category colors, and report robustness verified.");
+
+// 18. Verifying Global Tool Repairs (CSP, Local Trace, Audio Editor, Engines, Modular Suites)...
+console.log("18. Verifying Global Tool Repairs (CSP, Local Trace, Audio Editor, Engines, Modular Suites)...");
+const traceRes = await makeRequest("/cdn-cgi/trace");
+assert.strictEqual(traceRes.statusCode, 200, "GET /cdn-cgi/trace must return HTTP 200");
+assert.ok(traceRes.body.includes("ip=127.0.0.1"), "Local /cdn-cgi/trace must report local IP without leaking VPS IP");
+const traceCsp = traceRes.headers["content-security-policy"] || "";
+assert.ok(traceCsp.includes("https://cloudflare-dns.com"), "CSP connect-src must permit Cloudflare DoH");
+assert.ok(traceCsp.includes("https://static.cloudflareinsights.com") && traceCsp.includes("https://cloudflareinsights.com"), "CSP must permit Cloudflare Web Analytics beacon");
+
+const workerSrc = fs.readFileSync(path.join(DIST_DIR, "..", "src", "worker.js"), "utf8");
+assert.ok(workerSrc.includes("https://cloudflare-dns.com"), "Worker CSP connect-src must permit Cloudflare DoH");
+assert.ok(workerSrc.includes("https://static.cloudflareinsights.com") && workerSrc.includes("https://cloudflareinsights.com"), "Worker CSP must permit Cloudflare Web Analytics beacon");
+
+const audioEditorHtml = fs.readFileSync(path.join(DIST_DIR, "audio", "audio-editor", "index.html"), "utf8");
+assert.ok(!audioEditorHtml.includes("/audio-editor-app/index.html"), "Audio editor must not embed missing /audio-editor-app/ iframe");
+
+const audioEngine = fs.readFileSync(path.join(DIST_DIR, "js", "audio-tools-engine.js"), "utf8");
+assert.ok(audioEngine.includes("shiftPitchBuffer") && audioEngine.includes("stripSilenceBuffer") && audioEngine.includes("concatAudioTracks"), "Audio engine must include pitch, silence, and merge processors");
+
+const imageEngine = fs.readFileSync(path.join(DIST_DIR, "js", "image-tools-engine.js"), "utf8");
+assert.ok(imageEngine.includes("encodeGifFromCanvases") && imageEngine.includes("encodeApngFromCanvases") && imageEngine.includes("encodeAnimatedWebpFromCanvases"), "Image engine must include binary GIF89a, APNG, and Animated WebP encoders");
+
+assert.ok(engineContent.includes("isLlmCostSlug"), "setupAiSuite must scope LLM cost UI cleanly via explicit allowlist");
+for (const sf of suiteFiles) {
+  const res = await makeRequest(`/js/suites/${sf}`);
+  assert.strictEqual(res.statusCode, 200, `/js/suites/${sf} must serve HTTP 200`);
+  assert.ok(res.body.includes('window.__hivlyCore'), `/js/suites/${sf} must bind to window.__hivlyCore`);
+}
+console.log(`   ✓ CSP DoH policy, local /cdn-cgi/trace, audio editor HTML, repaired engines, and ${suiteFiles.length} modular suite endpoints verified.`);
 
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");

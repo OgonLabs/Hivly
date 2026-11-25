@@ -5,6 +5,45 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.1] - 2026-11-25 16:15 IST
+
+### Fixed
+* **Worker & Local CSP Analytics Allowance** ([src/worker.js](file:///root/hivly/src/worker.js), [server.js](file:///root/hivly/server.js), [tests/suite.test.js](file:///root/hivly/tests/suite.test.js)):
+  - Permitted `https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com` in `connect-src` so the Cloudflare Web Analytics beacon injected on live HTML pages runs without CSP console errors.
+
+## [2.8.0] - 2026-11-25 04:07 IST
+
+### Changed
+* **Modular Core Engine Split by Category** ([dist/js/hivly-core-engine.js](file:///root/hivly/dist/js/hivly-core-engine.js), `/root/hivly/dist/js/suites/*.js`):
+  - Replaced the 1.9 MB monolithic `hivly-core-engine.js` with a lean 47.5 KB bootstrap core exposing shared runtime helpers (`window.__hivlyCore`) and a route-aware `<script>` suite loader (`window.__hivlyEngineReady`), with zero changes needed across 1,775+ static HTML files.
+  - Extracted 30 category and fallback suite bundles under `/root/hivly/dist/js/suites/` (`ai.js`, `brain.js`, `career-3d.js`, `color.js`, `common-fallbacks.js`, `convert.js`, `cook.js`, `date.js`, `dev.js`, `draw.js`, `dynamic-tools.js`, `excel.js`, `fence.js`, `files.js`, `finance.js`, `font.js`, `games.js`, `health.js`, `math.js`, `mermaid.js`, `pdf.js`, `play.js`, `print.js`, `qr.js`, `study.js`, `test-device.js`, `text.js`, `time.js`, `tools.js`, `visual-previews.js`).
+  - Updated [tests/suite.test.js](file:///root/hivly/tests/suite.test.js) and [scripts/deploy-live.mjs](file:///root/hivly/scripts/deploy-live.mjs) sanitization/verification checks to cover all 30 suite modules.
+
+## [2.7.4] - 2026-11-25 01:04 IST
+
+### Added
+* **Explicit Live Deployment Script (`pnpm run deploy:live`)** ([package.json](file:///root/hivly/package.json), [scripts/deploy-live.mjs](file:///root/hivly/scripts/deploy-live.mjs)):
+  - Added single-command deployment runner performing pre-deploy sanitization checks, local `hivly.service` restart/health verification, full `tests/suite.test.js` execution, deterministic `src/worker.js` & `dist/` sync into `.cloudflare/output/v1/workers/default/` (pruning stale files and `.bak` backups), `cf deploy --prebuilt`, Cloudflare edge cache purge, and live `https://hivly.live/` HTTP `200` / DoH CSP header verification.
+
+## [2.7.3] - 2026-11-25 00:36 IST
+
+### Fixed
+* **Bionic Reading & Text Inline Controls** ([dist/js/hivly-core-engine.js](file:///root/hivly/dist/js/hivly-core-engine.js)):
+  - Removed colliding `.bg-[var(--bg)]` selector overwrite in `setupTextSuite` and bound right-pane `div[aria-live="polite"]` with active fixation buttons (`Light`/`Medium`/`Strong`) and `Copy formatted`/`Copy HTML`/`Clear`.
+  - Replaced blocking `prompt()` calls in `count-occurrences` and `add-prefix-suffix` with inline reactive inputs.
+* **AI Suite Calculator Overwrites** ([dist/js/hivly-core-engine.js](file:///root/hivly/dist/js/hivly-core-engine.js)):
+  - Replaced broad substring matching in `setupAiSuite` with explicit slug allowlists so specialized tools (`quantization-size-calculator`, `ai-carbon-footprint-calculator`, `prompt-caching-savings-calculator`, `image-token-calculator`, `dataset-size-calculator`, `ai-rate-limit-calculator`, `llm-speed-calculator`, `meeting-cost-calculator`) keep their domain calculators.
+* **Audio Editor, Speed, Pitch, Merge, Silence & Channels** ([dist/audio/audio-editor/index.html](file:///root/hivly/dist/audio/audio-editor/index.html), [dist/js/audio-tools-engine.js](file:///root/hivly/dist/js/audio-tools-engine.js)):
+  - Removed dead `/audio-editor-app/index.html` iframe (eliminating 404/CSP frame errors).
+  - Fixed `audio-speed-changer` WAV export scaling, implemented duration-preserving OLA pitch shifting (`pitch-shifter`), threshold RMS silence stripping (`silence-remover`), channel routing (`mono-to-stereo`), and multi-track concatenation (`merge-audio-files`).
+* **DNS/IP CSP Policy & Dev Schema Tools** ([server.js](file:///root/hivly/server.js), [src/worker.js](file:///root/hivly/src/worker.js), [dist/js/hivly-core-engine.js](file:///root/hivly/dist/js/hivly-core-engine.js)):
+  - Allowed `https://cloudflare-dns.com` in `connect-src` CSP and routed `what-is-my-ip` through local/edge `/cdn-cgi/trace`.
+  - Wired all SSR schema builder controls in `fake-data-generator`, live SVG inputs in `org-chart-maker`, real cuts + `°F`/`°C` toggle in `meat-temperature-chart`, and size validation in `clothing-size-converter`.
+* **Image, GIF, Video, Files, Excel & PDF Engine Fixes** ([dist/js/image-tools-engine.js](file:///root/hivly/dist/js/image-tools-engine.js), [dist/js/hivly-core-engine.js](file:///root/hivly/dist/js/hivly-core-engine.js)):
+  - Implemented shared pure-JS binary `GIF89a`, `APNG`, and `Animated WebP` encoders across `gif-maker`, `apng-maker`, `animated-webp-maker`, `convert-video`, and `video-to-gif`.
+  - Fixed WebP/SVG/AVIF canvas rasterization in `image-to-pdf`, added `img.onerror` codec notices in `heic-to-jpg`, wired interactive `measure-in-photo` & `image-to-text`, and resolved `protect-pdf`/`unlock-pdf` fallback collisions.
+  - Added SHA-256 `duplicate-file-finder`, JPEG/PNG EXIF/metadata parser (`exif-viewer`), media container inspector (`media-info-viewer`), `ai-metadata-remover` dropzone sanitizer, and multi-file `compare-spreadsheets`, `merge-csv`, `merge-excel`, `extract-column`, and `split-csv` ZIP support.
+
 ## [2.7.2] - 2026-11-24 22:05 IST
 
 ### Added

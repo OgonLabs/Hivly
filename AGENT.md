@@ -1,11 +1,11 @@
 # AI Agent Guide - Hivly Platform
 
 ## Architecture Overview
-- **Deployment**: Cloudflare Workers serving static assets from `./dist` (`wrangler.config.ts`, `pnpm run deploy`).
+- **Deployment**: Cloudflare Workers serving static assets from `./dist` synced into `./.cloudflare/output/v1/workers/default` (`pnpm run deploy:live` via `scripts/deploy-live.mjs`, calling `cf deploy --prebuilt`). Avoid raw `cf deploy` / `cf build` (which triggers Next.js `/out` build instead of prebuilt legacy + static `./dist` + `./src/worker.js`).
 - **Local Dev / Daemon**: Node.js static HTTP server (`server.js`) on port 3333 managed via systemd (`hivly.service`).
 - **Static Assets**: Stored in `./dist/`. Serves pre-rendered HTML, client-side JS bundles (`./dist/_astro/`), local fonts, and client engines (`./dist/js/`).
 - **Engines**:
-  - `dist/js/hivly-core-engine.js`: Universal client-side engine powering converters, math, dates, finance, health, cooking, tests, fence, fonts, PDF manipulation, and utilities.
+  - `dist/js/hivly-core-engine.js` + `dist/js/suites/*.js` (30 category modules): Modular universal client bootstrap (~47.5 KB) with shared helpers (`window.__hivlyCore`), theme toggle, reporting modal, and route-aware dynamic suite loader (`window.__hivlyEngineReady`), lazily loading per-category suites (`text.js`, `font.js`, `convert.js`, `math.js`, `date.js`, `finance.js`, `health.js`, `cook.js`, `brain.js`, `test-device.js`, `fence.js`, `tools.js`, `dev.js`, `mermaid.js`, `color.js`, `ai.js`, `time.js`, `qr.js`, `draw.js`, `play.js`, `games.js`, `excel.js`, `files.js`, `pdf.js`, `study.js`, `print.js`, `career-3d.js`, `visual-previews.js`, `dynamic-tools.js`, `common-fallbacks.js`) with zero HTML edits required.
   - `dist/js/audio-tools-engine.js`: Web Audio API engine for audio manipulation.
   - `dist/js/game-engine.js`: Client-side game engine for 2048, Snake, Tic-Tac-Toe, and Spin the Wheel.
   - `dist/js/hivly-words.js`: Universal client-side 10,000 curated words engine (`window.HivlyWords`) with filtering, length indexing, and sorting for word games (Verbal Memory, Wordle, Hangman, Crossword Maker, Word Search).
@@ -22,5 +22,5 @@
 
 ## Development Workflow
 - Local server: `pnpm start` (or `systemctl status hivly.service`)
-- Deploy to Cloudflare: `pnpm run deploy`
+- Deploy live (audit + `hivly.service` restart + `tests/suite.test.js` + `.cloudflare/output/v1/workers/default` sync + `cf deploy --prebuilt` + edge cache purge + live checks): `pnpm run deploy:live` (supports `--dry-run`, `--skip-tests`)
 - All tools run 100% client-side with no server data uploads or third-party tracking.
