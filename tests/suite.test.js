@@ -29,10 +29,21 @@ assert.ok(allCoreCode.includes('parseExpression') && allCoreCode.includes('parse
 assert.ok(!allCoreCode.includes("setResult('abandon ability able about above absent absorb abstract absurd abuse access accident')"), 'Hardcoded BIP-39 seed phrase setResult must be eliminated');
 assert.ok(allCoreCode.includes('bip39Words'), 'Dynamic BIP-39 wordlist must be used');
 
+const imgSuitesDir = path.join(DIST_DIR, 'js/image-suites');
+const imgSuiteFiles = fs.existsSync(imgSuitesDir)
+  ? fs.readdirSync(imgSuitesDir).filter(f => f.endsWith('.js')).sort()
+  : [];
+function readImageEngineAndSuites() {
+  const base = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
+  const extras = imgSuiteFiles.map(f => fs.readFileSync(path.join(imgSuitesDir, f), 'utf8'));
+  return [base, ...extras].join('\n');
+}
+
 const jsBundles = [
   'dist/js/hivly-core-engine.js',
   ...suiteFiles.map(f => `dist/js/suites/${f}`),
   'dist/js/image-tools-engine.js',
+  ...imgSuiteFiles.map(f => `dist/js/image-suites/${f}`),
   'dist/js/audio-tools-engine.js',
   'dist/js/hivly-game-engine.js',
   'dist/js/game-engine.js',
@@ -52,12 +63,15 @@ for (const modFile of fs.readdirSync(path.join(DIST_DIR, '_astro')).filter(f => 
 }
 console.log('   ✓ All JS engines, vendor bundles, server/worker, and _astro ES modules pass syntax & security checks.');
 
-// 2. Verify XSS sink sanitization in image-tools-engine.js
-console.log('2. Checking image-tools-engine.js for XSS sanitization...');
-const imgEngine = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
+// 2. Verify XSS sink sanitization & modular split in image-tools-engine.js
+console.log('2. Checking image-tools-engine.js for XSS sanitization & modular suites...');
+const imgEngineBootstrap = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
+assert.ok(imgEngineBootstrap.length < 40 * 1024, 'image-tools-engine.js bootstrap must stay lean (< 40 KB)');
+assert.ok(imgSuiteFiles.length >= 5, 'Modular image suites must exist under dist/js/image-suites/');
+const imgEngine = readImageEngineAndSuites();
 assert.ok(!imgEngine.includes('${file.name}</p>'), 'Raw unsanitized file.name in innerHTML must be eliminated');
 assert.ok(imgEngine.includes('escapeHtml(file.name)'), 'file.name must be escaped with escapeHtml');
-console.log('   ✓ XSS sanitization confirmed.');
+console.log('   ✓ XSS sanitization and modular image split confirmed.');
 
 // 3. Verify error pages have no AdSense tags or broken POPULAR_TOOLS links
 console.log('3. Checking error pages for absence of AdSense tags & broken popular tool links...');
@@ -228,9 +242,9 @@ console.log('   ✓ Server HTTP 200, 204, 301, 400, 403/404, POST /api/contact, 
 
 // 6. Verify universal file extension enforcement & canvas export on post generators
 console.log('6. Verifying universal file extension enforcement & canvas export on post generators...');
-const latestImgEngine = fs.readFileSync(path.join(DIST_DIR, 'js/image-tools-engine.js'), 'utf8');
+const latestImgEngine = readImageEngineAndSuites();
 assert.ok(coreEngine.includes('function ensureExtension('), 'ensureExtension must be defined in hivly-core-engine.js');
-assert.ok(latestImgEngine.includes('function ensureExtension('), 'ensureExtension must be defined in image-tools-engine.js');
+assert.ok(imgEngineBootstrap.includes('function ensureExtension('), 'ensureExtension must be defined in image-tools-engine.js');
 assert.ok(!allCoreCode.includes("downloadFile('hivly-export.txt', val.trim()"), 'Inverted downloadFile arguments in universal fallback must be eliminated');
 assert.ok(latestImgEngine.includes('instagram-post-'), 'fake-instagram-post-generator must export dedicated instagram post PNG');
 assert.ok(latestImgEngine.includes('facebook-post-'), 'fake-facebook-post-generator must export dedicated facebook post PNG');
@@ -614,6 +628,11 @@ assert.ok(imageEngine.includes("encodeGifFromCanvases") && imageEngine.includes(
 
 assert.ok(engineContent.includes("isLlmCostSlug"), "setupAiSuite must scope LLM cost UI cleanly via explicit allowlist");
 assert.ok(engineContent.includes("parseFlexibleDate"), "Dynamic date tools must validate dates safely with parseFlexibleDate");
+for (const sf of imgSuiteFiles) {
+  const res = await makeRequest(`/js/image-suites/${sf}`);
+  assert.strictEqual(res.statusCode, 200, `/js/image-suites/${sf} must serve HTTP 200`);
+  assert.ok(res.body.includes('window.__hivlyImageCore'), `/js/image-suites/${sf} must bind to window.__hivlyImageCore`);
+}
 for (const sf of suiteFiles) {
   const res = await makeRequest(`/js/suites/${sf}`);
   assert.strictEqual(res.statusCode, 200, `/js/suites/${sf} must serve HTTP 200`);

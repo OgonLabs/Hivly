@@ -66,11 +66,13 @@ function runSanitizationAudit() {
       targets.push(path.join(jsDir, name));
     }
   }
-  const suitesDir = path.join(jsDir, 'suites');
-  if (fs.existsSync(suitesDir)) {
-    for (const name of fs.readdirSync(suitesDir)) {
-      if (name.endsWith('.js') && !name.endsWith('.min.js')) {
-        targets.push(path.join(suitesDir, name));
+  for (const sub of ['suites', 'image-suites']) {
+    const subDir = path.join(jsDir, sub);
+    if (fs.existsSync(subDir)) {
+      for (const name of fs.readdirSync(subDir)) {
+        if (name.endsWith('.js') && !name.endsWith('.min.js')) {
+          targets.push(path.join(subDir, name));
+        }
       }
     }
   }

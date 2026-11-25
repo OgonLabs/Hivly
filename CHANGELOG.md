@@ -5,6 +5,13 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.4] - 2026-11-25 17:06 IST
+
+### Changed
+* **Modular Image & Video Engine Split** ([dist/js/image-tools-engine.js](file:///root/hivly/dist/js/image-tools-engine.js), `/root/hivly/dist/js/image-suites/*.js`, [tests/suite.test.js](file:///root/hivly/tests/suite.test.js), [scripts/deploy-live.mjs](file:///root/hivly/scripts/deploy-live.mjs), [AGENT.md](file:///root/hivly/AGENT.md)):
+  - Split the 439.6 KB `image-tools-engine.js` into a 16.6 KB bootstrap core (`window.__hivlyImageCore`) and 5 route-loaded modules under `/root/hivly/dist/js/image-suites/` (`non-upload.js`, `studios-edit.js`, `studios-creative.js`, `upload-pipeline.js`, `video.js`) with zero HTML edits across all 74 referencing pages.
+  - `/pdf/*` routes (outside `protect-pdf`/`unlock-pdf`) now return early without fetching any image or video suite modules.
+
 ## [2.8.3] - 2026-11-25 16:57 IST
 
 ### Fixed
