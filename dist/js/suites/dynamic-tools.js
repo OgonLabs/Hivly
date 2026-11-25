@@ -102,6 +102,19 @@
         const m = (s || '').match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)/g) || [];
         return defs.map((d, i) => m[i] || d);
       };
+      const parseFlexibleDate = (raw, fallbackMs = Date.now()) => {
+        const s = String(raw || '').trim();
+        if (!s) return new Date(fallbackMs);
+        if (/^-?\d{9,14}$/.test(s)) {
+          const n = Number(s);
+          const dNum = new Date(Math.abs(n) > 1e11 ? n : n * 1000);
+          if (!isNaN(dNum.getTime())) return dNum;
+        }
+        const dateToken = s.match(/\b\d{4}-\d{1,2}-\d{1,2}(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?)?\b/) ||
+                          s.match(/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}\b/);
+        const candidate = new Date(dateToken ? dateToken[0] : s);
+        return !isNaN(candidate.getTime()) ? candidate : new Date(fallbackMs);
+      };
 
       if (slug === 'ai-model-comparison') {
         const [inTokK, outTokK] = parseNums(text, [1000, 250]);
@@ -684,7 +697,7 @@
         return;
       }
       if (slug === 'discord-timestamp-generator') {
-        const d = new Date(text || Date.now());
+        const d = parseFlexibleDate(text, Date.now());
         const ts = Math.floor(d.getTime() / 1000);
         setResult(`Short Time: <t:${ts}:t>\nLong Date: <t:${ts}:F>\nRelative: <t:${ts}:R>`);
         return;
@@ -776,7 +789,7 @@
         return;
       }
       if (slug === 'half-birthday-calculator') {
-        const bday = new Date(text || Date.now());
+        const bday = parseFlexibleDate(text, Date.now());
         bday.setMonth(bday.getMonth() + 6);
         setResult(`Half-Birthday Date: ${bday.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`);
         return;
@@ -2711,7 +2724,7 @@
         setResult(`=== Athletic Sweat Rate & Hydration ===\nWeight Loss During Workout: ${weightLossLbs.toFixed(1)} lbs\nFluid Drank: ${waterDrankOz} oz\nDuration: ${hours} hours\n----------------------------------------\n💦 Hourly Sweat Rate: ${sweatRateOzPerHour} oz / hour (${(parseFloat(sweatRateOzPerHour) * 29.57).toFixed(0)} ml/hr)\nRecommended Replenishment: Sip ~${sweatRateOzPerHour} oz of electrolyte water per hour of vigorous training.`);
 
       } else if (slug === 'dog-pregnancy-calculator') {
-        const matingDate = new Date(text || Date.now());
+        const matingDate = parseFlexibleDate(text, Date.now());
         const whelpDate = new Date(matingDate.getTime() + (63 * 24 * 60 * 60 * 1000));
         setResult(`=== Canine Gestation & Whelping Calendar ===\nMating Date: ${matingDate.toLocaleDateString()}\nExpected Due Date (63-day gestation): ${whelpDate.toLocaleDateString()}\n----------------------------------------\n📅 Day 28: Veterinary ultrasound can confirm puppy heartbeats.\n📅 Day 45: Puppy skeletal calcification begins (X-ray accurate for puppy count).\n📅 Day 58: Prepare whelping box, monitor rectal temperature for 1-degree pre-labor drop.`);
 
@@ -2947,7 +2960,7 @@
         setResult(`=== Pet Biological Age Equivalent ===\nChronological Age: ${age} human years\n----------------------------------------\n🐶 Canine Equivalent: ~${dogYears} dog years\n🐱 Feline Equivalent: ~${catYears} cat years\nLife Stage: ${age < 1 ? 'Puppy / Kitten' : age < 7 ? 'Adult' : 'Senior Pet'}`);
 
       } else if (slug === 'days-since-counter') {
-        const d = new Date(text || '2024-01-01');
+        const d = parseFlexibleDate(text, new Date('2024-01-01T00:00:00Z').getTime());
         const diffMs = Date.now() - d.getTime();
         const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
         const weeks = (days / 7).toFixed(1);
@@ -3040,12 +3053,13 @@
         setResult(`=== PDF Document Page Estimator ===\nInput Document: ~${words.toLocaleString()} words\nStandard PDF Formatted Pages (~300 words/page): ~${estPages} pages\nFile Size Equivalent: ~${(estPages * 45).toFixed(0)} KB\n* You can also drag & drop any .pdf directly for binary exact page count.`);
 
       } else if (slug === 'countdown-timer') {
-        const target = new Date(text || (new Date().getFullYear() + 1) + '-01-01T00:00:00');
+        const target = parseFlexibleDate(text, new Date(new Date().getFullYear() + 1, 0, 1).getTime());
         const diff = target.getTime() - Date.now();
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        setResult(`=== Event Countdown ===\nTarget Event: ${target.toLocaleDateString()} ${target.toLocaleTimeString()}\nTime Remaining: ${days} days, ${hours} hours, ${minutes} minutes\nStatus: ${diff > 0 ? '⏳ Active Countdown Running' : '🎉 Event reached!'}`);
+        const absDiff = Math.abs(diff);
+        const days = Math.floor(absDiff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((absDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((absDiff % (1000 * 60 * 60)) / (1000 * 60));
+        setResult(`=== Event Countdown ===\nTarget Event: ${target.toLocaleDateString()} ${target.toLocaleTimeString()}\n${diff >= 0 ? 'Time Remaining' : 'Time Since Event'}: ${days} days, ${hours} hours, ${minutes} minutes\nStatus: ${diff > 0 ? '⏳ Active Countdown Running' : '🎉 Event reached!'}`);
 
       } else if (slug === 'meeting-notes-template' || slug === 'cornell-notes-template' || slug === 'eisenhower-matrix' || slug === 'student-planner') {
         setResult(`=== Productivity Template: ${slug} ===\n1. Objective & Agenda\n2. Discussion & Insights\n3. Action Items with Owners\n4. Follow-up Date`);

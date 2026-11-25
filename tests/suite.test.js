@@ -613,6 +613,7 @@ const imageEngine = fs.readFileSync(path.join(DIST_DIR, "js", "image-tools-engin
 assert.ok(imageEngine.includes("encodeGifFromCanvases") && imageEngine.includes("encodeApngFromCanvases") && imageEngine.includes("encodeAnimatedWebpFromCanvases"), "Image engine must include binary GIF89a, APNG, and Animated WebP encoders");
 
 assert.ok(engineContent.includes("isLlmCostSlug"), "setupAiSuite must scope LLM cost UI cleanly via explicit allowlist");
+assert.ok(engineContent.includes("parseFlexibleDate"), "Dynamic date tools must validate dates safely with parseFlexibleDate");
 for (const sf of suiteFiles) {
   const res = await makeRequest(`/js/suites/${sf}`);
   assert.strictEqual(res.statusCode, 200, `/js/suites/${sf} must serve HTTP 200`);

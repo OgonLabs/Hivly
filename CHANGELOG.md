@@ -5,6 +5,12 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.2] - 2026-11-25 16:47 IST
+
+### Fixed
+* **Safe Date & Timestamp Parsing in Dynamic Tools** ([dist/js/suites/dynamic-tools.js](file:///root/hivly/dist/js/suites/dynamic-tools.js), [tests/suite.test.js](file:///root/hivly/tests/suite.test.js)):
+  - Added shared `parseFlexibleDate()` helper across `discord-timestamp-generator`, `days-since-counter`, `countdown-timer`, `half-birthday-calculator`, and `dog-pregnancy-calculator` so non-date text inputs never leak `<t:NaN:t>` or `Invalid Date`.
+
 ## [2.8.1] - 2026-11-25 16:15 IST
 
 ### Fixed
