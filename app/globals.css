@@ -133,3 +133,85 @@ body {
   background: var(--color-honey-300);
   color: var(--color-ink);
 }
+
+/* Open source card copied from reference /about/ */
+.open-source-card {
+  --surface: #fffdf7;
+  --ink: #1d1912;
+  --muted: #685f52;
+  --line: #1d191224;
+  --amber: #f5b51b;
+  --radius-lg: 1.15rem;
+  --shadow: 0 16px 45px #3b2e141a;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 90% 0, #f5b51b1a, transparent 45%), var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid #f5b51b59;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  margin: 2.5rem 0;
+  padding: 1.6rem;
+  display: flex;
+}
+html.dark .open-source-card {
+  --surface: #1b1813;
+  --ink: #f5f1e8;
+  --muted: #b7b0a4;
+  --line: #ffffff1a;
+  --shadow: 0 16px 45px #00000038;
+}
+.open-source-card .panel-kicker {
+  color: var(--amber);
+  letter-spacing: 0.13em;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.open-source-card h2 {
+  font: 700 1.6rem var(--font-display);
+  margin: 0.5rem 0 0.4rem;
+  color: var(--ink);
+}
+.open-source-card p {
+  color: var(--muted);
+  max-width: 60ch;
+  margin: 0;
+  font-size: 0.87rem;
+}
+.open-source-card .button {
+  flex: none;
+  border-radius: 999px;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1.1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: all 0.2s;
+  display: inline-flex;
+  text-decoration: none;
+}
+.open-source-card .button-ghost {
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.open-source-card .button-ghost:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.open-source-card .github-icon {
+  fill: currentColor;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+@media (width <= 700px) {
+  .open-source-card {
+    gap: 1.2rem;
+    padding: 1.2rem;
+  }
+  .open-source-card h2 {
+    font-size: 1.35rem;
+  }
+}

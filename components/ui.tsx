@@ -155,17 +155,13 @@ export function HexIcon({
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <svg viewBox="0 0 40 40" className="h-8 w-8" aria-hidden>
-        <polygon points="20,2 35,11 35,29 20,38 5,29 5,11" fill="#fbbb1f" />
-        <polygon
-          points="20,10 28,14.6 28,25.4 20,30 12,25.4 12,14.6"
-          fill="#1b1608"
-        />
-        <polygon
-          points="20,15 24,17.3 24,22.7 20,25 16,22.7 16,17.3"
-          fill="#fbbb1f"
-        />
-      </svg>
+      <img
+        src="/assets/hivly.svg"
+        alt="Hivly"
+        width={24}
+        height={24}
+        className="h-7 w-7 shrink-0"
+      />
       <span className="font-display text-xl font-extrabold tracking-tight text-ink dark:text-white">
         Hivly
       </span>
