@@ -55,7 +55,7 @@ export const workspaces: Workspace[] = [
     "cat": "dev",
     "icon": "Code2",
     "keywords": "json base64 jwt regex uuid hash dns format validate subnet ipv6 curl api",
-    "tools": 137,
+    "tools": 151,
     "href": "/dev/"
   },
   {
@@ -6156,6 +6156,104 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Browser games",
     "url": "/game/brick-breaker/",
     "kw": "brick breaker breakout arcade paddle ball smash bounce blocks points"
+  },
+  {
+    "t": "tool",
+    "label": "Chmod Calculator",
+    "sub": "Developer & network",
+    "url": "/dev/chmod-calculator/",
+    "kw": "chmod calculator linux permissions octal symbolic rwx 755 644 unix"
+  },
+  {
+    "t": "tool",
+    "label": "AES Encrypt & Decrypt",
+    "sub": "Developer & network",
+    "url": "/dev/aes-encrypt-decrypt/",
+    "kw": "aes encrypt decrypt 256 gcm cryptography webcrypto secret passphrase"
+  },
+  {
+    "t": "tool",
+    "label": "PX to REM Converter",
+    "sub": "Developer & network",
+    "url": "/dev/px-to-rem-converter/",
+    "kw": "px to rem converter css font size responsive unit em"
+  },
+  {
+    "t": "tool",
+    "label": "String Escape / Unescape",
+    "sub": "Developer & network",
+    "url": "/dev/string-escape-unescape/",
+    "kw": "string escape unescape json html entities url sql quotes"
+  },
+  {
+    "t": "tool",
+    "label": "HTTP Status Code Reference",
+    "sub": "Developer & network",
+    "url": "/dev/http-status-codes/",
+    "kw": "http status codes 200 404 429 500 502 reference api rest"
+  },
+  {
+    "t": "tool",
+    "label": "SSH Key Generator",
+    "sub": "Developer & network",
+    "url": "/dev/ssh-key-generator/",
+    "kw": "ssh key generator ed25519 ecdsa pem public private keypair fingerprint"
+  },
+  {
+    "t": "tool",
+    "label": ".gitignore Generator",
+    "sub": "Developer & network",
+    "url": "/dev/gitignore-generator/",
+    "kw": "gitignore generator node python nextjs docker git ignore template"
+  },
+  {
+    "t": "tool",
+    "label": "SemVer Calculator & Range Tester",
+    "sub": "Developer & network",
+    "url": "/dev/semver-checker/",
+    "kw": "semver semantic versioning range tester npm compare version"
+  },
+  {
+    "t": "tool",
+    "label": "JWT Generator & Signer",
+    "sub": "Developer & network",
+    "url": "/dev/jwt-generator/",
+    "kw": "jwt generator signer hs256 hs512 token json web token"
+  },
+  {
+    "t": "tool",
+    "label": "JSON Diff & Compare",
+    "sub": "Developer & network",
+    "url": "/dev/json-diff/",
+    "kw": "json diff compare objects structural difference"
+  },
+  {
+    "t": "tool",
+    "label": "SVG to CSS Data URI",
+    "sub": "Developer & network",
+    "url": "/dev/svg-to-css/",
+    "kw": "svg to css data uri background image encoder"
+  },
+  {
+    "t": "tool",
+    "label": "Password Strength Checker",
+    "sub": "Developer & network",
+    "url": "/dev/password-strength-checker/",
+    "kw": "password strength checker entropy bits security offline"
+  },
+  {
+    "t": "tool",
+    "label": "Bitwise & Programmer Calculator",
+    "sub": "Developer & network",
+    "url": "/dev/bitwise-calculator/",
+    "kw": "bitwise calculator programmer hex binary xor and or shift"
+  },
+  {
+    "t": "tool",
+    "label": ".env to JSON Converter",
+    "sub": "Developer & network",
+    "url": "/dev/env-to-json/",
+    "kw": "env to json dotenv converter environment variables"
   },
   {
     "t": "tool",

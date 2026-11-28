@@ -925,6 +925,12 @@ export default {
     const hostname = url.hostname.toLowerCase();
     const pathname = url.pathname;
 
+    if (hostname === 'www.hivly.live') {
+      url.hostname = 'hivly.live';
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
     // 0. Contact & Report endpoints, plus CORS preflight
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });

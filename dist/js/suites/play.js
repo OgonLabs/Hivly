@@ -29,6 +29,11 @@
   } = core;
 
   function setupPlaySuite(ctx) {
+    // Pages that load /js/hivly-play-engine.js already hydrate all 13 core /play/* tools cleanly;
+    // avoid double-binding or clobbering their SSR UI (only drum-machine & meme-generator need play.js here).
+    if (document.querySelector('script[src*="hivly-play-engine"]') && !ctx.path.includes('drum-machine') && !ctx.path.includes('meme-generator')) {
+      return;
+    }
 
     // B. Password Generator
     if (ctx.path.includes('password-generator')) {
@@ -436,25 +441,43 @@
     // Yes or No Decision Maker
     if (ctx.path.includes('yes-or-no')) {
       const askBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Ask') || (b.textContent || '').includes('Decide'));
-      const answerDisplay = island.querySelector('.text-5xl.font-extrabold, .text-6xl.font-extrabold, .text-center h2') || island;
+      const maybeCb = island.querySelector('input[type="checkbox"]');
+      const randByte = () => {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          return buf[0] / 4294967296;
+        }
+        return Math.random();
+      };
 
       function decide() {
-        const isYes = Math.random() < 0.5;
+        const includeMaybe = !!(maybeCb && maybeCb.checked);
+        const r = randByte();
+        const choice = includeMaybe
+          ? (r < 1 / 3 ? 'YES' : r < 2 / 3 ? 'NO' : 'MAYBE')
+          : (r < 0.5 ? 'YES' : 'NO');
+
         let box = island.querySelector('#yes-no-result-box');
         if (!box) {
           box = document.createElement('div');
           box.id = 'yes-no-result-box';
-          box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all';
           if (askBtn && askBtn.parentElement) askBtn.parentElement.appendChild(box);
           else island.appendChild(box);
         }
 
-        box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all';
-          box.style.borderColor = isYes ? '#10b981' : '#ef4444';
-          box.style.backgroundColor = isYes ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+        const styles = {
+          YES: { border: '#10b981', bg: 'rgba(16, 185, 129, 0.12)', text: 'text-emerald-500' },
+          NO: { border: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)', text: 'text-rose-500' },
+          MAYBE: { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', text: 'text-amber-400' }
+        }[choice];
+
+        box.className = 'p-10 rounded-2xl border-4 text-center my-6 shadow-xl transition-all w-full max-w-sm';
+        box.style.borderColor = styles.border;
+        box.style.backgroundColor = styles.bg;
         box.innerHTML = `
-          <span class="text-xs font-semibold uppercase tracking-wider ${isYes ? 'text-emerald-600' : 'text-rose-500'}">The Oracle Has Decided</span>
-          <div class="text-6xl sm:text-7xl font-extrabold ${isYes ? 'text-emerald-600' : 'text-rose-500'} mt-2 select-none">${isYes ? 'YES' : 'NO'}</div>
+          <span class="text-xs font-semibold uppercase tracking-wider ${styles.text}">The Oracle Has Decided</span>
+          <div class="text-6xl sm:text-7xl font-extrabold ${styles.text} mt-2 select-none">${choice}</div>
         `;
       }
 
@@ -464,105 +487,208 @@
 
     // Drum Machine
     if (ctx.path.includes('drum-machine')) {
-      const playBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Play') || (b.textContent || '').includes('▶'));
-      const clearBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Clear'));
-      const stepBtns = Array.from(island.querySelectorAll('button')).filter(b => b.className && b.className.includes('aspect-square'));
+      const allBtns = Array.from(island.querySelectorAll('button'));
+      const playBtn = allBtns.find(b => (b.textContent || '').includes('Play') || (b.textContent || '').includes('▶'));
+      const clearBtn = allBtns.find(b => (b.textContent || '').trim() === 'Clear');
+      const basicBtn = allBtns.find(b => (b.textContent || '').includes('Basic Beat'));
+      const houseBtn = allBtns.find(b => (b.textContent || '').includes('House'));
+      const bpmRange = island.querySelector('input[type="range"]');
+      const bpmLabel = island.querySelector('span.tabular-nums');
+      const stepBtns = Array.from(island.querySelectorAll('button[aria-pressed]'));
 
       let isPlaying = false;
-      let currentStep = 0;
+      let currentStep = -1;
       let timer = null;
-      const bpm = 120;
+      let bpm = bpmRange ? (parseInt(bpmRange.value, 10) || 100) : 100;
+      let actx = null;
+      const trackTypes = ['kick', 'snare', 'closedhat', 'openhat', 'clap'];
+
+      function getAudioCtx() {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        return actx;
+      }
 
       function playDrumSound(type) {
         try {
-          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          const ctxA = getAudioCtx();
+          const now = ctxA.currentTime;
           if (type === 'kick') {
-            const osc = actx.createOscillator();
-            const gain = actx.createGain();
-            osc.frequency.setValueAtTime(150, actx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.3);
-            gain.gain.setValueAtTime(1, actx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.3);
+            const osc = ctxA.createOscillator();
+            const gain = ctxA.createGain();
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.18);
+            gain.gain.setValueAtTime(0.9, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
             osc.connect(gain);
-            gain.connect(actx.destination);
-            osc.start();
-            osc.stop(actx.currentTime + 0.3);
+            gain.connect(ctxA.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
           } else if (type === 'snare') {
-            const node = actx.createBufferSource();
-            const buffer = actx.createBuffer(1, actx.sampleRate * 0.1, actx.sampleRate);
+            const node = ctxA.createBufferSource();
+            const buffer = ctxA.createBuffer(1, Math.floor(ctxA.sampleRate * 0.14), ctxA.sampleRate);
             const data = buffer.getChannelData(0);
             for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
             node.buffer = buffer;
-            const filter = actx.createBiquadFilter();
+            const filter = ctxA.createBiquadFilter();
             filter.type = 'highpass';
             filter.frequency.value = 1000;
+            const gain = ctxA.createGain();
+            gain.gain.setValueAtTime(0.6, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
             node.connect(filter);
-            filter.connect(actx.destination);
-            node.start();
-          } else if (type === 'hihat') {
-            const node = actx.createBufferSource();
-            const buffer = actx.createBuffer(1, actx.sampleRate * 0.05, actx.sampleRate);
+            filter.connect(gain);
+            gain.connect(ctxA.destination);
+            node.start(now);
+          } else if (type === 'closedhat' || type === 'openhat') {
+            const dur = type === 'openhat' ? 0.24 : 0.05;
+            const node = ctxA.createBufferSource();
+            const buffer = ctxA.createBuffer(1, Math.floor(ctxA.sampleRate * dur), ctxA.sampleRate);
             const data = buffer.getChannelData(0);
             for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
             node.buffer = buffer;
-            const filter = actx.createBiquadFilter();
+            const filter = ctxA.createBiquadFilter();
             filter.type = 'highpass';
             filter.frequency.value = 7000;
+            const gain = ctxA.createGain();
+            gain.gain.setValueAtTime(0.35, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
             node.connect(filter);
-            filter.connect(actx.destination);
-            node.start();
+            filter.connect(gain);
+            gain.connect(ctxA.destination);
+            node.start(now);
           } else if (type === 'clap') {
-            const osc = actx.createOscillator();
-            const gain = actx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(400, actx.currentTime);
-            gain.gain.setValueAtTime(0.5, actx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.15);
-            osc.connect(gain);
-            gain.connect(actx.destination);
-            osc.start();
-            osc.stop(actx.currentTime + 0.15);
+            const node = ctxA.createBufferSource();
+            const buffer = ctxA.createBuffer(1, Math.floor(ctxA.sampleRate * 0.15), ctxA.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+            node.buffer = buffer;
+            const filter = ctxA.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1800;
+            const gain = ctxA.createGain();
+            gain.gain.setValueAtTime(0.7, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            node.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctxA.destination);
+            node.start(now);
           }
         } catch (_) {}
       }
 
+      function setStepActive(btn, active) {
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (active) {
+          btn.classList.add('bg-[var(--accent)]', 'border-[var(--accent)]');
+          btn.classList.remove('bg-[var(--card)]', 'border-[var(--rule)]');
+        } else {
+          btn.classList.remove('bg-[var(--accent)]', 'border-[var(--accent)]');
+          btn.classList.add('bg-[var(--card)]', 'border-[var(--rule)]');
+        }
+      }
+
+      function isStepActive(btn) {
+        return btn.getAttribute('aria-pressed') === 'true';
+      }
+
+      function updatePlayhead(step) {
+        stepBtns.forEach((b, idx) => {
+          if (step >= 0 && (idx % 16) === step) {
+            b.classList.add('ring-2', 'ring-[var(--accent-deep)]');
+          } else {
+            b.classList.remove('ring-2', 'ring-[var(--accent-deep)]');
+          }
+        });
+      }
+
+      function loadPattern(pattern) {
+        stepBtns.forEach((btn, i) => {
+          const r = Math.floor(i / 16);
+          const c = i % 16;
+          setStepActive(btn, !!(pattern[r] && pattern[r].includes(c)));
+        });
+      }
+
+      function startLoop() {
+        clearInterval(timer);
+        const stepDuration = (60 / bpm / 4) * 1000;
+        timer = setInterval(() => {
+          currentStep = (currentStep + 1) % 16;
+          updatePlayhead(currentStep);
+          for (let r = 0; r < 5; r++) {
+            const b = stepBtns[r * 16 + currentStep];
+            if (b && isStepActive(b)) playDrumSound(trackTypes[r]);
+          }
+        }, stepDuration);
+      }
+
       stepBtns.forEach((btn, i) => {
         btn.onclick = () => {
-          btn.classList.toggle('bg-[var(--accent)]');
-          const row = Math.floor(i / 16);
-          const types = ['kick', 'snare', 'hihat', 'clap'];
-          playDrumSound(types[row] || 'kick');
+          const next = !isStepActive(btn);
+          setStepActive(btn, next);
+          if (next) playDrumSound(trackTypes[Math.floor(i / 16)] || 'kick');
         };
       });
 
+      if (bpmRange) {
+        bpmRange.oninput = () => {
+          bpm = parseInt(bpmRange.value, 10) || 100;
+          if (bpmLabel) bpmLabel.textContent = String(bpm);
+          if (isPlaying) startLoop();
+        };
+      }
+
       if (playBtn) {
         playBtn.onclick = () => {
+          getAudioCtx();
           isPlaying = !isPlaying;
           playBtn.textContent = isPlaying ? '⏹ Stop' : '▶ Play';
           if (isPlaying) {
-            const stepDuration = (60 / bpm / 4) * 1000;
-            timer = setInterval(() => {
-              currentStep = (currentStep + 1) % 16;
-              const types = ['kick', 'snare', 'hihat', 'clap'];
-              for (let r = 0; r < 4; r++) {
-                const idx = r * 16 + currentStep;
-                const b = stepBtns[idx];
-                if (b && b.classList.contains('bg-[var(--accent)]')) {
-                  playDrumSound(types[r]);
-                }
-              }
-            }, stepDuration);
+            currentStep = -1;
+            startLoop();
           } else {
             clearInterval(timer);
+            updatePlayhead(-1);
           }
         };
       }
 
       if (clearBtn) {
         clearBtn.onclick = () => {
-          stepBtns.forEach(b => b.classList.remove('bg-[var(--accent)]'));
+          stepBtns.forEach(b => setStepActive(b, false));
+          updatePlayhead(-1);
         };
       }
+
+      if (basicBtn) {
+        basicBtn.onclick = () => loadPattern([
+          [0, 8],
+          [4, 12],
+          [0, 2, 4, 6, 8, 10, 12, 14],
+          [],
+          [4, 12]
+        ]);
+      }
+
+      if (houseBtn) {
+        houseBtn.onclick = () => loadPattern([
+          [0, 4, 8, 12],
+          [4, 12],
+          [2, 6, 10, 14],
+          [2, 10],
+          [4, 12]
+        ]);
+      }
+
+      // Load Basic Beat by default so pressing Play immediately plays a beat
+      loadPattern([
+        [0, 8],
+        [4, 12],
+        [0, 2, 4, 6, 8, 10, 12, 14],
+        [],
+        [4, 12]
+      ]);
       return;
     }
 
@@ -852,22 +978,6 @@
       return;
     }
 
-    // D. Yes or No
-    if (ctx.path.includes('yes-or-no')) {
-      const askBtn = document.querySelector('button');
-      if (askBtn) {
-        askBtn.addEventListener('click', () => {
-          const isYes = Math.random() < 0.5;
-          const disp = document.querySelector('p.text-5xl, p.text-4xl, .tnum.font-bold, h2');
-          if (disp) {
-            disp.textContent = isYes ? 'YES' : 'NO';
-            disp.className = isYes ? 'tnum text-6xl font-bold text-emerald-600' : 'tnum text-6xl font-bold text-red-600';
-          }
-        });
-      }
-      return;
-    }
-
     // E. Magic 8-Ball
     if (ctx.path.includes('magic-8-ball')) {
       const answers = [
@@ -877,45 +987,86 @@
         'Cannot predict now', 'Concentrate and ask again', 'Don\'t count on it',
         'My reply is no', 'My sources say no', 'Outlook not so good', 'Very doubtful'
       ];
-      const askBtn = document.querySelector('button');
+      const askBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Ask') || (b.textContent || '').includes('8'));
+      const answerArea = island.querySelector('[aria-label="Magic 8 Ball answer"]') || island;
       if (askBtn) {
-        askBtn.addEventListener('click', () => {
+        askBtn.onclick = () => {
           const ans = answers[Math.floor(Math.random() * answers.length)];
-          const disp = document.querySelector('p.text-2xl, p.text-3xl, .tnum, h2');
-          if (disp) disp.textContent = ans;
-        });
+          let box = island.querySelector('#magic-8-result');
+          if (!box) {
+            box = document.createElement('div');
+            box.id = 'magic-8-result';
+            box.className = 'mt-2 px-6 py-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-lg font-extrabold text-[var(--accent)] text-center';
+            answerArea.appendChild(box);
+          }
+          box.textContent = ans;
+        };
       }
       return;
     }
   
     // Spin the Wheel
     if (ctx.path.includes('spin-the-wheel')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const card = island.querySelector('.overflow-hidden');
+      const area = card ? (() => {
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 text-sm">
+            <span class="font-semibold text-[var(--ink)]">Spin the Wheel</span>
+            <span class="text-xs font-medium text-[var(--muted)] flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> 100% Client-Side</span>
+          </div>
+          <div class="bg-[var(--bg)]"></div>`;
+        return card.children[1];
+      })() : island.querySelector('.overflow-hidden > div');
       if (area) {
+        const defaultOpts = 'Pizza\nSushi\nTacos\nBurgers\nSalad\nCurry';
         area.innerHTML = `
-          <div class="flex flex-col items-center justify-center p-6 space-y-6">
-            <div class="relative w-[300px] h-[300px]">
-              <div class="absolute -top-3 left-1/2 -ml-3 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-rose-600 z-20"></div>
-              <canvas id="wheel-canvas" width="300" height="300" class="rounded-full shadow-lg border-4 border-[var(--rule)]"></canvas>
+          <div class="flex flex-col md:flex-row items-center md:items-start justify-center gap-8 p-6">
+            <div class="flex flex-col items-center gap-4">
+              <div class="relative w-[300px] h-[300px]">
+                <div class="absolute -top-3 left-1/2 -ml-3 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-rose-600 z-20"></div>
+                <canvas id="wheel-canvas" width="300" height="300" class="rounded-full shadow-lg border-4 border-[var(--rule)]"></canvas>
+              </div>
+              <div class="flex items-center gap-3">
+                <button id="wheel-spin-btn" type="button" class="px-7 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-black text-sm shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer">Spin Wheel</button>
+                <button id="wheel-reset-btn" type="button" class="px-4 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-[var(--ink)] font-semibold text-sm hover:border-[var(--accent)] transition-all cursor-pointer">Reset</button>
+              </div>
+              <div id="wheel-winner" class="text-lg font-extrabold text-[var(--ink)] min-h-[28px]"></div>
             </div>
-            <div class="flex items-center gap-3">
-              <button id="wheel-spin-btn" type="button" class="px-8 py-3 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-black text-base shadow-lg hover:opacity-90 active:scale-95 transition-all">SPIN WHEEL</button>
+            <div class="w-full max-w-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="wheel-options" class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Options (one per line)</label>
+                <span id="wheel-count" class="text-xs text-[var(--muted)]">6 options</span>
+              </div>
+              <textarea id="wheel-options" rows="8" placeholder="Enter names or options, one per line..." class="w-full rounded-xl border border-[var(--rule)] bg-[var(--card)] px-3 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none">${defaultOpts}</textarea>
+              <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--muted)]">
+                <input id="wheel-remove-winner" type="checkbox" class="h-4 w-4 rounded border-[var(--rule)] accent-[var(--accent)]" />
+                <span>Remove winner after spin</span>
+              </label>
             </div>
-            <div id="wheel-winner" class="text-xl font-extrabold text-[var(--ink)]"></div>
           </div>
         `;
 
         const canvas = area.querySelector('#wheel-canvas');
         const ctxW = canvas.getContext('2d');
         const spinBtn = area.querySelector('#wheel-spin-btn');
+        const resetBtn = area.querySelector('#wheel-reset-btn');
         const winnerEl = area.querySelector('#wheel-winner');
+        const optsInput = area.querySelector('#wheel-options');
+        const countEl = area.querySelector('#wheel-count');
+        const removeCb = area.querySelector('#wheel-remove-winner');
 
-        const slices = ['Yes', 'No', 'Maybe', 'Try Again', 'Definitely', 'Ask Later'];
-        const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'];
+        const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
         let currentAngle = 0;
         let isSpinning = false;
 
+        function getSlices() {
+          const list = optsInput.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          return list.length ? list : ['Option 1', 'Option 2'];
+        }
+
         function drawWheel() {
+          const slices = getSlices();
+          countEl.textContent = `${slices.length} option${slices.length === 1 ? '' : 's'}`;
           const numSlices = slices.length;
           const arc = (2 * Math.PI) / numSlices;
           ctxW.clearRect(0, 0, 300, 300);
@@ -928,31 +1079,41 @@
             ctxW.arc(150, 150, 140, angle, angle + arc);
             ctxW.lineTo(150, 150);
             ctxW.fill();
+            ctxW.strokeStyle = 'rgba(0,0,0,0.2)';
             ctxW.stroke();
 
-            // Text
             ctxW.save();
             ctxW.translate(150, 150);
             ctxW.rotate(angle + arc / 2);
             ctxW.textAlign = 'right';
             ctxW.fillStyle = '#ffffff';
-            ctxW.font = 'bold 14px system-ui';
-            ctxW.fillText(slice, 125, 5);
+            ctxW.font = 'bold 13px system-ui';
+            const label = slice.length > 14 ? slice.slice(0, 13) + '…' : slice;
+            ctxW.fillText(label, 125, 5);
             ctxW.restore();
           });
 
-          // Center pin
           ctxW.beginPath();
-          ctxW.arc(150, 150, 20, 0, 2 * Math.PI);
+          ctxW.arc(150, 150, 18, 0, 2 * Math.PI);
           ctxW.fillStyle = '#ffffff';
           ctxW.fill();
           ctxW.stroke();
         }
 
+        optsInput.oninput = () => { if (!isSpinning) drawWheel(); };
+        resetBtn.onclick = () => {
+          if (isSpinning) return;
+          optsInput.value = defaultOpts;
+          currentAngle = 0;
+          winnerEl.textContent = '';
+          drawWheel();
+        };
+
         drawWheel();
 
         spinBtn.onclick = () => {
           if (isSpinning) return;
+          const slices = getSlices();
           isSpinning = true;
           winnerEl.textContent = 'Spinning...';
           let velocity = 0.4 + Math.random() * 0.3;
@@ -969,11 +1130,16 @@
               isSpinning = false;
               const numSlices = slices.length;
               const arc = (2 * Math.PI) / numSlices;
-              // 3 * PI / 2 is top pointer
               const normalized = (3 * Math.PI / 2 - currentAngle) % (2 * Math.PI);
               const positiveAngle = normalized < 0 ? normalized + 2 * Math.PI : normalized;
               const index = Math.floor(positiveAngle / arc) % numSlices;
-              winnerEl.textContent = `🎉 Result: ${slices[index]}!`;
+              const winner = slices[index];
+              winnerEl.textContent = `🎉 Result: ${winner}!`;
+              if (removeCb.checked && slices.length > 1) {
+                const remaining = slices.filter((_, idx) => idx !== index);
+                optsInput.value = remaining.join('\n');
+                drawWheel();
+              }
             }
           }
           animate();
@@ -984,7 +1150,16 @@
 
     // Random Word Generator
     if (ctx.path.includes('random-word-generator')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const card = island.querySelector('.overflow-hidden');
+      const area = card ? (() => {
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 text-sm">
+            <span class="font-semibold text-[var(--ink)]">Random Word Generator</span>
+            <span class="text-xs font-medium text-[var(--muted)] flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> 100% Client-Side</span>
+          </div>
+          <div class="bg-[var(--bg)]"></div>`;
+        return card.children[1];
+      })() : island.querySelector('.overflow-hidden > div');
       if (area) {
         const wordsList = [
           'horizon', 'glimmer', 'quantum', 'velocity', 'serendipity', 'nebula', 'cascade', 'zenith',

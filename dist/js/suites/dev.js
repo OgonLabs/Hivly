@@ -1850,6 +1850,727 @@
       inp.oninput = render; render();
       return;
     }
+
+    if (path.includes('/dev/chmod-calculator')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold uppercase text-[var(--muted)]">Presets:</span>
+              <button type="button" data-preset="644" class="chmod-pre rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-mono hover:border-[var(--accent)]">644 (rw-r--r--)</button>
+              <button type="button" data-preset="755" class="chmod-pre rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-mono hover:border-[var(--accent)]">755 (rwxr-xr-x)</button>
+              <button type="button" data-preset="600" class="chmod-pre rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-mono hover:border-[var(--accent)]">600 (rw-------)</button>
+              <button type="button" data-preset="400" class="chmod-pre rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-mono hover:border-[var(--accent)]">400 (r--------)</button>
+              <button type="button" data-preset="777" class="chmod-pre rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-xs font-mono hover:border-[var(--accent)]">777 (rwxrwxrwx)</button>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-4">
+            ${['Owner', 'Group', 'Public'].map((role, rIdx) => `
+              <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-[var(--ink)]">${role}</span>
+                  <span id="chmod-digit-${rIdx}" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--rule)]">7</span>
+                </div>
+                ${[['Read (4)', 4], ['Write (2)', 2], ['Execute (1)', 1]].map(([lbl, bit]) => `
+                  <label class="flex items-center gap-2 text-xs text-[var(--ink-soft)] cursor-pointer select-none">
+                    <input type="checkbox" class="chmod-cb accent-[var(--accent)]" data-role="${rIdx}" data-bit="${bit}" />
+                    <span>${lbl}</span>
+                  </label>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Octal Value</label>
+              <input id="chmod-octal" type="text" maxlength="3" value="755" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-lg font-bold text-[var(--ink)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Symbolic Notation</label>
+              <input id="chmod-sym" type="text" maxlength="9" value="rwxr-xr-x" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-lg font-bold text-[var(--ink)]" />
+            </div>
+          </div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <code id="chmod-cmd" class="font-mono text-sm text-[var(--accent)]">chmod 755 filename</code>
+            <button id="chmod-copy" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]">Copy Command</button>
+          </div>
+        </div>`;
+      const cbs = [...island.querySelectorAll('.chmod-cb')];
+      const octIn = island.querySelector('#chmod-octal');
+      const symIn = island.querySelector('#chmod-sym');
+      const cmdEl = island.querySelector('#chmod-cmd');
+      const toSym = (d) => ((d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-'));
+      const syncFromDigits = (digits) => {
+        cbs.forEach(cb => {
+          const r = parseInt(cb.dataset.role, 10);
+          const b = parseInt(cb.dataset.bit, 10);
+          cb.checked = (digits[r] & b) !== 0;
+        });
+        digits.forEach((d, i) => { island.querySelector(`#chmod-digit-${i}`).textContent = String(d); });
+        const oct = digits.join('');
+        octIn.value = oct;
+        symIn.value = digits.map(toSym).join('');
+        cmdEl.textContent = `chmod ${oct} filename`;
+      };
+      cbs.forEach(cb => cb.onchange = () => {
+        const digits = [0, 0, 0];
+        cbs.forEach(c => { if (c.checked) digits[parseInt(c.dataset.role, 10)] += parseInt(c.dataset.bit, 10); });
+        syncFromDigits(digits);
+      });
+      octIn.oninput = () => {
+        const v = octIn.value.replace(/[^0-7]/g, '').slice(0, 3);
+        if (v.length === 3) syncFromDigits(v.split('').map(Number));
+      };
+      symIn.oninput = () => {
+        const s = symIn.value.trim();
+        if (/^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(s)) {
+          const digits = [0, 3, 6].map(i => (s[i] === 'r' ? 4 : 0) + (s[i + 1] === 'w' ? 2 : 0) + (s[i + 2] === 'x' ? 1 : 0));
+          syncFromDigits(digits);
+        }
+      };
+      island.querySelectorAll('.chmod-pre').forEach(btn => btn.onclick = () => syncFromDigits(btn.dataset.preset.split('').map(Number)));
+      island.querySelector('#chmod-copy').onclick = () => copyText(cmdEl.textContent, island.querySelector('#chmod-copy'));
+      syncFromDigits([7, 5, 5]);
+      return;
+    }
+
+    if (path.includes('/dev/aes-encrypt-decrypt')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Mode</label>
+              <select id="aes-mode" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]">
+                <option value="encrypt">Encrypt (AES-256-GCM)</option>
+                <option value="decrypt">Decrypt (AES-256-GCM)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Passphrase</label>
+              <input id="aes-pass" type="password" placeholder="Enter strong secret passphrase..." class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Input Text (or Base64 Ciphertext)</label>
+            <textarea id="aes-in" rows="5" placeholder="Enter plaintext to encrypt or Base64 payload to decrypt..." class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="aes-run" type="button" class="rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-ink)]">Run</button>
+            <button id="aes-swap" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold">Swap Input/Output</button>
+            <button id="aes-copy" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold">Copy Output</button>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Output</label>
+            <textarea id="aes-out" rows="5" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+          </div>
+          <p id="aes-status" class="text-xs text-[var(--muted)]">Uses Web Crypto API PBKDF2 (100,000 SHA-256 iterations) + AES-256-GCM locally in your browser.</p>
+        </div>`;
+      const modeEl = island.querySelector('#aes-mode');
+      const passEl = island.querySelector('#aes-pass');
+      const inEl = island.querySelector('#aes-in');
+      const outEl = island.querySelector('#aes-out');
+      const statusEl = island.querySelector('#aes-status');
+      const deriveKey = async (pass, salt) => {
+        const enc = new TextEncoder();
+        const keyMat = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      };
+      island.querySelector('#aes-run').onclick = async () => {
+        const pass = passEl.value;
+        const text = inEl.value;
+        if (!pass || !text) { statusEl.textContent = 'Please provide both a passphrase and input text.'; return; }
+        try {
+          if (modeEl.value === 'encrypt') {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveKey(pass, salt);
+            const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+            const combined = new Uint8Array(16 + 12 + ct.length);
+            combined.set(salt, 0); combined.set(iv, 16); combined.set(ct, 28);
+            let bin = ''; combined.forEach(b => { bin += String.fromCharCode(b); });
+            outEl.value = btoa(bin);
+            statusEl.textContent = 'Encrypted locally with AES-256-GCM.';
+          } else {
+            const bin = atob(text.trim());
+            const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+            const salt = bytes.slice(0, 16), iv = bytes.slice(16, 28), ct = bytes.slice(28);
+            const key = await deriveKey(pass, salt);
+            const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+            outEl.value = new TextDecoder().decode(pt);
+            statusEl.textContent = 'Decrypted successfully.';
+          }
+        } catch (err) {
+          statusEl.textContent = 'Error: Invalid passphrase or corrupted ciphertext.';
+        }
+      };
+      island.querySelector('#aes-swap').onclick = () => {
+        inEl.value = outEl.value;
+        outEl.value = '';
+        modeEl.value = modeEl.value === 'encrypt' ? 'decrypt' : 'encrypt';
+      };
+      island.querySelector('#aes-copy').onclick = () => copyText(outEl.value, island.querySelector('#aes-copy'));
+      return;
+    }
+
+    if (path.includes('/dev/px-to-rem-converter')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-5">
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Root Font Size (px)</label>
+              <input id="pxr-base" type="number" min="1" step="1" value="16" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Pixels (px)</label>
+              <input id="pxr-px" type="number" step="any" value="24" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">REM (rem)</label>
+              <input id="pxr-rem" type="number" step="any" value="1.5" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="pxr-copy-rem" type="button" class="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)]">Copy rem</button>
+            <button id="pxr-copy-px" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-xs font-semibold">Copy px</button>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase text-[var(--muted)] mb-2">Common Scale Reference</p>
+            <div id="pxr-table" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono"></div>
+          </div>
+        </div>`;
+      const baseEl = island.querySelector('#pxr-base'), pxEl = island.querySelector('#pxr-px'), remEl = island.querySelector('#pxr-rem'), tbl = island.querySelector('#pxr-table');
+      const fmt = (n) => Number(n.toFixed(4)).toString();
+      const renderScale = () => {
+        const base = Math.max(1, parseFloat(baseEl.value) || 16);
+        tbl.innerHTML = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64].map(p =>
+          `<div class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 flex justify-between"><span>${p}px</span><span class="text-[var(--accent)]">${fmt(p / base)}rem</span></div>`
+        ).join('');
+      };
+      pxEl.oninput = () => { const b = Math.max(1, parseFloat(baseEl.value) || 16); remEl.value = fmt((parseFloat(pxEl.value) || 0) / b); };
+      remEl.oninput = () => { const b = Math.max(1, parseFloat(baseEl.value) || 16); pxEl.value = fmt((parseFloat(remEl.value) || 0) * b); };
+      baseEl.oninput = () => { const b = Math.max(1, parseFloat(baseEl.value) || 16); remEl.value = fmt((parseFloat(pxEl.value) || 0) / b); renderScale(); };
+      island.querySelector('#pxr-copy-rem').onclick = () => copyText(`${remEl.value}rem`, island.querySelector('#pxr-copy-rem'));
+      island.querySelector('#pxr-copy-px').onclick = () => copyText(`${pxEl.value}px`, island.querySelector('#pxr-copy-px'));
+      renderScale();
+      return;
+    }
+
+    if (path.includes('/dev/string-escape-unescape')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Format</label>
+              <select id="esc-fmt" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]">
+                <option value="json">JSON String</option>
+                <option value="html">HTML Entities</option>
+                <option value="url">URL Component</option>
+                <option value="sql">SQL Single-Quoted</option>
+              </select>
+            </div>
+            <div class="flex items-end gap-2">
+              <button id="esc-do" type="button" class="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)]">Escape</button>
+              <button id="esc-undo" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold">Unescape</button>
+              <button id="esc-copy" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold">Copy</button>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <textarea id="esc-in" rows="8" placeholder="Paste text to escape or unescape..." class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+            <textarea id="esc-out" rows="8" readonly placeholder="Result..." class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+          </div>
+        </div>`;
+      const fmtEl = island.querySelector('#esc-fmt'), inEl = island.querySelector('#esc-in'), outEl = island.querySelector('#esc-out');
+      island.querySelector('#esc-do').onclick = () => {
+        const v = inEl.value, f = fmtEl.value;
+        if (f === 'json') outEl.value = JSON.stringify(v).slice(1, -1);
+        else if (f === 'html') outEl.value = v.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        else if (f === 'url') outEl.value = encodeURIComponent(v);
+        else if (f === 'sql') outEl.value = v.replace(/'/g, "''");
+      };
+      island.querySelector('#esc-undo').onclick = () => {
+        const v = inEl.value, f = fmtEl.value;
+        try {
+          if (f === 'json') outEl.value = JSON.parse(`"${v}"`);
+          else if (f === 'html') { const d = document.createElement('textarea'); d.innerHTML = v; outEl.value = d.value; }
+          else if (f === 'url') outEl.value = decodeURIComponent(v);
+          else if (f === 'sql') outEl.value = v.replace(/''/g, "'");
+        } catch { outEl.value = 'Invalid escaped input for selected format.'; }
+      };
+      island.querySelector('#esc-copy').onclick = () => copyText(outEl.value, island.querySelector('#esc-copy'));
+      return;
+    }
+
+    if (path.includes('/dev/http-status-codes')) {
+      const CODES = [
+        [100, 'Continue', 'Server received request headers; client should proceed to send body.'],
+        [101, 'Switching Protocols', 'Requester asked server to switch protocols (e.g. WebSocket upgrade).'],
+        [200, 'OK', 'Standard response for successful HTTP requests.'],
+        [201, 'Created', 'Request succeeded and led to creation of a new resource.'],
+        [204, 'No Content', 'Server processed request successfully and is not returning any content.'],
+        [206, 'Partial Content', 'Server is delivering only part of the resource due to a Range header.'],
+        [301, 'Moved Permanently', 'Resource has been permanently moved to a new URL.'],
+        [302, 'Found', 'Temporary redirect to another URL.'],
+        [304, 'Not Modified', 'Cached version of the resource is still valid.'],
+        [307, 'Temporary Redirect', 'Temporary redirect preserving HTTP method and body.'],
+        [308, 'Permanent Redirect', 'Permanent redirect preserving HTTP method and body.'],
+        [400, 'Bad Request', 'Server cannot process request due to client syntax or validation error.'],
+        [401, 'Unauthorized', 'Authentication is required and has failed or not been provided.'],
+        [403, 'Forbidden', 'Server understands request but refuses to authorize it.'],
+        [404, 'Not Found', 'Requested resource could not be found on the server.'],
+        [405, 'Method Not Allowed', 'Request method is known by server but not supported by target resource.'],
+        [409, 'Conflict', 'Request conflicts with current state of the target resource.'],
+        [413, 'Payload Too Large', 'Request entity is larger than limits defined by server.'],
+        [415, 'Unsupported Media Type', 'Media format of requested data is not supported by server.'],
+        [422, 'Unprocessable Content', 'Request was well-formed but unable to be followed due to semantic errors.'],
+        [429, 'Too Many Requests', 'User has sent too many requests in a given amount of time (rate limit).'],
+        [500, 'Internal Server Error', 'Unexpected condition prevented the server from fulfilling the request.'],
+        [502, 'Bad Gateway', 'Server acting as gateway received an invalid response from upstream.'],
+        [503, 'Service Unavailable', 'Server is not ready to handle the request (maintenance or overload).'],
+        [504, 'Gateway Timeout', 'Server acting as gateway did not receive a timely response from upstream.']
+      ];
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <input id="http-q" type="search" placeholder="Filter by code or keyword (e.g. 429, redirect, auth)..." class="flex-1 min-w-[220px] rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" />
+          </div>
+          <div id="http-list" class="space-y-2 max-h-[460px] overflow-auto"></div>
+        </div>`;
+      const qEl = island.querySelector('#http-q'), listEl = island.querySelector('#http-list');
+      const render = () => {
+        const q = qEl.value.trim().toLowerCase();
+        const filtered = CODES.filter(([c, t, d]) => !q || String(c).includes(q) || t.toLowerCase().includes(q) || d.toLowerCase().includes(q));
+        const badge = (c) => c < 200 ? 'bg-sky-500/20 text-sky-300' : c < 300 ? 'bg-emerald-500/20 text-emerald-300' : c < 400 ? 'bg-amber-500/20 text-amber-300' : c < 500 ? 'bg-orange-500/20 text-orange-300' : 'bg-rose-500/20 text-rose-300';
+        listEl.innerHTML = filtered.map(([c, t, d]) => `
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2.5 flex items-start gap-3">
+            <span class="px-2 py-0.5 rounded font-mono text-xs font-bold ${badge(c)}">${c}</span>
+            <div><p class="text-sm font-bold text-[var(--ink)]">${escapeHtml(t)}</p><p class="text-xs text-[var(--muted)]">${escapeHtml(d)}</p></div>
+          </div>`).join('') || '<p class="text-xs text-[var(--muted)]">No matching status codes.</p>';
+      };
+      qEl.oninput = render; render();
+      return;
+    }
+
+    if (path.includes('/dev/ssh-key-generator')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Algorithm</label>
+              <select id="ssh-alg" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]">
+                <option value="ed25519">Ed25519 (Modern Recommended)</option>
+                <option value="ecdsa">ECDSA P-256</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Key Comment</label>
+              <input id="ssh-comment" type="text" value="user@hivly.live" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" />
+            </div>
+          </div>
+          <button id="ssh-gen" type="button" class="rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-ink)]">Generate Keypair</button>
+          <p id="ssh-fp" class="text-xs font-mono text-[var(--muted)]"></p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <div class="flex justify-between items-center mb-1"><span class="text-xs font-bold uppercase text-[var(--muted)]">Public Key (SPKI PEM)</span><button id="ssh-copy-pub" type="button" class="text-xs underline">Copy</button></div>
+              <textarea id="ssh-pub" rows="6" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1"><span class="text-xs font-bold uppercase text-[var(--muted)]">Private Key (PKCS8 PEM)</span><button id="ssh-copy-priv" type="button" class="text-xs underline">Copy</button></div>
+              <textarea id="ssh-priv" rows="6" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+            </div>
+          </div>
+        </div>`;
+      const algEl = island.querySelector('#ssh-alg'), pubEl = island.querySelector('#ssh-pub'), privEl = island.querySelector('#ssh-priv'), fpEl = island.querySelector('#ssh-fp');
+      const toPem = (buf, label) => {
+        let bin = ''; new Uint8Array(buf).forEach(b => { bin += String.fromCharCode(b); });
+        const b64 = btoa(bin).match(/.{1,64}/g).join('\n');
+        return `-----BEGIN ${label}-----\n${b64}\n-----END ${label}-----`;
+      };
+      const generate = async () => {
+        try {
+          const isEd = algEl.value === 'ed25519';
+          const params = isEd ? { name: 'Ed25519' } : { name: 'ECDSA', namedCurve: 'P-256' };
+          const kp = await crypto.subtle.generateKey(params, true, isEd ? ['sign', 'verify'] : ['sign', 'verify']);
+          const spki = await crypto.subtle.exportKey('spki', kp.publicKey);
+          const pkcs8 = await crypto.subtle.exportKey('pkcs8', kp.privateKey);
+          const hash = await crypto.subtle.digest('SHA-256', spki);
+          let fbin = ''; new Uint8Array(hash).forEach(b => { fbin += String.fromCharCode(b); });
+          fpEl.textContent = `SHA256:${btoa(fbin).replace(/=+$/, '')} (${island.querySelector('#ssh-comment').value || 'hivly'})`;
+          pubEl.value = toPem(spki, 'PUBLIC KEY');
+          privEl.value = toPem(pkcs8, 'PRIVATE KEY');
+        } catch (err) {
+          fpEl.textContent = `Browser does not support ${algEl.value.toUpperCase()} in Web Crypto; try ECDSA P-256.`;
+        }
+      };
+      island.querySelector('#ssh-gen').onclick = generate;
+      island.querySelector('#ssh-copy-pub').onclick = () => copyText(pubEl.value, island.querySelector('#ssh-copy-pub'));
+      island.querySelector('#ssh-copy-priv').onclick = () => copyText(privEl.value, island.querySelector('#ssh-copy-priv'));
+      generate();
+      return;
+    }
+
+    if (path.includes('/dev/gitignore-generator')) {
+      const TEMPLATES = {
+        Node: 'node_modules/\nnpm-debug.log*\nyarn-debug.log*\npnpm-debug.log*\n.env\n.env.local\ndist/\nbuild/\n.cache/',
+        NextJS: '.next/\nout/\nnext-env.d.ts\n.vercel/',
+        Python: '__pycache__/\n*.py[cod]\n*$py.class\n.venv/\nvenv/\nENV/\n*.egg-info/\n.pytest_cache/',
+        Go: 'bin/\n*.exe\n*.test\n*.out\nvendor/',
+        Rust: 'target/\nCargo.lock\n**/*.rs.bk',
+        Java: '*.class\n*.jar\n*.war\ntarget/\n.gradle/\nbuild/',
+        macOS: '.DS_Store\n.AppleDouble\n.LSOverride\n._*',
+        Windows: 'Thumbs.db\nehthumbs.db\nDesktop.ini\n$RECYCLE.BIN/',
+        VSCode: '.vscode/*\n!.vscode/extensions.json\n!.vscode/settings.json',
+        JetBrains: '.idea/\n*.iml\n*.iws\n*.ipr',
+        Docker: '.docker/\ndocker-compose.override.yml',
+        Terraform: '.terraform/\n*.tfstate\n*.tfstate.*\n*.tfvars\ncrash.log'
+      };
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="flex flex-wrap gap-2">
+            ${Object.keys(TEMPLATES).map(k => `
+              <label class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold cursor-pointer select-none">
+                <input type="checkbox" class="gi-cb accent-[var(--accent)]" value="${k}" ${['Node', 'macOS', 'VSCode'].includes(k) ? 'checked' : ''} />
+                <span>${k}</span>
+              </label>`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="gi-copy" type="button" class="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)]">Copy .gitignore</button>
+            <button id="gi-dl" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-xs font-semibold">Download .gitignore</button>
+          </div>
+          <textarea id="gi-out" rows="14" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+        </div>`;
+      const outEl = island.querySelector('#gi-out');
+      const render = () => {
+        const picked = [...island.querySelectorAll('.gi-cb:checked')].map(c => `# === ${c.value} ===\n${TEMPLATES[c.value]}`);
+        outEl.value = picked.join('\n\n') || '# Select one or more stacks above';
+      };
+      island.querySelectorAll('.gi-cb').forEach(c => c.onchange = render);
+      island.querySelector('#gi-copy').onclick = () => copyText(outEl.value, island.querySelector('#gi-copy'));
+      island.querySelector('#gi-dl').onclick = () => downloadFile(outEl.value, '.gitignore', 'text/plain');
+      render();
+      return;
+    }
+
+    if (path.includes('/dev/semver-checker')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Version A</label>
+              <input id="sv-a" type="text" value="1.4.2" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Version B (or Range: ^1.2.0, ~1.4.0, >=1.0.0)</label>
+              <input id="sv-b" type="text" value="^1.2.0" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+          </div>
+          <div id="sv-out" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 font-mono text-xs space-y-2"></div>
+        </div>`;
+      const aEl = island.querySelector('#sv-a'), bEl = island.querySelector('#sv-b'), outEl = island.querySelector('#sv-out');
+      const parseSv = (s) => {
+        const m = String(s).trim().replace(/^v/, '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$/);
+        return m ? { maj: +m[1], min: +m[2], pat: +m[3], pre: m[4] || '' } : null;
+      };
+      const cmp = (x, y) => {
+        if (x.maj !== y.maj) return x.maj - y.maj;
+        if (x.min !== y.min) return x.min - y.min;
+        if (x.pat !== y.pat) return x.pat - y.pat;
+        if (!x.pre && y.pre) return 1;
+        if (x.pre && !y.pre) return -1;
+        return x.pre.localeCompare(y.pre);
+      };
+      const satisfies = (v, range) => {
+        const r = range.trim();
+        if (r.startsWith('^')) {
+          const base = parseSv(r.slice(1)); if (!base) return null;
+          if (cmp(v, base) < 0) return false;
+          if (base.maj > 0) return v.maj === base.maj;
+          if (base.min > 0) return v.maj === 0 && v.min === base.min;
+          return v.maj === 0 && v.min === 0 && v.pat === base.pat;
+        }
+        if (r.startsWith('~')) {
+          const base = parseSv(r.slice(1)); if (!base) return null;
+          return cmp(v, base) >= 0 && v.maj === base.maj && v.min === base.min;
+        }
+        const opM = r.match(/^(>=|<=|>|<|=)\s*(.+)$/);
+        if (opM) {
+          const base = parseSv(opM[2]); if (!base) return null;
+          const d = cmp(v, base);
+          return opM[1] === '>=' ? d >= 0 : opM[1] === '<=' ? d <= 0 : opM[1] === '>' ? d > 0 : opM[1] === '<' ? d < 0 : d === 0;
+        }
+        return null;
+      };
+      const render = () => {
+        const va = parseSv(aEl.value);
+        if (!va) { outEl.innerHTML = '<p class="text-rose-400">Invalid Version A (expected MAJOR.MINOR.PATCH).</p>'; return; }
+        const vb = parseSv(bEl.value);
+        const sat = satisfies(va, bEl.value);
+        let cmpLine = '';
+        if (vb) {
+          const d = cmp(va, vb);
+          cmpLine = `<p>Comparison: <strong>${escapeHtml(aEl.value)}</strong> ${d > 0 ? '&gt;' : d < 0 ? '&lt;' : '='} <strong>${escapeHtml(bEl.value)}</strong></p>`;
+        } else if (sat !== null) {
+          cmpLine = `<p>Range Check: <strong>${escapeHtml(aEl.value)}</strong> ${sat ? '<span class="text-emerald-400">SATISFIES</span>' : '<span class="text-rose-400">DOES NOT SATISFY</span>'} <strong>${escapeHtml(bEl.value)}</strong></p>`;
+        } else {
+          cmpLine = '<p class="text-[var(--muted)]">Enter a SemVer version or range (^, ~, >=, <=, >, <) in Field B.</p>';
+        }
+        outEl.innerHTML = `${cmpLine}
+          <p class="text-[var(--muted)]">Next Patch: ${va.maj}.${va.min}.${va.pat + 1} · Next Minor: ${va.maj}.${va.min + 1}.0 · Next Major: ${va.maj + 1}.0.0</p>`;
+      };
+      aEl.oninput = render; bEl.oninput = render; render();
+      return;
+    }
+
+    if (path.includes('/dev/jwt-generator')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Algorithm</label>
+              <select id="jwtg-alg" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]">
+                <option value="SHA-256">HS256 (HMAC-SHA256)</option>
+                <option value="SHA-384">HS384 (HMAC-SHA384)</option>
+                <option value="SHA-512">HS512 (HMAC-SHA512)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">HMAC Secret</label>
+              <input id="jwtg-sec" type="text" value="hivly-local-secret-key" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Payload JSON</label>
+            <textarea id="jwtg-pay" rows="6" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]">{\n  "sub": "1234567890",\n  "name": "Hivly Developer",\n  "role": "admin"\n}</textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="jwtg-sign" type="button" class="rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-ink)]">Sign JWT</button>
+            <button id="jwtg-copy" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-sm font-semibold">Copy Token</button>
+          </div>
+          <textarea id="jwtg-out" rows="4" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+        </div>`;
+      const algEl = island.querySelector('#jwtg-alg'), secEl = island.querySelector('#jwtg-sec'), payEl = island.querySelector('#jwtg-pay'), outEl = island.querySelector('#jwtg-out');
+      const b64u = (bytes) => {
+        let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      };
+      const sign = async () => {
+        try {
+          const hash = algEl.value;
+          const algName = hash === 'SHA-256' ? 'HS256' : hash === 'SHA-384' ? 'HS384' : 'HS512';
+          const payload = JSON.parse(payEl.value);
+          const enc = new TextEncoder();
+          const h64 = b64u(enc.encode(JSON.stringify({ alg: algName, typ: 'JWT' })));
+          const p64 = b64u(enc.encode(JSON.stringify(payload)));
+          const data = `${h64}.${p64}`;
+          const key = await crypto.subtle.importKey('raw', enc.encode(secEl.value), { name: 'HMAC', hash }, false, ['sign']);
+          const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
+          outEl.value = `${data}.${b64u(sig)}`;
+        } catch (e) {
+          outEl.value = `Error: ${e.message}`;
+        }
+      };
+      island.querySelector('#jwtg-sign').onclick = sign;
+      island.querySelector('#jwtg-copy').onclick = () => copyText(outEl.value, island.querySelector('#jwtg-copy'));
+      sign();
+      return;
+    }
+
+    if (path.includes('/dev/json-diff')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">JSON A (Original)</label>
+              <textarea id="jd-a" rows="9" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]">{\n  "name": "Hivly",\n  "version": "2.8.4",\n  "private": true,\n  "tools": 820\n}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">JSON B (Updated)</label>
+              <textarea id="jd-b" rows="9" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]">{\n  "name": "Hivly",\n  "version": "2.8.5",\n  "private": true,\n  "tools": 830,\n  "clientSide": true\n}</textarea>
+            </div>
+          </div>
+          <div id="jd-out" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 font-mono text-xs space-y-1.5 max-h-[320px] overflow-auto"></div>
+        </div>`;
+      const aEl = island.querySelector('#jd-a'), bEl = island.querySelector('#jd-b'), outEl = island.querySelector('#jd-out');
+      const diffObj = (a, b, prefix = '') => {
+        const diffs = [];
+        const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+        for (const k of keys) {
+          const p = prefix ? `${prefix}.${k}` : k;
+          if (!(k in a)) diffs.push({ type: 'add', path: p, val: JSON.stringify(b[k]) });
+          else if (!(k in b)) diffs.push({ type: 'rem', path: p, val: JSON.stringify(a[k]) });
+          else if (typeof a[k] === 'object' && a[k] && typeof b[k] === 'object' && b[k] && !Array.isArray(a[k]) && !Array.isArray(b[k])) {
+            diffs.push(...diffObj(a[k], b[k], p));
+          } else if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) {
+            diffs.push({ type: 'chg', path: p, oldVal: JSON.stringify(a[k]), newVal: JSON.stringify(b[k]) });
+          }
+        }
+        return diffs;
+      };
+      const render = () => {
+        try {
+          const a = JSON.parse(aEl.value), b = JSON.parse(bEl.value);
+          const diffs = diffObj(a, b);
+          if (!diffs.length) { outEl.innerHTML = '<p class="text-emerald-400">Objects are identical.</p>'; return; }
+          outEl.innerHTML = diffs.map(d => {
+            if (d.type === 'add') return `<div class="text-emerald-400">+ ${escapeHtml(d.path)}: ${escapeHtml(d.val)}</div>`;
+            if (d.type === 'rem') return `<div class="text-rose-400">- ${escapeHtml(d.path)}: ${escapeHtml(d.val)}</div>`;
+            return `<div class="text-amber-300">~ ${escapeHtml(d.path)}: ${escapeHtml(d.oldVal)} → ${escapeHtml(d.newVal)}</div>`;
+          }).join('');
+        } catch (e) {
+          outEl.innerHTML = `<p class="text-rose-400">Invalid JSON: ${escapeHtml(e.message)}</p>`;
+        }
+      };
+      aEl.oninput = render; bEl.oninput = render; render();
+      return;
+    }
+
+    if (path.includes('/dev/svg-to-css')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">SVG Markup</label>
+              <textarea id="sc-in" rows="8" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fbbb1f" stroke-width="2"&gt;&lt;polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/&gt;&lt;/svg&gt;</textarea>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 flex flex-col items-center justify-center gap-2">
+              <span class="text-xs font-bold uppercase text-[var(--muted)]">CSS Background Preview</span>
+              <div id="sc-prev" class="w-24 h-24 bg-contain bg-center bg-no-repeat"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-1"><span class="text-xs font-bold uppercase text-[var(--muted)]">CSS background-image</span><button id="sc-copy" type="button" class="text-xs underline">Copy CSS</button></div>
+            <textarea id="sc-out" rows="4" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+          </div>
+        </div>`;
+      const inEl = island.querySelector('#sc-in'), outEl = island.querySelector('#sc-out'), prevEl = island.querySelector('#sc-prev');
+      const render = () => {
+        const min = inEl.value.trim().replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/>\s+</g, '><');
+        const encoded = min.replace(/"/g, "'").replace(/%/g, '%25').replace(/#/g, '%23').replace(/{/g, '%7B').replace(/}/g, '%7D').replace(/</g, '%3C').replace(/>/g, '%3E');
+        const uri = `url("data:image/svg+xml,${encoded}")`;
+        outEl.value = `background-image: ${uri};`;
+        prevEl.style.backgroundImage = uri;
+      };
+      inEl.oninput = render;
+      island.querySelector('#sc-copy').onclick = () => copyText(outEl.value, island.querySelector('#sc-copy'));
+      render();
+      return;
+    }
+
+    if (path.includes('/dev/password-strength-checker')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Password (Evaluated 100% Locally)</label>
+            <input id="pw-in" type="text" placeholder="Type a password to analyze entropy & crack time..." class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2.5 font-mono text-sm text-[var(--ink)]" />
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-[var(--bg)] overflow-hidden border border-[var(--rule)]">
+            <div id="pw-bar" class="h-full transition-all duration-200 bg-rose-500" style="width:0%"></div>
+          </div>
+          <div id="pw-stats" class="grid sm:grid-cols-3 gap-3 text-xs font-mono"></div>
+        </div>`;
+      const inEl = island.querySelector('#pw-in'), barEl = island.querySelector('#pw-bar'), statsEl = island.querySelector('#pw-stats');
+      const analyze = () => {
+        const s = inEl.value;
+        let pool = 0;
+        if (/[a-z]/.test(s)) pool += 26;
+        if (/[A-Z]/.test(s)) pool += 26;
+        if (/[0-9]/.test(s)) pool += 10;
+        if (/[^a-zA-Z0-9]/.test(s)) pool += 32;
+        const entropy = s.length && pool ? Math.round(s.length * Math.log2(pool)) : 0;
+        const pct = Math.min(100, Math.round((entropy / 100) * 100));
+        const label = entropy < 35 ? 'Weak' : entropy < 60 ? 'Fair' : entropy < 80 ? 'Strong' : 'Very Strong';
+        barEl.style.width = `${pct}%`;
+        barEl.className = `h-full transition-all duration-200 ${entropy < 35 ? 'bg-rose-500' : entropy < 60 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+        statsEl.innerHTML = `
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><div class="text-[var(--muted)]">Strength</div><div class="text-base font-bold mt-0.5">${label}</div></div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><div class="text-[var(--muted)]">Entropy</div><div class="text-base font-bold mt-0.5">${entropy} bits</div></div>
+          <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><div class="text-[var(--muted)]">Length / Pool</div><div class="text-base font-bold mt-0.5">${s.length} chars / ${pool}</div></div>`;
+      };
+      inEl.oninput = analyze; analyze();
+      return;
+    }
+
+    if (path.includes('/dev/bitwise-calculator')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Operand A (Decimal or 0xHex)</label>
+              <input id="bw-a" type="text" value="42" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Operator</label>
+              <select id="bw-op" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]">
+                <option value="AND">AND (&amp;)</option>
+                <option value="OR">OR (|)</option>
+                <option value="XOR">XOR (^)</option>
+                <option value="SHL">Left Shift (&lt;&lt;)</option>
+                <option value="SHR">Right Shift (&gt;&gt;)</option>
+                <option value="NOT">NOT (~A)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Operand B</label>
+              <input id="bw-b" type="text" value="15" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]" />
+            </div>
+          </div>
+          <div id="bw-out" class="grid sm:grid-cols-2 gap-3 font-mono text-xs"></div>
+        </div>`;
+      const aEl = island.querySelector('#bw-a'), bEl = island.querySelector('#bw-b'), opEl = island.querySelector('#bw-op'), outEl = island.querySelector('#bw-out');
+      const parseNum = (v) => { const t = v.trim(); return /^0x/i.test(t) ? parseInt(t, 16) : /^0b/i.test(t) ? parseInt(t.slice(2), 2) : parseInt(t, 10); };
+      const render = () => {
+        const a = parseNum(aEl.value) || 0, b = parseNum(bEl.value) || 0, op = opEl.value;
+        const r = op === 'AND' ? (a & b) : op === 'OR' ? (a | b) : op === 'XOR' ? (a ^ b) : op === 'SHL' ? (a << b) : op === 'SHR' ? (a >> b) : (~a);
+        const u = r >>> 0;
+        outEl.innerHTML = [
+          ['Decimal (Signed)', String(r)],
+          ['Decimal (Unsigned 32-bit)', String(u)],
+          ['Hexadecimal', '0x' + u.toString(16).toUpperCase()],
+          ['Binary', '0b' + u.toString(2).padStart(8, '0')]
+        ].map(([k, v]) => `<div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3"><div class="text-[var(--muted)]">${k}</div><div class="text-sm font-bold mt-0.5 text-[var(--accent)] break-all">${v}</div></div>`).join('');
+      };
+      aEl.oninput = render; bEl.oninput = render; opEl.onchange = render; render();
+      return;
+    }
+
+    if (path.includes('/dev/env-to-json')) {
+      island.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <button id="env-to-j" type="button" class="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)]">.env → JSON</button>
+            <button id="env-from-j" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-xs font-semibold">JSON → .env</button>
+            <button id="env-copy" type="button" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-xs font-semibold">Copy Output</button>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <textarea id="env-in" rows="9" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]">PORT=3333\nNODE_ENV=production\nPUBLIC_APP_NAME="Hivly Tools"</textarea>
+            <textarea id="env-out" rows="9" readonly class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)]"></textarea>
+          </div>
+        </div>`;
+      const inEl = island.querySelector('#env-in'), outEl = island.querySelector('#env-out');
+      const toJson = () => {
+        const obj = {};
+        inEl.value.split(/\r?\n/).forEach(l => {
+          const line = l.trim();
+          if (!line || line.startsWith('#')) return;
+          const idx = line.indexOf('=');
+          if (idx === -1) return;
+          const k = line.slice(0, idx).trim();
+          let v = line.slice(idx + 1).trim();
+          if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+          obj[k] = v;
+        });
+        outEl.value = JSON.stringify(obj, null, 2);
+      };
+      island.querySelector('#env-to-j').onclick = toJson;
+      island.querySelector('#env-from-j').onclick = () => {
+        try {
+          const obj = JSON.parse(inEl.value);
+          outEl.value = Object.entries(obj).map(([k, v]) => `${k}=${/[\s#]/.test(String(v)) ? JSON.stringify(String(v)) : String(v)}`).join('\n');
+        } catch { outEl.value = 'Invalid JSON input.'; }
+      };
+      island.querySelector('#env-copy').onclick = () => copyText(outEl.value, island.querySelector('#env-copy'));
+      toJson();
+      return;
+    }
   }
 
   registerSuite('setupDevSuite', setupDevSuite);

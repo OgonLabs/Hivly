@@ -18,6 +18,18 @@ export const metadata: Metadata = {
   description:
     "850+ free, private tools across 35 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
   metadataBase: new URL("https://hivly.live"),
+  alternates: {
+    canonical: "https://hivly.live/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+    },
+  },
   keywords: [
     "utilities",
     "browser-tools",
@@ -45,7 +57,7 @@ export const metadata: Metadata = {
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "Hivly — A hive of small, sharp tools",
     description:
       "850+ free, private tools across 35 workspaces. 100% client-side, zero files uploaded.",
@@ -69,6 +81,31 @@ export default function RootLayout({
         <link
           href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "WebSite",
+                  "@id": "https://hivly.live/#website",
+                  url: "https://hivly.live/",
+                  name: "Hivly",
+                  description:
+                    "850+ free, private in-browser tools across 35 workspaces. 100% client-side, zero files uploaded.",
+                },
+                {
+                  "@type": "Organization",
+                  "@id": "https://hivly.live/#organization",
+                  name: "Hivly",
+                  url: "https://hivly.live/",
+                  logo: "https://hivly.live/icon-512.png",
+                },
+              ],
+            }),
+          }}
         />
         <script
           dangerouslySetInnerHTML={{

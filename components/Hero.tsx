@@ -162,7 +162,7 @@ export function Hero() {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onKeyDown={onInputKey}
-              placeholder="What do you want to get done? (e.g. compress, pdf, lyric, json)"
+              placeholder="Search 850+ tools (compress, pdf, json...)"
               aria-label="Search tools and workspaces"
               className="h-11 w-full min-w-0 bg-transparent px-3 text-base text-ink outline-hidden placeholder:text-stone-400 dark:text-white"
             />
@@ -269,7 +269,7 @@ export function Hero() {
                   setFocused(true);
                   inputRef.current?.focus();
                 }}
-                className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 text-xs font-medium text-stone-600 transition hover:border-honey-400 hover:bg-honey-50 hover:text-ink dark:border-white/10 dark:bg-white/5 dark:text-stone-300 dark:hover:border-honey-400 dark:hover:bg-honey-400/10 dark:hover:text-white"
+                className="rounded-full border border-stone-200 bg-white/70 px-3 py-1.5 min-h-[32px] text-xs font-medium text-stone-600 transition hover:border-honey-400 hover:bg-honey-50 hover:text-ink dark:border-white/10 dark:bg-white/5 dark:text-stone-300 dark:hover:border-honey-400 dark:hover:bg-honey-400/10 dark:hover:text-white"
               >
                 {task.label}
               </button>

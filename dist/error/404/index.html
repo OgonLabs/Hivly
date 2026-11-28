@@ -19,23 +19,6 @@
   <link rel="stylesheet" href="/_astro/BaseLayout.CZPvEZTc.css"/>
 
   <style>
-    :root {
-      --paper: oklch(97.1% .008 75);
-      --paper-2: oklch(94.5% .011 75);
-      --paper-3: oklch(92.5% .013 75);
-      --rule: oklch(88% .012 75);
-      --ink: oklch(23.5% .018 58);
-      --ink-muted: oklch(40% .022 58);
-      --ink-soft: oklch(44% .022 58);
-      --accent: oklch(54% .165 34);
-      --accent-deep: oklch(47.5% .155 34);
-      --on-accent: oklch(98.5% .01 70);
-      --err: #e0574f;
-      --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-      --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-    }
-
     .hex {
       clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
     }
@@ -49,7 +32,6 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     }
     .error-pill-active {
-      ring: 2px solid var(--accent-deep);
       outline: 2px solid var(--accent);
       outline-offset: 1px;
       font-weight: 700 !important;
@@ -68,7 +50,7 @@
   <header class="sticky top-0 z-50 border-b border-[var(--rule-dark,oklch(33%.02 54))] bg-[var(--ink-surface,oklch(20.5%.016 54))] text-[var(--on-dark,oklch(94%.008 75))]">
     <nav aria-label="Primary" class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <a class="flex shrink-0 items-center gap-2.5" href="/" title="Return to Hivly Home">
-        <span aria-hidden="true" class="hex grid h-8 w-8 place-items-center bg-[var(--accent)] font-[var(--font-display)] text-base font-bold text-[var(--on-accent)]">
+        <span aria-hidden="true" class="hex grid h-8 w-8 place-items-center bg-[var(--accent)] font-[var(--font-display)] text-base font-bold text-[var(--accent-ink)]">
           h
         </span>
         <span class="font-[var(--font-display)] text-lg font-bold tracking-tight text-white">
@@ -79,7 +61,7 @@
       <!-- Quick Nav Links -->
       <div class="flex items-center gap-2 sm:gap-4 text-sm font-medium">
         <a href="/tools/" class="rounded-lg px-2.5 py-1.5 hover:bg-white/10 transition-colors text-white/90">
-          All 753 Tools
+          All 838+ Tools
         </a>
         <a href="/pdf/" class="hidden sm:inline-block rounded-lg px-2.5 py-1.5 hover:bg-white/10 transition-colors text-white/80">
           PDF
@@ -90,7 +72,7 @@
         <a href="/dev/" class="hidden sm:inline-block rounded-lg px-2.5 py-1.5 hover:bg-white/10 transition-colors text-white/80">
           Dev
         </a>
-        <a href="/" class="flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity">
+        <a href="/" class="flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-ink)] shadow-sm hover:opacity-95 transition-opacity">
           Home
         </a>
       </div>
@@ -102,21 +84,21 @@
   <!-- Main Hero Error Content -->
   <main class="flex-1 mx-auto max-w-4xl px-4 py-10 sm:py-16 w-full">
 
-    <div class="rounded-3xl border border-[var(--rule)] bg-white p-6 sm:p-12 shadow-[var(--shadow,0_18px_44px_-20px_rgba(0,0,0,0.1))] text-center relative overflow-hidden">
+    <div class="rounded-3xl border border-[var(--rule)] bg-[var(--card)] p-6 sm:p-12 shadow-[0_18px_44px_-20px_rgba(0,0,0,0.35)] text-center relative overflow-hidden">
       <!-- Ambient subtle background decorative radial glow -->
-      <div id="ambient-glow" class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full opacity-20 blur-3xl" style="background:var(--accent, #e0613f)"></div>
+      <div id="ambient-glow" class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full opacity-15 blur-3xl" style="background:var(--accent)"></div>
 
       <!-- Badge row -->
       <div class="flex items-center justify-center gap-2 mb-4">
-        <span id="error-badge-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold font-mono" style="background:rgba(245, 158, 11, 0.15); color:#b45309; border:1px solid rgba(245, 158, 11, 0.35)">
-          <span id="error-badge-dot" class="w-2 h-2 rounded-full" style="background:#b45309"></span>
+        <span id="error-badge-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold font-mono" style="background:rgba(251, 187, 31, 0.14); color:#fbbb1f; border:1px solid rgba(251, 187, 31, 0.35)">
+          <span id="error-badge-dot" class="w-2 h-2 rounded-full" style="background:#fbbb1f"></span>
           <span id="error-badge-text">HTTP 404 &bull; Resource Not Located</span>
         </span>
       </div>
 
       <!-- Large Status Code -->
       <div class="flex items-center justify-center gap-3 my-2">
-        <div id="error-icon-box" class="hex grid h-16 w-16 place-items-center text-white shadow-md transition-all duration-200" style="background:var(--accent, #e0613f)">
+        <div id="error-icon-box" class="hex grid h-16 w-16 place-items-center text-[var(--accent-ink)] shadow-md transition-all duration-200" style="background:var(--accent)">
           <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
         </div>
         <h1 id="error-code-num" class="font-[var(--font-display)] text-5xl sm:text-7xl font-extrabold tracking-tight text-[var(--ink)]">
@@ -138,34 +120,35 @@
       </p>
 
       <!-- Solution callout -->
-      <div class="mt-6 p-4 rounded-2xl bg-[var(--paper-2)] border border-[var(--rule)] max-w-xl mx-auto text-left flex items-start gap-3">
-        <span class="hex grid h-6 w-6 shrink-0 place-items-center bg-[var(--accent)] text-white text-xs font-bold mt-0.5">!</span>
+      <div class="mt-6 p-4 rounded-2xl bg-[var(--bg)] border border-[var(--rule)] max-w-xl mx-auto text-left flex items-start gap-3">
+        <span class="hex grid h-6 w-6 shrink-0 place-items-center bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-black mt-0.5">!</span>
         <div class="text-xs sm:text-sm text-[var(--ink)]">
           <strong class="font-semibold text-[var(--ink)]">Recommended Action:</strong>
-          <span id="error-solution-text" class="block text-[var(--ink-muted)] mt-0.5">Use our live tool search below, pick from the top categories, or return to Hivly's home.</span>
+          <span id="error-solution-text" class="block text-[var(--muted)] mt-0.5">Use our live tool search below, pick from the top categories, or return to Hivly's home.</span>
         </div>
       </div>
 
       <!-- Live Tool Search Bar -->
       <div class="mt-8 max-w-lg mx-auto text-left relative">
-        <label for="error-tool-search" class="block text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="error-tool-search" class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted)] mb-1.5">
           Find any tool on Hivly:
         </label>
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--ink-muted)]">
+        <div class="relative flex items-center">
+          <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </div>
+          </span>
           <input
             id="error-tool-search"
             type="text"
             placeholder="Type a tool name (e.g. PDF merge, SVG viewer, loan calculator)..."
-            class="w-full pl-10 pr-24 py-3 text-sm rounded-xl border border-[var(--rule)] bg-[var(--paper)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--accent)] transition-all"
+            style="padding-left:2.5rem"
+            class="w-full pl-10 pr-20 py-3 text-sm rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 transition-all"
             autocomplete="off"
           />
           <button
             type="button"
             id="search-clear-btn"
-            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] font-mono rounded hover:bg-gray-100"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs text-[var(--muted)] hover:text-[var(--ink)] font-mono rounded hover:bg-[var(--card)]"
             onclick="clearSearch()"
           >
             Clear
@@ -173,28 +156,28 @@
         </div>
 
         <!-- Autocomplete Suggestions Dropdown -->
-        <div id="search-suggestions" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-[var(--rule)] bg-white p-2 shadow-xl max-h-60 overflow-y-auto">
+        <div id="search-suggestions" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-2 shadow-xl max-h-60 overflow-y-auto">
           <!-- Populated by JS -->
         </div>
       </div>
 
       <!-- Action buttons -->
       <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <a href="/" class="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white shadow hover:opacity-90 transition-opacity">
+        <a href="/" class="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-ink)] shadow hover:opacity-90 transition-opacity">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           Return to Home
         </a>
 
-        <a href="/tools/" class="flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-white px-5 py-3 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--paper-2)] transition-colors">
-          Browse All 753 Tools
+        <a href="/tools/" class="flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-colors">
+          Browse All 838+ Tools
         </a>
 
-        <button type="button" onclick="window.location.reload()" class="flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-white px-5 py-3 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--paper-2)] transition-colors">
-          <svg class="w-4 h-4 text-[var(--ink-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        <button type="button" onclick="window.location.reload()" class="flex items-center gap-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] px-5 py-3 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-[var(--muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           Try Again
         </button>
 
-        <a href="/contact/" class="flex items-center gap-1.5 px-3 py-3 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--accent-deep)] transition-colors">
+        <a href="/contact/" class="flex items-center gap-1.5 px-3 py-3 text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition-colors">
           Report an Issue &rarr;
         </a>
       </div>
@@ -213,58 +196,58 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
         
-          <a href="/pdf/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-white hover:border-[var(--accent)] hover:shadow-md transition-all">
+          <a href="/pdf/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] hover:shadow-md transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)] font-mono">16 tools</span>
-              <svg class="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-deep)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] font-mono">16 tools</span>
+              <svg class="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </div>
-            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent-deep)] transition-colors">PDF Suite</h3>
-            <p class="text-xs text-[var(--ink-muted)] mt-1">Merge, split, compress, edit</p>
+            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">PDF Suite</h3>
+            <p class="text-xs text-[var(--muted)] mt-1">Merge, split, compress, edit</p>
           </a>
         
-          <a href="/image/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-white hover:border-[var(--accent)] hover:shadow-md transition-all">
+          <a href="/image/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] hover:shadow-md transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)] font-mono">34 tools</span>
-              <svg class="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-deep)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] font-mono">41 tools</span>
+              <svg class="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </div>
-            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent-deep)] transition-colors">Image Studio</h3>
-            <p class="text-xs text-[var(--ink-muted)] mt-1">Convert, compress, crop, resize</p>
+            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">Image Studio</h3>
+            <p class="text-xs text-[var(--muted)] mt-1">Convert, compress, crop, resize</p>
           </a>
         
-          <a href="/dev/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-white hover:border-[var(--accent)] hover:shadow-md transition-all">
+          <a href="/dev/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] hover:shadow-md transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)] font-mono">42 tools</span>
-              <svg class="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-deep)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] font-mono">151 tools</span>
+              <svg class="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </div>
-            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent-deep)] transition-colors">Dev Utilities</h3>
-            <p class="text-xs text-[var(--ink-muted)] mt-1">JSON, Base64, RegEx, diffs</p>
+            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">Dev Utilities</h3>
+            <p class="text-xs text-[var(--muted)] mt-1">JSON, Base64, RegEx, diffs</p>
           </a>
         
-          <a href="/math/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-white hover:border-[var(--accent)] hover:shadow-md transition-all">
+          <a href="/math/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] hover:shadow-md transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)] font-mono">28 tools</span>
-              <svg class="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-deep)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] font-mono">15+ tools</span>
+              <svg class="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </div>
-            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent-deep)] transition-colors">Math & Finance</h3>
-            <p class="text-xs text-[var(--ink-muted)] mt-1">Scientific, loan, investment</p>
+            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">Math & Finance</h3>
+            <p class="text-xs text-[var(--muted)] mt-1">Scientific, loan, investment</p>
           </a>
         
-          <a href="/files/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-white hover:border-[var(--accent)] hover:shadow-md transition-all">
+          <a href="/files/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] hover:shadow-md transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)] font-mono">22 tools</span>
-              <svg class="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-deep)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] font-mono">16 tools</span>
+              <svg class="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </div>
-            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent-deep)] transition-colors">File Tools</h3>
-            <p class="text-xs text-[var(--ink-muted)] mt-1">Archive, extract, hash, inspect</p>
+            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">File Tools</h3>
+            <p class="text-xs text-[var(--muted)] mt-1">Archive, extract, hash, inspect</p>
           </a>
         
-          <a href="/text/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-white hover:border-[var(--accent)] hover:shadow-md transition-all">
+          <a href="/text/" class="group flex flex-col p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] hover:shadow-md transition-all">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-deep)] font-mono">18 tools</span>
-              <svg class="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-deep)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] font-mono">35 tools</span>
+              <svg class="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </div>
-            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent-deep)] transition-colors">Text Tools</h3>
-            <p class="text-xs text-[var(--ink-muted)] mt-1">Count, case, clean, diff</p>
+            <h3 class="font-bold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">Text Tools</h3>
+            <p class="text-xs text-[var(--muted)] mt-1">Count, case, clean, diff</p>
           </a>
         
       </div>
@@ -277,7 +260,7 @@
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2.5">
-          <span aria-hidden="true" class="hex grid h-7 w-7 place-items-center bg-[var(--accent)] font-[var(--font-display)] text-sm font-bold text-white">
+          <span aria-hidden="true" class="hex grid h-7 w-7 place-items-center bg-[var(--accent)] font-[var(--font-display)] text-sm font-bold text-[var(--accent-ink)]">
             h
           </span>
           <p class="font-[var(--font-display)] text-base font-bold text-white">Hivly</p>
@@ -361,7 +344,19 @@
       } catch (e) {}
     }
 
-    // Real-time Tool Search
+    // Real-time Tool Search (fetches full 838+ tool index with fallback)
+    let FULL_TOOLS = ALL_TOOLS;
+    fetch('/js/cmdk-index.json').then(r => r.ok ? r.json() : null).then(data => {
+      if (Array.isArray(data) && data.length) {
+        FULL_TOOLS = data.filter(x => x.t !== 'page').map(x => ({
+          label: x.label,
+          url: x.url,
+          cat: (x.url.split('/').filter(Boolean)[0] || 'tool'),
+          kw: x.kw || ''
+        }));
+      }
+    }).catch(() => {});
+
     const searchInput = document.getElementById('error-tool-search');
     const suggestionsBox = document.getElementById('search-suggestions');
     const clearBtn = document.getElementById('search-clear-btn');
@@ -375,17 +370,17 @@
       }
       clearBtn.classList.remove('hidden');
 
-      const matches = ALL_TOOLS.filter(t => 
-        t.label.toLowerCase().includes(query) || t.cat.toLowerCase().includes(query)
+      const matches = FULL_TOOLS.filter(t => 
+        t.label.toLowerCase().includes(query) || t.cat.toLowerCase().includes(query) || (t.kw && t.kw.toLowerCase().includes(query))
       ).slice(0, 8);
 
       if (matches.length === 0) {
-        suggestionsBox.innerHTML = '<div class="p-3 text-xs text-[var(--ink-muted)] text-center">No matching tools found. <a href="/tools/" class="font-bold text-[var(--accent)] underline">Browse all 753 tools</a></div>';
+        suggestionsBox.innerHTML = '<div class="p-3 text-xs text-[var(--muted)] text-center">No matching tools found. <a href="/tools/" class="font-bold text-[var(--accent)] underline">Browse all 838+ tools</a></div>';
       } else {
         suggestionsBox.innerHTML = matches.map(m => `
           <a href="${m.url}" class="search-suggestion-item flex items-center justify-between p-2.5 rounded-xl transition-colors">
             <span class="text-xs font-semibold text-[var(--ink)]">${m.label}</span>
-            <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-[var(--paper-2)] text-[var(--ink-muted)] font-semibold">${m.cat}</span>
+            <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-[var(--bg)] text-[var(--muted)] font-semibold">${m.cat}</span>
           </a>
         `).join('');
       }

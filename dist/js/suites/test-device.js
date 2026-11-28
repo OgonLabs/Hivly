@@ -53,13 +53,32 @@
 
     function updateHeaderStats(counterText, bestText) {
       if (counterText !== null) {
-        const counterEl = island.querySelector('.font-semibold.tabular-nums, .tabular-nums');
+        const counterEl = island.querySelector('#test-header-counter, .font-semibold.tabular-nums, .tabular-nums');
         if (counterEl) counterEl.textContent = counterText;
       }
       if (bestText !== null) {
-        const bestEl = island.querySelector('strong');
+        const bestEl = island.querySelector('#test-header-best, strong');
         if (bestEl) bestEl.textContent = bestText;
       }
+    }
+
+    // Replace static Astro SSR shell (removes orphaned SSR toolbar buttons & bottom stat cards)
+    function prepareCleanShell(title) {
+      const card = island.querySelector('.overflow-hidden');
+      if (!card) return null;
+      const label = title || (document.querySelector('h1') && document.querySelector('h1').textContent.trim()) || 'Device Test';
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--card)] px-4 py-2.5 text-sm">
+          <span class="font-semibold text-[var(--ink)]">${escapeHtml(label)}</span>
+          <div class="flex items-center gap-3 text-xs font-medium text-[var(--muted)]">
+            <span id="test-header-counter" class="font-semibold tabular-nums text-[var(--ink)]"></span>
+            <strong id="test-header-best" class="font-bold text-[var(--accent)]"></strong>
+            <span class="flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> 100% Client-Side</span>
+          </div>
+        </div>
+        <div class="bg-[var(--bg)]"></div>
+      `;
+      return card.children[1];
     }
 
 
@@ -69,7 +88,7 @@
 
     // 1. Click Speed Test (CPS)
     if (ctx.path.includes('click-speed-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       const timeTabs = island.querySelectorAll('.flex.flex-wrap button, .inline-flex button');
 
       let duration = 5;
@@ -183,7 +202,7 @@
 
     // 2. Double Click Test (Mouse Switch Debouncing)
     if (ctx.path.includes('double-click-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       let totalClicks = 0;
       let fastDoubleClicks = 0;
       let lastClickTime = 0;
@@ -251,7 +270,7 @@
 
     // 3. Keyboard Test (Interactive Layout)
     if (ctx.path.includes('keyboard-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       const testedKeys = new Set();
       let lastKey = 'None';
 
@@ -328,7 +347,7 @@
 
     // 4. Mouse Test (All Buttons & Scroll Wheel)
     if (ctx.path.includes('mouse-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       let leftClicks = 0;
       let rightClicks = 0;
       let middleClicks = 0;
@@ -390,7 +409,7 @@
 
     // 5. FPS Test & Refresh Rate Test
     if (ctx.path.includes('fps-test') || ctx.path.includes('refresh-rate-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       let frames = 0;
       let lastTime = performance.now();
       let currentFPS = 60;
@@ -429,7 +448,7 @@
 
     // 6. Microphone Test
     if (ctx.path.includes('microphone-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area) {
         area.innerHTML = `
           <div class="flex flex-col items-center justify-center p-8 text-center space-y-5">
@@ -481,7 +500,7 @@
 
     // 7. Webcam Test
     if (ctx.path.includes('webcam-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area) {
         area.innerHTML = `
           <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
@@ -531,7 +550,7 @@
 
     // 8. Speaker Test (Stereo Channels & Sweep)
     if (ctx.path.includes('speaker-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area) {
         area.innerHTML = `
           <div class="flex flex-col items-center justify-center p-8 text-center space-y-5">
@@ -593,7 +612,7 @@
 
     // 9. Monitor & Dead Pixel Test
     if (ctx.path.includes('monitor-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       const colors = ['#ffffff', '#000000', '#ff0000', '#00ff00', '#0000ff'];
       let colorIdx = 0;
 
@@ -638,7 +657,7 @@
 
     // 10. Screen Resolution & Display Specs
     if (ctx.path.includes('screen-resolution')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area) {
         const sw = window.screen.width;
         const sh = window.screen.height;
@@ -681,7 +700,7 @@
 
     // 11. Battery Test
     if (ctx.path.includes('battery-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area && 'getBattery' in navigator) {
         navigator.getBattery().then(bat => {
           function updateBat() {
@@ -712,7 +731,7 @@
 
     // 12. Touchscreen Test
     if (ctx.path.includes('touchscreen-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area) {
         area.innerHTML = `
           <div class="flex flex-col items-center justify-center p-4 space-y-3">
@@ -755,7 +774,7 @@
 
     // 13. Internet Speed Test (Latency & Download)
     if (ctx.path.includes('internet-speed-test')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)');
+      const area = prepareCleanShell();
       if (area) {
         area.innerHTML = `
           <div class="flex flex-col items-center justify-center p-8 text-center space-y-4">
@@ -802,7 +821,7 @@
 
     // 15. Gamepad Tester
     if (ctx.path.includes('gamepad-tester')) {
-      const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island.querySelector('.overflow-hidden > div');
+      const area = prepareCleanShell();
       if (area) {
         area.innerHTML = `
           <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">

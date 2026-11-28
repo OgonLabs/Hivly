@@ -1252,10 +1252,12 @@
 
         const includeMaybe = checkbox ? checkbox.checked : false;
         let outcome = 'YES';
-        const rand = Math.random();
+        const rand = (window.crypto && window.crypto.getRandomValues)
+          ? (window.crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296)
+          : Math.random();
         if (includeMaybe) {
-          if (rand < 0.45) outcome = 'YES';
-          else if (rand < 0.90) outcome = 'NO';
+          if (rand < 1 / 3) outcome = 'YES';
+          else if (rand < 2 / 3) outcome = 'NO';
           else outcome = 'MAYBE';
         } else {
           outcome = rand < 0.5 ? 'YES' : 'NO';
@@ -1478,6 +1480,7 @@
     if (!container) return;
 
     const countInput = container.querySelector('input[type="number"]');
+    const freeSpaceCb = container.querySelector('input[type="checkbox"]');
     const buttons = Array.from(container.querySelectorAll('button'));
     const genBtn = buttons.find(b => b.textContent.trim().toLowerCase().includes('generate'));
     const printBtn = buttons.find(b => b.textContent.trim().toLowerCase().includes('print'));
@@ -1488,7 +1491,7 @@
 
     if (!genBtn) return;
 
-    function generateBingoCard() {
+    function generateBingoCard(useFreeCenter) {
       // B: 1-15, I: 16-30, N: 31-45, G: 46-60, O: 61-75
       function getColumn(min, max, count) {
         const pool = [];
@@ -1508,34 +1511,39 @@
 
       const grid = [];
       for (let r = 0; r < 5; r++) {
-        grid.push([b[r], iCol[r], (r === 2 ? 'FREE' : n[r]), g[r], o[r]]);
+        grid.push([b[r], iCol[r], (useFreeCenter && r === 2 ? 'FREE' : n[r]), g[r], o[r]]);
       }
       return grid;
     }
 
+    // Replace the static SSR card grid so there is no zombie card above generated cards
+    const ssrGrid = container.querySelector('.bingo-print > .grid, .overflow-hidden > .grid');
     let bingoContainer = container.querySelector('#hivly-bingo-cards');
     if (!bingoContainer) {
-      bingoContainer = document.createElement('div');
+      bingoContainer = ssrGrid || document.createElement('div');
       bingoContainer.id = 'hivly-bingo-cards';
-      bingoContainer.className = 'p-4 sm:p-6 space-y-6';
-      container.appendChild(bingoContainer);
+      bingoContainer.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 p-4 sm:p-6';
+      if (!ssrGrid) container.appendChild(bingoContainer);
     }
 
     function render() {
-      const numCards = Math.max(1, Math.min(parseInt(countInput ? countInput.value : '1', 10) || 1, 4));
+      const maxCards = parseInt(countInput && countInput.getAttribute('max') ? countInput.getAttribute('max') : '12', 10) || 12;
+      const numCards = Math.max(1, Math.min(parseInt(countInput ? countInput.value : '1', 10) || 1, maxCards));
+      if (countInput) countInput.value = String(numCards);
+      const useFreeCenter = freeSpaceCb ? freeSpaceCb.checked : true;
       playDiceSound();
 
       bingoContainer.innerHTML = Array.from({ length: numCards }, (_, idx) => {
-        const card = generateBingoCard();
+        const card = generateBingoCard(useFreeCenter);
         return `
-          <div class="mx-auto max-w-sm rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-4 shadow-sm animate-pop">
+          <div class="bingo-card w-full rounded-2xl border border-[var(--rule)] bg-[var(--bg)] p-4 shadow-sm animate-pop">
             <h4 class="mb-2 text-center text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Card #${idx + 1}</h4>
             <div class="grid grid-cols-5 gap-1 text-center font-black text-lg text-[var(--accent)] pb-1">
               <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
             </div>
             <div class="grid grid-cols-5 gap-1">
               ${card.flat().map(cell => `
-                <div class="aspect-square flex items-center justify-center rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-sm sm:text-base text-[var(--ink)]">
+                <div class="aspect-square flex items-center justify-center rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-sm text-[var(--ink)]">
                   ${cell === 'FREE' ? '<span class="text-xs font-black text-[var(--accent)]">FREE</span>' : cell}
                 </div>
               `).join('')}
@@ -1546,6 +1554,7 @@
     }
 
     genBtn.addEventListener('click', render);
+    if (freeSpaceCb) freeSpaceCb.addEventListener('change', render);
     render();
   }
 
@@ -1557,26 +1566,59 @@
                       (window.location.pathname.includes('typing-speed-test') && document.querySelector('.overflow-hidden'));
     if (!container) return;
 
-    const timeButtons = Array.from(container.querySelectorAll('.flex.flex-wrap button'));
-    const input = container.querySelector('input');
+    const timeButtons = Array.from(container.querySelectorAll('.inline-flex button'));
     const buttons = Array.from(container.querySelectorAll('button'));
     const restartBtn = buttons.find(b => b.textContent.trim().toLowerCase() === 'restart');
 
-    const sampleText = 'The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump! Bright vixens jump, dozy fowl quack. Sphinx of black quartz, judge my vow.';
+    const passages = [
+      'The quick brown fox jumps over the lazy dog while five dozen boxing wizards jump quickly across the glowing midnight stage.',
+      'Good software feels effortless because every small edge case was tested carefully before anyone ever clicked the start button.',
+      'Pack my box with five dozen liquor jugs and watch how fast your fingers fly across the keyboard with steady rhythm and focus.'
+    ];
+    let sampleText = passages[0];
 
     let duration = 30;
     let timer = null;
     let timeLeft = duration;
     let isStarted = false;
-    let totalChars = 0;
-    let errors = 0;
+    let isFinished = false;
 
+    // Replace the static SSR passage textbox so there is no zombie SSR passage
+    const ssrBox = container.querySelector('[role="textbox"]');
     let displayArea = container.querySelector('#hivly-typing-display');
     if (!displayArea) {
       displayArea = document.createElement('div');
       displayArea.id = 'hivly-typing-display';
       displayArea.className = 'p-4 sm:p-6 space-y-4';
-      container.appendChild(displayArea);
+      if (ssrBox) ssrBox.replaceWith(displayArea);
+      else container.appendChild(displayArea);
+    }
+
+    displayArea.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-3">
+        <div class="flex items-center gap-5 text-xs font-semibold text-[var(--muted)]">
+          <span>Time: <strong id="ht-time" class="text-lg text-[var(--accent)] font-black tabular-nums">${timeLeft}s</strong></span>
+          <span>WPM: <strong id="ht-wpm" class="text-lg text-[var(--ink)] font-black tabular-nums">0</strong></span>
+          <span>Accuracy: <strong id="ht-acc" class="text-lg text-[var(--ink)] font-black tabular-nums">100%</strong></span>
+        </div>
+        <span id="ht-status" class="text-xs font-medium text-[var(--muted)]">Click the text below and start typing</span>
+      </div>
+      <div id="ht-passage-box" class="relative cursor-text rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 sm:p-5 font-[var(--font-mono)] text-base leading-8 tracking-wide select-none focus-within:border-[var(--accent)]">
+        <input id="ht-input" type="text" aria-label="Type the passage here" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" class="absolute inset-0 h-full w-full opacity-0 cursor-text" />
+        <p id="ht-chars" class="relative pointer-events-none break-words"></p>
+      </div>
+    `;
+
+    const input = displayArea.querySelector('#ht-input');
+    const timeEl = displayArea.querySelector('#ht-time');
+    const wpmEl = displayArea.querySelector('#ht-wpm');
+    const accEl = displayArea.querySelector('#ht-acc');
+    const statusEl = displayArea.querySelector('#ht-status');
+    const charsEl = displayArea.querySelector('#ht-chars');
+    const passageBox = displayArea.querySelector('#ht-passage-box');
+
+    if (passageBox && input) {
+      passageBox.addEventListener('click', () => input.focus());
     }
 
     timeButtons.forEach(btn => {
@@ -1585,60 +1627,100 @@
         if (!isNaN(d)) {
           duration = d;
           timeButtons.forEach(b => {
+            b.setAttribute('aria-pressed', 'false');
             b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors text-[var(--muted)] hover:text-[var(--ink)]';
           });
+          btn.setAttribute('aria-pressed', 'true');
           btn.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors bg-[var(--accent)] text-[var(--accent-ink)]';
           reset();
         }
       });
     });
 
-    function reset() {
-      if (timer) clearInterval(timer);
-      isStarted = false;
-      timeLeft = duration;
-      totalChars = 0;
-      errors = 0;
-      if (input) input.value = '';
-      render();
+    function computeStats(typed) {
+      let correct = 0;
+      let errs = 0;
+      for (let i = 0; i < typed.length; i++) {
+        if (typed[i] === sampleText[i]) correct++;
+        else errs++;
+      }
+      const elapsedSec = duration - timeLeft;
+      const wpm = elapsedSec > 0 ? Math.max(0, Math.round((correct / 5) / (elapsedSec / 60))) : 0;
+      const accuracy = typed.length > 0 ? Math.round((correct / typed.length) * 100) : 100;
+      return { wpm, accuracy, errs };
     }
 
     function render() {
       const typed = input ? input.value : '';
-      const wpm = isStarted && (duration - timeLeft) > 0 ? Math.round(((totalChars - errors) / 5) / ((duration - timeLeft) / 60)) : 0;
-      const accuracy = totalChars > 0 ? Math.max(0, Math.round(((totalChars - errors) / totalChars) * 100)) : 100;
+      const { wpm, accuracy } = computeStats(typed);
+      if (timeEl) timeEl.textContent = `${timeLeft}s`;
+      if (wpmEl) wpmEl.textContent = String(wpm);
+      if (accEl) accEl.textContent = `${accuracy}%`;
 
-      displayArea.innerHTML = `
-        <div class="flex items-center justify-between border-b border-[var(--rule)] pb-3">
-          <div class="flex items-center gap-4 text-xs font-semibold text-[var(--muted)]">
-            <span>Time: <strong class="text-lg text-[var(--accent)] font-black">${timeLeft}s</strong></span>
-            <span>WPM: <strong class="text-lg text-[var(--ink)] font-black">${Math.max(0, wpm)}</strong></span>
-            <span>Accuracy: <strong class="text-lg text-[var(--ink)] font-black">${accuracy}%</strong></span>
-          </div>
-        </div>
-        <div class="rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 font-[var(--font-mono)] text-base leading-relaxed tracking-wide text-[var(--muted)]">
-          <span class="text-[var(--ink)] font-bold">${escapeHtml(typed)}</span><span class="text-[var(--muted)] opacity-60">${escapeHtml(sampleText.slice(typed.length))}</span>
-        </div>
-        <p class="text-center text-xs text-[var(--muted)]">Click input below or start typing to begin the timer</p>
-      `;
+      if (charsEl) {
+        let html = '';
+        for (let i = 0; i < sampleText.length; i++) {
+          const ch = escapeHtml(sampleText[i]);
+          if (i < typed.length) {
+            const ok = typed[i] === sampleText[i];
+            html += ok
+              ? `<span class="text-emerald-400">${ch}</span>`
+              : `<span class="bg-rose-500/25 text-rose-400 rounded-sm">${ch === ' ' ? '&nbsp;' : ch}</span>`;
+          } else if (i === typed.length && !isFinished) {
+            html += `<span class="border-b-2 border-[var(--accent)] text-[var(--ink)]">${ch}</span>`;
+          } else {
+            html += `<span class="text-[var(--muted)] opacity-70">${ch}</span>`;
+          }
+        }
+        charsEl.innerHTML = html;
+      }
+    }
+
+    function finishTest() {
+      if (timer) clearInterval(timer);
+      isFinished = true;
+      if (input) input.disabled = true;
+      const { wpm, accuracy } = computeStats(input ? input.value : '');
+      if (statusEl) statusEl.textContent = `Done! ${wpm} WPM · ${accuracy}% accuracy`;
+      playWinSound();
+      render();
+    }
+
+    function reset() {
+      if (timer) clearInterval(timer);
+      isStarted = false;
+      isFinished = false;
+      timeLeft = duration;
+      sampleText = passages[Math.floor(Math.random() * passages.length)];
+      if (input) {
+        input.disabled = false;
+        input.value = '';
+      }
+      if (statusEl) statusEl.textContent = 'Click the text below and start typing';
+      render();
     }
 
     if (input) {
       input.addEventListener('input', () => {
+        if (isFinished) return;
         if (!isStarted) {
           isStarted = true;
+          if (statusEl) statusEl.textContent = 'Typing...';
           timer = setInterval(() => {
             timeLeft--;
             if (timeLeft <= 0) {
-              clearInterval(timer);
               timeLeft = 0;
-              playWinSound();
+              finishTest();
+              return;
             }
             render();
           }, 1000);
         }
-        totalChars = input.value.length;
-        render();
+        if (input.value.length >= sampleText.length) {
+          finishTest();
+        } else {
+          render();
+        }
       });
     }
 

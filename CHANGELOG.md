@@ -5,6 +5,76 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.12] - 2026-11-27 20:54 IST
+
+### Changed
+* **404 Page UI/UX Polish** ([dist/404.html](file:///root/hivly/dist/404.html), [dist/404/index.html](file:///root/hivly/dist/404/index.html), [dist/error/404/index.html](file:///root/hivly/dist/error/404/index.html)):
+  - Fixed unreadable white-on-gold button text (`text-[var(--accent-ink)]`), misaligned search icon, and hardcoded `bg-white`/light `:root` overrides.
+  - Upgraded 404 live search to query `/js/cmdk-index.json` across all 838+ tools and updated displayed tool counts.
+
+## [2.8.11] - 2026-11-27 20:50 IST
+
+### Fixed
+* **Typing Speed Test** ([dist/js/hivly-play-engine.js](file:///root/hivly/dist/js/hivly-play-engine.js)):
+  - Replaced the static SSR `[role="textbox"]` passage in-place to remove the zombie text block.
+  - Added real per-character accuracy/error tracking, live green/red character highlighting, click-to-focus input, and fixed `15s`/`30s`/`60s` vs `Restart` button selection.
+
+## [2.8.10] - 2026-11-27 20:48 IST
+
+### Fixed
+* **Drum Machine** ([dist/js/suites/play.js](file:///root/hivly/dist/js/suites/play.js)):
+  - Fixed step pad selector (`button[aria-pressed]` across all 5 tracks / 80 pads instead of `.aspect-square`).
+  - Reused a single shared `AudioContext` for all 5 synthesized drum sounds (`Kick`, `Snare`, `Closed Hat`, `Open Hat`, `Clap`).
+  - Wired `Basic Beat`, `House`, `Clear`, live `BPM` slider, `Play`/`Stop`, and playhead column highlight.
+
+## [2.8.9] - 2026-11-27 20:46 IST
+
+### Fixed
+* **Bingo Card Generator** ([dist/js/hivly-play-engine.js](file:///root/hivly/dist/js/hivly-play-engine.js)):
+  - Replaced the static SSR card grid in-place to remove the duplicate zombie card.
+  - Raised the card limit from `4` to `12` (matching the `max="12"` input) and laid out cards **3 per row** (`lg:grid-cols-3`).
+  - Wired the **Free center space** checkbox.
+
+## [2.8.8] - 2026-11-27 16:23 IST
+
+### Fixed
+* **`/play/*` Double-Engine Conflict & `yes-or-no` / `spin-the-wheel` / `magic-8-ball`** ([dist/js/suites/play.js](file:///root/hivly/dist/js/suites/play.js), [dist/js/hivly-play-engine.js](file:///root/hivly/dist/js/hivly-play-engine.js)):
+  - Prevented `suites/play.js` from double-binding or clobbering the 13 `/play/*` tools already hydrated by `hivly-play-engine.js` (preserving `spin-the-wheel` custom options, `yes-or-no` `Ask again` re-rolls, and `magic-8-ball` answers).
+  - Upgraded `initYesNo()` in `hivly-play-engine.js` to use `crypto.getRandomValues`.
+
+## [2.8.7] - 2026-11-27 16:08 IST
+
+### Fixed
+* **Ghost SSR Toolbar Buttons & Dead Stat Cards** ([dist/js/suites/test-device.js](file:///root/hivly/dist/js/suites/test-device.js), [dist/js/suites/play.js](file:///root/hivly/dist/js/suites/play.js)):
+  - Replaced partial `.overflow-hidden > :nth-child(2)` mounts with full `.overflow-hidden` shell replacement across all 14 device test tools (`/test/*`) and `/play/spin-the-wheel/` + `/play/random-word-generator/`, eliminating unwired SSR buttons and static `—`/`0` bottom stat grids.
+
+## [2.8.6] - 2026-11-26 18:06 IST
+
+### Added
+* **8 Additional Developer Tools** ([dist/js/suites/dev.js](file:///root/hivly/dist/js/suites/dev.js), [dist/js/cmdk-index.json](file:///root/hivly/dist/js/cmdk-index.json)):
+  - `/dev/gitignore-generator/` — Multi-stack `.gitignore` generator with copy & download.
+  - `/dev/semver-checker/` — Semantic Versioning comparator and range tester (`^`, `~`, `>=`, `<=`).
+  - `/dev/jwt-generator/` — Client-side Web Crypto HMAC (`HS256`, `HS384`, `HS512`) JWT signer.
+  - `/dev/json-diff/` — Deep structural JSON diff viewer.
+  - `/dev/svg-to-css/` — SVG to CSS `background-image` data URI converter with live preview.
+  - `/dev/password-strength-checker/` — Offline password entropy & strength analyzer.
+  - `/dev/bitwise-calculator/` — 32-bit bitwise & programmer calculator.
+  - `/dev/env-to-json/` — Bidirectional `.env` ⇄ JSON converter.
+
+## [2.8.5] - 2026-11-26 18:00 IST
+
+### Added
+* **6 New Developer Tools** ([dist/js/suites/dev.js](file:///root/hivly/dist/js/suites/dev.js), [dist/js/cmdk-index.json](file:///root/hivly/dist/js/cmdk-index.json)):
+  - `/dev/chmod-calculator/` — Interactive octal & symbolic Linux file permissions calculator.
+  - `/dev/aes-encrypt-decrypt/` — Client-side AES-256-GCM + PBKDF2 encryption and decryption via Web Crypto API.
+  - `/dev/px-to-rem-converter/` — Two-way `px` ⇄ `rem` converter with customizable root font size and scale table.
+  - `/dev/string-escape-unescape/` — Escape/unescape for JSON, HTML entities, URL, and SQL strings.
+  - `/dev/http-status-codes/` — Searchable HTTP 1xx–5xx status code reference.
+  - `/dev/ssh-key-generator/` — In-browser Ed25519 / ECDSA P-256 keypair generator with SHA-256 fingerprint.
+
+### Removed
+* Cleaned up obsolete audit/tracking `.md` files (`ALL_TOOLS.md`, `AUDIT.md`, `CHECKLIST.md`, `GUIDE.md`, `ISSUES.md`, `issues.md`, `hivly-live-audit-report.md`, `audit_reports/`) and temporary artifacts (`.playwright-cli/`, `audit_screenshots/`, `ui-redesign-for-hivlylive.zip`, `.wrangler/tmp/`).
+
 ## [2.8.4] - 2026-11-25 17:06 IST
 
 ### Changed
