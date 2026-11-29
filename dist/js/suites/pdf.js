@@ -156,6 +156,12 @@
         const { PDFDocument, rgb, degrees, StandardFonts } = await loadPdfLib();
         const path = ctx.path;
 
+        const formatSize = (bytes) => {
+          const b = Math.max(0, Number(bytes) || 0);
+          const mb = b / (1024 * 1024);
+          return mb >= 0.1 ? `${mb.toFixed(2)} MB` : `${(b / 1024).toFixed(1)} KB`;
+        };
+
         if (path.includes('count-pdf-pages')) {
           const bytes = await files[0].arrayBuffer();
           const pdf = await PDFDocument.load(bytes);
@@ -167,7 +173,7 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
                 <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold font-mono">${(files[0].size / 1024).toFixed(1)} KB</span>
+                <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold font-mono">${formatSize(files[0].size)}</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
@@ -193,50 +199,80 @@
         }
 
         if (path.includes('merge-pdf')) {
-          resultsContainer.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
-                <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${files.length} PDFs Ready to Merge</h3>
-                  <p class="text-xs text-[var(--muted)]">Drag or upload more files to reorder</p>
-                </div>
-                <button id="pdf-do-merge" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
-                  Merge & Download PDF
-                </button>
-              </div>
-              <div class="space-y-2">
-                ${files.map((f, i) => `
-                  <div class="flex items-center justify-between p-3 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs">
-                    <span class="font-semibold text-[var(--ink)]">${i + 1}. 📄 ${escapeHtml(f.name)}</span>
-                    <span class="text-[var(--muted)] font-mono">${(f.size / 1024).toFixed(1)} KB</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
+          let orderedFiles = Array.from(files);
 
-          document.getElementById('pdf-do-merge').addEventListener('click', async () => {
-            const btn = document.getElementById('pdf-do-merge');
-            btn.disabled = true;
-            btn.textContent = 'Merging pages...';
-            try {
-              const merged = await PDFDocument.create();
-              for (const f of files) {
-                const b = await f.arrayBuffer();
-                const src = await PDFDocument.load(b);
-                const pages = await merged.copyPages(src, src.getPageIndices());
-                pages.forEach(p => merged.addPage(p));
+          const renderMergeList = () => {
+            resultsContainer.innerHTML = `
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--rule)]">
+                  <div>
+                    <h3 class="font-bold text-base text-[var(--ink)]">${orderedFiles.length} PDFs Ready to Merge</h3>
+                    <p class="text-xs text-[var(--muted)]">Choose which PDF comes first using ↑ / ↓ / First</p>
+                  </div>
+                  <button id="pdf-do-merge" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm cursor-pointer">
+                    Merge &amp; Download PDF
+                  </button>
+                </div>
+                <div class="space-y-2" id="pdf-merge-list">
+                  ${orderedFiles.map((f, i) => `
+                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs">
+                      <span class="font-semibold text-[var(--ink)] truncate max-w-[260px] sm:max-w-md">${i + 1}. 📄 ${escapeHtml(f.name)}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[var(--muted)] font-mono mr-1">${formatSize(f.size)}</span>
+                        ${i > 0 ? `<button type="button" data-act="first" data-idx="${i}" class="px-2 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-semibold cursor-pointer" title="Move to First">⤒ First</button>` : ''}
+                        ${i > 0 ? `<button type="button" data-act="up" data-idx="${i}" class="px-2 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-bold cursor-pointer" title="Move Up">↑</button>` : ''}
+                        ${i < orderedFiles.length - 1 ? `<button type="button" data-act="down" data-idx="${i}" class="px-2 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-bold cursor-pointer" title="Move Down">↓</button>` : ''}
+                        ${orderedFiles.length > 1 ? `<button type="button" data-act="remove" data-idx="${i}" class="px-2 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-red-500 text-red-500 text-[11px] font-bold cursor-pointer" title="Remove">✕</button>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+
+            resultsContainer.querySelectorAll('#pdf-merge-list button[data-act]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.idx);
+                const act = btn.dataset.act;
+                if (act === 'first' && idx > 0) {
+                  const [item] = orderedFiles.splice(idx, 1);
+                  orderedFiles.unshift(item);
+                } else if (act === 'up' && idx > 0) {
+                  [orderedFiles[idx - 1], orderedFiles[idx]] = [orderedFiles[idx], orderedFiles[idx - 1]];
+                } else if (act === 'down' && idx < orderedFiles.length - 1) {
+                  [orderedFiles[idx], orderedFiles[idx + 1]] = [orderedFiles[idx + 1], orderedFiles[idx]];
+                } else if (act === 'remove' && orderedFiles.length > 1) {
+                  orderedFiles.splice(idx, 1);
+                }
+                renderMergeList();
+              });
+            });
+
+            document.getElementById('pdf-do-merge').addEventListener('click', async () => {
+              const btn = document.getElementById('pdf-do-merge');
+              btn.disabled = true;
+              btn.textContent = 'Merging pages...';
+              try {
+                const merged = await PDFDocument.create();
+                for (const f of orderedFiles) {
+                  const b = await f.arrayBuffer();
+                  const src = await PDFDocument.load(b);
+                  const pages = await merged.copyPages(src, src.getPageIndices());
+                  pages.forEach(p => merged.addPage(p));
+                }
+                const bytes = await merged.save();
+                downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged-document.pdf');
+                btn.textContent = '✓ Merged & Downloaded!';
+                setTimeout(() => { btn.textContent = 'Merge & Download PDF'; btn.disabled = false; }, 2000);
+              } catch(e) {
+                alert('Error merging PDFs: ' + e.message);
+                btn.disabled = false;
+                btn.textContent = 'Merge & Download PDF';
               }
-              const bytes = await merged.save();
-              downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged-document.pdf');
-              btn.textContent = '✓ Merged & Downloaded!';
-              setTimeout(() => { btn.textContent = 'Merge & Download PDF'; btn.disabled = false; }, 2000);
-            } catch(e) {
-              alert('Error merging PDFs: ' + e.message);
-              btn.disabled = false;
-              btn.textContent = 'Merge & Download PDF';
-            }
-          });
+            });
+          };
+
+          renderMergeList();
           return;
         }
 

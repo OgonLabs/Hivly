@@ -72,6 +72,20 @@
       actionPanel.id = 'wm-action-panel';
       actionPanel.className = 'mt-4 pt-3 border-t border-[var(--rule)] space-y-2';
       actionPanel.innerHTML = `
+        <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+            <input id="wm-hidden-toggle" type="checkbox" class="rounded border-[var(--rule)] accent-[var(--accent)]">
+            <span>Embed Hidden Watermark (Invisible, Tiled)</span>
+          </label>
+          <div id="wm-hidden-opts" class="hidden space-y-2 pt-1">
+            <input id="wm-hidden-text" type="text" maxlength="512" placeholder="Hidden watermark text (defaults to watermark text)" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--ink)]" />
+            <label class="flex items-center gap-2 text-[11px] text-[var(--muted)] cursor-pointer">
+              <input id="wm-hidden-only" type="checkbox" class="rounded border-[var(--rule)] accent-[var(--accent)]">
+              <span>Invisible only (hide visible text/logo watermark)</span>
+            </label>
+            <p class="text-[11px] text-[var(--muted)]">Embedded redundantly across pixels (survives cropping). Always exported as lossless PNG to preserve hidden data.</p>
+          </div>
+        </div>
         <div class="flex items-center justify-between text-xs text-[var(--muted)]">
           <span id="wm-status-text">Sample preview · Drop your images to apply</span>
           <span id="wm-res-text" class="font-mono">800×600</span>
@@ -91,6 +105,19 @@
     const resText = actionPanel.querySelector('#wm-res-text');
     const dlBtn = actionPanel.querySelector('#wm-download-btn');
     const dlZipBtn = actionPanel.querySelector('#wm-download-zip');
+    const hiddenToggle = actionPanel.querySelector('#wm-hidden-toggle');
+    const hiddenOpts = actionPanel.querySelector('#wm-hidden-opts');
+    const hiddenTextInp = actionPanel.querySelector('#wm-hidden-text');
+    const hiddenOnlyCheck = actionPanel.querySelector('#wm-hidden-only');
+
+    if (hiddenToggle && hiddenOpts) {
+      hiddenToggle.addEventListener('change', () => {
+        hiddenOpts.classList.toggle('hidden', !hiddenToggle.checked);
+        render();
+      });
+    }
+    if (hiddenTextInp) hiddenTextInp.addEventListener('input', () => render());
+    if (hiddenOnlyCheck) hiddenOnlyCheck.addEventListener('change', () => render());
 
     const textModeBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').trim().toLowerCase() === 'text');
     const logoModeBtn = Array.from(island.querySelectorAll('button')).find(b => /logo/i.test(b.textContent || ''));
@@ -111,8 +138,87 @@
     let isBold = true;
     let isItalic = false;
     let currentPos = 'bottom-right';
+    let customPos = null;
+    let isDraggingWm = false;
+    let wmHitBox = null;
     let currentImage = null;
     let loadedFiles = [];
+
+    const WM_TEMPLATES = [
+      { id: 'corner-white', name: 'Corner White', color: '#ffffff', opacity: 75, rot: 0, size: 5, tile: false, pos: 'bottom-right' },
+      { id: 'diagonal-tile', name: 'Diagonal Tile', color: '#ffffff', opacity: 35, rot: -30, size: 5, tile: true, pos: 'center' },
+      { id: 'honeycomb-gold', name: 'Honeycomb Gold', color: '#fbbb1f', opacity: 85, rot: 0, size: 6, tile: false, pos: 'bottom-right' },
+      { id: 'copyright-bar', name: 'Copyright Bar', color: '#e2e8f0', opacity: 85, rot: 0, size: 4, tile: false, pos: 'bottom-left' },
+      { id: 'center-proof', name: 'Center Proof', color: '#ffffff', opacity: 45, rot: -25, size: 10, tile: false, pos: 'center' },
+      { id: 'red-confidential', name: 'Red Stamp', color: '#ef4444', opacity: 80, rot: -15, size: 8, tile: false, pos: 'center' },
+      { id: 'neon-cyan', name: 'Neon Cyan', color: '#22d3ee', opacity: 85, rot: 0, size: 6, tile: false, pos: 'top-right' },
+      { id: 'dark-ink', name: 'Dark Ink', color: '#0f172a', opacity: 70, rot: 0, size: 5, tile: false, pos: 'bottom-right' },
+      { id: 'subtle-grid', name: 'Subtle Grid', color: '#cbd5e1', opacity: 22, rot: -35, size: 4, tile: true, pos: 'center' },
+      { id: 'mint-tag', name: 'Mint Tag', color: '#34d399', opacity: 85, rot: 0, size: 5, tile: false, pos: 'top-left' },
+      { id: 'rose-signature', name: 'Rose Sign', color: '#fb7185', opacity: 85, rot: 0, size: 6, tile: false, pos: 'bottom-center' },
+      { id: 'amber-tile', name: 'Amber Tile', color: '#f59e0b', opacity: 30, rot: 25, size: 5, tile: true, pos: 'center' },
+      { id: 'top-banner', name: 'Top Header', color: '#ffffff', opacity: 90, rot: 0, size: 5, tile: false, pos: 'top-center' },
+      { id: 'violet-glow', name: 'Violet Pop', color: '#a78bfa', opacity: 85, rot: 0, size: 6, tile: false, pos: 'bottom-left' },
+      { id: 'warm-cream', name: 'Warm Cream', color: '#fef3c7', opacity: 80, rot: 0, size: 5, tile: false, pos: 'bottom-right' },
+      { id: 'micro-corner', name: 'Micro Tag', color: '#ffffff', opacity: 60, rot: 0, size: 3, tile: false, pos: 'bottom-right' }
+    ];
+
+    if (!actionPanel.querySelector('#wm-tpl-grid')) {
+      const tplWrap = document.createElement('div');
+      tplWrap.id = 'wm-tpl-grid';
+      tplWrap.className = 'rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2';
+      tplWrap.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Watermark Templates (${WM_TEMPLATES.length})</span>
+          <span class="text-[10px] text-[var(--muted)]">Drag watermark on preview to move</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto">
+          ${WM_TEMPLATES.map((t) => `<button type="button" class="wm-tpl-btn rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-[10px] font-semibold text-[var(--ink)] hover:border-[var(--accent)] truncate cursor-pointer" data-tpl="${t.id}">${t.name}</button>`).join('')}
+        </div>
+      `;
+      actionPanel.insertBefore(tplWrap, actionPanel.firstChild);
+      tplWrap.querySelectorAll('.wm-tpl-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tpl = WM_TEMPLATES.find((x) => x.id === btn.dataset.tpl);
+          if (!tpl) return;
+          if (colorInp) colorInp.value = tpl.color;
+          if (opacityInp) opacityInp.value = String(tpl.opacity);
+          if (rotInp) rotInp.value = String(tpl.rot);
+          if (sizeInp) sizeInp.value = String(tpl.size);
+          if (tileCheck) tileCheck.checked = tpl.tile;
+          currentPos = tpl.pos;
+          customPos = null;
+          render();
+        });
+      });
+    }
+
+    posBtns.forEach((b) => b.addEventListener('click', () => { customPos = null; }));
+
+    canvas.style.touchAction = 'none';
+    canvas.style.cursor = 'move';
+    canvas.addEventListener('pointerdown', (e) => {
+      if (tileCheck?.checked) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / Math.max(1, rect.width));
+      const py = ((e.clientY - rect.top) / Math.max(1, rect.height));
+      isDraggingWm = true;
+      customPos = { x: Math.max(0.05, Math.min(0.95, px)), y: Math.max(0.05, Math.min(0.95, py)) };
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      render();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDraggingWm) return;
+      const rect = canvas.getBoundingClientRect();
+      customPos = {
+        x: Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / Math.max(1, rect.width))),
+        y: Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / Math.max(1, rect.height)))
+      };
+      render();
+    });
+    const endWmDrag = () => { isDraggingWm = false; };
+    canvas.addEventListener('pointerup', endWmDrag);
+    canvas.addEventListener('pointercancel', endWmDrag);
 
     let logoFileInput = island.querySelector('#wm-logo-file');
     if (!logoFileInput) {
@@ -239,7 +345,39 @@
 
     let sampleImg = createSampleImage();
 
-    function stamp(targetCanvas, sourceImg) {
+    function embedHiddenWatermark(ctx, w, h, secretText) {
+      const payloadStr = (secretText || '').trim();
+      if (!payloadStr) return;
+      const enc = new TextEncoder().encode(payloadStr).slice(0, 1024);
+      const packet = new Uint8Array(10 + enc.length);
+      packet[0] = 0x48; packet[1] = 0x56; packet[2] = 0x4C; packet[3] = 0x59;
+      packet[4] = (enc.length >> 8) & 0xff;
+      packet[5] = enc.length & 0xff;
+      packet.set(enc, 6);
+      const checksum = crc32(packet.subarray(0, 6 + enc.length)) >>> 0;
+      const base = 6 + enc.length;
+      packet[base] = (checksum >>> 24) & 0xff;
+      packet[base + 1] = (checksum >>> 16) & 0xff;
+      packet[base + 2] = (checksum >>> 8) & 0xff;
+      packet[base + 3] = checksum & 0xff;
+
+      const totalBits = packet.length * 8;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      let bitIdx = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] !== 255) continue;
+        const bytePos = bitIdx >> 3;
+        const bitPos = 7 - (bitIdx & 7);
+        const bit = (packet[bytePos] >> bitPos) & 1;
+        d[i + 2] = (d[i + 2] & 0xfe) | bit;
+        bitIdx++;
+        if (bitIdx >= totalBits) bitIdx = 0;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function stamp(targetCanvas, sourceImg, includeHidden = false) {
       const w = sourceImg.naturalWidth || sourceImg.width;
       const h = sourceImg.naturalHeight || sourceImg.height;
       targetCanvas.width = w;
@@ -247,7 +385,11 @@
       const ctx = targetCanvas.getContext('2d');
       ctx.drawImage(sourceImg, 0, 0, w, h);
 
+      const useHidden = Boolean(hiddenToggle && hiddenToggle.checked);
+      const hiddenOnly = Boolean(useHidden && hiddenOnlyCheck && hiddenOnlyCheck.checked);
       const text = (textInp?.value || 'Your watermark').trim();
+
+      if (!hiddenOnly) {
       const font = fontSel?.value || 'Inter Tight';
       const sizeVal = parseFloat(sizeInp?.value || 6);
       const rotVal = parseFloat(rotInp?.value || 0);
@@ -300,13 +442,18 @@
           const lw = (w * (sizeVal / 100));
           const lh = lw * ((logoImg.naturalHeight || logoImg.height) / (logoImg.naturalWidth || logoImg.width));
 
-          if (currentPos.includes('left')) posX = marginPx + lw / 2;
-          else if (currentPos.includes('right')) posX = w - marginPx - lw / 2;
-          else posX = w / 2;
+          if (customPos) {
+            posX = customPos.x * w;
+            posY = customPos.y * h;
+          } else {
+            if (currentPos.includes('left')) posX = marginPx + lw / 2;
+            else if (currentPos.includes('right')) posX = w - marginPx - lw / 2;
+            else posX = w / 2;
 
-          if (currentPos.includes('top')) posY = marginPx + lh / 2;
-          else if (currentPos.includes('bottom')) posY = h - marginPx - lh / 2;
-          else posY = h / 2;
+            if (currentPos.includes('top')) posY = marginPx + lh / 2;
+            else if (currentPos.includes('bottom')) posY = h - marginPx - lh / 2;
+            else posY = h / 2;
+          }
 
           ctx.translate(posX, posY);
           ctx.rotate(rad);
@@ -322,19 +469,30 @@
           const tw = metrics.width;
           const th = fontSize * 0.8;
 
-          if (currentPos.includes('left')) posX = marginPx + tw / 2;
-          else if (currentPos.includes('right')) posX = w - marginPx - tw / 2;
-          else posX = w / 2;
+          if (customPos) {
+            posX = customPos.x * w;
+            posY = customPos.y * h;
+          } else {
+            if (currentPos.includes('left')) posX = marginPx + tw / 2;
+            else if (currentPos.includes('right')) posX = w - marginPx - tw / 2;
+            else posX = w / 2;
 
-          if (currentPos.includes('top')) posY = marginPx + th / 2;
-          else if (currentPos.includes('bottom')) posY = h - marginPx - th / 2;
-          else posY = h / 2;
+            if (currentPos.includes('top')) posY = marginPx + th / 2;
+            else if (currentPos.includes('bottom')) posY = h - marginPx - th / 2;
+            else posY = h / 2;
+          }
 
           ctx.translate(posX, posY);
           ctx.rotate(rad);
           ctx.fillText(text, 0, 0);
         }
         ctx.restore();
+      }
+      }
+
+      if (includeHidden && useHidden) {
+        const hiddenPayload = (hiddenTextInp?.value || '').trim() || text;
+        embedHiddenWatermark(ctx, w, h, hiddenPayload);
       }
     }
 
@@ -415,7 +573,7 @@
       dlBtn.onclick = () => {
         const activeImg = currentImage || sampleImg;
         const exportCanvas = document.createElement('canvas');
-        stamp(exportCanvas, activeImg);
+        stamp(exportCanvas, activeImg, true);
         exportCanvas.toBlob(blob => {
           if (!blob) return;
           const origName = loadedFiles[0]?.name || 'watermarked-image.png';
@@ -446,7 +604,7 @@
               fr.readAsDataURL(f);
             });
             const expCv = document.createElement('canvas');
-            stamp(expCv, imgData);
+            stamp(expCv, imgData, true);
             const b64 = expCv.toDataURL('image/png').split(',')[1];
             const base = f.name.substring(0, f.name.lastIndexOf('.')) || f.name;
             zip.file(`watermarked-${base}.png`, b64, { base64: true });
@@ -1767,7 +1925,7 @@
         </div>
 
         <div class="relative flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] select-none overflow-hidden">
-          <canvas id="crop-canvas" class="max-w-full max-h-[500px] object-contain shadow-md rounded cursor-crosshair"></canvas>
+          <canvas id="crop-canvas" class="block w-auto h-auto max-w-full max-h-[500px] shadow-md rounded cursor-crosshair touch-none" style="touch-action: none;"></canvas>
         </div>
       `;
       if (dropZone && dropZone.parentElement) {
@@ -1823,11 +1981,16 @@
       ctx.moveTo(cx, cy + (2 * ch) / 3); ctx.lineTo(cx + cw, cy + (2 * ch) / 3);
       ctx.stroke();
 
-      // Corner handles
-      const handleSize = Math.max(8, Math.round(canvas.width / 80));
+      // Corner & edge handles (sized consistently in CSS pixels)
+      const rect = canvas.getBoundingClientRect();
+      const cssScale = rect.width > 0 ? canvas.width / rect.width : Math.max(1, canvas.width / 600);
+      const handleSize = Math.max(8, Math.round(10 * cssScale));
+      const edgeW = Math.max(12, Math.round(18 * cssScale));
+      const edgeT = Math.max(4, Math.round(5 * cssScale));
+
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = Math.max(2, Math.round(2 * cssScale));
       [
         [cx, cy],
         [cx + cw, cy],
@@ -1836,6 +1999,17 @@
       ].forEach(([hx, hy]) => {
         ctx.fillRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
         ctx.strokeRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+      });
+
+      // Midpoint edge handles (N, S, W, E)
+      [
+        [cx + cw / 2 - edgeW / 2, cy - edgeT / 2, edgeW, edgeT],
+        [cx + cw / 2 - edgeW / 2, cy + ch - edgeT / 2, edgeW, edgeT],
+        [cx - edgeT / 2, cy + ch / 2 - edgeW / 2, edgeT, edgeW],
+        [cx + cw - edgeT / 2, cy + ch / 2 - edgeW / 2, edgeT, edgeW]
+      ].forEach(([ex, ey, ew, eh]) => {
+        ctx.fillRect(ex, ey, ew, eh);
+        ctx.strokeRect(ex, ey, ew, eh);
       });
 
       dimBadge.textContent = `Crop Area: ${cw} × ${ch} px (${aspectPreset.toUpperCase()}) | Total: ${canvas.width}×${canvas.height}`;
@@ -1853,15 +2027,19 @@
       };
     });
 
+    function getPresetRatio() {
+      if (aspectPreset === '1:1') return 1;
+      if (aspectPreset === '16:9') return 16 / 9;
+      if (aspectPreset === '4:3') return 4 / 3;
+      if (aspectPreset === '9:16') return 9 / 16;
+      if (aspectPreset === '3:2') return 3 / 2;
+      return null;
+    }
+
     function applyAspectPreset() {
       if (!currentImg) return;
-      if (aspectPreset === 'free') return;
-      let ratio = 1;
-      if (aspectPreset === '1:1') ratio = 1;
-      else if (aspectPreset === '16:9') ratio = 16 / 9;
-      else if (aspectPreset === '4:3') ratio = 4 / 3;
-      else if (aspectPreset === '9:16') ratio = 9 / 16;
-      else if (aspectPreset === '3:2') ratio = 3 / 2;
+      const ratio = getPresetRatio();
+      if (!ratio) return;
 
       // Adjust height to match ratio on current image aspect
       const imgAspect = currentImg.width / currentImg.height;
@@ -1879,63 +2057,161 @@
 
     function getCanvasCoords(e) {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
+      const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
+      const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
       return {
         x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
+        y: (e.clientY - rect.top) * scaleY,
+        scaleX
       };
     }
 
-    canvas.onmousedown = (e) => {
-      if (!currentImg) return;
-      const pos = getCanvasCoords(e);
+    function hitTestCrop(pos) {
       const cx = cropRect.x * canvas.width;
       const cy = cropRect.y * canvas.height;
       const cw = cropRect.w * canvas.width;
       const ch = cropRect.h * canvas.height;
-      const handleSize = 24;
+      const hit = 18 * (pos.scaleX || 1);
 
-      isDragging = true;
-      dragStart = pos;
-      initialCrop = { ...cropRect };
+      if (Math.hypot(pos.x - cx, pos.y - cy) <= hit) return 'nw';
+      if (Math.hypot(pos.x - (cx + cw), pos.y - cy) <= hit) return 'ne';
+      if (Math.hypot(pos.x - cx, pos.y - (cy + ch)) <= hit) return 'sw';
+      if (Math.hypot(pos.x - (cx + cw), pos.y - (cy + ch)) <= hit) return 'se';
 
-      // Check corners
-      if (Math.hypot(pos.x - cx, pos.y - cy) < handleSize) dragMode = 'nw';
-      else if (Math.hypot(pos.x - (cx + cw), pos.y - cy) < handleSize) dragMode = 'ne';
-      else if (Math.hypot(pos.x - cx, pos.y - (cy + ch)) < handleSize) dragMode = 'sw';
-      else if (Math.hypot(pos.x - (cx + cw), pos.y - (cy + ch)) < handleSize) dragMode = 'se';
-      else if (pos.x >= cx && pos.x <= cx + cw && pos.y >= cy && pos.y <= cy + ch) dragMode = 'move';
-      else dragMode = null;
+      if (Math.abs(pos.y - cy) <= hit && pos.x >= cx && pos.x <= cx + cw) return 'n';
+      if (Math.abs(pos.y - (cy + ch)) <= hit && pos.x >= cx && pos.x <= cx + cw) return 's';
+      if (Math.abs(pos.x - cx) <= hit && pos.y >= cy && pos.y <= cy + ch) return 'w';
+      if (Math.abs(pos.x - (cx + cw)) <= hit && pos.y >= cy && pos.y <= cy + ch) return 'e';
+
+      if (pos.x >= cx && pos.x <= cx + cw && pos.y >= cy && pos.y <= cy + ch) return 'move';
+      return 'new';
+    }
+
+    const cursorMap = {
+      nw: 'nwse-resize',
+      se: 'nwse-resize',
+      ne: 'nesw-resize',
+      sw: 'nesw-resize',
+      n: 'ns-resize',
+      s: 'ns-resize',
+      e: 'ew-resize',
+      w: 'ew-resize',
+      move: 'move',
+      new: 'crosshair'
     };
 
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging || !currentImg || !dragMode) return;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!currentImg) return;
+      e.preventDefault();
       const pos = getCanvasCoords(e);
-      const dx = (pos.x - dragStart.x) / canvas.width;
-      const dy = (pos.y - dragStart.y) / canvas.height;
+      dragMode = hitTestCrop(pos);
+      isDragging = true;
+      dragStart = {
+        x: Math.max(0, Math.min(canvas.width, pos.x)),
+        y: Math.max(0, Math.min(canvas.height, pos.y))
+      };
+      initialCrop = { ...cropRect };
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      canvas.style.cursor = cursorMap[dragMode] || 'crosshair';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!currentImg) return;
+      const pos = getCanvasCoords(e);
+
+      if (!isDragging || !dragMode) {
+        if (e.target === canvas) {
+          canvas.style.cursor = cursorMap[hitTestCrop(pos)] || 'crosshair';
+        }
+        return;
+      }
+
+      const clampedX = Math.max(0, Math.min(canvas.width, pos.x));
+      const clampedY = Math.max(0, Math.min(canvas.height, pos.y));
+      const dx = (clampedX - dragStart.x) / canvas.width;
+      const dy = (clampedY - dragStart.y) / canvas.height;
+      const minSize = 0.04;
+      const presetRatio = getPresetRatio();
+      const normRatio = presetRatio ? presetRatio / (canvas.width / canvas.height) : null;
 
       if (dragMode === 'move') {
-        cropRect.x = Math.max(0, Math.min(1 - cropRect.w, initialCrop.x + dx));
-        cropRect.y = Math.max(0, Math.min(1 - cropRect.h, initialCrop.y + dy));
-      } else if (dragMode === 'se') {
-        cropRect.w = Math.max(0.1, Math.min(1 - cropRect.x, initialCrop.w + dx));
-        cropRect.h = Math.max(0.1, Math.min(1 - cropRect.y, initialCrop.h + dy));
-      } else if (dragMode === 'nw') {
-        const newX = Math.max(0, Math.min(initialCrop.x + initialCrop.w - 0.1, initialCrop.x + dx));
-        const newY = Math.max(0, Math.min(initialCrop.y + initialCrop.h - 0.1, initialCrop.y + dy));
-        cropRect.w = initialCrop.w - (newX - initialCrop.x);
-        cropRect.h = initialCrop.h - (newY - initialCrop.y);
-        cropRect.x = newX;
-        cropRect.y = newY;
+        cropRect.x = Math.max(0, Math.min(1 - initialCrop.w, initialCrop.x + dx));
+        cropRect.y = Math.max(0, Math.min(1 - initialCrop.h, initialCrop.y + dy));
+      } else if (dragMode === 'new') {
+        const sx = dragStart.x / canvas.width;
+        const sy = dragStart.y / canvas.height;
+        const ex = clampedX / canvas.width;
+        const ey = clampedY / canvas.height;
+        let x = Math.min(sx, ex);
+        let y = Math.min(sy, ey);
+        let w = Math.max(minSize, Math.abs(ex - sx));
+        let h = Math.max(minSize, Math.abs(ey - sy));
+        if (normRatio) {
+          h = w / normRatio;
+          if (y + h > 1) {
+            h = 1 - y;
+            w = h * normRatio;
+          }
+          if (x + w > 1) {
+            w = 1 - x;
+            h = w / normRatio;
+          }
+        }
+        cropRect = { x, y, w, h };
+      } else {
+        let left = initialCrop.x;
+        let top = initialCrop.y;
+        let right = initialCrop.x + initialCrop.w;
+        let bottom = initialCrop.y + initialCrop.h;
+
+        if (dragMode.includes('w')) left = Math.max(0, Math.min(right - minSize, left + dx));
+        if (dragMode.includes('e')) right = Math.min(1, Math.max(left + minSize, right + dx));
+        if (dragMode.includes('n')) top = Math.max(0, Math.min(bottom - minSize, top + dy));
+        if (dragMode.includes('s')) bottom = Math.min(1, Math.max(top + minSize, bottom + dy));
+
+        let w = right - left;
+        let h = bottom - top;
+
+        if (normRatio) {
+          if (dragMode === 'n' || dragMode === 's') {
+            w = Math.min(1 - left, h * normRatio);
+            h = w / normRatio;
+            if (dragMode === 'n') top = bottom - h;
+            else bottom = top + h;
+          } else {
+            h = w / normRatio;
+            if (dragMode.includes('n')) {
+              if (bottom - h < 0) {
+                h = bottom;
+                w = h * normRatio;
+                if (dragMode.includes('w')) left = right - w;
+              }
+              top = bottom - h;
+            } else {
+              if (top + h > 1) {
+                h = 1 - top;
+                w = h * normRatio;
+                if (dragMode.includes('w')) left = right - w;
+              }
+              bottom = top + h;
+            }
+          }
+        }
+
+        cropRect = { x: left, y: top, w: right - left, h: bottom - top };
       }
+
       drawCropper();
     });
 
-    window.addEventListener('mouseup', () => {
+    function endDrag() {
       isDragging = false;
       dragMode = null;
-    });
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
 
     function handleImageFile(file) {
       currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;

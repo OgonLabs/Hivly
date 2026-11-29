@@ -94,18 +94,92 @@
               svgInner += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch * 0.68).toFixed(1)}" font-size="${Math.min(4.2, ch * 0.45).toFixed(1)}" font-weight="${hdr ? '700' : '400'}" text-anchor="middle" fill="#0f172a">${txt}</text>`;
             }
           } else if (path.includes('printable-certificate')) {
+            const CERT_TPLS = [
+              { id: 'navy-gold', name: 'Navy & Gold', bg: '#ffffff', b1: '#1e3a8a', b2: '#d97706', title: '#0f172a', nameCol: '#1e3a8a', accent: '#d97706' },
+              { id: 'royal-crimson', name: 'Royal Crimson', bg: '#fffaf9', b1: '#7f1d1d', b2: '#ca8a04', title: '#450a0a', nameCol: '#991b1b', accent: '#ca8a04' },
+              { id: 'emerald-acad', name: 'Emerald', bg: '#f8fffc', b1: '#064e3b', b2: '#10b981', title: '#022c22', nameCol: '#065f46', accent: '#10b981' },
+              { id: 'obsidian-gold', name: 'Obsidian Gold', bg: '#120f08', b1: '#fbbb1f', b2: '#f59e0b', title: '#fffbeb', nameCol: '#fbbb1f', accent: '#f59e0b' },
+              { id: 'honeycomb', name: 'Honeycomb', bg: '#fffbeb', b1: '#b45309', b2: '#f59e0b', title: '#78350f', nameCol: '#b45309', accent: '#f59e0b' },
+              { id: 'modern-tech', name: 'Modern Tech', bg: '#f8fafc', b1: '#0f172a', b2: '#38bdf8', title: '#0f172a', nameCol: '#0284c7', accent: '#38bdf8' },
+              { id: 'minimal-mono', name: 'Minimal Mono', bg: '#ffffff', b1: '#18181b', b2: '#71717a', title: '#18181b', nameCol: '#18181b', accent: '#52525b' },
+              { id: 'violet-honor', name: 'Violet Honor', bg: '#faf5ff', b1: '#4c1d95', b2: '#a855f7', title: '#2e1065', nameCol: '#6d28d9', accent: '#a855f7' },
+              { id: 'rose-award', name: 'Rose Award', bg: '#fff1f2', b1: '#9f1239', b2: '#fb7185', title: '#4c0519', nameCol: '#be123c', accent: '#fb7185' },
+              { id: 'teal-ribbon', name: 'Teal Ribbon', bg: '#f0fdfa', b1: '#134e4a', b2: '#14b8a6', title: '#042f2e', nameCol: '#0f766e', accent: '#14b8a6' },
+              { id: 'parchment', name: 'Parchment', bg: '#fef3c7', b1: '#78350f', b2: '#b45309', title: '#451a03', nameCol: '#78350f', accent: '#b45309' },
+              { id: 'midnight', name: 'Midnight Blue', bg: '#0f172a', b1: '#38bdf8', b2: '#facc15', title: '#f8fafc', nameCol: '#38bdf8', accent: '#facc15' },
+              { id: 'slate-corp', name: 'Corporate', bg: '#ffffff', b1: '#334155', b2: '#94a3b8', title: '#0f172a', nameCol: '#334155', accent: '#475569' },
+              { id: 'forest-hon', name: 'Forest', bg: '#f7fee7', b1: '#14532d', b2: '#65a30d', title: '#052e16', nameCol: '#166534', accent: '#65a30d' },
+              { id: 'sunset-pro', name: 'Sunset', bg: '#fff7ed', b1: '#9a3412', b2: '#f97316', title: '#431407', nameCol: '#c2410c', accent: '#f97316' }
+            ];
+            if (!window.__certState) {
+              window.__certState = {
+                tplId: 'navy-gold',
+                pos: { title: [0.5, 0.25], rec: [0.5, 0.50], reason: [0.5, 0.61], dt: [0.28, 0.84], sig: [0.72, 0.86] }
+              };
+            }
+            if (!sidebar.querySelector('#cert-tpl-grid')) {
+              const cw = document.createElement('div');
+              cw.id = 'cert-tpl-grid';
+              cw.className = 'mt-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2';
+              cw.innerHTML = `
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Certificate Templates (${CERT_TPLS.length})</span>
+                  <span class="text-[10px] text-[var(--muted)]">Drag any text on certificate</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 max-h-32 overflow-y-auto">
+                  ${CERT_TPLS.map((t) => `<button type="button" class="cert-tpl-btn rounded-lg border border-[var(--rule)] px-2 py-1 text-[10px] font-bold truncate cursor-pointer" data-tpl="${t.id}" style="background:${t.bg};color:${t.nameCol};border-color:${t.b1}">${t.name}</button>`).join('')}
+                </div>
+              `;
+              sidebar.appendChild(cw);
+              cw.querySelectorAll('.cert-tpl-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  window.__certState.tplId = btn.dataset.tpl;
+                  renderPrintable();
+                });
+              });
+            }
+            const ct = CERT_TPLS.find((t) => t.id === window.__certState.tplId) || CERT_TPLS[0];
+            const cp = window.__certState.pos;
             const title = txtInps[0]?.value || 'CERTIFICATE OF ACHIEVEMENT';
             const rec = txtInps[1]?.value || 'Jane Doe';
             const reason = txtInps[2]?.value || 'in recognition of outstanding effort and dedication';
             const dt = txtInps[3]?.value || '20 November 2026';
             const sig = txtInps[4]?.value || 'SIGNATURE';
-            svgInner = `<rect x="12" y="12" width="${W - 24}" height="${H - 24}" fill="none" stroke="#1e3a8a" stroke-width="1.2"/><rect x="15" y="15" width="${W - 30}" height="${H - 30}" fill="none" stroke="#d97706" stroke-width="0.45"/>
-              <text x="${W / 2}" y="52" font-size="9" font-weight="700" text-anchor="middle" fill="#0f172a">${escapeHtml(title)}</text>
-              <text x="${W / 2}" y="74" font-size="3.8" text-anchor="middle" fill="#64748b">Proudly presented to</text>
-              <text x="${W / 2}" y="104" font-size="13" font-weight="700" text-anchor="middle" fill="#1e3a8a">${escapeHtml(rec)}</text>
-              <text x="${W / 2}" y="126" font-size="4.2" text-anchor="middle" fill="#334155">${escapeHtml(reason)}</text>
-              <text x="${W * 0.28}" y="${H - 28}" font-size="3.5" text-anchor="middle" fill="#0f172a">${escapeHtml(dt)}</text>
-              <text x="${W * 0.72}" y="${H - 22}" font-size="3" text-anchor="middle" fill="#64748b">${escapeHtml(sig)}</text>`;
+            svgInner = `<rect width="${W}" height="${H}" fill="${ct.bg}"/>
+              <rect x="12" y="12" width="${W - 24}" height="${H - 24}" fill="none" stroke="${ct.b1}" stroke-width="1.4"/>
+              <rect x="15" y="15" width="${W - 30}" height="${H - 30}" fill="none" stroke="${ct.b2}" stroke-width="0.55"/>
+              <circle cx="${W / 2}" cy="${H * 0.82}" r="9" fill="${ct.accent}22" stroke="${ct.accent}" stroke-width="0.8"/>
+              <text data-drag-key="title" x="${(W * cp.title[0]).toFixed(1)}" y="${(H * cp.title[1]).toFixed(1)}" font-size="9" font-weight="700" text-anchor="middle" fill="${ct.title}" style="cursor:move">${escapeHtml(title)}</text>
+              <text x="${(W * cp.title[0]).toFixed(1)}" y="${(H * cp.title[1] + 18).toFixed(1)}" font-size="3.8" text-anchor="middle" fill="${ct.title}99">Proudly presented to</text>
+              <text data-drag-key="rec" x="${(W * cp.rec[0]).toFixed(1)}" y="${(H * cp.rec[1]).toFixed(1)}" font-size="13" font-weight="700" text-anchor="middle" fill="${ct.nameCol}" style="cursor:move">${escapeHtml(rec)}</text>
+              <text data-drag-key="reason" x="${(W * cp.reason[0]).toFixed(1)}" y="${(H * cp.reason[1]).toFixed(1)}" font-size="4.2" text-anchor="middle" fill="${ct.title}cc" style="cursor:move">${escapeHtml(reason)}</text>
+              <text data-drag-key="dt" x="${(W * cp.dt[0]).toFixed(1)}" y="${(H * cp.dt[1]).toFixed(1)}" font-size="3.5" text-anchor="middle" fill="${ct.title}" style="cursor:move">${escapeHtml(dt)}</text>
+              <text data-drag-key="sig" x="${(W * cp.sig[0]).toFixed(1)}" y="${(H * cp.sig[1]).toFixed(1)}" font-size="3" text-anchor="middle" fill="${ct.title}99" style="cursor:move">${escapeHtml(sig)}</text>`;
+            setTimeout(() => {
+              const svg = previewHost.querySelector('#hivly-printable-svg');
+              if (!svg || svg.dataset.certDragBound) return;
+              svg.dataset.certDragBound = '1';
+              svg.style.touchAction = 'none';
+              let dragKey = null;
+              svg.addEventListener('pointerdown', (e) => {
+                const target = e.target.closest('[data-drag-key]');
+                if (!target) return;
+                dragKey = target.getAttribute('data-drag-key');
+                try { svg.setPointerCapture(e.pointerId); } catch {}
+              });
+              svg.addEventListener('pointermove', (e) => {
+                if (!dragKey || !window.__certState?.pos[dragKey]) return;
+                const r = svg.getBoundingClientRect();
+                const nx = Math.max(0.1, Math.min(0.9, (e.clientX - r.left) / Math.max(1, r.width)));
+                const ny = Math.max(0.1, Math.min(0.92, (e.clientY - r.top) / Math.max(1, r.height)));
+                window.__certState.pos[dragKey] = [nx, ny];
+                const el = svg.querySelector(`[data-drag-key="${dragKey}"]`);
+                if (el) { el.setAttribute('x', (W * nx).toFixed(1)); el.setAttribute('y', (H * ny).toFixed(1)); }
+              });
+              const endCert = () => { dragKey = null; };
+              svg.addEventListener('pointerup', endCert);
+              svg.addEventListener('pointercancel', endCert);
+            }, 0);
           } else if (path.includes('dot-grid')) {
             const step = Math.max(3, spacing || 5);
             for (let y = 12; y <= H - 12; y += step) {

@@ -77,6 +77,81 @@
     let currentTime = 0;
     let playStartCtxTime = 0;
     let animFrameId = null;
+    let lyricPos = { x: 0.5, y: 0.5 };
+    let lyricLowerPos = { x: 0.5, y: 0.82 };
+    let lyricColor = '#ffffff';
+    let lyricStroke = '#000000';
+    let isDraggingLyric = false;
+
+    const LVR_TPLS = [
+      { name: 'Classic White', fill: '#ffffff', stroke: '#000000', mode: 'flash' },
+      { name: 'Honeycomb Gold', fill: '#fbbb1f', stroke: '#120f08', mode: 'flash' },
+      { name: 'Neon Cyan', fill: '#22d3ee', stroke: '#083344', mode: 'flash' },
+      { name: 'Cutout Mask', fill: '#ffffff', stroke: '#ffffff', mode: 'cutout' },
+      { name: 'Subtitle Pill', fill: '#ffffff', stroke: '#000000', mode: 'subtitle' },
+      { name: 'Sunset Coral', fill: '#fb7185', stroke: '#4c0519', mode: 'flash' },
+      { name: 'Mint Glow', fill: '#34d399', stroke: '#022c22', mode: 'flash' },
+      { name: 'Electric Blue', fill: '#60a5fa', stroke: '#0f172a', mode: 'flash' },
+      { name: 'Violet Pop', fill: '#c084fc', stroke: '#2e1065', mode: 'flash' },
+      { name: 'Cinema Amber', fill: '#fde047', stroke: '#000000', mode: 'subtitle' },
+      { name: 'Crimson Bold', fill: '#f87171', stroke: '#450a0a', mode: 'flash' },
+      { name: 'Lime Energy', fill: '#a3e635', stroke: '#14532d', mode: 'flash' },
+      { name: 'Warm Cream', fill: '#fef3c7', stroke: '#451a03', mode: 'subtitle' },
+      { name: 'Sky Ice', fill: '#bae6fd', stroke: '#0c4a6e', mode: 'flash' },
+      { name: 'Rose Pink', fill: '#f472b6', stroke: '#500724', mode: 'flash' },
+      { name: 'Minimal Mono', fill: '#e2e8f0', stroke: '#0f172a', mode: 'subtitle' }
+    ];
+
+    if (fontFamilySelect && !area.querySelector('#lvr-tpl-grid')) {
+      const wrap = document.createElement('div');
+      wrap.id = 'lvr-tpl-grid';
+      wrap.className = 'mt-3 space-y-1.5';
+      wrap.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Lyric Templates (${LVR_TPLS.length})</span>
+          <span class="text-[10px] text-[var(--muted)]">Drag lyric text on video preview</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          ${LVR_TPLS.map((t, i) => `<button type="button" class="lvr-tpl-btn rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-[10px] font-bold truncate cursor-pointer" data-idx="${i}" style="color:${t.fill};background:${t.stroke}">${t.name}</button>`).join('')}
+        </div>
+      `;
+      fontFamilySelect.parentElement?.parentElement?.after(wrap);
+      wrap.querySelectorAll('.lvr-tpl-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = LVR_TPLS[Number(btn.dataset.idx)];
+          if (!t) return;
+          lyricColor = t.fill;
+          lyricStroke = t.stroke;
+          if (textModeSelect) textModeSelect.value = t.mode;
+          render(currentTime);
+        });
+      });
+    }
+
+    canvas.style.touchAction = 'none';
+    canvas.style.cursor = 'move';
+    canvas.addEventListener('pointerdown', (e) => {
+      isDraggingLyric = true;
+      const r = canvas.getBoundingClientRect();
+      const nx = Math.max(0.1, Math.min(0.9, (e.clientX - r.left) / Math.max(1, r.width)));
+      const ny = Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / Math.max(1, r.height)));
+      if ((textModeSelect?.value || 'flash') === 'subtitle') lyricLowerPos = { x: nx, y: ny };
+      else lyricPos = { x: nx, y: ny };
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      render(currentTime);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDraggingLyric) return;
+      const r = canvas.getBoundingClientRect();
+      const nx = Math.max(0.1, Math.min(0.9, (e.clientX - r.left) / Math.max(1, r.width)));
+      const ny = Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / Math.max(1, r.height)));
+      if ((textModeSelect?.value || 'flash') === 'subtitle') lyricLowerPos = { x: nx, y: ny };
+      else lyricPos = { x: nx, y: ny };
+      render(currentTime);
+    });
+    const endLvrDrag = () => { isDraggingLyric = false; };
+    canvas.addEventListener('pointerup', endLvrDrag);
+    canvas.addEventListener('pointercancel', endLvrDrag);
 
     // Canvas resolution presets
     function updateCanvasResolution() {
@@ -466,7 +541,7 @@
         mCtx.textAlign = 'center';
         mCtx.textBaseline = 'middle';
         mCtx.fillStyle = '#ffffff';
-        mCtx.fillText(text, W / 2, H / 2);
+        mCtx.fillText(text, W * lyricPos.x, H * lyricPos.y);
 
         // Clear main canvas to black and draw masked text
         ctx.fillStyle = '#000000';
@@ -479,7 +554,7 @@
         ctx.font = `900 ${fontSize}px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.strokeText(text, W / 2, H / 2);
+        ctx.strokeText(text, W * lyricPos.x, H * lyricPos.y);
 
       // MODE 2: ✨ KINETIC WORD FLASH (OVERLAY ON BEAT)
       } else if (textMode === 'flash') {
@@ -488,7 +563,7 @@
         const scale = wordAge < 0.15 ? (1.25 - (wordAge / 0.15) * 0.25) : 1.0;
 
         ctx.save();
-        ctx.translate(W / 2, H / 2);
+        ctx.translate(W * lyricPos.x, H * lyricPos.y);
         ctx.scale(scale, scale);
 
         ctx.font = `900 ${fontSize}px ${fontFamily}`;
@@ -502,12 +577,12 @@
         ctx.shadowOffsetY = 6;
 
         // Outline
-        ctx.strokeStyle = '#000000';
+        ctx.strokeStyle = lyricStroke;
         ctx.lineWidth = 10;
         ctx.strokeText(text, 0, 0);
 
-        // White fill
-        ctx.fillStyle = '#ffffff';
+        // Fill
+        ctx.fillStyle = lyricColor;
         ctx.fillText(text, 0, 0);
 
         ctx.restore();
@@ -524,8 +599,8 @@
         const padY = 16;
         const boxW = textMetrics.width + padX * 2;
         const boxH = Math.round(fontSize * 0.55) + padY * 2;
-        const boxX = (W - boxW) / 2;
-        const boxY = H * 0.82 - boxH / 2;
+        const boxX = W * lyricLowerPos.x - boxW / 2;
+        const boxY = H * lyricLowerPos.y - boxH / 2;
 
         // Semi-transparent pill backdrop
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
@@ -537,8 +612,8 @@
         }
         ctx.fill();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(text, W / 2, H * 0.82);
+        ctx.fillStyle = lyricColor;
+        ctx.fillText(text, W * lyricLowerPos.x, H * lyricLowerPos.y);
         ctx.restore();
       }
     }

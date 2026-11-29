@@ -599,71 +599,130 @@
     // SPECIAL TOOL 4: IMAGE TO PDF (/image/image-to-pdf/)
     // ----------------------------------------------------------------
     if (toolType === 'to-pdf') {
-      container.innerHTML = `
-        <div class="space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
-            <div>
-              <h3 class="font-bold text-base text-[var(--ink)]">${loadedImages.length} Image${loadedImages.length > 1 ? 's' : ''} Ready for PDF</h3>
-              <p class="text-xs text-[var(--muted)]">Combine images into a clean PDF document</p>
-            </div>
-            <button id="img-pdf-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5">
-              Convert & Download PDF
-            </button>
-          </div>
+      const formatSz = (b) => {
+        const mb = (Number(b) || 0) / (1024 * 1024);
+        return mb >= 0.1 ? `${mb.toFixed(2)} MB` : `${((Number(b) || 0) / 1024).toFixed(1)} KB`;
+      };
+      let dragSrcIdx = null;
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
-            ${loadedImages.map((item, idx) => `
-              <div class="p-2 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center space-y-1">
-                <img src="${item.img.src}" class="w-full aspect-square object-cover rounded-lg">
-                <span class="text-[10px] font-mono text-[var(--muted)] block truncate">Page ${idx + 1}</span>
+      const renderPdfGrid = () => {
+        container.innerHTML = `
+          <div class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
+              <div>
+                <h3 class="font-bold text-base text-[var(--ink)]">${loadedImages.length} Image${loadedImages.length > 1 ? 's' : ''} Ready for PDF</h3>
+                <p class="text-xs text-[var(--muted)]">Drag images to arrange order (1, 2, 3...) or use ⤒ / ← / →</p>
               </div>
-            `).join('')}
+              <button id="img-pdf-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5 cursor-pointer">
+                Convert & Download PDF
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="img-pdf-grid">
+              ${loadedImages.map((item, idx) => `
+                <div draggable="true" data-idx="${idx}" class="img-pdf-card p-2.5 rounded-xl border border-[var(--rule)] bg-[var(--card)] text-center space-y-2 cursor-grab active:cursor-grabbing hover:border-[var(--accent)] transition">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] font-mono">${idx + 1}</span>
+                    <span class="text-[10px] font-mono text-[var(--muted)]">${formatSz(item.file?.size)}</span>
+                  </div>
+                  <img src="${item.img.src}" class="w-full aspect-square object-cover rounded-lg pointer-events-none">
+                  <div class="flex items-center justify-center gap-1 pt-1">
+                    ${idx > 0 ? `<button type="button" data-act="first" data-idx="${idx}" class="px-1.5 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[10px] font-semibold hover:border-[var(--accent)] cursor-pointer" title="Move to First">⤒</button>` : ''}
+                    ${idx > 0 ? `<button type="button" data-act="prev" data-idx="${idx}" class="px-1.5 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[10px] font-bold hover:border-[var(--accent)] cursor-pointer" title="Move Left">←</button>` : ''}
+                    ${idx < loadedImages.length - 1 ? `<button type="button" data-act="next" data-idx="${idx}" class="px-1.5 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[10px] font-bold hover:border-[var(--accent)] cursor-pointer" title="Move Right">→</button>` : ''}
+                    ${loadedImages.length > 1 ? `<button type="button" data-act="remove" data-idx="${idx}" class="px-1.5 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[10px] font-bold text-red-500 hover:border-red-500 cursor-pointer" title="Remove">✕</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
-        </div>
-      `;
+        `;
 
-      document.getElementById('img-pdf-btn').onclick = async () => {
-        const btn = document.getElementById('img-pdf-btn');
-        btn.disabled = true;
-        btn.textContent = 'Generating PDF document...';
-        try {
-          const PDFLib = await loadPdfLib();
-          const doc = await PDFLib.PDFDocument.create();
+        container.querySelectorAll('.img-pdf-card').forEach((card) => {
+          card.addEventListener('dragstart', (e) => {
+            dragSrcIdx = Number(card.dataset.idx);
+            card.style.opacity = '0.5';
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+          });
+          card.addEventListener('dragend', () => { card.style.opacity = '1'; });
+          card.addEventListener('dragover', (e) => { e.preventDefault(); card.style.borderColor = 'var(--accent)'; });
+          card.addEventListener('dragleave', () => { card.style.borderColor = ''; });
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.style.borderColor = '';
+            const targetIdx = Number(card.dataset.idx);
+            if (dragSrcIdx === null || dragSrcIdx === targetIdx) return;
+            const [moved] = loadedImages.splice(dragSrcIdx, 1);
+            loadedImages.splice(targetIdx, 0, moved);
+            dragSrcIdx = null;
+            renderPdfGrid();
+          });
+        });
 
-          for (const item of loadedImages) {
-            const { file, img } = item;
-            let embedded;
-            if (file.type === 'image/png') {
-              embedded = await doc.embedPng(await file.arrayBuffer());
-            } else if (file.type === 'image/jpeg') {
-              embedded = await doc.embedJpg(await file.arrayBuffer());
-            } else {
-              const cv = document.createElement('canvas');
-              cv.width = img.naturalWidth || img.width || 800;
-              cv.height = img.naturalHeight || img.height || 600;
-              cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-              const pngBlob = await new Promise(r => cv.toBlob(r, 'image/png'));
-              embedded = await doc.embedPng(await pngBlob.arrayBuffer());
+        container.querySelectorAll('#img-pdf-grid button[data-act]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.dataset.idx);
+            const act = btn.dataset.act;
+            if (act === 'first' && idx > 0) {
+              const [m] = loadedImages.splice(idx, 1);
+              loadedImages.unshift(m);
+            } else if (act === 'prev' && idx > 0) {
+              [loadedImages[idx - 1], loadedImages[idx]] = [loadedImages[idx], loadedImages[idx - 1]];
+            } else if (act === 'next' && idx < loadedImages.length - 1) {
+              [loadedImages[idx], loadedImages[idx + 1]] = [loadedImages[idx + 1], loadedImages[idx]];
+            } else if (act === 'remove' && loadedImages.length > 1) {
+              loadedImages.splice(idx, 1);
+            }
+            renderPdfGrid();
+          });
+        });
+
+        document.getElementById('img-pdf-btn').onclick = async () => {
+          const btn = document.getElementById('img-pdf-btn');
+          btn.disabled = true;
+          btn.textContent = 'Generating PDF document...';
+          try {
+            const PDFLib = await loadPdfLib();
+            const doc = await PDFLib.PDFDocument.create();
+
+            for (const item of loadedImages) {
+              const { file, img } = item;
+              let embedded;
+              if (file.type === 'image/png') {
+                embedded = await doc.embedPng(await file.arrayBuffer());
+              } else if (file.type === 'image/jpeg') {
+                embedded = await doc.embedJpg(await file.arrayBuffer());
+              } else {
+                const cv = document.createElement('canvas');
+                cv.width = img.naturalWidth || img.width || 800;
+                cv.height = img.naturalHeight || img.height || 600;
+                cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                const pngBlob = await new Promise(r => cv.toBlob(r, 'image/png'));
+                embedded = await doc.embedPng(await pngBlob.arrayBuffer());
+              }
+
+              const page = doc.addPage([embedded.width, embedded.height]);
+              page.drawImage(embedded, {
+                x: 0,
+                y: 0,
+                width: embedded.width,
+                height: embedded.height
+              });
             }
 
-            const page = doc.addPage([embedded.width, embedded.height]);
-            page.drawImage(embedded, {
-              x: 0,
-              y: 0,
-              width: embedded.width,
-              height: embedded.height
-            });
+            const pdfBytes = await doc.save();
+            downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'converted-images.pdf');
+            btn.textContent = '✓ PDF Downloaded!';
+            setTimeout(() => { btn.textContent = 'Convert & Download PDF'; btn.disabled = false; }, 2000);
+          } catch (e) {
+            alert('Error generating PDF: ' + e.message);
+            btn.disabled = false;
           }
-
-          const pdfBytes = await doc.save();
-          downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'converted-images.pdf');
-          btn.textContent = '✓ PDF Downloaded!';
-          setTimeout(() => { btn.textContent = 'Convert & Download PDF'; btn.disabled = false; }, 2000);
-        } catch (e) {
-          alert('Error generating PDF: ' + e.message);
-          btn.disabled = false;
-        }
+        };
       };
+
+      renderPdfGrid();
       return;
     }
 

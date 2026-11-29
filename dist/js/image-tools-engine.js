@@ -407,7 +407,8 @@
       path.includes('animated-webp-maker') ||
       path.includes('gif-maker') ||
       path.includes('measure-in-photo') ||
-      path.includes('image-to-text');
+      path.includes('image-to-text') ||
+      path.includes('watermark-finder');
 
     if (isNonUpload) add('non-upload');
     if (isEditStudio) add('studios-edit');
@@ -469,7 +470,8 @@
       'setupAsciiArtStudio',
       'setupRemoveBgStudio',
       'setupAnimatedMakerStudio',
-      'setupPhotoMeasureAndOcrTools'
+      'setupPhotoMeasureAndOcrTools',
+      'setupWatermarkFinderStudio'
     ];
 
     for (const sName of studioNames) {

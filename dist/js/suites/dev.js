@@ -324,7 +324,7 @@
             const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
             mode = 'encode';
             syncModeUI();
-            if (leftTa) leftTa.value = `[File: ${f.name} (${f.size} bytes)]`;
+            if (leftTa) { const mb = f.size / (1024 * 1024); leftTa.value = `[File: ${f.name} (${mb >= 0.1 ? mb.toFixed(2) + ' MB' : (f.size / 1024).toFixed(1) + ' KB'})]`; }
             if (rightTa) rightTa.value = urlSafeCb?.checked ? b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : b64;
           };
           r.readAsDataURL(f);

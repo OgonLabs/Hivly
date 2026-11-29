@@ -130,10 +130,63 @@
       const text = value || 'https://hivly.live';
       const size = opts.size || 240;
       const fg = opts.fg || '#0f172a';
+      const fg2 = opts.fg2 || fg;
       const bg = opts.bg || '#ffffff';
+      const style = opts.style || 'square';
       const level = opts.level || 'M';
       const QRious = await ensureQRious();
-      if (QRious) {
+
+      if (QRious && (style === 'rounded' || style === 'dots' || fg2 !== fg)) {
+        const tmp = document.createElement('canvas');
+        const qr = new QRious({ element: tmp, value: text, size: 210, foreground: '#000000', background: '#ffffff', level, padding: 0 });
+        const rawCtx = tmp.getContext('2d');
+        // Detect module count from QRious internal or pixel grid
+        let modCount = 21;
+        if (qr && qr._oQRCode && qr._oQRCode.moduleCount) {
+          modCount = qr._oQRCode.moduleCount;
+        }
+        const cell = tmp.width / modCount;
+        const imgD = rawCtx.getImageData(0, 0, tmp.width, tmp.height).data;
+        const isDark = (r, c) => {
+          const px = Math.min(tmp.width - 1, Math.floor((c + 0.5) * cell));
+          const py = Math.min(tmp.height - 1, Math.floor((r + 0.5) * cell));
+          return imgD[(py * tmp.width + px) * 4] < 128;
+        };
+
+        canvas.width = size;
+        canvas.height = size;
+        const c = canvas.getContext('2d');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, size, size);
+
+        const pad = Math.round(size * 0.06);
+        const drawSize = size - pad * 2;
+        const mSize = drawSize / modCount;
+        const grad = c.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, fg);
+        grad.addColorStop(1, fg2);
+        c.fillStyle = grad;
+
+        for (let r = 0; r < modCount; r++) {
+          for (let col = 0; col < modCount; col++) {
+            if (!isDark(r, col)) continue;
+            const x = pad + col * mSize;
+            const y = pad + r * mSize;
+            const inFinder = (r < 7 && col < 7) || (r < 7 && col >= modCount - 7) || (r >= modCount - 7 && col < 7);
+            if (style === 'dots' && !inFinder) {
+              c.beginPath();
+              c.arc(x + mSize / 2, y + mSize / 2, mSize * 0.42, 0, Math.PI * 2);
+              c.fill();
+            } else if (style === 'rounded' || inFinder) {
+              c.beginPath();
+              c.roundRect(x + mSize * 0.05, y + mSize * 0.05, mSize * 0.9, mSize * 0.9, mSize * 0.32);
+              c.fill();
+            } else {
+              c.fillRect(x, y, Math.ceil(mSize), Math.ceil(mSize));
+            }
+          }
+        }
+      } else if (QRious) {
         new QRious({ element: canvas, value: text, size, foreground: fg, background: bg, level });
       } else {
         canvas.width = size; canvas.height = size;
@@ -149,8 +202,8 @@
       if (opts.logoText) {
         const c = canvas.getContext('2d');
         const b = Math.round(size * 0.22), x = (size - b) / 2, y = (size - b) / 2;
-        c.fillStyle = '#ffffff'; c.fillRect(x - 3, y - 3, b + 6, b + 6);
-        c.fillStyle = fg; c.fillRect(x, y, b, b);
+        c.fillStyle = bg; c.beginPath(); c.roundRect(x - 4, y - 4, b + 8, b + 8, 8); c.fill();
+        c.fillStyle = fg; c.beginPath(); c.roundRect(x, y, b, b, 6); c.fill();
         c.fillStyle = '#ffffff'; c.font = `bold ${Math.round(b * 0.45)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(opts.logoText.slice(0, 3).toUpperCase(), size / 2, size / 2);
       }
@@ -314,10 +367,38 @@
       <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 grid gap-6 md:grid-cols-[1fr_auto] items-center">
         <div class="space-y-4">
           ${fieldsHtml}
-          <div class="grid grid-cols-3 gap-3 pt-2">
-            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Foreground</label><input id="uqr-fg" type="color" value="#0f172a" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Color 1</label><input id="uqr-fg" type="color" value="#0f172a" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Gradient 2</label><input id="uqr-fg2" type="color" value="#0f172a" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
             <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Background</label><input id="uqr-bg" type="color" value="#ffffff" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Dot Style</label><select id="uqr-style" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold"><option value="square">Square</option><option value="rounded">Rounded (Telegram)</option><option value="dots">Circle Dots</option></select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
             <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">${p.includes('logo') ? 'Center Badge' : 'Error Level'}</label>${p.includes('logo') ? '<input id="uqr-logo" type="text" maxlength="3" value="HV" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-bold">' : '<select id="uqr-ecc" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold"><option value="M">Medium (15%)</option><option value="H">High (30%)</option><option value="L">Low (7%)</option></select>'}</div>
+            <div class="flex items-end"><span class="text-[11px] text-[var(--muted)]">Pick a Telegram-style colorful template below</span></div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Colorful QR Templates (16)</span>
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5" id="uqr-tpl-grid">
+              ${[
+                ['Telegram', '#0088cc', '#38bdf8', '#ffffff', 'rounded'],
+                ['Classic', '#0f172a', '#0f172a', '#ffffff', 'square'],
+                ['Sunset', '#ea580c', '#db2777', '#ffffff', 'dots'],
+                ['Honeycomb', '#d97706', '#f59e0b', '#120f08', 'rounded'],
+                ['Neon Cyber', '#22d3ee', '#a855f7', '#020617', 'dots'],
+                ['Emerald', '#059669', '#0d9488', '#ffffff', 'rounded'],
+                ['Royal', '#4f46e5', '#9333ea', '#ffffff', 'dots'],
+                ['Crimson', '#dc2626', '#f97316', '#ffffff', 'rounded'],
+                ['Ocean', '#0284c7', '#1d4ed8', '#f0f9ff', 'dots'],
+                ['Rose Gold', '#be123c', '#fb7185', '#fff1f2', 'rounded'],
+                ['Mint Dark', '#34d399', '#22d3ee', '#064e3b', 'dots'],
+                ['Forest', '#166534', '#65a30d', '#f7fee7', 'rounded'],
+                ['Lavender', '#7c3aed', '#ec4899', '#faf5ff', 'dots'],
+                ['Amber', '#b45309', '#f59e0b', '#fffbeb', 'rounded'],
+                ['Slate', '#334155', '#0f172a', '#f8fafc', 'square'],
+                ['Invert', '#ffffff', '#e2e8f0', '#09090b', 'rounded']
+              ].map(([name, fg, fg2, bg, st]) => `<button type="button" class="uqr-tpl-btn rounded-lg border border-[var(--rule)] px-1.5 py-1 text-[10px] font-bold truncate cursor-pointer" data-fg="${fg}" data-fg2="${fg2}" data-bg="${bg}" data-style="${st}" style="background:linear-gradient(135deg,${fg},${fg2});color:#ffffff">${name}</button>`).join('')}
+            </div>
           </div>
           <div class="text-xs font-mono text-[var(--muted)] break-all" id="uqr-payload-preview"></div>
         </div>
@@ -346,11 +427,26 @@
       drawRealQR(canvas, payload, {
         size: 220,
         fg: area.querySelector('#uqr-fg')?.value || '#0f172a',
+        fg2: area.querySelector('#uqr-fg2')?.value || area.querySelector('#uqr-fg')?.value || '#0f172a',
         bg: area.querySelector('#uqr-bg')?.value || '#ffffff',
+        style: area.querySelector('#uqr-style')?.value || 'square',
         level: p.includes('logo') ? 'H' : (area.querySelector('#uqr-ecc')?.value || 'M'),
         logoText: area.querySelector('#uqr-logo')?.value || ''
       });
     };
+    area.querySelectorAll('.uqr-tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fgInp = area.querySelector('#uqr-fg');
+        const fg2Inp = area.querySelector('#uqr-fg2');
+        const bgInp = area.querySelector('#uqr-bg');
+        const stSel = area.querySelector('#uqr-style');
+        if (fgInp) fgInp.value = btn.dataset.fg;
+        if (fg2Inp) fg2Inp.value = btn.dataset.fg2 || btn.dataset.fg;
+        if (bgInp) bgInp.value = btn.dataset.bg;
+        if (stSel && btn.dataset.style) stSel.value = btn.dataset.style;
+        updateQr();
+      });
+    });
     area.querySelectorAll('input, select').forEach(el => { el.addEventListener('input', updateQr); el.addEventListener('change', updateQr); });
     area.querySelector('#uqr-dl-btn').onclick = () => { const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'hivly-qrcode.png'; a.click(); };
     updateQr();

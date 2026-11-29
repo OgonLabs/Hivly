@@ -35,7 +35,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Image",
     "keywords": "photo jpg png webp compress resize crop convert background upscale",
-    "tools": 41,
+    "tools": 42,
     "href": "/image/"
   },
   {
@@ -6254,6 +6254,13 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Developer & network",
     "url": "/dev/env-to-json/",
     "kw": "env to json dotenv converter environment variables"
+  },
+  {
+    "t": "tool",
+    "label": "Watermark Finder",
+    "sub": "Image tools",
+    "url": "/image/watermark-finder/",
+    "kw": "watermark finder detect hidden invisible steganography c2pa metadata inspector"
   },
   {
     "t": "tool",

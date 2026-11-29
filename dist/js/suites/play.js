@@ -1233,7 +1233,55 @@
         const cx = canvas.getContext('2d');
 
         let userImg = null;
-        let selectedTemplate = 'white'; // 'white', 'black', 'sky', 'sunset'
+        let selectedTemplate = 'white';
+        let topPos = { x: 0.5, y: 0.05 };
+        let botPos = { x: 0.5, y: 0.95 };
+        let dragTarget = null;
+        let dragOff = { x: 0, y: 0 };
+
+        const MEME_TEMPLATES = [
+          { id: 'white', name: 'Classic White', bg: '#f8fafc', bg2: '#e2e8f0', text: '#ffffff' },
+          { id: 'black', name: 'Dark Studio', bg: '#18181b', bg2: '#09090b', text: '#ffffff' },
+          { id: 'sky', name: 'Sky Blue', bg: '#0284c7', bg2: '#0369a1', text: '#ffffff' },
+          { id: 'sunset', name: 'Sunset', bg: '#ea580c', bg2: '#be123c', text: '#ffffff' },
+          { id: 'honeycomb', name: 'Honeycomb', bg: '#120f08', bg2: '#78350f', text: '#fbbb1f' },
+          { id: 'cyber', name: 'Neon Cyber', bg: '#020617', bg2: '#3b0764', text: '#22d3ee' },
+          { id: 'mint', name: 'Mint Pop', bg: '#065f46', bg2: '#0d9488', text: '#ecfdf5' },
+          { id: 'vapor', name: 'Retro Vapor', bg: '#4c1d95', bg2: '#db2777', text: '#fde047' },
+          { id: 'crimson', name: 'Crimson', bg: '#7f1d1d', bg2: '#450a0a', text: '#ffffff' },
+          { id: 'ocean', name: 'Deep Ocean', bg: '#0c4a6e', bg2: '#1e3a8a', text: '#ffffff' },
+          { id: 'forest', name: 'Forest', bg: '#14532d', bg2: '#052e16', text: '#fef08a' },
+          { id: 'gold', name: 'Gold Pop', bg: '#f59e0b', bg2: '#b45309', text: '#ffffff' },
+          { id: 'coral', name: 'Coral', bg: '#be123c', bg2: '#fb7185', text: '#ffffff' },
+          { id: 'slate', name: 'Slate Pro', bg: '#334155', bg2: '#0f172a', text: '#f8fafc' },
+          { id: 'paper', name: 'Warm Paper', bg: '#fef3c7', bg2: '#fde68a', text: '#ffffff' },
+          { id: 'emerald', name: 'Emerald', bg: '#10b981', bg2: '#047857', text: '#ffffff' }
+        ];
+
+        if (!island.querySelector('#meme-extra-templates')) {
+          const tWrap = document.createElement('div');
+          tWrap.id = 'meme-extra-templates';
+          tWrap.className = 'mt-3 rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 space-y-2 w-full';
+          tWrap.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Meme Templates (${MEME_TEMPLATES.length})</span>
+              <span class="text-[11px] text-[var(--muted)]">Drag top or bottom text on canvas</span>
+            </div>
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+              ${MEME_TEMPLATES.map((t) => `<button type="button" class="meme-ext-tpl rounded-lg border border-[var(--rule)] px-2 py-1 text-[10px] font-bold truncate cursor-pointer" data-tpl="${t.id}" style="background:linear-gradient(135deg,${t.bg},${t.bg2});color:${t.id==='white'||t.id==='paper'?'#0f172a':'#ffffff'}">${t.name}</button>`).join('')}
+            </div>
+          `;
+          previewArea.parentElement?.appendChild(tWrap);
+          tWrap.querySelectorAll('.meme-ext-tpl').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selectedTemplate = btn.dataset.tpl;
+              userImg = null;
+              canvas.width = 800;
+              canvas.height = 600;
+              renderMeme();
+            });
+          });
+        }
 
         const renderMeme = () => {
           const W = canvas.width, H = canvas.height;
@@ -1242,25 +1290,12 @@
           if (userImg && userImg.width) {
             cx.drawImage(userImg, 0, 0, W, H);
           } else {
-            if (selectedTemplate === 'black') {
-              cx.fillStyle = '#18181b';
-              cx.fillRect(0, 0, W, H);
-            } else if (selectedTemplate === 'sky') {
-              const g = cx.createLinearGradient(0, 0, W, H);
-              g.addColorStop(0, '#0284c7');
-              g.addColorStop(1, '#0369a1');
-              cx.fillStyle = g;
-              cx.fillRect(0, 0, W, H);
-            } else if (selectedTemplate === 'sunset') {
-              const g = cx.createLinearGradient(0, 0, W, H);
-              g.addColorStop(0, '#ea580c');
-              g.addColorStop(1, '#be123c');
-              cx.fillStyle = g;
-              cx.fillRect(0, 0, W, H);
-            } else {
-              cx.fillStyle = '#f8fafc';
-              cx.fillRect(0, 0, W, H);
-            }
+            const tpl = MEME_TEMPLATES.find((t) => t.id === selectedTemplate) || MEME_TEMPLATES[0];
+            const g = cx.createLinearGradient(0, 0, W, H);
+            g.addColorStop(0, tpl.bg);
+            g.addColorStop(1, tpl.bg2);
+            cx.fillStyle = g;
+            cx.fillRect(0, 0, W, H);
           }
 
           const rawTop = topInp?.value || '';
@@ -1282,7 +1317,7 @@
           cx.miterLimit = 2;
           cx.font = `900 ${fontSize}px Impact, "Arial Black", sans-serif`;
 
-          const drawTextLines = (txt, yPos, baseline) => {
+          const drawTextLines = (txt, xPos, yPos, baseline) => {
             if (!txt) return;
             cx.textBaseline = baseline;
             const words = txt.split(' ');
@@ -1303,23 +1338,49 @@
             if (baseline === 'top') {
               lines.forEach((ln, idx) => {
                 const y = yPos + idx * lh;
-                if (isOutline) cx.strokeText(ln, W / 2, y);
-                cx.fillText(ln, W / 2, y);
+                if (isOutline) cx.strokeText(ln, xPos, y);
+                cx.fillText(ln, xPos, y);
               });
             } else {
               lines.slice().reverse().forEach((ln, idx) => {
                 const y = yPos - idx * lh;
-                if (isOutline) cx.strokeText(ln, W / 2, y);
-                cx.fillText(ln, W / 2, y);
+                if (isOutline) cx.strokeText(ln, xPos, y);
+                cx.fillText(ln, xPos, y);
               });
             }
           };
 
-          drawTextLines(topText || (userImg ? '' : 'TOP TEXT'), 24, 'top');
-          drawTextLines(botText || (userImg ? '' : 'BOTTOM TEXT'), H - 24, 'bottom');
+          drawTextLines(topText || (userImg ? '' : 'TOP TEXT'), topPos.x * W, topPos.y * H, 'top');
+          drawTextLines(botText || (userImg ? '' : 'BOTTOM TEXT'), botPos.x * W, botPos.y * H, 'bottom');
 
           if (dlBtn) dlBtn.disabled = false;
         };
+
+        canvas.style.touchAction = 'none';
+        canvas.style.cursor = 'move';
+        canvas.addEventListener('pointerdown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+          const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+          const dTop = Math.hypot(nx - topPos.x, ny - topPos.y);
+          const dBot = Math.hypot(nx - botPos.x, ny - botPos.y);
+          dragTarget = dTop <= dBot ? 'top' : 'bot';
+          const ref = dragTarget === 'top' ? topPos : botPos;
+          dragOff = { x: nx - ref.x, y: ny - ref.y };
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!dragTarget) return;
+          const rect = canvas.getBoundingClientRect();
+          const nx = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / Math.max(1, rect.width) - dragOff.x));
+          const ny = Math.max(0.05, Math.min(0.96, (e.clientY - rect.top) / Math.max(1, rect.height) - dragOff.y));
+          if (dragTarget === 'top') topPos = { x: nx, y: ny };
+          else botPos = { x: nx, y: ny };
+          renderMeme();
+        });
+        const endMemeDrag = () => { dragTarget = null; };
+        canvas.addEventListener('pointerup', endMemeDrag);
+        canvas.addEventListener('pointercancel', endMemeDrag);
 
         const loadFile = (f) => {
           if (!f) return;

@@ -376,6 +376,8 @@
                 <span class="font-mono text-[var(--muted)]">(${formatTime(t.buffer.duration)} · ${t.buffer.sampleRate} Hz)</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-mono text-[11px] text-[var(--muted)] mr-1">${(t.file.size / (1024 * 1024)) >= 0.1 ? (t.file.size / (1024 * 1024)).toFixed(2) + ' MB' : (t.file.size / 1024).toFixed(1) + ' KB'}</span>
+                <button data-first="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-semibold" ${idx === 0 ? 'disabled' : ''} title="Move to First">⤒ First</button>
                 <button data-up="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-bold" ${idx === 0 ? 'disabled' : ''}>↑</button>
                 <button data-dn="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-bold" ${idx === tracks.length - 1 ? 'disabled' : ''}>↓</button>
                 <button data-rm="${idx}" type="button" class="rounded border border-[var(--rule)] px-2 py-1 font-bold text-rose-500">✕</button>
@@ -391,6 +393,10 @@
     const addInp = container.querySelector('#merge-add-input');
     container.querySelector('#merge-add-btn').onclick = () => addInp.click();
     addInp.onchange = () => { if (addInp.files?.length) handleMergeAudioFiles(Array.from(addInp.files), container, tracks); };
+    container.querySelectorAll('[data-first]').forEach(b => b.onclick = () => {
+      const i = parseInt(b.dataset.first, 10);
+      if (i > 0) { const [m] = tracks.splice(i, 1); tracks.unshift(m); renderMergeUI(tracks, container); }
+    });
     container.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
       const i = parseInt(b.dataset.up, 10);
       if (i > 0) { [tracks[i - 1], tracks[i]] = [tracks[i], tracks[i - 1]]; renderMergeUI(tracks, container); }

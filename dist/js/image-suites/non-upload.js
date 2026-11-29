@@ -678,11 +678,64 @@
       canvas.height = 720;
       let bgImg = null;
 
+      const YTM_TPLS = [
+        { id: 'cyber', name: 'Cyberpunk', c1: '#0f172a', c2: '#3b0764', badge: '#f59e0b', sub: '#38bdf8', txt: '#ffffff' },
+        { id: 'sunset', name: 'Sunset', c1: '#450a0a', c2: '#be123c', badge: '#fde047', sub: '#fdba74', txt: '#ffffff' },
+        { id: 'emerald', name: 'Emerald', c1: '#022c22', c2: '#065f46', badge: '#34d399', sub: '#a7f3d0', txt: '#ffffff' },
+        { id: 'dark', name: 'Midnight', c1: '#09090b', c2: '#18181b', badge: '#f59e0b', sub: '#94a3b8', txt: '#ffffff' },
+        { id: 'honeycomb', name: 'Honeycomb', c1: '#120f08', c2: '#78350f', badge: '#fbbb1f', sub: '#fde68a', txt: '#fffbeb' },
+        { id: 'neonred', name: 'Breaking Red', c1: '#18181b', c2: '#991b1b', badge: '#ef4444', sub: '#fca5a5', txt: '#ffffff' },
+        { id: 'electric', name: 'Electric Blue', c1: '#0c4a6e', c2: '#1d4ed8', badge: '#38bdf8', sub: '#bae6fd', txt: '#ffffff' },
+        { id: 'boldyellow', name: 'Creator Gold', c1: '#111827', c2: '#1f2937', badge: '#facc15', sub: '#facc15', txt: '#ffffff' },
+        { id: 'crimsonvs', name: 'VS Split', c1: '#7f1d1d', c2: '#1e3a8a', badge: '#ffffff', sub: '#fde047', txt: '#ffffff' },
+        { id: 'ocean', name: 'Deep Ocean', c1: '#082f49', c2: '#0369a1', badge: '#22d3ee', sub: '#7dd3fc', txt: '#f0f9ff' },
+        { id: 'forest', name: 'Forest', c1: '#052e16', c2: '#166534', badge: '#a3e635', sub: '#bef264', txt: '#f7fee7' },
+        { id: 'light', name: 'Clean Light', c1: '#f8fafc', c2: '#e2e8f0', badge: '#0f172a', sub: '#2563eb', txt: '#0f172a' },
+        { id: 'violet', name: 'Violet Storm', c1: '#2e1065', c2: '#6d28d9', badge: '#e879f9', sub: '#ddd6fe', txt: '#ffffff' },
+        { id: 'synth', name: 'Retro Synth', c1: '#311042', c2: '#db2777', badge: '#22d3ee', sub: '#fde047', txt: '#ffffff' },
+        { id: 'coral', name: 'Coral Pop', c1: '#881337', c2: '#f43f5e', badge: '#fff1f2', sub: '#fecdd3', txt: '#ffffff' },
+        { id: 'obsidian', name: 'Obsidian Pro', c1: '#0a0a0a', c2: '#262626', badge: '#ffffff', sub: '#d4d4d8', txt: '#fafafa' }
+      ];
+      let activeTpl = YTM_TPLS[0];
+      const ytmPos = {
+        badge: { x: 80, y: 100 },
+        title: { x: 80, y: 180 },
+        sub: { x: 80, y: 275 }
+      };
+      let ytmBoxes = {};
+      let ytmDrag = null;
+      let ytmOff = { x: 0, y: 0 };
+
+      const themeSel = document.getElementById('ytm-bg-theme');
+      if (themeSel && !document.getElementById('ytm-tpl-grid')) {
+        const wrap = document.createElement('div');
+        wrap.id = 'ytm-tpl-grid';
+        wrap.className = 'space-y-1.5';
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[var(--muted)]">Design Templates (${YTM_TPLS.length})</span>
+            <span class="text-[10px] text-[var(--muted)]">Drag badge, title, or subtitle on preview</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto">
+            ${YTM_TPLS.map((t) => `<button type="button" class="ytm-tpl-btn rounded-lg border border-[var(--rule)] px-2 py-1 text-[10px] font-bold truncate cursor-pointer" data-tpl="${t.id}" style="background:linear-gradient(135deg,${t.c1},${t.c2});color:${t.txt}">${t.name}</button>`).join('')}
+          </div>
+        `;
+        themeSel.parentElement.parentElement.after(wrap);
+        wrap.querySelectorAll('.ytm-tpl-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeTpl = YTM_TPLS.find((x) => x.id === btn.dataset.tpl) || YTM_TPLS[0];
+            drawYtThumbnail();
+          });
+        });
+      }
+
       function drawYtThumbnail() {
         const title = (document.getElementById('ytm-title').value || 'YOUR TITLE HERE').toUpperCase();
         const subtitle = (document.getElementById('ytm-sub').value || '').toUpperCase();
         const badge = (document.getElementById('ytm-badge').value || '').toUpperCase();
         const theme = document.getElementById('ytm-bg-theme').value;
+        const tpl = YTM_TPLS.find((x) => x.id === theme) || activeTpl;
+        ytmBoxes = {};
 
         if (bgImg) {
           ctx2d.drawImage(bgImg, 0, 0, 1280, 720);
@@ -690,58 +743,77 @@
           ctx2d.fillRect(0, 0, 1280, 720);
         } else {
           const grad = ctx2d.createLinearGradient(0, 0, 1280, 720);
-          if (theme === 'cyber') {
-            grad.addColorStop(0, '#0f172a');
-            grad.addColorStop(0.5, '#3b0764');
-            grad.addColorStop(1, '#1e1b4b');
-          } else if (theme === 'sunset') {
-            grad.addColorStop(0, '#450a0a');
-            grad.addColorStop(0.5, '#7c2d12');
-            grad.addColorStop(1, '#1c1917');
-          } else if (theme === 'emerald') {
-            grad.addColorStop(0, '#022c22');
-            grad.addColorStop(0.5, '#064e3b');
-            grad.addColorStop(1, '#0f172a');
-          } else {
-            grad.addColorStop(0, '#09090b');
-            grad.addColorStop(1, '#18181b');
-          }
+          grad.addColorStop(0, tpl.c1);
+          grad.addColorStop(1, tpl.c2);
           ctx2d.fillStyle = grad;
           ctx2d.fillRect(0, 0, 1280, 720);
         }
 
-        // Draw Badge
         if (badge) {
           ctx2d.font = 'bold 32px system-ui, sans-serif';
           const bW = ctx2d.measureText(badge).width + 36;
-          ctx2d.fillStyle = '#f59e0b';
+          ctx2d.fillStyle = tpl.badge;
           ctx2d.beginPath();
-          ctx2d.roundRect(80, 100, bW, 54, 12);
+          ctx2d.roundRect(ytmPos.badge.x, ytmPos.badge.y, bW, 54, 12);
           ctx2d.fill();
-          ctx2d.fillStyle = '#000000';
+          ctx2d.fillStyle = tpl.id === 'light' || tpl.id === 'obsidian' || tpl.id === 'crimsonvs' || tpl.id === 'coral' ? (tpl.id === 'light' ? '#ffffff' : '#000000') : '#000000';
           ctx2d.textBaseline = 'middle';
-          ctx2d.fillText(badge, 98, 127);
+          ctx2d.fillText(badge, ytmPos.badge.x + 18, ytmPos.badge.y + 27);
+          ytmBoxes.badge = { x: ytmPos.badge.x, y: ytmPos.badge.y, w: bW, h: 54 };
         }
 
-        // Draw Title
         ctx2d.font = '900 76px system-ui, sans-serif';
-        ctx2d.fillStyle = '#ffffff';
-        ctx2d.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx2d.fillStyle = tpl.txt;
+        ctx2d.shadowColor = 'rgba(0,0,0,0.65)';
         ctx2d.shadowBlur = 16;
         ctx2d.shadowOffsetY = 4;
         ctx2d.textBaseline = 'top';
-        ctx2d.fillText(title, 80, badge ? 180 : 120);
+        ctx2d.fillText(title, ytmPos.title.x, ytmPos.title.y);
+        ytmBoxes.title = { x: ytmPos.title.x, y: ytmPos.title.y, w: Math.max(180, ctx2d.measureText(title).width), h: 82 };
 
-        // Draw Subtitle
         if (subtitle) {
           ctx2d.font = '800 48px system-ui, sans-serif';
-          ctx2d.fillStyle = '#38bdf8';
-          ctx2d.fillText(subtitle, 80, (badge ? 180 : 120) + 95);
+          ctx2d.fillStyle = tpl.sub;
+          ctx2d.fillText(subtitle, ytmPos.sub.x, ytmPos.sub.y);
+          ytmBoxes.sub = { x: ytmPos.sub.x, y: ytmPos.sub.y, w: Math.max(140, ctx2d.measureText(subtitle).width), h: 54 };
         }
         ctx2d.shadowColor = 'transparent';
       }
 
-      ['ytm-title', 'ytm-sub', 'ytm-badge', 'ytm-bg-theme'].forEach(id => document.getElementById(id).oninput = drawYtThumbnail);
+      canvas.style.touchAction = 'none';
+      canvas.style.cursor = 'move';
+      const getYtmPt = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * 1280, y: ((e.clientY - r.top) / Math.max(1, r.height)) * 720 };
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getYtmPt(e);
+        for (const k of ['badge', 'title', 'sub']) {
+          const b = ytmBoxes[k];
+          if (b && pt.x >= b.x - 16 && pt.x <= b.x + b.w + 16 && pt.y >= b.y - 16 && pt.y <= b.y + b.h + 16) {
+            ytmDrag = k;
+            ytmOff = { x: pt.x - ytmPos[k].x, y: pt.y - ytmPos[k].y };
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+            e.preventDefault();
+            break;
+          }
+        }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!ytmDrag) return;
+        const pt = getYtmPt(e);
+        ytmPos[ytmDrag] = { x: Math.max(20, Math.min(1200, pt.x - ytmOff.x)), y: Math.max(20, Math.min(680, pt.y - ytmOff.y)) };
+        drawYtThumbnail();
+      });
+      const endYtm = () => { ytmDrag = null; };
+      canvas.addEventListener('pointerup', endYtm);
+      canvas.addEventListener('pointercancel', endYtm);
+
+      ['ytm-title', 'ytm-sub', 'ytm-badge'].forEach(id => document.getElementById(id).oninput = drawYtThumbnail);
+      if (themeSel) themeSel.onchange = () => {
+        activeTpl = YTM_TPLS.find((x) => x.id === themeSel.value) || activeTpl;
+        drawYtThumbnail();
+      };
       document.getElementById('ytm-file').onchange = (e) => {
         if (e.target.files?.[0]) {
           const img = new Image();
@@ -1125,6 +1197,55 @@
           'iPad Pro 12.9': [2048, 2732]
         };
         let bgMode = 'gradient';
+        let textPos = { x: 0.5, y: 0.5 };
+        let isDraggingText = false;
+
+        const WALL_TPLS = [
+          { name: 'Honeycomb', c1: '#120f08', c2: '#fbbb1f', deg: 145 },
+          { name: 'Sunset', c1: '#7c2d12', c2: '#be185d', deg: 135 },
+          { name: 'Ocean', c1: '#082f49', c2: '#0284c7', deg: 160 },
+          { name: 'Aurora', c1: '#064e3b', c2: '#6d28d9', deg: 125 },
+          { name: 'Cyber', c1: '#020617', c2: '#22d3ee', deg: 150 },
+          { name: 'Mint', c1: '#065f46', c2: '#34d399', deg: 140 },
+          { name: 'Obsidian', c1: '#09090b', c2: '#27272a', deg: 180 },
+          { name: 'Warm Sand', c1: '#f5efe0', c2: '#d97706', deg: 135 },
+          { name: 'Rose Gold', c1: '#4c0519', c2: '#fb7185', deg: 145 },
+          { name: 'Forest', c1: '#052e16', c2: '#65a30d', deg: 155 },
+          { name: 'Midnight', c1: '#0f172a', c2: '#312e81', deg: 145 },
+          { name: 'Lavender', c1: '#2e1065', c2: '#c084fc', deg: 130 },
+          { name: 'Coral', c1: '#9f1239', c2: '#fb923c', deg: 140 },
+          { name: 'Slate', c1: '#1e293b', c2: '#64748b', deg: 165 },
+          { name: 'Amber', c1: '#451a03', c2: '#f59e0b', deg: 145 },
+          { name: 'Mono', c1: '#18181b', c2: '#71717a', deg: 180 }
+        ];
+
+        if (!island.querySelector('#wall-tpl-grid') && textInp?.parentElement) {
+          const wWrap = document.createElement('div');
+          wWrap.id = 'wall-tpl-grid';
+          wWrap.className = 'space-y-1.5 pt-2';
+          wWrap.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[var(--muted)]">Wallpaper Templates (${WALL_TPLS.length})</span>
+              <span class="text-[10px] text-[var(--muted)]">Drag text on preview to move</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${WALL_TPLS.map((t, idx) => `<button type="button" class="wall-tpl-btn rounded-lg border border-[var(--rule)] px-2 py-1 text-[10px] font-bold text-white truncate cursor-pointer" data-idx="${idx}" style="background:linear-gradient(${t.deg}deg,${t.c1},${t.c2})">${t.name}</button>`).join('')}
+            </div>
+          `;
+          textInp.parentElement.after(wWrap);
+          wWrap.querySelectorAll('.wall-tpl-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const t = WALL_TPLS[Number(btn.dataset.idx)];
+              if (!t) return;
+              bgMode = 'gradient';
+              if (colorInps[0]) colorInps[0].value = t.c1;
+              if (colorInps[1]) colorInps[1].value = t.c2;
+              if (angleInp) angleInp.value = String(t.deg);
+              syncModeBtns();
+              renderWallpaper();
+            });
+          });
+        }
 
         const syncModeBtns = () => {
           modeBtns.forEach(b => {
@@ -1175,11 +1296,30 @@
             ctx.textBaseline = 'middle';
             const lines = txt.split('\n');
             const lh = fs * 1.25;
-            const startY = h / 2 - ((lines.length - 1) * lh) / 2;
-            lines.forEach((ln, idx) => ctx.fillText(ln, w / 2, startY + idx * lh, w * 0.86));
+            const startY = h * textPos.y - ((lines.length - 1) * lh) / 2;
+            lines.forEach((ln, idx) => ctx.fillText(ln, w * textPos.x, startY + idx * lh, w * 0.86));
             ctx.restore();
           }
         };
+
+        canvas.style.touchAction = 'none';
+        canvas.style.cursor = 'move';
+        canvas.addEventListener('pointerdown', (e) => {
+          isDraggingText = true;
+          const r = canvas.getBoundingClientRect();
+          textPos = { x: Math.max(0.1, Math.min(0.9, (e.clientX - r.left) / Math.max(1, r.width))), y: Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / Math.max(1, r.height))) };
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          renderWallpaper();
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!isDraggingText) return;
+          const r = canvas.getBoundingClientRect();
+          textPos = { x: Math.max(0.1, Math.min(0.9, (e.clientX - r.left) / Math.max(1, r.width))), y: Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / Math.max(1, r.height))) };
+          renderWallpaper();
+        });
+        const endWall = () => { isDraggingText = false; };
+        canvas.addEventListener('pointerup', endWall);
+        canvas.addEventListener('pointercancel', endWall);
 
         modeBtns.forEach(b => {
           b.onclick = () => {

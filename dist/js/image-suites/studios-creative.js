@@ -87,7 +87,7 @@
         </div>
 
         <div class="relative flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] select-none overflow-hidden">
-          <canvas id="redact-canvas" class="max-w-full max-h-[520px] object-contain shadow-md rounded cursor-crosshair"></canvas>
+          <canvas id="redact-canvas" class="block w-auto h-auto max-w-full max-h-[520px] shadow-md rounded cursor-crosshair touch-none" style="touch-action: none;"></canvas>
         </div>
       `;
       if (dropZone && dropZone.parentElement) {
@@ -163,22 +163,26 @@
 
     function getCoords(e) {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
+      const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
+      const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
       return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
+        x: Math.max(0, Math.min(canvas.width, (e.clientX - rect.left) * scaleX)),
+        y: Math.max(0, Math.min(canvas.height, (e.clientY - rect.top) * scaleY))
       };
     }
 
-    canvas.onmousedown = (e) => {
+    canvas.addEventListener('pointerdown', (e) => {
       if (!currentImg) return;
+      e.preventDefault();
       isDrawing = true;
       drawStart = getCoords(e);
       currentBox = { x: drawStart.x, y: drawStart.y, w: 0, h: 0, mode: redactMode };
-    };
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
 
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (!isDrawing || !currentImg) return;
       const pos = getCoords(e);
       const rx = Math.min(drawStart.x, pos.x);
@@ -189,7 +193,7 @@
       renderRedactions();
     });
 
-    window.addEventListener('mouseup', () => {
+    function finishRedaction() {
       if (!isDrawing || !currentImg) return;
       isDrawing = false;
       if (currentBox && currentBox.w > 5 && currentBox.h > 5) {
@@ -197,7 +201,9 @@
       }
       currentBox = null;
       renderRedactions();
-    });
+    }
+    window.addEventListener('pointerup', finishRedaction);
+    window.addEventListener('pointercancel', finishRedaction);
 
     undoBtn.onclick = () => {
       redactions.pop();
@@ -396,7 +402,7 @@
         </div>
 
         <div class="relative flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] select-none overflow-hidden">
-          <canvas id="fb-canvas" class="max-w-full max-h-[520px] object-contain shadow-md rounded cursor-pointer"></canvas>
+          <canvas id="fb-canvas" class="block w-auto h-auto max-w-full max-h-[520px] shadow-md rounded cursor-pointer"></canvas>
         </div>
       `;
       if (dropZone && dropZone.parentElement) {
@@ -2257,17 +2263,36 @@
 
       const url = URL.createObjectURL(currentBlob);
       studio.querySelector('#anim-preview-img').src = url;
-      studio.querySelector('#anim-meta').textContent = `${frames.length} frames · ${targetW}×${targetH} px · ${(currentBlob.size / 1024).toFixed(1)} KB`;
+      const szMb = currentBlob.size / (1024 * 1024);
+      const szText = szMb >= 0.1 ? `${szMb.toFixed(2)} MB` : `${(currentBlob.size / 1024).toFixed(1)} KB`;
+      studio.querySelector('#anim-meta').textContent = `${frames.length} frames · ${targetW}×${targetH} px · ${szText}`;
       studio.querySelector('#anim-strip')?.remove();
       const strip = studio.querySelector('#anim-frame-strip');
+      let dragIdx = null;
       strip.innerHTML = frames.map((f, i) => `
-        <div class="relative rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-1.5 text-center">
-          <img src="${f.img.src}" class="h-14 w-14 object-cover rounded"/>
+        <div draggable="true" data-fidx="${i}" class="anim-frame-card relative rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-1.5 text-center cursor-grab active:cursor-grabbing hover:border-[var(--accent)]">
+          <img src="${f.img.src}" class="h-14 w-14 object-cover rounded pointer-events-none"/>
           <div class="mt-1 flex items-center justify-center gap-1 text-[10px] font-mono">
-            <span>#${i + 1}</span>
+            <span class="font-bold">#${i + 1}</span>
+            ${i > 0 ? `<button data-dleft="${i}" type="button" class="font-bold hover:text-[var(--accent)]">←</button>` : ''}
+            ${i < frames.length - 1 ? `<button data-dright="${i}" type="button" class="font-bold hover:text-[var(--accent)]">→</button>` : ''}
             ${frames.length > 1 ? `<button data-drm="${i}" type="button" class="text-rose-500 font-bold">✕</button>` : ''}
           </div>
         </div>`).join('');
+      strip.querySelectorAll('.anim-frame-card').forEach(card => {
+        card.addEventListener('dragstart', () => { dragIdx = Number(card.dataset.fidx); card.style.opacity = '0.5'; });
+        card.addEventListener('dragend', () => { card.style.opacity = '1'; });
+        card.addEventListener('dragover', (e) => { e.preventDefault(); card.style.borderColor = 'var(--accent)'; });
+        card.addEventListener('dragleave', () => { card.style.borderColor = ''; });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault(); card.style.borderColor = '';
+          const tIdx = Number(card.dataset.fidx);
+          if (dragIdx === null || dragIdx === tIdx) return;
+          const [m] = frames.splice(dragIdx, 1); frames.splice(tIdx, 0, m); dragIdx = null; rebuildAnimation();
+        });
+      });
+      strip.querySelectorAll('[data-dleft]').forEach(b => b.onclick = () => { const i = Number(b.dataset.dleft); if (i > 0) { [frames[i - 1], frames[i]] = [frames[i], frames[i - 1]]; rebuildAnimation(); } });
+      strip.querySelectorAll('[data-dright]').forEach(b => b.onclick = () => { const i = Number(b.dataset.dright); if (i < frames.length - 1) { [frames[i], frames[i + 1]] = [frames[i + 1], frames[i]]; rebuildAnimation(); } });
       strip.querySelectorAll('[data-drm]').forEach(b => b.onclick = () => { frames.splice(parseInt(b.dataset.drm, 10), 1); rebuildAnimation(); });
     }
 
@@ -2535,6 +2560,276 @@
 
 
 
+  // ============================================================
+  // 11. WATERMARK FINDER & INSPECTOR (/image/watermark-finder/)
+  // ============================================================
+  function setupWatermarkFinderStudio(path) {
+    if (!path.includes('watermark-finder')) return false;
+
+    const section = document.querySelector('section[aria-label*="Watermark"], main');
+    if (!section) return false;
+
+    const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
+    let fileInput = section.querySelector('input[type="file"]');
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.className = 'sr-only';
+      document.body.appendChild(fileInput);
+    }
+
+    let studio = document.getElementById('wm-finder-studio');
+    if (!studio) {
+      studio = document.createElement('div');
+      studio.id = 'wm-finder-studio';
+      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm space-y-5';
+      studio.innerHTML = `
+        <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-[var(--ink)] flex items-start gap-2.5">
+          <span class="text-base leading-none" aria-hidden="true">⚠️</span>
+          <div>
+            <strong>Caution:</strong> Some watermarks might not be detected. Proprietary or neural watermarks, heavily re-compressed JPEGs, or images with stripped metadata may not be recoverable client-side.
+          </div>
+        </div>
+
+        <div id="wm-finder-results" class="hidden space-y-5">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Hidden Watermark Decoder</p>
+              <p id="wmf-hidden-status" class="text-sm font-bold text-[var(--ink)]">Scanning...</p>
+              <p id="wmf-hidden-detail" class="text-xs text-[var(--muted)] break-all"></p>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Metadata &amp; Embedded Tags</p>
+              <p id="wmf-meta-status" class="text-sm font-bold text-[var(--ink)]">Scanning...</p>
+              <div id="wmf-meta-list" class="text-xs text-[var(--muted)] space-y-1 max-h-28 overflow-y-auto font-mono"></div>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2">
+              <p class="text-xs font-semibold text-[var(--ink)]">Original Image</p>
+              <canvas id="wmf-orig-canvas" class="block w-auto h-auto max-w-full max-h-[300px] mx-auto rounded shadow"></canvas>
+            </div>
+            <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-[var(--ink)]">Visual Inspector</p>
+                <select id="wmf-view-mode" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-[11px] font-semibold text-[var(--ink)]">
+                  <option value="lsb">LSB Bit-Plane (Blue Channel)</option>
+                  <option value="contrast">High-Contrast Residual</option>
+                  <option value="edges">Edge &amp; Overlay Boost</option>
+                </select>
+              </div>
+              <canvas id="wmf-inspect-canvas" class="block w-auto h-auto max-w-full max-h-[300px] mx-auto rounded shadow"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+      if (dropZone && dropZone.parentElement) {
+        dropZone.parentElement.appendChild(studio);
+      } else {
+        section.appendChild(studio);
+      }
+    }
+
+    const resultsWrap = studio.querySelector('#wm-finder-results');
+    const hiddenStatus = studio.querySelector('#wmf-hidden-status');
+    const hiddenDetail = studio.querySelector('#wmf-hidden-detail');
+    const metaStatus = studio.querySelector('#wmf-meta-status');
+    const metaList = studio.querySelector('#wmf-meta-list');
+    const origCanvas = studio.querySelector('#wmf-orig-canvas');
+    const inspectCanvas = studio.querySelector('#wmf-inspect-canvas');
+    const viewModeSel = studio.querySelector('#wmf-view-mode');
+
+    let activeImgData = null;
+
+    function decodeHiddenWatermark(imgData) {
+      const d = imgData.data;
+      const bits = [];
+      const maxScanPixels = Math.min(d.length / 4, 240000);
+      for (let p = 0; p < maxScanPixels; p++) {
+        const i = p * 4;
+        if (d[i + 3] !== 255) continue;
+        bits.push(d[i + 2] & 1);
+      }
+      if (bits.length < 80) return { found: false, copies: 0 };
+
+      let foundText = null;
+      let copies = 0;
+      const magic = 0x48564c59; // "HVLY"
+      let acc = 0;
+      for (let b = 0; b < bits.length; b++) {
+        acc = ((acc << 1) | bits[b]) >>> 0;
+        if (b < 31 || acc !== magic) continue;
+        const startBit = b - 31;
+        if (startBit + 80 > bits.length) break;
+
+        const readByte = (offsetBytes) => {
+          let v = 0;
+          const base = startBit + offsetBytes * 8;
+          for (let k = 0; k < 8; k++) v = (v << 1) | bits[base + k];
+          return v;
+        };
+
+        const len = (readByte(4) << 8) | readByte(5);
+        if (len < 1 || len > 1024 || startBit + (10 + len) * 8 > bits.length) continue;
+
+        const packet = new Uint8Array(6 + len);
+        for (let idx = 0; idx < 6 + len; idx++) packet[idx] = readByte(idx);
+        const expectedCrc =
+          ((readByte(6 + len) << 24) |
+            (readByte(7 + len) << 16) |
+            (readByte(8 + len) << 8) |
+            readByte(9 + len)) >>> 0;
+        if ((crc32(packet) >>> 0) !== expectedCrc) continue;
+
+        try {
+          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(packet.subarray(6));
+          if (!foundText) foundText = decoded;
+          copies++;
+          b = startBit + (10 + len) * 8 - 1;
+          acc = 0;
+        } catch (_) {}
+      }
+      return foundText ? { found: true, text: foundText, copies } : { found: false, copies: 0 };
+    }
+
+    function scanFileMetadata(bytes) {
+      const findings = [];
+      const text = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 512000)));
+      const signatures = [
+        ['C2PA / Content Credentials', /c2pa|jumb|contentcredentials/i],
+        ['SynthID / Google AI Marker', /synthid/i],
+        ['Adobe / Photoshop / XMP', /adobe|photoshop|<x:xmpmeta/i],
+        ['OpenAI / DALL-E Marker', /dall-e|openai|chatgpt/i],
+        ['Midjourney Marker', /midjourney/i],
+        ['Stable Diffusion / ComfyUI', /stable.?diffusion|automatic1111|comfyui/i],
+        ['Copyright / Author Tag', /copyright|©|artist|creator|watermark/i]
+      ];
+      for (const [label, re] of signatures) {
+        if (re.test(text)) findings.push(label);
+      }
+      // PNG tEXt / iTXt chunk names
+      if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50) {
+        let off = 8;
+        while (off + 8 <= bytes.length) {
+          const len = (bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3];
+          const type = String.fromCharCode(bytes[off + 4], bytes[off + 5], bytes[off + 6], bytes[off + 7]);
+          if ((type === 'tEXt' || type === 'iTXt') && len > 0 && len < 4096 && off + 8 + len <= bytes.length) {
+            const raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(off + 8, off + 8 + Math.min(len, 240)));
+            findings.push(`PNG ${type}: ${raw.replace(/\0+/g, ' = ').slice(0, 120)}`);
+          }
+          if (len < 0 || off + 12 + len > bytes.length) break;
+          off += 12 + len;
+        }
+      }
+      return findings;
+    }
+
+    function renderInspectorView() {
+      if (!activeImgData) return;
+      const w = activeImgData.width;
+      const h = activeImgData.height;
+      inspectCanvas.width = w;
+      inspectCanvas.height = h;
+      const ictx = inspectCanvas.getContext('2d');
+      const out = ictx.createImageData(w, h);
+      const src = activeImgData.data;
+      const dst = out.data;
+      const mode = viewModeSel ? viewModeSel.value : 'lsb';
+
+      for (let i = 0; i < src.length; i += 4) {
+        if (mode === 'lsb') {
+          const v = (src[i + 2] & 1) ? 255 : 0;
+          dst[i] = v; dst[i + 1] = v; dst[i + 2] = v; dst[i + 3] = 255;
+        } else if (mode === 'contrast') {
+          const lum = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
+          const boosted = Math.max(0, Math.min(255, Math.round((lum - 128) * 5 + 128)));
+          dst[i] = boosted; dst[i + 1] = boosted; dst[i + 2] = boosted; dst[i + 3] = 255;
+        } else {
+          const right = i + 4 < src.length ? src[i + 4] : src[i];
+          const diff = Math.min(255, Math.abs(src[i] - right) * 8);
+          dst[i] = diff; dst[i + 1] = diff; dst[i + 2] = diff; dst[i + 3] = 255;
+        }
+      }
+      ictx.putImageData(out, 0, 0);
+    }
+
+    if (viewModeSel) viewModeSel.onchange = renderInspectorView;
+
+    function inspectFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const bytes = new Uint8Array(reader.result);
+        const metaFindings = scanFileMetadata(bytes);
+        const blobUrl = URL.createObjectURL(new Blob([bytes], { type: file.type || 'image/png' }));
+        const img = new Image();
+        img.onload = () => {
+          resultsWrap.classList.remove('hidden');
+          origCanvas.width = img.naturalWidth || img.width;
+          origCanvas.height = img.naturalHeight || img.height;
+          const octx = origCanvas.getContext('2d');
+          octx.drawImage(img, 0, 0);
+          activeImgData = octx.getImageData(0, 0, origCanvas.width, origCanvas.height);
+
+          const hidden = decodeHiddenWatermark(activeImgData);
+          if (hidden.found) {
+            hiddenStatus.textContent = 'Hidden Watermark Detected';
+            hiddenStatus.className = 'text-sm font-bold text-emerald-500';
+            hiddenDetail.textContent = `Text: "${hidden.text}" (${hidden.copies} redundant cop${hidden.copies === 1 ? 'y' : 'ies'} verified)`;
+          } else {
+            hiddenStatus.textContent = 'No Hivly Hidden Watermark Found';
+            hiddenStatus.className = 'text-sm font-bold text-[var(--ink)]';
+            hiddenDetail.textContent = 'Check the Visual Inspector or Metadata panel — other watermark types may still exist.';
+          }
+
+          metaList.innerHTML = '';
+          if (metaFindings.length) {
+            metaStatus.textContent = `${metaFindings.length} Metadata / Tag Match${metaFindings.length === 1 ? '' : 'es'}`;
+            metaFindings.forEach(item => {
+              const p = document.createElement('p');
+              p.textContent = `• ${item}`;
+              metaList.appendChild(p);
+            });
+          } else {
+            metaStatus.textContent = 'No Embedded Watermark Metadata Found';
+            const p = document.createElement('p');
+            p.textContent = 'No C2PA, XMP, AI marker, or PNG text chunks detected.';
+            metaList.appendChild(p);
+          }
+
+          renderInspectorView();
+          URL.revokeObjectURL(blobUrl);
+        };
+        img.src = blobUrl;
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    if (dropZone && !dropZone.dataset.boundWmFinder) {
+      dropZone.dataset.boundWmFinder = 'true';
+      dropZone.style.cursor = 'pointer';
+      const chooseBtn = dropZone.querySelector('button');
+      dropZone.onclick = (e) => { if (e.target.tagName !== 'BUTTON') fileInput?.click(); };
+      if (chooseBtn) chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput?.click(); };
+      dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; };
+      dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
+      dropZone.ondrop = (e) => {
+        e.preventDefault(); dropZone.style.borderColor = '';
+        const f = e.dataTransfer?.files?.[0];
+        if (f) inspectFile(f);
+      };
+    }
+    if (fileInput) {
+      fileInput.onchange = () => {
+        const f = fileInput.files?.[0];
+        if (f) inspectFile(f);
+      };
+    }
+
+    return true;
+  }
+
   register('setupRedactorStudio', setupRedactorStudio);
   register('setupBlurFaceStudio', setupBlurFaceStudio);
   register('setupSocialResizerStudio', setupSocialResizerStudio);
@@ -2545,4 +2840,5 @@
   register('setupRemoveBgStudio', setupRemoveBgStudio);
   register('setupAnimatedMakerStudio', setupAnimatedMakerStudio);
   register('setupPhotoMeasureAndOcrTools', setupPhotoMeasureAndOcrTools);
+  register('setupWatermarkFinderStudio', setupWatermarkFinderStudio);
 })(typeof window !== 'undefined' ? window.__hivlyImageCore : null);
