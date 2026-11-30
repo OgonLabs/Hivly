@@ -333,8 +333,12 @@
     }
 
     // Specialized & Universal QR Code Generators (wifi, vcard, email, sms, phone, event, location, custom, with-logo, standard)
-    const area = island.querySelector('.overflow-hidden > :nth-child(2)') || island;
     const p = ctx.path;
+    const mountQrStudio = () => {
+      if (document.getElementById('uqr-canvas')) return;
+      const curIsland = document.querySelector('astro-island') || document.querySelector('main');
+      if (!curIsland) return;
+      const area = curIsland.querySelector('.overflow-hidden > :nth-child(2)') || curIsland;
     let fieldsHtml = `<label class="block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">URL or Text Content</label><input id="uqr-f1" type="text" value="https://hivly.live" class="w-full px-4 py-2.5 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-sm">`;
     if (p.includes('wifi-qr')) {
       fieldsHtml = `
@@ -450,6 +454,10 @@
     area.querySelectorAll('input, select').forEach(el => { el.addEventListener('input', updateQr); el.addEventListener('change', updateQr); });
     area.querySelector('#uqr-dl-btn').onclick = () => { const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'hivly-qrcode.png'; a.click(); };
     updateQr();
+    };
+    mountQrStudio();
+    setTimeout(mountQrStudio, 300);
+    setTimeout(mountQrStudio, 900);
   }
 
 

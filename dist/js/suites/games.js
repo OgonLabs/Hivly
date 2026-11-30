@@ -32,6 +32,74 @@
     const isGame = ctx.category === 'game' || ctx.path.includes('/game/') || ctx.host.startsWith('game.');
     if (!isGame) return;
 
+    // Ensure header Tools dropdown & footer Tools list include all 28 games (Lucide SVG icons + horizontal grid + scroll)
+    const ALL_GAMES = [
+      ['/game/2048/', '2048', '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
+      ['/game/block-puzzle/', 'Block Puzzle', '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/>'],
+      ['/game/brick-breaker/', 'Brick Breaker', '<rect width="18" height="4" x="3" y="4" rx="1"/><circle cx="12" cy="13" r="2"/><path d="M7 20h10"/>'],
+      ['/game/checkers/', 'Checkers', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>'],
+      ['/game/color-flood/', 'Color Flood', '<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/>'],
+      ['/game/color-sequence/', 'Color Sequence', '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/>'],
+      ['/game/connect-four/', 'Connect Four', '<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/>'],
+      ['/game/crossword-maker/', 'Crossword Maker', '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>'],
+      ['/game/dino-runner/', 'Dino Runner', '<path d="M13 4v16M7 10l6-6 6 6"/><path d="M5 20h14"/>'],
+      ['/game/flappy-bird/', 'Flappy Bird', '<path d="M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/>'],
+      ['/game/flip-grid/', 'Flip Grid', '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="15" r="2"/>'],
+      ['/game/hangman/', 'Hangman', '<circle cx="12" cy="7" r="3"/><path d="M12 10v6m-4-3h8m-4 3-3 5m3-5 3 5"/>'],
+      ['/game/lights-out/', 'Lights Out', '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>'],
+      ['/game/memory-match/', 'Memory Match', '<rect width="8" height="12" x="4" y="6" rx="2"/><rect width="8" height="12" x="12" y="6" rx="2"/>'],
+      ['/game/minesweeper/', 'Minesweeper', '<circle cx="11" cy="13" r="6"/><path d="M16 8l3-3M19 5l-1 3"/>'],
+      ['/game/nonogram/', 'Nonogram', '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 3v18"/>'],
+      ['/game/paddles/', 'Paddles Arcade', '<path d="M4 7v10M20 7v10"/><circle cx="12" cy="12" r="2"/>'],
+      ['/game/sliding-puzzle/', '15 Sliding Puzzle', '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'],
+      ['/game/snake/', 'Snake', '<path d="M4 16c0-4 4-4 4-8s4-4 4 0 4 4 4 0 4-4 4-4"/>'],
+      ['/game/solitaire/', 'Solitaire', '<path d="M12 4c-3 4-7 6-7 10a4 4 0 0 0 7 2.5A4 4 0 0 0 19 14c0-4-4-6-7-10z"/>'],
+      ['/game/space-dodger/', 'Space Dodger', '<polygon points="12 2 19 21 12 17 5 21 12 2"/>'],
+      ['/game/sudoku/', 'Sudoku', '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
+      ['/game/target-tap/', 'Target Tap', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'],
+      ['/game/tic-tac-toe/', 'Tic-Tac-Toe', '<path d="M8 3v18M16 3v18M3 8h18M3 16h18"/>'],
+      ['/game/tower-of-hanoi/', 'Tower of Hanoi', '<path d="M4 20h16M8 16h8M9 12h6M10 8h4"/>'],
+      ['/game/word-guess/', 'Word Guess', '<path d="M4 7h4v4H4zM10 7h4v4h-4zM16 7h4v4h-4z"/>'],
+      ['/game/word-search/', 'Word Search', '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'],
+      ['/game/wordle/', 'Wordle', '<rect width="5" height="5" x="3" y="9" rx="1"/><rect width="5" height="5" x="9.5" y="9" rx="1"/><rect width="5" height="5" x="16" y="9" rx="1"/>']
+    ];
+    document.querySelectorAll('ul').forEach((ul) => {
+      if (!ul.querySelector('a[href="/game/sudoku/"]') && !ul.querySelector('a[href="/game/2048/"]')) return;
+      const inHeader = Boolean(ul.closest('header'));
+      if (inHeader) {
+        const panel = ul.closest('div[class*="absolute"], div[class*="rounded"]');
+        if (panel) {
+          panel.style.width = 'min(92vw, 660px)';
+          panel.style.maxHeight = '70vh';
+          panel.style.overflowY = 'auto';
+        }
+        ul.style.display = 'grid';
+        ul.style.gridTemplateColumns = 'repeat(auto-fill, minmax(185px, 1fr))';
+        ul.style.gap = '4px 8px';
+        ul.style.maxHeight = '62vh';
+        ul.style.overflowY = 'auto';
+      }
+      const tints = [
+        ['var(--tint-amber)', '#f59e0b'],
+        ['var(--tint-teal)', '#14b8a6'],
+        ['var(--tint-sky)', '#38bdf8'],
+        ['var(--tint-violet)', '#a855f7'],
+        ['var(--tint-rose)', '#f43f5e'],
+        ['var(--tint-sage)', '#22c55e'],
+        ['var(--tint-coral)', '#f97316']
+      ];
+      const existing = new Set(Array.from(ul.querySelectorAll('a[href]')).map((a) => a.getAttribute('href')));
+      ALL_GAMES.forEach(([href, label, svgBody], idx) => {
+        if (existing.has(href)) return;
+        const [bg, fg] = tints[idx % tints.length];
+        const li = document.createElement('li');
+        li.innerHTML = inHeader
+          ? `<a class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-[var(--tint-amber)]" href="${href}"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-md" style="background:${bg};color:${fg}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgBody}</svg></span> ${label}</a>`
+          : `<a class="text-[var(--on-navy)] hover:text-[var(--accent)]" href="${href}"> ${label} </a>`;
+        ul.appendChild(li);
+      });
+    });
+
     const island = document.querySelector('astro-island') || document;
 
     // 1. Minesweeper (handled by dedicated hivly-game-engine.js)
@@ -1596,6 +1664,682 @@
 
     // 15. MEMORY MATCH (Fruits in /game/ - handled by dedicated hivly-game-engine.js)
     if (ctx.path.includes('/game/memory-match')) {
+      return;
+    }
+
+    // 16. DINO RUNNER (/game/dino-runner/ — clean-room spec from rea-games/dino, 100% original art & Web Audio)
+    if (ctx.path.includes('/game/dino-runner')) {
+      const mount = document.getElementById('hivly-game-mount') || island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      mount.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-4 font-mono text-xs">
+              <span>SCORE: <strong id="dino-score" class="text-[var(--accent)] text-sm">00000</strong></span>
+              <span>BEST: <strong id="dino-best" class="text-[var(--ink)] text-sm">00000</strong></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="dino-jump-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer">▲ Jump (Space)</button>
+              <button id="dino-duck-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-semibold cursor-pointer">▼ Duck (↓)</button>
+            </div>
+          </div>
+          <canvas id="dino-canvas" width="720" height="220" class="w-full rounded-xl border border-[var(--rule)] bg-[#120f08] block touch-none" style="touch-action:none"></canvas>
+          <p class="text-xs text-[var(--muted)] text-center">Press Space / ↑ or tap canvas to jump · Hold ↓ to duck or fast-drop</p>
+        </div>`;
+
+      const cv = mount.querySelector('#dino-canvas');
+      const cx = cv.getContext('2d');
+      const scoreEl = mount.querySelector('#dino-score');
+      const bestEl = mount.querySelector('#dino-best');
+      const BEST_KEY = 'hivly_dino_best';
+      let best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+      bestEl.textContent = String(best).padStart(5, '0');
+
+      const beep = (freq, dur) => {
+        try {
+          const ac = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.frequency.value = freq; g.gain.value = 0.06;
+          o.connect(g); g.connect(ac.destination);
+          o.start(); o.stop(ac.currentTime + dur);
+        } catch {}
+      };
+
+      const groundY = 178;
+      let playing = false, crashed = false, speed = 6, dist = 0, runTime = 0, nextObsDist = 260;
+      const dino = { x: 56, y: groundY - 46, w: 40, h: 46, vy: 0, jumping: false, ducking: false, speedDrop: false };
+      let obstacles = [], clouds = [{ x: 180, y: 42 }, { x: 480, y: 64 }], lastT = 0;
+
+      const reset = () => {
+        playing = true; crashed = false; speed = 6; dist = 0; runTime = 0; nextObsDist = 240;
+        dino.y = groundY - 46; dino.vy = 0; dino.jumping = false; dino.ducking = false; dino.speedDrop = false;
+        obstacles = [];
+      };
+      const jump = () => {
+        if (crashed) { reset(); return; }
+        if (!playing) reset();
+        if (!dino.jumping && !dino.ducking) {
+          dino.jumping = true;
+          dino.vy = -10.5 - speed / 12;
+          beep(520, 0.07);
+        }
+      };
+      const endJump = () => { if (dino.jumping && dino.vy < -5) dino.vy = -5; };
+      const setDuck = (on) => {
+        if (!playing || crashed) return;
+        if (on && dino.jumping) { dino.speedDrop = true; dino.vy = Math.max(dino.vy, 3); }
+        else { dino.speedDrop = false; dino.ducking = on && !dino.jumping; }
+      };
+
+      const spawnObstacle = () => {
+        const isAir = runTime > 4000 && Math.random() < 0.28;
+        const w = isAir ? 38 : (22 + Math.floor(Math.random() * 24));
+        const h = isAir ? 26 : (30 + Math.floor(Math.random() * 20));
+        const y = isAir ? (groundY - 72 - Math.floor(Math.random() * 22)) : (groundY - h);
+        obstacles.push({ x: cv.width + 20, y, w, h, isAir });
+        nextObsDist = 210 + Math.random() * 200 + speed * 10;
+      };
+
+      const step = (ts) => {
+        const dt = lastT ? Math.min(40, ts - lastT) : 16.67;
+        lastT = ts;
+        const f = dt / (1000 / 60);
+
+        if (playing && !crashed) {
+          runTime += dt;
+          speed = Math.min(13.5, speed + 0.0015 * f);
+          dist += speed * f * 0.25;
+          if (dino.jumping) {
+            dino.y += dino.vy * (dino.speedDrop ? 2.4 : 1) * f;
+            dino.vy += 0.62 * f;
+            if (dino.y >= groundY - dino.h) {
+              dino.y = groundY - dino.h;
+              dino.vy = 0;
+              dino.jumping = false;
+              dino.speedDrop = false;
+            }
+          }
+          nextObsDist -= speed * f;
+          if (nextObsDist <= 0) spawnObstacle();
+          obstacles.forEach((o) => { o.x -= (speed + (o.isAir ? 0.8 : 0)) * f; });
+          obstacles = obstacles.filter((o) => o.x + o.w > -20);
+
+          const dh = dino.ducking ? 26 : dino.h;
+          const dy = dino.ducking ? groundY - dh : dino.y;
+          for (const o of obstacles) {
+            if (dino.x + 8 < o.x + o.w - 4 && dino.x + dino.w - 8 > o.x + 4 && dy + 6 < o.y + o.h - 4 && dy + dh - 4 > o.y + 4) {
+              crashed = true;
+              playing = false;
+              beep(170, 0.18);
+              const sc = Math.floor(dist);
+              if (sc > best) { best = sc; localStorage.setItem(BEST_KEY, String(best)); bestEl.textContent = String(best).padStart(5, '0'); }
+              break;
+            }
+          }
+          scoreEl.textContent = String(Math.floor(dist)).padStart(5, '0');
+        }
+
+        // Draw original Hivly Dino scene
+        cx.fillStyle = '#120f08';
+        cx.fillRect(0, 0, cv.width, cv.height);
+        cx.fillStyle = 'rgba(251, 187, 31, 0.14)';
+        clouds.forEach((c) => {
+          if (playing) c.x -= speed * 0.18 * f;
+          if (c.x < -60) c.x = cv.width + 40;
+          cx.beginPath(); cx.roundRect(c.x, c.y, 52, 16, 8); cx.fill();
+        });
+        cx.strokeStyle = '#fbbb1f';
+        cx.lineWidth = 2;
+        cx.beginPath(); cx.moveTo(0, groundY); cx.lineTo(cv.width, groundY); cx.stroke();
+
+        // Draw original geometric Dino
+        const dh = dino.ducking ? 26 : dino.h;
+        const dy = dino.ducking ? groundY - dh : dino.y;
+        cx.fillStyle = crashed ? '#ef4444' : '#fbbb1f';
+        cx.beginPath();
+        cx.roundRect(dino.x, dy, dino.ducking ? 50 : dino.w, dh, 8);
+        cx.fill();
+        cx.fillStyle = '#120f08';
+        cx.fillRect(dino.x + (dino.ducking ? 36 : 26), dy + 8, 6, 6);
+
+        // Draw obstacles
+        obstacles.forEach((o) => {
+          cx.fillStyle = o.isAir ? '#38bdf8' : '#34d399';
+          cx.beginPath();
+          cx.roundRect(o.x, o.y, o.w, o.h, 5);
+          cx.fill();
+        });
+
+        if (!playing) {
+          cx.fillStyle = 'rgba(0,0,0,0.45)';
+          cx.fillRect(0, 0, cv.width, cv.height);
+          cx.fillStyle = '#fffbeb';
+          cx.font = 'bold 20px system-ui, sans-serif';
+          cx.textAlign = 'center';
+          cx.fillText(crashed ? 'GAME OVER — Press Space or Tap to Restart' : 'Press Space or Tap to Start', cv.width / 2, cv.height / 2);
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
+        if (e.code === 'ArrowDown') { e.preventDefault(); setDuck(true); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp') endJump();
+        if (e.code === 'ArrowDown') setDuck(false);
+      });
+      cv.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
+      cv.addEventListener('pointerup', endJump);
+      mount.querySelector('#dino-jump-btn').onclick = jump;
+      const dBtn = mount.querySelector('#dino-duck-btn');
+      dBtn.onpointerdown = () => setDuck(true);
+      dBtn.onpointerup = () => setDuck(false);
+      return;
+    }
+
+    // 17. PADDLES ARCADE (/game/paddles/ — clean-room spec from rea-games/paddles, original neon-amber court)
+    if (ctx.path.includes('/game/paddles')) {
+      const mount = document.getElementById('hivly-game-mount') || island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      mount.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button data-p="1" type="button" class="pad-mode rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer">1 Player (vs AI)</button>
+              <button data-p="2" type="button" class="pad-mode rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold cursor-pointer">2 Players</button>
+              <button data-p="0" type="button" class="pad-mode rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold cursor-pointer">AI vs AI</button>
+            </div>
+            <div id="pad-score" class="font-mono text-sm font-bold text-[var(--accent)]">0 : 0</div>
+          </div>
+          <canvas id="pad-canvas" width="640" height="400" class="w-full max-w-[640px] mx-auto rounded-xl border border-[var(--rule)] bg-[#0d0c08] block touch-none" style="touch-action:none"></canvas>
+          <p class="text-xs text-[var(--muted)] text-center">P1: W / S or drag left side · P2: ↑ / ↓ · First to 9 wins</p>
+        </div>`;
+
+      const cv = mount.querySelector('#pad-canvas');
+      const cx = cv.getContext('2d');
+      const scoreEl = mount.querySelector('#pad-score');
+      let players = 1, scores = [0, 0], winner = null, running = true;
+      const left = { y: 170, h: 64, w: 12, vy: 0 }, right = { y: 170, h: 64, w: 12, vy: 0 };
+      const ball = { x: 320, y: 200, dx: 210, dy: 165, r: 6 };
+      const keys = {};
+
+      const serve = (dir) => {
+        ball.x = 320; ball.y = 40 + Math.random() * 320;
+        ball.dx = dir * 210;
+        ball.dy = (Math.random() < 0.5 ? 1 : -1) * (140 + Math.random() * 60);
+      };
+      const resetGame = (pCount) => {
+        players = pCount; scores = [0, 0]; winner = null; running = true;
+        left.y = 168; right.y = 168; serve(1);
+        scoreEl.textContent = '0 : 0';
+      };
+
+      mount.querySelectorAll('.pad-mode').forEach((b) => {
+        b.onclick = () => {
+          mount.querySelectorAll('.pad-mode').forEach((x) => { x.className = 'pad-mode rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold cursor-pointer'; });
+          b.className = 'pad-mode rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer';
+          resetGame(Number(b.dataset.p));
+        };
+      });
+
+      window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+      cv.addEventListener('pointermove', (e) => {
+        if (players === 0) return;
+        const r = cv.getBoundingClientRect();
+        const py = ((e.clientY - r.top) / Math.max(1, r.height)) * cv.height - left.h / 2;
+        left.y = Math.max(12, Math.min(cv.height - 12 - left.h, py));
+      });
+
+      let last = 0;
+      const tick = (ts) => {
+        const dt = last ? Math.min(0.035, (ts - last) / 1000) : 1 / 60;
+        last = ts;
+        if (running) {
+          const pSpeed = 260;
+          if (players >= 1) {
+            if (keys.KeyW || keys.KeyQ) left.y -= pSpeed * dt;
+            if (keys.KeyS || keys.KeyA) left.y += pSpeed * dt;
+          } else {
+            left.y += Math.sign(ball.y - (left.y + left.h / 2)) * 210 * dt;
+          }
+          if (players === 2) {
+            if (keys.ArrowUp || keys.KeyP) right.y -= pSpeed * dt;
+            if (keys.ArrowDown || keys.KeyL) right.y += pSpeed * dt;
+          } else {
+            right.y += Math.sign(ball.y - (right.y + right.h / 2)) * 195 * dt;
+          }
+          left.y = Math.max(12, Math.min(cv.height - 12 - left.h, left.y));
+          right.y = Math.max(12, Math.min(cv.height - 12 - right.h, right.y));
+
+          ball.x += ball.dx * dt;
+          ball.y += ball.dy * dt;
+          ball.dx += Math.sign(ball.dx) * 8 * dt;
+
+          if (ball.y <= 12 + ball.r) { ball.y = 12 + ball.r; ball.dy = Math.abs(ball.dy); }
+          if (ball.y >= cv.height - 12 - ball.r) { ball.y = cv.height - 12 - ball.r; ball.dy = -Math.abs(ball.dy); }
+
+          if (ball.x - ball.r <= 24 && ball.dx < 0 && ball.y >= left.y && ball.y <= left.y + left.h) {
+            ball.x = 24 + ball.r; ball.dx = Math.abs(ball.dx) * 1.03;
+            ball.dy += ((ball.y - (left.y + left.h / 2)) / (left.h / 2)) * 90;
+          }
+          if (ball.x + ball.r >= cv.width - 24 && ball.dx > 0 && ball.y >= right.y && ball.y <= right.y + right.h) {
+            ball.x = cv.width - 24 - ball.r; ball.dx = -Math.abs(ball.dx) * 1.03;
+            ball.dy += ((ball.y - (right.y + right.h / 2)) / (right.h / 2)) * 90;
+          }
+
+          if (ball.x < 0) { scores[1]++; scoreEl.textContent = `${scores[0]} : ${scores[1]}`; if (scores[1] >= 9) { winner = 'Right Wins!'; running = false; } else serve(1); }
+          if (ball.x > cv.width) { scores[0]++; scoreEl.textContent = `${scores[0]} : ${scores[1]}`; if (scores[0] >= 9) { winner = 'Left Wins!'; running = false; } else serve(-1); }
+        }
+
+        cx.fillStyle = '#0d0c08'; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.fillStyle = '#242018'; cx.fillRect(0, 0, cv.width, 12); cx.fillRect(0, cv.height - 12, cv.width, 12);
+        cx.setLineDash([8, 8]); cx.strokeStyle = 'rgba(251,187,31,0.3)'; cx.lineWidth = 3;
+        cx.beginPath(); cx.moveTo(cv.width / 2, 12); cx.lineTo(cv.width / 2, cv.height - 12); cx.stroke(); cx.setLineDash([]);
+        cx.fillStyle = '#fbbb1f';
+        cx.fillRect(12, left.y, left.w, left.h);
+        cx.fillRect(cv.width - 24, right.y, right.w, right.h);
+        cx.fillStyle = '#ffffff';
+        cx.beginPath(); cx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); cx.fill();
+        if (winner) {
+          cx.fillStyle = 'rgba(0,0,0,0.55)'; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.fillStyle = '#fbbb1f'; cx.font = 'bold 28px system-ui, sans-serif'; cx.textAlign = 'center';
+          cx.fillText(winner, cv.width / 2, cv.height / 2);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    // 18. SPACE DODGER (/game/space-dodger/ — original asteroid dodger arcade)
+    if (ctx.path.includes('/game/space-dodger')) {
+      const mount = document.getElementById('hivly-game-mount') || island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      mount.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span>SCORE: <strong id="sd-score" class="text-[var(--accent)] text-sm">0</strong></span>
+            <button id="sd-restart" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer">New Run</button>
+          </div>
+          <canvas id="sd-canvas" width="600" height="360" class="w-full max-w-[600px] mx-auto rounded-xl border border-[var(--rule)] bg-[#09090b] block touch-none" style="touch-action:none"></canvas>
+          <p class="text-xs text-[var(--muted)] text-center">Move pointer/finger or Arrow keys to dodge meteors and collect gold orbs</p>
+        </div>`;
+      const cv = mount.querySelector('#sd-canvas'), cx = cv.getContext('2d'), scEl = mount.querySelector('#sd-score');
+      let ship = { x: 300, y: 310 }, meteors = [], orbs = [], score = 0, alive = true, keys = {};
+      const reset = () => { ship = { x: 300, y: 310 }; meteors = []; orbs = []; score = 0; alive = true; scEl.textContent = '0'; };
+      mount.querySelector('#sd-restart').onclick = reset;
+      window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+      cv.addEventListener('pointermove', (e) => {
+        const r = cv.getBoundingClientRect();
+        ship.x = Math.max(18, Math.min(cv.width - 18, ((e.clientX - r.left) / Math.max(1, r.width)) * cv.width));
+      });
+      const loop = () => {
+        if (alive) {
+          if (keys.ArrowLeft || keys.KeyA) ship.x = Math.max(18, ship.x - 6);
+          if (keys.ArrowRight || keys.KeyD) ship.x = Math.min(cv.width - 18, ship.x + 6);
+          if (Math.random() < 0.06) meteors.push({ x: 16 + Math.random() * (cv.width - 32), y: -16, r: 10 + Math.random() * 12, vy: 2.5 + Math.min(5, score / 40) });
+          if (Math.random() < 0.025) orbs.push({ x: 16 + Math.random() * (cv.width - 32), y: -12, vy: 2.4 });
+          meteors.forEach((m) => { m.y += m.vy; if (Math.hypot(m.x - ship.x, m.y - ship.y) < m.r + 12) alive = false; });
+          orbs = orbs.filter((o) => { o.y += o.vy; if (Math.hypot(o.x - ship.x, o.y - ship.y) < 20) { score += 10; scEl.textContent = String(score); return false; } return o.y < cv.height + 20; });
+          meteors = meteors.filter((m) => m.y < cv.height + 30);
+        }
+        cx.fillStyle = '#09090b'; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.fillStyle = '#fbbb1f'; cx.beginPath(); cx.moveTo(ship.x, ship.y - 14); cx.lineTo(ship.x - 12, ship.y + 12); cx.lineTo(ship.x + 12, ship.y + 12); cx.closePath(); cx.fill();
+        cx.fillStyle = '#ef4444'; meteors.forEach((m) => { cx.beginPath(); cx.arc(m.x, m.y, m.r, 0, Math.PI * 2); cx.fill(); });
+        cx.fillStyle = '#34d399'; orbs.forEach((o) => { cx.beginPath(); cx.arc(o.x, o.y, 7, 0, Math.PI * 2); cx.fill(); });
+        if (!alive) { cx.fillStyle = 'rgba(0,0,0,0.55)'; cx.fillRect(0, 0, cv.width, cv.height); cx.fillStyle = '#fff'; cx.font = 'bold 22px sans-serif'; cx.textAlign = 'center'; cx.fillText(`Score: ${score} — Click New Run`, cv.width / 2, cv.height / 2); }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    // 19. COLOR FLOOD (/game/color-flood/ — original 14x14 flood-fill puzzle)
+    if (ctx.path.includes('/game/color-flood')) {
+      const mount = document.getElementById('hivly-game-mount') || island.querySelector('.overflow-hidden > :nth-child(2)') || island;
+      const PALETTE = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+      const N = 14, MAX_MOVES = 25;
+      let board = [], moves = 0;
+      const initBoard = () => {
+        board = Array.from({ length: N }, () => Array.from({ length: N }, () => Math.floor(Math.random() * PALETTE.length)));
+        moves = 0;
+      };
+      const flood = (newCol) => {
+        const oldCol = board[0][0];
+        if (oldCol === newCol || moves >= MAX_MOVES) return;
+        const q = [[0, 0]], seen = new Set(['0,0']);
+        while (q.length) {
+          const [r, c] = q.shift();
+          board[r][c] = newCol;
+          for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nr = r + dr, nc = c + dc, k = `${nr},${nc}`;
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && !seen.has(k) && board[nr][nc] === oldCol) {
+              seen.add(k); q.push([nr, nc]);
+            }
+          }
+        }
+        moves++;
+        renderFlood();
+      };
+      const renderFlood = () => {
+        const won = board.every((row) => row.every((v) => v === board[0][0]));
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 max-w-md mx-auto">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span>Moves: <strong>${moves} / ${MAX_MOVES}</strong></span>
+              <button id="cf-new" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 font-bold cursor-pointer">New Board</button>
+            </div>
+            <div class="grid gap-0.5 bg-[var(--bg)] p-2 rounded-xl border border-[var(--rule)]" style="grid-template-columns:repeat(${N},minmax(0,1fr))">
+              ${board.flat().map((v) => `<div class="aspect-square rounded-[2px]" style="background:${PALETTE[v]}"></div>`).join('')}
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              ${PALETTE.map((col, idx) => `<button type="button" data-c="${idx}" class="h-9 w-9 rounded-full border-2 border-white/20 shadow cursor-pointer" style="background:${col}"></button>`).join('')}
+            </div>
+            ${won ? '<p class="text-center text-sm font-bold text-emerald-500">🎉 Board Flooded!</p>' : (moves >= MAX_MOVES ? '<p class="text-center text-sm font-bold text-rose-500">Out of moves — try a New Board!</p>' : '')}
+          </div>`;
+        mount.querySelector('#cf-new').onclick = () => { initBoard(); renderFlood(); };
+        mount.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => flood(Number(b.dataset.c)));
+      };
+      initBoard();
+      renderFlood();
+      return;
+    }
+
+    // 20. LIGHTS OUT (/game/lights-out/)
+    if (ctx.path.includes('/game/lights-out')) {
+      const mount = document.getElementById('hivly-game-mount') || island;
+      const N = 5;
+      let grid = [], moves = 0;
+      const toggle = (r, c, countMove = true) => {
+        for (const [dr, dc] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N) grid[nr][nc] = !grid[nr][nc];
+        }
+        if (countMove) { moves++; renderLO(); }
+      };
+      const initLO = () => {
+        grid = Array.from({ length: N }, () => Array(N).fill(false));
+        for (let k = 0; k < 12; k++) toggle(Math.floor(Math.random() * N), Math.floor(Math.random() * N), false);
+        if (grid.every(r => r.every(v => !v))) toggle(2, 2, false);
+        moves = 0;
+      };
+      const renderLO = () => {
+        const won = grid.every(r => r.every(v => !v));
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 max-w-sm mx-auto">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span>Moves: <strong>${moves}</strong></span>
+              <button id="lo-new" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 font-bold cursor-pointer">New Puzzle</button>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              ${grid.map((row, r) => row.map((on, c) => `<button type="button" data-r="${r}" data-c="${c}" class="aspect-square rounded-xl border transition cursor-pointer ${on ? 'bg-amber-400 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)]' : 'bg-[var(--bg)] border-[var(--rule)]'}"></button>`).join('')).join('')}
+            </div>
+            ${won ? `<p class="text-center text-sm font-bold text-emerald-500">🎉 All Lights Out in ${moves} moves!</p>` : '<p class="text-center text-xs text-[var(--muted)]">Click a tile to flip it and its 4 neighbors</p>'}
+          </div>`;
+        mount.querySelector('#lo-new').onclick = () => { initLO(); renderLO(); };
+        mount.querySelectorAll('[data-r]').forEach(b => b.onclick = () => toggle(Number(b.dataset.r), Number(b.dataset.c), true));
+      };
+      initLO(); renderLO();
+      return;
+    }
+
+    // 21. 15 SLIDING PUZZLE (/game/sliding-puzzle/)
+    if (ctx.path.includes('/game/sliding-puzzle')) {
+      const mount = document.getElementById('hivly-game-mount') || island;
+      let tiles = [], moves = 0;
+      const initSP = () => {
+        tiles = Array.from({ length: 16 }, (_, i) => (i + 1) % 16);
+        let empty = 15;
+        for (let i = 0; i < 160; i++) {
+          const r = Math.floor(empty / 4), c = empty % 4, nbrs = [];
+          if (r > 0) nbrs.push(empty - 4); if (r < 3) nbrs.push(empty + 4);
+          if (c > 0) nbrs.push(empty - 1); if (c < 3) nbrs.push(empty + 1);
+          const pick = nbrs[Math.floor(Math.random() * nbrs.length)];
+          [tiles[empty], tiles[pick]] = [tiles[pick], tiles[empty]];
+          empty = pick;
+        }
+        moves = 0;
+      };
+      const renderSP = () => {
+        const won = tiles.every((v, i) => v === (i + 1) % 16);
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 max-w-sm mx-auto">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span>Moves: <strong>${moves}</strong></span>
+              <button id="sp-new" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 font-bold cursor-pointer">Shuffle</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2 bg-[var(--bg)] p-2.5 rounded-xl border border-[var(--rule)]">
+              ${tiles.map((v, i) => v === 0 ? `<div class="aspect-square"></div>` : `<button type="button" data-i="${i}" class="aspect-square rounded-xl border border-[var(--rule)] bg-[var(--card)] font-mono text-lg font-extrabold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">${v}</button>`).join('')}
+            </div>
+            ${won ? `<p class="text-center text-sm font-bold text-emerald-500">🎉 Solved in ${moves} moves!</p>` : ''}
+          </div>`;
+        mount.querySelector('#sp-new').onclick = () => { initSP(); renderSP(); };
+        mount.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+          const i = Number(b.dataset.i), empty = tiles.indexOf(0);
+          const r1 = Math.floor(i / 4), c1 = i % 4, r2 = Math.floor(empty / 4), c2 = empty % 4;
+          if (Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1) {
+            [tiles[i], tiles[empty]] = [tiles[empty], tiles[i]];
+            moves++; renderSP();
+          }
+        });
+      };
+      initSP(); renderSP();
+      return;
+    }
+
+    // 22. COLOR SEQUENCE / SIMON (/game/color-sequence/)
+    if (ctx.path.includes('/game/color-sequence')) {
+      const mount = document.getElementById('hivly-game-mount') || island;
+      const PADS = [
+        { col: '#10b981', freq: 329.6 },
+        { col: '#ef4444', freq: 261.6 },
+        { col: '#f59e0b', freq: 392.0 },
+        { col: '#3b82f6', freq: 523.3 }
+      ];
+      let seq = [], userIdx = 0, locked = false, best = parseInt(localStorage.getItem('hivly_seq_best') || '0', 10) || 0;
+      const tone = (freq) => {
+        try {
+          const ac = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.frequency.value = freq; g.gain.value = 0.08;
+          o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.22);
+        } catch {}
+      };
+      mount.innerHTML = `
+        <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 max-w-sm mx-auto">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span>Round: <strong id="cs-round">0</strong> · Best: <strong id="cs-best">${best}</strong></span>
+            <button id="cs-start" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 font-bold text-[var(--accent-ink)] cursor-pointer">Start</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${PADS.map((p, i) => `<button type="button" data-pad="${i}" class="aspect-square rounded-2xl border-2 border-white/10 transition opacity-80 hover:opacity-100 cursor-pointer" style="background:${p.col}"></button>`).join('')}
+          </div>
+          <p id="cs-msg" class="text-center text-xs text-[var(--muted)]">Press Start and repeat the sequence</p>
+        </div>`;
+      const flash = (idx) => new Promise((res) => {
+        const el = mount.querySelector(`[data-pad="${idx}"]`);
+        if (el) { el.style.transform = 'scale(0.95)'; el.style.opacity = '1'; el.style.boxShadow = `0 0 24px ${PADS[idx].col}`; }
+        tone(PADS[idx].freq);
+        setTimeout(() => { if (el) { el.style.transform = ''; el.style.opacity = '0.8'; el.style.boxShadow = ''; } setTimeout(res, 140); }, 280);
+      });
+      const nextRound = async () => {
+        locked = true; userIdx = 0;
+        seq.push(Math.floor(Math.random() * 4));
+        mount.querySelector('#cs-round').textContent = String(seq.length);
+        mount.querySelector('#cs-msg').textContent = 'Watch carefully...';
+        for (const s of seq) await flash(s);
+        locked = false;
+        mount.querySelector('#cs-msg').textContent = 'Your turn!';
+      };
+      mount.querySelector('#cs-start').onclick = () => { seq = []; nextRound(); };
+      mount.querySelectorAll('[data-pad]').forEach((b) => b.onclick = async () => {
+        if (locked || !seq.length) return;
+        const idx = Number(b.dataset.pad);
+        await flash(idx);
+        if (idx !== seq[userIdx]) {
+          mount.querySelector('#cs-msg').textContent = `Wrong pad! Reached round ${seq.length}. Press Start to retry.`;
+          seq = []; return;
+        }
+        userIdx++;
+        if (userIdx >= seq.length) {
+          if (seq.length > best) { best = seq.length; localStorage.setItem('hivly_seq_best', String(best)); mount.querySelector('#cs-best').textContent = String(best); }
+          setTimeout(nextRound, 350);
+        }
+      });
+      return;
+    }
+
+    // 23. TOWER OF HANOI (/game/tower-of-hanoi/)
+    if (ctx.path.includes('/game/tower-of-hanoi')) {
+      const mount = document.getElementById('hivly-game-mount') || island;
+      let nDisks = 4, pegs = [[], [], []], selPeg = null, moves = 0;
+      const initTH = () => {
+        pegs = [Array.from({ length: nDisks }, (_, i) => nDisks - i), [], []];
+        selPeg = null; moves = 0;
+      };
+      const renderTH = () => {
+        const won = pegs[2].length === nDisks;
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span>Moves: <strong>${moves}</strong> (Optimal: ${Math.pow(2, nDisks) - 1})</span>
+              <div class="flex items-center gap-2">
+                <select id="th-cnt" class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-xs">
+                  ${[3,4,5,6].map(n => `<option value="${n}" ${n === nDisks ? 'selected' : ''}>${n} Disks</option>`).join('')}
+                </select>
+                <button id="th-new" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 font-bold cursor-pointer">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              ${pegs.map((peg, pIdx) => `
+                <button type="button" data-peg="${pIdx}" class="h-48 rounded-xl border ${selPeg === pIdx ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--rule)] bg-[var(--bg)]'} p-3 flex flex-col-reverse items-center justify-start gap-1.5 cursor-pointer">
+                  ${peg.map((d) => `<div class="h-5 rounded-full bg-amber-400 text-[#120f08] text-[10px] font-bold flex items-center justify-center" style="width:${30 + d * 11}%">${d}</div>`).join('')}
+                </button>`).join('')}
+            </div>
+            ${won ? `<p class="text-center text-sm font-bold text-emerald-500">🎉 Solved in ${moves} moves!</p>` : '<p class="text-center text-xs text-[var(--muted)]">Click a peg to pick up the top disk, then click destination peg</p>'}
+          </div>`;
+        mount.querySelector('#th-cnt').onchange = (e) => { nDisks = Number(e.target.value); initTH(); renderTH(); };
+        mount.querySelector('#th-new').onclick = () => { initTH(); renderTH(); };
+        mount.querySelectorAll('[data-peg]').forEach((b) => b.onclick = () => {
+          const p = Number(b.dataset.peg);
+          if (selPeg === null) { if (pegs[p].length) { selPeg = p; renderTH(); } return; }
+          if (selPeg === p) { selPeg = null; renderTH(); return; }
+          const disk = pegs[selPeg][pegs[selPeg].length - 1];
+          const topDest = pegs[p][pegs[p].length - 1];
+          if (!topDest || disk < topDest) {
+            pegs[p].push(pegs[selPeg].pop());
+            moves++;
+          }
+          selPeg = null; renderTH();
+        });
+      };
+      initTH(); renderTH();
+      return;
+    }
+
+    // 24. FLIP GRID / REVERSI (/game/flip-grid/)
+    if (ctx.path.includes('/game/flip-grid')) {
+      const mount = document.getElementById('hivly-game-mount') || island;
+      const N = 8, DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      let board = [], turn = 1;
+      const initFG = () => {
+        board = Array.from({ length: N }, () => Array(N).fill(0));
+        board[3][3] = 2; board[3][4] = 1; board[4][3] = 1; board[4][4] = 2;
+        turn = 1;
+      };
+      const getFlips = (r, c, p) => {
+        if (board[r][c] !== 0) return [];
+        const opp = p === 1 ? 2 : 1, flips = [];
+        for (const [dr, dc] of DIRS) {
+          let nr = r + dr, nc = c + dc, line = [];
+          while (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === opp) { line.push([nr, nc]); nr += dr; nc += dc; }
+          if (line.length && nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === p) flips.push(...line);
+        }
+        return flips;
+      };
+      const validMoves = (p) => {
+        const res = [];
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const f = getFlips(r, c, p); if (f.length) res.push({ r, c, f }); }
+        return res;
+      };
+      const renderFG = () => {
+        const c1 = board.flat().filter(x => x === 1).length, c2 = board.flat().filter(x => x === 2).length;
+        const m1 = validMoves(1), m2 = validMoves(2);
+        const over = !m1.length && !m2.length;
+        const legalSet = new Set(m1.map(m => `${m.r},${m.c}`));
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 max-w-md mx-auto">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span>You (Amber): <strong>${c1}</strong> · AI (Blue): <strong>${c2}</strong></span>
+              <button id="fg-new" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1 font-bold cursor-pointer">New Game</button>
+            </div>
+            <div class="grid grid-cols-8 gap-1 bg-emerald-950 p-2 rounded-xl border border-[var(--rule)]">
+              ${board.map((row, r) => row.map((v, c) => `
+                <button type="button" data-r="${r}" data-c="${c}" class="aspect-square rounded bg-emerald-900/80 flex items-center justify-center cursor-pointer">
+                  ${v === 1 ? '<span class="w-3/4 h-3/4 rounded-full bg-amber-400"></span>' : (v === 2 ? '<span class="w-3/4 h-3/4 rounded-full bg-sky-400"></span>' : (turn === 1 && legalSet.has(`${r},${c}`) ? '<span class="w-2 h-2 rounded-full bg-amber-400/50"></span>' : ''))}
+                </button>`).join('')).join('')}
+            </div>
+            ${over ? `<p class="text-center text-sm font-bold text-[var(--accent)]">${c1 > c2 ? '🎉 You Win!' : (c2 > c1 ? 'AI Wins!' : 'Draw!')}</p>` : ''}
+          </div>`;
+        mount.querySelector('#fg-new').onclick = () => { initFG(); renderFG(); };
+        mount.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+          if (turn !== 1) return;
+          const r = Number(b.dataset.r), c = Number(b.dataset.c), flips = getFlips(r, c, 1);
+          if (!flips.length) return;
+          board[r][c] = 1; flips.forEach(([fr, fc]) => { board[fr][fc] = 1; });
+          turn = 2; renderFG();
+          setTimeout(() => {
+            const aiMoves = validMoves(2);
+            if (aiMoves.length) {
+              aiMoves.sort((a, b) => b.f.length - a.f.length);
+              const pick = aiMoves[0];
+              board[pick.r][pick.c] = 2; pick.f.forEach(([fr, fc]) => { board[fr][fc] = 2; });
+            }
+            if (validMoves(1).length) turn = 1;
+            renderFG();
+          }, 260);
+        });
+      };
+      initFG(); renderFG();
+      return;
+    }
+
+    // 25. TARGET TAP (/game/target-tap/)
+    if (ctx.path.includes('/game/target-tap')) {
+      const mount = document.getElementById('hivly-game-mount') || island;
+      let score = 0, clicks = 0, timeLeft = 30, target = 0, timer = null, active = false;
+      const renderTT = () => {
+        const acc = clicks ? Math.round((score / clicks) * 100) : 100;
+        mount.innerHTML = `
+          <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 space-y-4 max-w-sm mx-auto">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span>Hits: <strong>${score}</strong> (${acc}%) · <strong>${timeLeft}s</strong></span>
+              <button id="tt-start" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 font-bold text-[var(--accent-ink)] cursor-pointer">${active ? 'Restart' : 'Start 30s'}</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${Array.from({ length: 16 }, (_, i) => `<button type="button" data-ti="${i}" class="aspect-square rounded-xl border ${active && i === target ? 'bg-amber-400 border-amber-300 scale-95' : 'bg-[var(--bg)] border-[var(--rule)]'} transition cursor-pointer"></button>`).join('')}
+            </div>
+          </div>`;
+        mount.querySelector('#tt-start').onclick = () => {
+          clearInterval(timer);
+          score = 0; clicks = 0; timeLeft = 30; active = true;
+          target = Math.floor(Math.random() * 16);
+          timer = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) { clearInterval(timer); active = false; }
+            renderTT();
+          }, 1000);
+          renderTT();
+        };
+        mount.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => {
+          if (!active) return;
+          clicks++;
+          if (Number(b.dataset.ti) === target) { score++; target = Math.floor(Math.random() * 16); }
+          renderTT();
+        });
+      };
+      renderTT();
       return;
     }
 

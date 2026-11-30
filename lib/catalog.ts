@@ -345,7 +345,7 @@ export const workspaces: Workspace[] = [
     "cat": "fun",
     "icon": "Gamepad2",
     "keywords": "sudoku 2048 minesweeper puzzle word search 2048 snake tic tac toe",
-    "tools": 17,
+    "tools": 27,
     "href": "/game/"
   },
   {
@@ -6261,6 +6261,76 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Image tools",
     "url": "/image/watermark-finder/",
     "kw": "watermark finder detect hidden invisible steganography c2pa metadata inspector"
+  },
+  {
+    "t": "tool",
+    "label": "Dino Runner",
+    "sub": "Browser games",
+    "url": "/game/dino-runner/",
+    "kw": "dino runner endless jump obstacle arcade game"
+  },
+  {
+    "t": "tool",
+    "label": "Paddles Arcade",
+    "sub": "Browser games",
+    "url": "/game/paddles/",
+    "kw": "paddles pong arcade 2 player ball game"
+  },
+  {
+    "t": "tool",
+    "label": "Space Dodger",
+    "sub": "Browser games",
+    "url": "/game/space-dodger/",
+    "kw": "space dodger asteroid arcade ship game"
+  },
+  {
+    "t": "tool",
+    "label": "Color Flood",
+    "sub": "Browser games",
+    "url": "/game/color-flood/",
+    "kw": "color flood puzzle brain board game"
+  },
+  {
+    "t": "tool",
+    "label": "Lights Out",
+    "sub": "Browser games",
+    "url": "/game/lights-out/",
+    "kw": "lights out toggle grid puzzle brain game"
+  },
+  {
+    "t": "tool",
+    "label": "15 Sliding Puzzle",
+    "sub": "Browser games",
+    "url": "/game/sliding-puzzle/",
+    "kw": "15 sliding puzzle number tiles brain game"
+  },
+  {
+    "t": "tool",
+    "label": "Color Sequence",
+    "sub": "Browser games",
+    "url": "/game/color-sequence/",
+    "kw": "color sequence simon memory tone game"
+  },
+  {
+    "t": "tool",
+    "label": "Tower of Hanoi",
+    "sub": "Browser games",
+    "url": "/game/tower-of-hanoi/",
+    "kw": "tower of hanoi disks logic puzzle game"
+  },
+  {
+    "t": "tool",
+    "label": "Flip Grid",
+    "sub": "Browser games",
+    "url": "/game/flip-grid/",
+    "kw": "flip grid reversi othello strategy board game"
+  },
+  {
+    "t": "tool",
+    "label": "Target Tap",
+    "sub": "Browser games",
+    "url": "/game/target-tap/",
+    "kw": "target tap aim reflex speed grid game"
   },
   {
     "t": "tool",

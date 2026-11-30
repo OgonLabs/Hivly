@@ -379,8 +379,7 @@
       path.includes('ai-metadata') ||
       path.includes('mobile-wallpaper-generator') ||
       path.includes('fake-instagram-post-generator') ||
-      path.includes('fake-facebook-post-generator') ||
-      path.includes('qr-code-generator');
+      path.includes('fake-facebook-post-generator');
 
     const isEditStudio =
       path.includes('watermark-image') ||

@@ -90,4 +90,34 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://hivly.live/game/dino-runner/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/paddles/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/space-dodger/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/color-flood/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/lights-out/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/sliding-puzzle/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/color-sequence/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/tower-of-hanoi/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/flip-grid/</loc>
+  </url>
+  <url>
+    <loc>https://hivly.live/game/target-tap/</loc>
+  </url>
 </urlset>

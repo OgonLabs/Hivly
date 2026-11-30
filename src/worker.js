@@ -1173,6 +1173,16 @@ export default {
     // 6. Default asset fetch (Single Domain: hivly.live)
     let response = await env.ASSETS.fetch(request);
     if (response.status !== 404) {
+      const ct = response.headers.get('Content-Type') || '';
+      if (ct.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
+        return new HTMLRewriter()
+          .on('head', {
+            element(el) {
+              el.append('<script src="/js/hivly-i18n.js?v=20261130c" defer></script>', { html: true });
+            }
+          })
+          .transform(response);
+      }
       return response;
     }
 

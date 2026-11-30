@@ -333,8 +333,41 @@
     return { renderIslandResults, wirePressedGroups, getPressedText };
   }
 
+  function setupToolsDropdownLayout() {
+    const tints = [
+      ['var(--tint-amber)', '#f59e0b'],
+      ['var(--tint-teal)', '#14b8a6'],
+      ['var(--tint-sky)', '#38bdf8'],
+      ['var(--tint-violet)', '#a855f7'],
+      ['var(--tint-rose)', '#f43f5e'],
+      ['var(--tint-sage)', '#22c55e'],
+      ['var(--tint-coral)', '#f97316']
+    ];
+    document.querySelectorAll('header details ul').forEach((ul) => {
+      ul.querySelectorAll('li a > span:first-child').forEach((badge, idx) => {
+        const [bg, fg] = tints[idx % tints.length];
+        badge.classList.remove('bg-[var(--card)]', 'text-gray-700', 'text-[var(--on-tint)]');
+        badge.style.setProperty('background', bg, 'important');
+        badge.style.setProperty('color', fg, 'important');
+      });
+      if (ul.querySelectorAll('li').length < 6) return;
+      const panel = ul.closest('div[class*="absolute"], div[class*="rounded"]');
+      if (panel) {
+        panel.style.width = 'min(92vw, 680px)';
+        panel.style.maxHeight = '72vh';
+        panel.style.overflowY = 'auto';
+      }
+      ul.style.display = 'grid';
+      ul.style.gridTemplateColumns = 'repeat(auto-fill, minmax(195px, 1fr))';
+      ul.style.gap = '4px 8px';
+      ul.style.maxHeight = '64vh';
+      ul.style.overflowY = 'auto';
+    });
+  }
+
   async function init() {
     setupGlobalThemeToggle();
+    setupToolsDropdownLayout();
     if (window.location.pathname === '/guides' || window.location.pathname.startsWith('/guides/')) {
       setupGlobalUtilities();
       setupToolReportingSystem({ category: 'guides', tool: 'guide' });
@@ -349,6 +382,7 @@
 
     const bundles = getBundlesForContext(ctx);
     await Promise.all(bundles.map(loadBundle));
+    setupToolsDropdownLayout();
     if (typeof window !== 'undefined') {
       window.__hivlyLoadedBundles = bundles.slice();
     }
@@ -401,6 +435,7 @@
     runSuite('setupFilesSuite', ctx);
     runSuite('setupPdfSuite', ctx);
     runSuite('setupGamesSuite', ctx);
+    setupToolsDropdownLayout();
     runSuite('setupDynamicToolsEngine', ctx);
     runSuite('setupAiSuite', ctx);
     runSuite('setupUniversalButtonsAndForms', ctx);

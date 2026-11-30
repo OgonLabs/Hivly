@@ -1,5 +1,5 @@
-:HL["/_next/static/chunks/0tki0k0-t-wf4.css","style"]
+:HL["/_next/static/chunks/2p7pnvmc23kwz.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":{"n":"category","t":"d","k":"font","s":["about","contact","privacy","proof","terms","tools"]},"h":96,"c":"$Q2"}]]
-0:{"b":"GeRi_39IQnSPgJ_uvx7OA","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"fF6OlassfamsRcYPx5YtI","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
