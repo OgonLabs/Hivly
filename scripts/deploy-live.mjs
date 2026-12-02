@@ -120,8 +120,14 @@ async function restartAndVerifyLocalService() {
   const chk = spawnSync('systemctl', ['is-enabled', 'hivly.service'], { encoding: 'utf8' });
   if (chk.status === 0) {
     execFileSync('systemctl', ['restart', 'hivly.service'], { stdio: 'inherit' });
-    await new Promise(r => setTimeout(r, 800));
-    const res = await fetchUrlStatus('http://127.0.0.1:3333/');
+    let res = { status: 0 };
+    for (let i = 0; i < 6; i++) {
+      await new Promise(r => setTimeout(r, 600));
+      try {
+        res = await fetchUrlStatus('http://127.0.0.1:3333/');
+        if (res.status === 200) break;
+      } catch {}
+    }
     if (res.status !== 200) {
       throw new Error(`Local hivly.service returned HTTP ${res.status}`);
     }

@@ -165,7 +165,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Video",
     "keywords": "mp4 gif compress trim mute rotate movie subtitles reel lyric",
-    "tools": 16,
+    "tools": 17,
     "href": "/video/"
   },
   {
@@ -389,6 +389,13 @@ export interface ToolItem {
 }
 
 export const ALL_TOOLS: ToolItem[] = [
+  {
+    "t": "tool",
+    "label": "Pro Video Editor (NLE)",
+    "sub": "Video tools",
+    "url": "/video/video-editor/",
+    "kw": "video editor premiere nle multi-track lumetri color grading webcodecs 4k export"
+  },
   {
     "t": "tool",
     "label": "My Hive",

@@ -804,6 +804,7 @@ const TOOL_MAP = {
   "video-caption-generator": "tools",
   "video-speed-changer": "video",
   "video-to-gif": "video",
+  "video-editor": "video",
   "video-to-mp3": "video",
   "vinyl-fence-calculator": "fence",
   "visual-memory": "brain",
