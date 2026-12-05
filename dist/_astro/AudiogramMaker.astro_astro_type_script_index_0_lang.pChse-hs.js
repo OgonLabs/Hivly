@@ -816,6 +816,11 @@ function syncControls() {
   if (n('am-int-gain')) n('am-int-gain').value = String(state.intensityGain || 1);
   if (n('am-int-gain-val')) n('am-int-gain-val').textContent = `${Number(state.intensityGain || 1).toFixed(1)}x`;
   if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'grid' : 'none';
+  document.querySelectorAll('.am-wave-card').forEach((card) => {
+    const active = card.dataset.wave === state.style;
+    card.style.borderColor = active ? '#f59e0b' : 'var(--rule)';
+    card.style.boxShadow = active ? '0 0 0 2px rgba(245,158,11,0.35)' : 'none';
+  });
   document.querySelectorAll('.am-tpl-btn').forEach((btn) => {
     const active = btn.dataset.tpl === state.templateId;
     btn.style.borderColor = active ? '#f59e0b' : 'var(--rule)';
@@ -931,6 +936,20 @@ function mountEnhancements() {
         </div>
       </div>
       <p class="text-[11px] text-[var(--muted)]">Tip: Drag the badge, title, caption, waveform, or progress bar directly on the canvas to position them anywhere.</p>
+      <div class="space-y-2 pt-2 border-t border-[var(--rule)]">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (17)</span>
+          <button id="am-preview-all-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-amber-500 cursor-pointer">Preview All Waves</button>
+        </div>
+        <div id="am-preview-all-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-1" style="display:none">
+          ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix'].map((st) => `
+            <button type="button" class="am-wave-card rounded-xl border p-2 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
+              <canvas width="180" height="72" class="am-wave-mini w-full h-14 rounded-lg block mb-1.5" data-wave="${st}"></canvas>
+              <span class="block text-[11px] font-bold text-[var(--ink)] capitalize">${st}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
     `;
     controlsRoot.appendChild(panel);
 
@@ -949,6 +968,11 @@ function mountEnhancements() {
     n('am-int-mode').addEventListener('change', (e) => {
       state.intensityMode = e.target.value;
       if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'grid' : 'none';
+  document.querySelectorAll('.am-wave-card').forEach((card) => {
+    const active = card.dataset.wave === state.style;
+    card.style.borderColor = active ? '#f59e0b' : 'var(--rule)';
+    card.style.boxShadow = active ? '0 0 0 2px rgba(245,158,11,0.35)' : 'none';
+  });
       saveState(); render(null);
     });
     n('am-int-gain').addEventListener('input', (e) => {
@@ -964,6 +988,129 @@ function mountEnhancements() {
         state.intensityPoints[Number(sl.dataset.pt)] = parseFloat(e.target.value);
         saveState(); render(null);
       });
+    });
+
+    const renderAllWavePreviews = () => {
+      const grid = n('am-preview-all-grid');
+      if (!grid || grid.style.display === 'none') return;
+      const sample = new Uint8Array(128);
+      for (let k = 0; k < 128; k++) {
+        sample[k] = 128 + Math.round(Math.sin(k * 0.35) * 68 * Math.sin((k / 128) * Math.PI));
+      }
+      const waveCol = getAccent();
+      const bg1 = state.bg || '#0f172a';
+      const bg2 = state.bg2 || bg1;
+      const txtCol = state.textColor || '#ffffff';
+      grid.querySelectorAll('.am-wave-mini').forEach((mc) => {
+        const mctx = mc.getContext('2d');
+        const MW = mc.width, MH = mc.height;
+        const g = mctx.createLinearGradient(0, 0, MW, MH);
+        g.addColorStop(0, bg1);
+        g.addColorStop(1, bg2);
+        mctx.fillStyle = g;
+        mctx.fillRect(0, 0, MW, MH);
+        const st = mc.dataset.wave;
+        const wx = MW / 2, wy = MH / 2, ww = MW * 0.84, wh = MH * 0.66, wl = wx - ww / 2;
+        mctx.save();
+        mctx.fillStyle = waveCol;
+        mctx.strokeStyle = waveCol;
+        if (st === 'line' || st === 'pulse' || st === 'ribbon') {
+          mctx.lineWidth = 2;
+          mctx.beginPath();
+          for (let k = 0; k < sample.length; k++) {
+            const x = wl + (k / (sample.length - 1)) * ww;
+            const y = wy - ((sample[k] - 128) / 128) * (wh / 2);
+            if (k === 0) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+          }
+          mctx.stroke();
+          if (st === 'ribbon') {
+            mctx.lineTo(wl + ww, wy + wh / 2);
+            mctx.lineTo(wl, wy + wh / 2);
+            mctx.closePath();
+            mctx.globalAlpha = 0.28;
+            mctx.fill();
+            mctx.globalAlpha = 1;
+          }
+        } else if (st === 'circle' || st === 'spiral' || st === 'orbit') {
+          const cnt = 24, r0 = Math.min(ww, wh) * 0.28;
+          for (let k = 0; k < cnt; k++) {
+            const ang = (k / cnt) * Math.PI * 2;
+            const amp = Math.abs(sample[k * 5] - 128) / 128;
+            if (st === 'orbit') {
+              mctx.beginPath();
+              mctx.arc(wx + Math.cos(ang) * (r0 + amp * 10), wy + Math.sin(ang) * (r0 + amp * 10), 2.2, 0, Math.PI * 2);
+              mctx.fill();
+            } else {
+              mctx.lineWidth = 2;
+              mctx.beginPath();
+              mctx.moveTo(wx + Math.cos(ang) * r0, wy + Math.sin(ang) * r0);
+              mctx.lineTo(wx + Math.cos(ang) * (r0 + 4 + amp * 14), wy + Math.sin(ang) * (r0 + 4 + amp * 14));
+              mctx.stroke();
+            }
+          }
+        } else if (st === 'rings') {
+          mctx.lineWidth = 1.6;
+          for (let r = 1; r <= 3; r++) {
+            mctx.globalAlpha = 1 - r * 0.22;
+            mctx.beginPath();
+            mctx.arc(wx, wy, r * 7, 0, Math.PI * 2);
+            mctx.stroke();
+          }
+          mctx.globalAlpha = 1;
+        } else if (st === 'dna' || st === 'peaks') {
+          mctx.lineWidth = 2;
+          [1, -1].forEach((d, idx) => {
+            mctx.strokeStyle = idx === 0 ? waveCol : txtCol;
+            mctx.beginPath();
+            for (let k = 0; k < sample.length; k++) {
+              const x = wl + (k / (sample.length - 1)) * ww;
+              const y = wy + d * Math.abs(sample[k] - 128) / 128 * (wh * 0.45);
+              if (k === 0) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+            }
+            mctx.stroke();
+          });
+        } else {
+          const bars = 20, slot = ww / bars, bw = Math.max(2, slot * 0.56);
+          for (let k = 0; k < bars; k++) {
+            const amp = Math.min(1, (Math.abs(sample[k * 6] - 128) / 128) * 1.4);
+            const bh = Math.max(4, amp * wh);
+            const bx = wl + k * slot + (slot - bw) / 2;
+            if (st === 'dots' || st === 'hex' || st === 'matrix') {
+              mctx.beginPath();
+              mctx.arc(bx + bw / 2, wy - bh * 0.25, bw / 2, 0, Math.PI * 2);
+              mctx.arc(bx + bw / 2, wy + bh * 0.25, bw / 2, 0, Math.PI * 2);
+              mctx.fill();
+            } else if (st === 'mirror' || st === 'dualbars') {
+              mctx.fillRect(bx, wy - bh / 2, bw, bh);
+            } else {
+              mctx.fillRect(bx, wy + wh / 2 - bh, bw, bh);
+            }
+          }
+        }
+        mctx.restore();
+      });
+    };
+
+    n('am-preview-all-btn').addEventListener('click', () => {
+      const grid = n('am-preview-all-grid');
+      const open = grid.style.display === 'none';
+      grid.style.display = open ? 'grid' : 'none';
+      n('am-preview-all-btn').textContent = open ? 'Hide All Previews' : 'Preview All Waves';
+      if (open) renderAllWavePreviews();
+    });
+
+    panel.querySelectorAll('.am-wave-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        state.style = card.dataset.wave;
+        saveState();
+        syncControls();
+        render(null);
+      });
+    });
+
+    ['am-accent-inp', 'am-bg', 'am-color', 'am-text-inp'].forEach((id) => {
+      n(id)?.addEventListener('input', renderAllWavePreviews);
+      n(id)?.addEventListener('change', renderAllWavePreviews);
     });
     n('am-reset-pos').addEventListener('click', () => {
       state.pos = JSON.parse(JSON.stringify(DEFAULT_POS));
