@@ -309,19 +309,27 @@ function drawElements(samples) {
   const waveH = H * 0.20 * (state.waveScale || 1);
   const waveLeft = wx - waveW / 2;
 
-  // Build wave samples from audio (default) or manual timeline curve, scaled by intensityGain
+  // Build wave samples from audio (default) or manual 2D curve, scaled by intensityGain
   const gain = Number(state.intensityGain || 1);
-  const pts = Array.isArray(state.intensityPoints) && state.intensityPoints.length === 8
-    ? state.intensityPoints
-    : [0.35, 0.75, 0.55, 0.95, 0.45, 0.85, 0.65, 0.30];
+  const curvePts = Array.isArray(state.curvePoints) && state.curvePoints.length >= 2
+    ? state.curvePoints
+    : [{ x: 0, y: 0.3 }, { x: 0.25, y: 0.75 }, { x: 0.5, y: 0.5 }, { x: 0.75, y: 0.9 }, { x: 1, y: 0.35 }];
   let data;
   if (state.intensityMode === 'manual') {
     const p = Math.max(0, Math.min(1, isPlaying || isRecording ? playProgress : 0.38));
-    const idx = p * (pts.length - 1);
-    const i0 = Math.floor(idx), i1 = Math.min(pts.length - 1, i0 + 1);
-    const frac = idx - i0;
-    const level = (pts[i0] * (1 - frac) + pts[i1] * frac) * gain;
-    const phase = (Date.now() / 120);
+    const sorted = [...curvePts].sort((a, b) => a.x - b.x);
+    let level = sorted[0].y;
+    for (let i = 0; i < sorted.length - 1; i++) {
+      if (p >= sorted[i].x && p <= sorted[i + 1].x) {
+        const span = Math.max(0.0001, sorted[i + 1].x - sorted[i].x);
+        const t = (p - sorted[i].x) / span;
+        level = sorted[i].y * (1 - t) + sorted[i + 1].y * t;
+        break;
+      }
+      if (p > sorted[sorted.length - 1].x) level = sorted[sorted.length - 1].y;
+    }
+    level *= gain;
+    const phase = Date.now() / 120;
     const arr = new Uint8Array(128);
     for (let k = 0; k < 128; k++) {
       const env = Math.sin((k / 128) * Math.PI);
@@ -331,9 +339,10 @@ function drawElements(samples) {
     data = arr;
   } else {
     const raw = samples || (() => {
+      const phase = Date.now() / 180;
       const arr = new Uint8Array(128);
       for (let k = 0; k < 128; k++) {
-        arr[k] = 128 + Math.round(Math.sin(k * 0.35) * 42 * Math.sin((k / 128) * Math.PI));
+        arr[k] = 128 + Math.round(Math.sin(k * 0.35 + phase) * 42 * Math.sin((k / 128) * Math.PI));
       }
       return arr;
     })();
@@ -347,6 +356,7 @@ function drawElements(samples) {
       data = scaled;
     }
   }
+  if (typeof window.__amSyncPreviews === 'function') window.__amSyncPreviews(data);
 
   ctx.save();
   ctx.fillStyle = acc;
@@ -815,7 +825,7 @@ function syncControls() {
   if (n('am-int-mode')) n('am-int-mode').value = state.intensityMode || 'audio';
   if (n('am-int-gain')) n('am-int-gain').value = String(state.intensityGain || 1);
   if (n('am-int-gain-val')) n('am-int-gain-val').textContent = `${Number(state.intensityGain || 1).toFixed(1)}x`;
-  if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'grid' : 'none';
+  if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'block' : 'none';
   document.querySelectorAll('.am-wave-card').forEach((card) => {
     const active = card.dataset.wave === state.style;
     card.style.borderColor = active ? '#f59e0b' : 'var(--rule)';
@@ -923,16 +933,12 @@ function mountEnhancements() {
             <input id="am-int-gain" type="range" min="0.2" max="2.5" step="0.1" value="1" class="w-20 accent-amber-500 cursor-pointer" />
           </div>
         </div>
-        <div id="am-int-timeline" class="grid grid-cols-8 gap-1.5 pt-1" style="display:none">
-          ${[0,1,2,3,4,5,6,7].map((i) => {
-            const pct = Math.round((i / 7) * 100);
-            const def = [0.35, 0.75, 0.55, 0.95, 0.45, 0.85, 0.65, 0.30][i];
-            const val = (Array.isArray(state.intensityPoints) && typeof state.intensityPoints[i] === 'number') ? state.intensityPoints[i] : def;
-            return `<div class="flex flex-col items-center gap-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-1.5">
-              <input type="range" min="0" max="1" step="0.05" value="${val}" data-pt="${i}" class="am-int-pt w-full accent-amber-500 cursor-pointer" />
-              <span class="text-[10px] font-mono text-[var(--muted)]">${pct}%</span>
-            </div>`;
-          }).join('')}
+        <div id="am-int-timeline" class="pt-1" style="display:none">
+          <div class="flex items-center justify-between text-[11px] text-[var(--muted)] mb-1.5">
+            <span>Drag points to set wave intensity (0%–100%) across timeline</span>
+            <button id="am-curve-reset" type="button" class="text-[var(--accent)] font-semibold hover:underline cursor-pointer">Reset Curve</button>
+          </div>
+          <canvas id="am-curve-canvas" width="520" height="170" class="w-full h-36 rounded-xl border border-[var(--rule)] bg-[var(--bg)] cursor-crosshair touch-none"></canvas>
         </div>
       </div>
       <p class="text-[11px] text-[var(--muted)]">Tip: Drag the badge, title, caption, waveform, or progress bar directly on the canvas to position them anywhere.</p>
@@ -965,14 +971,115 @@ function mountEnhancements() {
     n('am-text-inp').addEventListener('input', (e) => { state.textColor = e.target.value; saveState(); render(null); });
     n('am-show-wave').addEventListener('change', (e) => { state.showWave = e.target.checked; saveState(); render(null); });
     n('am-show-progress').addEventListener('change', (e) => { state.showProgress = e.target.checked; saveState(); render(null); });
+    const defaultCurve = () => [{ x: 0, y: 0.3 }, { x: 0.25, y: 0.75 }, { x: 0.5, y: 0.5 }, { x: 0.75, y: 0.9 }, { x: 1, y: 0.35 }];
+    if (!Array.isArray(state.curvePoints) || state.curvePoints.length < 2) state.curvePoints = defaultCurve();
+
+    const drawCurveCanvas = () => {
+      const cc = n('am-curve-canvas');
+      if (!cc) return;
+      const cctx = cc.getContext('2d');
+      const CW = cc.width, CH = cc.height;
+      const padL = 32, padR = 12, padT = 12, padB = 22;
+      const gw = CW - padL - padR, gh = CH - padT - padB;
+      cctx.clearRect(0, 0, CW, CH);
+      cctx.strokeStyle = 'rgba(148,163,184,0.2)';
+      cctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = padT + (gh * i) / 5;
+        cctx.beginPath(); cctx.moveTo(padL, y); cctx.lineTo(CW - padR, y); cctx.stroke();
+        cctx.fillStyle = '#94a3b8';
+        cctx.font = '10px monospace';
+        cctx.fillText(`${100 - i * 20}%`, 2, y + 3);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const x = padL + (gw * i) / 4;
+        cctx.beginPath(); cctx.moveTo(x, padT); cctx.lineTo(x, padT + gh); cctx.stroke();
+        cctx.fillStyle = '#94a3b8';
+        cctx.fillText(`${i * 25}%`, x - 8, CH - 5);
+      }
+      const pts = [...state.curvePoints].sort((a, b) => a.x - b.x);
+      const grad = cctx.createLinearGradient(0, padT, 0, padT + gh);
+      grad.addColorStop(0, 'rgba(245,158,11,0.35)');
+      grad.addColorStop(1, 'rgba(245,158,11,0.02)');
+      cctx.beginPath();
+      pts.forEach((pt, idx) => {
+        const x = padL + pt.x * gw, y = padT + (1 - pt.y) * gh;
+        if (idx === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+      });
+      cctx.lineTo(padL + pts[pts.length - 1].x * gw, padT + gh);
+      cctx.lineTo(padL + pts[0].x * gw, padT + gh);
+      cctx.closePath();
+      cctx.fillStyle = grad;
+      cctx.fill();
+
+      cctx.strokeStyle = '#f59e0b';
+      cctx.lineWidth = 2.5;
+      cctx.beginPath();
+      pts.forEach((pt, idx) => {
+        const x = padL + pt.x * gw, y = padT + (1 - pt.y) * gh;
+        if (idx === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+      });
+      cctx.stroke();
+
+      pts.forEach((pt) => {
+        const x = padL + pt.x * gw, y = padT + (1 - pt.y) * gh;
+        cctx.fillStyle = '#ffffff';
+        cctx.strokeStyle = '#f59e0b';
+        cctx.lineWidth = 2.5;
+        cctx.beginPath(); cctx.arc(x, y, 6, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      });
+    };
+
+    let dragPtIdx = -1;
+    const cc = n('am-curve-canvas');
+    if (cc) {
+      const getCoords = (ev) => {
+        const r = cc.getBoundingClientRect();
+        const px = ((ev.clientX - r.left) / r.width) * cc.width;
+        const py = ((ev.clientY - r.top) / r.height) * cc.height;
+        const padL = 32, padR = 12, padT = 12, padB = 22;
+        return {
+          px, py,
+          nx: Math.max(0, Math.min(1, (px - padL) / (cc.width - padL - padR))),
+          ny: Math.max(0, Math.min(1, 1 - (py - padT) / (cc.height - padT - padB))),
+        };
+      };
+      cc.addEventListener('pointerdown', (ev) => {
+        const { px, py } = getCoords(ev);
+        const padL = 32, padR = 12, padT = 12, padB = 22;
+        const gw = cc.width - padL - padR, gh = cc.height - padT - padB;
+        dragPtIdx = state.curvePoints.findIndex((pt) => {
+          const x = padL + pt.x * gw, y = padT + (1 - pt.y) * gh;
+          return Math.hypot(px - x, py - y) <= 14;
+        });
+        if (dragPtIdx >= 0) cc.setPointerCapture(ev.pointerId);
+      });
+      cc.addEventListener('pointermove', (ev) => {
+        if (dragPtIdx < 0) return;
+        const { nx, ny } = getCoords(ev);
+        if (dragPtIdx === 0) state.curvePoints[dragPtIdx].x = 0;
+        else if (dragPtIdx === state.curvePoints.length - 1) state.curvePoints[dragPtIdx].x = 1;
+        else state.curvePoints[dragPtIdx].x = nx;
+        state.curvePoints[dragPtIdx].y = ny;
+        drawCurveCanvas();
+        saveState();
+        render(null);
+      });
+      cc.addEventListener('pointerup', () => { dragPtIdx = -1; });
+      drawCurveCanvas();
+    }
+
+    n('am-curve-reset')?.addEventListener('click', () => {
+      state.curvePoints = defaultCurve();
+      drawCurveCanvas();
+      saveState();
+      render(null);
+    });
+
     n('am-int-mode').addEventListener('change', (e) => {
       state.intensityMode = e.target.value;
-      if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'grid' : 'none';
-  document.querySelectorAll('.am-wave-card').forEach((card) => {
-    const active = card.dataset.wave === state.style;
-    card.style.borderColor = active ? '#f59e0b' : 'var(--rule)';
-    card.style.boxShadow = active ? '0 0 0 2px rgba(245,158,11,0.35)' : 'none';
-  });
+      if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'block' : 'none';
+      if (state.intensityMode === 'manual') drawCurveCanvas();
       saveState(); render(null);
     });
     n('am-int-gain').addEventListener('input', (e) => {
@@ -990,13 +1097,17 @@ function mountEnhancements() {
       });
     });
 
-    const renderAllWavePreviews = () => {
+    const renderAllWavePreviews = (liveData) => {
       const grid = n('am-preview-all-grid');
       if (!grid || grid.style.display === 'none') return;
-      const sample = new Uint8Array(128);
-      for (let k = 0; k < 128; k++) {
-        sample[k] = 128 + Math.round(Math.sin(k * 0.35) * 68 * Math.sin((k / 128) * Math.PI));
-      }
+      const sample = liveData || (() => {
+        const arr = new Uint8Array(128);
+        const phase = Date.now() / 160;
+        for (let k = 0; k < 128; k++) {
+          arr[k] = 128 + Math.round(Math.sin(k * 0.35 + phase) * 68 * Math.sin((k / 128) * Math.PI));
+        }
+        return arr;
+      })();
       const waveCol = getAccent();
       const bg1 = state.bg || '#0f172a';
       const bg2 = state.bg2 || bg1;
@@ -1091,12 +1202,24 @@ function mountEnhancements() {
       });
     };
 
+    window.__amSyncPreviews = renderAllWavePreviews;
+    let previewRaf = 0;
+    const loopPreviews = () => {
+      const grid = n('am-preview-all-grid');
+      if (!grid || grid.style.display === 'none') { previewRaf = 0; return; }
+      if (!isPlaying && !isRecording) renderAllWavePreviews();
+      previewRaf = requestAnimationFrame(loopPreviews);
+    };
+
     n('am-preview-all-btn').addEventListener('click', () => {
       const grid = n('am-preview-all-grid');
       const open = grid.style.display === 'none';
       grid.style.display = open ? 'grid' : 'none';
       n('am-preview-all-btn').textContent = open ? 'Hide All Previews' : 'Preview All Waves';
-      if (open) renderAllWavePreviews();
+      if (open) {
+        renderAllWavePreviews();
+        if (!previewRaf) previewRaf = requestAnimationFrame(loopPreviews);
+      }
     });
 
     panel.querySelectorAll('.am-wave-card').forEach((card) => {
