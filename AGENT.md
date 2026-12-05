@@ -2,6 +2,8 @@
 
 ## Architecture Overview
 - **Deployment**: Cloudflare Workers serving static assets from `./dist` synced into `./.cloudflare/output/v1/workers/default` (`pnpm run deploy:live` via `scripts/deploy-live.mjs`, calling `cf deploy --prebuilt`). Avoid raw `cf deploy` / `cf build` (which triggers Next.js `/out` build instead of prebuilt legacy + static `./dist` + `./src/worker.js`).
+  - Note: `cf deploy --prebuilt` reads Worker bindings (`ASSETS`, `SEND_EMAIL`, `CONTACT_KV`) from `.cloudflare/output/v1/workers/default/worker.config.json`. Worker secrets (`TURNSTILE_SECRET`, `BREVO_API_KEY`, `UNSUBSCRIBE_SECRET`) are managed via `cf workers secrets update`.
+  - When updating Next.js pages (e.g. `app/contact/page.tsx`, `app/unsubscribe/page.tsx`), run `pnpm run build:next` and sync `out/contact`, `out/unsubscribe`, and `out/_next` into `dist/` before `pnpm run deploy:live`.
 - **Local Dev / Daemon**: Node.js static HTTP server (`server.js`) on port 3333 managed via systemd (`hivly.service`).
 - **Static Assets**: Stored in `./dist/`. Serves pre-rendered HTML, client-side JS bundles (`./dist/_astro/`), local fonts, and client engines (`./dist/js/`).
 - **Engines**:

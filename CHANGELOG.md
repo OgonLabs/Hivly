@@ -5,6 +5,24 @@ All notable changes to the Hivly platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] - 2026-12-06 00:14 IST
+
+### Added
+* **Contact Form, Brevo Auto-Reply & `/unsubscribe`** ([app/contact/page.tsx](file:///root/hivly/app/contact/page.tsx), [app/unsubscribe/page.tsx](file:///root/hivly/app/unsubscribe/page.tsx), [src/worker.js](file:///root/hivly/src/worker.js)):
+  - Added Direct Email card (`support@hivly.live`, `owner@hivly.live`, `legal@hivly.live`), full contact form fields (`Subject`, `Tool / Page`, Ticket ID `HV-xxxxx`), and Cloudflare Turnstile verification.
+  - Added `SEND_EMAIL` owner inbox delivery and Brevo Transactional API user auto-replies using a merged Dev Console + Honeycomb Footer HTML template.
+  - Added `/unsubscribe#<hmac-signed-token>` and `POST /api/unsubscribe` backed by `CONTACT_KV` for per-email opt-outs.
+* **Pomodoro Timer Tab Title** ([dist/js/suites/time.js](file:///root/hivly/dist/js/suites/time.js)):
+  - Live countdown now updates `document.title` while running (`25:00 — Focus · Hivly`).
+
+### Changed
+* **Contact Security & Performance** ([src/worker.js](file:///root/hivly/src/worker.js), [server.js](file:///root/hivly/server.js)):
+  - Added 3/15m per-IP rate limiting, Origin/Referer checks, disposable-domain blocklist, live `cloudflare-dns.com` MX check, 1h per-email cooldown, and parallel/background (`ctx.waitUntil`) email dispatch.
+  - Updated `README.md` with self-hosting guides for Cloudflare Workers, Node.js VPS, and Vercel/static hosts.
+
+### Fixed
+* Passed `ctx` into `handleFetch(request, env, ctx)` in `src/worker.js` so background email tasks execute reliably.
+
 ## [2.8.12] - 2026-11-27 20:54 IST
 
 ### Changed
