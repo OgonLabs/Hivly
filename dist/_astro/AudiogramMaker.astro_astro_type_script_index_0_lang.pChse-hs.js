@@ -734,6 +734,7 @@ function togglePlay() {
   const buf = new Uint8Array(an.fftSize);
   startTime = ac.currentTime;
   src.start();
+  src.loop = true;
   src.onended = () => { if (isPlaying) { stopPlayback(); render(null); } };
   const tick = () => {
     if (!isPlaying || !analyserNode || !audioCtx) return;
@@ -1007,11 +1008,11 @@ function mountEnhancements() {
           <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (18)</span>
           <button id="am-preview-all-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-amber-500 cursor-pointer">Preview All Waves</button>
         </div>
-        <div id="am-preview-all-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-1" style="display:none">
+        <div id="am-preview-all-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2" style="display:none">
           ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].map((st) => `
-            <button type="button" class="am-wave-card rounded-xl border p-2 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
-              <canvas width="180" height="72" class="am-wave-mini w-full h-14 rounded-lg block mb-1.5" data-wave="${st}"></canvas>
-              <span class="block text-[11px] font-bold text-[var(--ink)] capitalize">${st}</span>
+            <button type="button" class="am-wave-card rounded-xl border p-2.5 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
+              <canvas width="320" height="140" class="am-wave-mini w-full h-28 rounded-lg block mb-2" data-wave="${st}"></canvas>
+              <span class="block text-xs font-bold text-[var(--ink)] capitalize">${st}</span>
             </button>
           `).join('')}
         </div>
