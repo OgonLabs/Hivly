@@ -902,7 +902,7 @@ function withSecurityHeaders(response) {
   newHeaders.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
   newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
-  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
+  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -911,16 +911,16 @@ function withSecurityHeaders(response) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      const resp = await this.handleFetch(request, env);
+      const resp = await this.handleFetch(request, env, ctx);
       return withSecurityHeaders(resp);
     } catch (err) {
       return withSecurityHeaders(new Response('500 Internal Server Error', { status: 500 }));
     }
   },
 
-  async handleFetch(request, env) {
+  async handleFetch(request, env, ctx) {
     try {
       const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
@@ -936,12 +936,424 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
     }
+    if ((pathname === '/api/unsubscribe' || pathname === '/api/unsubscribe/') && request.method === 'POST') {
+      const origin = request.headers.get('origin') || '';
+      const allowedOrigin = !origin || origin.startsWith('https://hivly.live') || origin.startsWith('http://localhost:');
+      if (!allowedOrigin) {
+        return new Response(JSON.stringify({ ok: false, error: 'Forbidden origin.' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      const body = await request.json().catch(() => ({}));
+      const token = String(body.token || '').trim();
+      const action = body.action === 'resubscribe' ? 'resubscribe' : 'unsubscribe';
+      if (!token || !token.includes('.') || !env || !env.UNSUBSCRIBE_SECRET || !env.CONTACT_KV) {
+        return new Response(JSON.stringify({ ok: false, error: 'Invalid or expired unsubscribe request.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      try {
+        const [b64, sigHex] = token.split('.');
+        const key = await crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(env.UNSUBSCRIBE_SECRET),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['verify']
+        );
+        const sigBytes = new Uint8Array((sigHex.match(/.{1,2}/g) || []).map((b) => parseInt(b, 16)));
+        const valid = await crypto.subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(b64));
+        if (!valid) {
+          return new Response(JSON.stringify({ ok: false, error: 'Invalid signature.' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+        }
+        const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64.length % 4)) % 4);
+        const meta = JSON.parse(atob(padded));
+        const targetEmail = String(meta.email || '').toLowerCase();
+        if (!targetEmail) {
+          return new Response(JSON.stringify({ ok: false, error: 'Malformed metadata.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+        }
+        const kvKey = `unsub:email:${targetEmail}`;
+        if (action === 'resubscribe') {
+          await env.CONTACT_KV.delete(kvKey);
+        } else {
+          await env.CONTACT_KV.put(kvKey, JSON.stringify({ email: targetEmail, at: new Date().toISOString() }));
+        }
+        return new Response(JSON.stringify({ ok: true, email: targetEmail, action }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      } catch (err) {
+        console.error('Unsubscribe error:', err);
+        return new Response(JSON.stringify({ ok: false, error: 'Failed to process preference.' }), { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+    }
+
     if (pathname === '/api/contact' && request.method === 'POST') {
+      try {
+      const origin = request.headers.get('origin') || '';
+      const referer = request.headers.get('referer') || '';
+      const allowedOrigin = !origin || origin.startsWith('https://hivly.live') || origin.startsWith('http://localhost:');
+      const allowedReferer = !referer || referer.startsWith('https://hivly.live') || referer.startsWith('http://localhost:');
+      if (!allowedOrigin || !allowedReferer) {
+        return new Response(JSON.stringify({ ok: false, error: 'Forbidden origin.' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+
+      const clientIp = request.headers.get('cf-connecting-ip') ||
+                       (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+      const now = Date.now();
+      const windowMs = 15 * 60 * 1000;
+      const maxRequests = 3;
+      if (!globalThis.__workerContactLimits) globalThis.__workerContactLimits = new Map();
+      const limits = globalThis.__workerContactLimits;
+      if (limits.size > 1000) {
+        for (const [k, v] of limits.entries()) {
+          if (now > v.resetTime) limits.delete(k);
+        }
+      }
+      const record = limits.get(clientIp) || { count: 0, resetTime: now + windowMs };
+      if (now > record.resetTime) {
+        record.count = 0;
+        record.resetTime = now + windowMs;
+      }
+      if (record.count >= maxRequests) {
+        const retryAfter = Math.max(1, Math.ceil((record.resetTime - now) / 1000));
+        return new Response(JSON.stringify({
+          ok: false,
+          error: 'Too many messages sent. Please wait a few minutes before trying again.'
+        }), {
+          status: 429,
+          headers: withSecurityHeaders({
+            'Content-Type': 'application/json; charset=utf-8',
+            'Retry-After': String(retryAfter)
+          })
+        });
+      }
+
       const payload = await request.json().catch(() => ({}));
-      if (!payload.website && (!payload.name || !payload.email || !payload.message)) {
+      if (payload.website) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      if (typeof payload.loadedAt === 'number' && (now - payload.loadedAt) < 2000) {
+        return new Response(JSON.stringify({ ok: false, error: 'Please wait a moment before submitting.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      if (!payload.name || !payload.email || !payload.message) {
         return new Response(JSON.stringify({ ok: false, error: 'Please fill in your name, email and message.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       }
-      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      const safeEmail = String(payload.email).replace(/[\r\n]/g, '').trim().slice(0, 160);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(safeEmail)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Please enter a valid email address.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+
+      const emailDomain = safeEmail.split('@')[1].toLowerCase();
+      const disposableDomains = new Set([
+        'mailinator.com', 'tempmail.com', 'temp-mail.org', 'guerrillamail.com',
+        '10minutemail.com', 'yopmail.com', 'trashmail.com', 'throwawaymail.com',
+        'getnada.com', 'sharklasers.com', 'dispostable.com', 'maildrop.cc'
+      ]);
+      if (disposableDomains.has(emailDomain)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Please use a real email address instead of a disposable inbox.' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+
+      const allowedReasons = new Set(['bug', 'request', 'partnership', 'other']);
+      const safeReason = allowedReasons.has(String(payload.reason)) ? String(payload.reason) : 'other';
+
+      const [turnstileOk, mxOk] = await Promise.all([
+        (async () => {
+          if (!env || !env.TURNSTILE_SECRET) return true;
+          const token = String(payload.turnstileToken || '').trim();
+          if (!token) return 'Please complete the verification checkbox.';
+          const params = new URLSearchParams({
+            secret: env.TURNSTILE_SECRET,
+            response: token,
+          });
+          if (clientIp && clientIp !== 'unknown') params.set('remoteip', clientIp);
+          const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params,
+          });
+          const verifyData = await verifyRes.json().catch(() => ({ success: false }));
+          if (!verifyData.success) {
+            console.error('Turnstile failed:', verifyData['error-codes'] || verifyData);
+            return 'Verification failed (please re-check the box and try again).';
+          }
+          return true;
+        })(),
+        (async () => {
+          try {
+            const mxRes = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(emailDomain)}&type=MX`, {
+              headers: { Accept: 'application/dns-json' },
+            });
+            const mxData = await mxRes.json().catch(() => null);
+            if (mxData && mxData.Status === 3) {
+              return 'That email domain does not exist. Please check for typos.';
+            }
+          } catch { /* DoH lookup failure should not block valid submissions */ }
+          return true;
+        })(),
+      ]);
+
+      if (turnstileOk !== true) {
+        return new Response(JSON.stringify({ ok: false, error: turnstileOk }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      if (mxOk !== true) {
+        return new Response(JSON.stringify({ ok: false, error: mxOk }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+
+      record.count++;
+      limits.set(clientIp, record);
+
+      const safeName = String(payload.name).replace(/[\r\n]/g, ' ').trim().slice(0, 120);
+      const safeSubject = String(payload.subject || '').replace(/[\r\n]/g, ' ').trim().slice(0, 140) || 'Support Request';
+      const safeTool = String(payload.tool || '').replace(/[\r\n]/g, ' ').trim().slice(0, 120) || 'hivly.live/contact/';
+      const safeMessage = String(payload.message).slice(0, 5000);
+      const ticketId = `HV-${Math.floor(10000 + Math.random() * 90000)}`;
+      const reasonLabels = {
+        bug: 'Report a Bug / Tool Snag',
+        request: 'Request a New Tool',
+        partnership: 'Press & Partnerships',
+        other: 'Something Else',
+      };
+      const reasonLabel = reasonLabels[safeReason] || 'General';
+      const country = (request.cf && request.cf.country) ? ` (${request.cf.country})` : '';
+      const ipLabel = `${clientIp}${country}`;
+      const ua = request.headers.get('user-agent') || 'Unknown';
+      const browserMatch = ua.match(/(Edg|Chrome|Firefox|Safari|OPR)\/([\d.]+)/);
+      const osMatch = ua.match(/(Windows NT [\d.]+|Mac OS X [\d_]+|Android [\d.]+|iPhone OS [\d_]+|Linux)/);
+      const browser = [
+        browserMatch ? `${browserMatch[1] === 'Edg' ? 'Edge' : browserMatch[1]} ${browserMatch[2].split('.')[0]}` : 'Browser',
+        osMatch ? osMatch[1].replace(/_/g, '.') : 'Unknown OS',
+      ].join(' · ');
+      const receivedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST';
+
+      let unsubUrl = 'https://hivly.live/unsubscribe';
+      if (env && env.UNSUBSCRIBE_SECRET) {
+        try {
+          const metaJson = JSON.stringify({ email: safeEmail.toLowerCase(), domain: emailDomain, ticketId, ts: now });
+          const b64 = btoa(metaJson).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          const key = await crypto.subtle.importKey(
+            'raw',
+            new TextEncoder().encode(env.UNSUBSCRIBE_SECRET),
+            { name: 'HMAC', hash: 'SHA-256' },
+            false,
+            ['sign']
+          );
+          const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(b64));
+          const sigHex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          unsubUrl = `https://hivly.live/unsubscribe#${b64}.${sigHex}`;
+        } catch { /* fallback to base url */ }
+      }
+
+      const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const defangUrls = (s) => String(s).replace(/https?:\/\//gi, (m) => (m.toLowerCase() === 'https://' ? 'hxxps://' : 'hxxp://'));
+      const buildDevConsoleEmail = (mode) => {
+        const isInbox = mode === 'inbox';
+        const first = safeName.split(/\s+/)[0] || safeName;
+        const heading = isInbox ? `${escHtml(safeName)} needs a hand` : `Thanks ${escHtml(first)}, we're on it`;
+        const intro = isInbox
+          ? `A message just landed through the contact form on hivly.live. Hit reply and it goes straight to ${escHtml(safeName)}.`
+          : `Your request is in the hive. A real person reads every message, and replies usually arrive within 24 hours.`;
+        const msgText = isInbox ? safeMessage : defangUrls(safeMessage.slice(0, 400)) + (safeMessage.length > 400 ? '\n…' : '');
+        const rowsList = isInbox
+          ? [
+              ['ticket', escHtml(ticketId)],
+              ['from', escHtml(safeName)],
+              ['email', `<a href="mailto:${escHtml(safeEmail)}" style="color:#b45309;text-decoration:underline;">${escHtml(safeEmail)}</a>`],
+              ['subject', escHtml(safeSubject)],
+              ['reason', escHtml(reasonLabel)],
+              ['tool', escHtml(safeTool)],
+              ['ip', escHtml(ipLabel)],
+              ['browser', escHtml(browser)],
+              ['received', escHtml(receivedAt)],
+            ]
+          : [
+              ['ticket', escHtml(ticketId)],
+              ['subject', escHtml(safeSubject)],
+              ['topic', escHtml(reasonLabel)],
+              ['submitted_ip', escHtml(ipLabel)],
+              ['device', escHtml(browser)],
+              ['received', escHtml(receivedAt)],
+            ];
+        const rowsHtml = rowsList.map(([k, v]) => `
+          <tr>
+            <td valign="top" width="120" style="padding:4px 0;font:500 13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#8a7a52;">${k}</td>
+            <td valign="top" width="16" style="padding:4px 0;font:500 13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#dfd7c5;">:</td>
+            <td valign="top" style="padding:4px 0;font:500 13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#1b1608;word-break:break-word;">${v}</td>
+          </tr>`).join('');
+        const ctaHref = isInbox
+          ? `mailto:${escHtml(safeEmail)}?subject=${encodeURIComponent(`Re: ${safeSubject} [${ticketId}]`)}`
+          : 'https://hivly.live/';
+        const ctaLabel = isInbox ? `$ reply --to ${escHtml(safeEmail)}` : '$ open hivly.live';
+        const preheader = isInbox
+          ? `${escHtml(reasonLabel)} · ${escHtml(safeSubject)} — from ${escHtml(safeName)}`
+          : `Ticket ${escHtml(ticketId)} is open. We'll reply soon.`;
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${isInbox ? `New support request ${escHtml(ticketId)}` : `We received your request ${escHtml(ticketId)}`}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3ecdb;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3ecdb;">
+<tr><td align="center" style="padding:32px 16px 40px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fbf7ec;border:2px solid #1b1608;border-radius:12px;">
+    <tr><td style="background:#1b1608;border-radius:9px 9px 0 0;padding:12px 18px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td width="62" style="font:400 14px/1 Inter,Arial,sans-serif;letter-spacing:3px;"><span style="color:#fbbb1f;">&#9679;</span><span style="color:#b45309;">&#9679;</span><span style="color:#5b4f33;">&#9679;</span></td>
+        <td style="font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#dfd7c5;">hivly / support / ${escHtml(ticketId)}.json</td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="padding:28px 30px 8px;">
+      <div style="font:500 13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#8a7a52;">$ hivly support --${isInbox ? 'inbox' : 'receipt'}</div>
+      <h1 style="margin:12px 0 10px;font:800 26px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;letter-spacing:-0.5px;color:#1b1608;"><span style="color:#b45309;">&gt;</span> ${heading}</h1>
+      <p style="margin:0;font:400 14px/1.7 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#5b4f33;">${intro}</p>
+    </td></tr>
+    <tr><td style="padding:16px 30px 4px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #dfd7c5;border-radius:8px;">
+        <tr><td style="padding:14px 18px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rowsHtml}</table>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:18px 30px 6px;">
+      <div style="font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#8a7a52;margin-bottom:10px;">// ${isInbox ? 'their message' : 'what you sent us'}</div>
+      <div style="background:#1b1608;border-radius:8px;padding:18px 20px;font:400 13.5px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#f5efe0;white-space:pre-wrap;word-break:break-word;">${escHtml(msgText)}</div>
+    </td></tr>
+    <tr><td style="padding:22px 30px 26px;">
+      <a href="${ctaHref}" style="display:inline-block;background:#fbbb1f;border:2px solid #1b1608;color:#1b1608;font:700 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;padding:13px 20px;border-radius:8px;text-decoration:none;">${ctaLabel}</a>
+    </td></tr>
+    <tr><td style="padding:14px 30px;border-top:1px dashed #dfd7c5;font:400 11px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;color:#8a7a52;">
+      exit 0 &middot; ${escHtml(receivedAt)} &middot; 0 bytes uploaded
+    </td></tr>
+  </table>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px;">
+    <tr><td style="padding:24px 8px 0;" align="center">
+      <div style="font-size:13px;letter-spacing:14px;color:#c9bc9c;line-height:1;">&#9675;&#11041;&#11041;&#9675;</div>
+      <p style="margin:12px 0 0;font-family:Inter,Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#7a6f52;">
+        You're receiving this because you wrote to us through hivly.live.<br>
+        Like every Hivly tool, we keep this lean &mdash; your message is only ever used to answer it.
+      </p>
+      <p style="margin:12px 0 0;font-family:Inter,Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;">
+        <a href="mailto:support@hivly.live" style="color:#b45e09;text-decoration:underline;">Reply</a>
+        <span style="color:#7a6f52;">&nbsp;&middot;&nbsp;</span>
+        <a href="https://hivly.live" style="color:#b45e09;text-decoration:underline;">hivly.live</a>
+        <span style="color:#7a6f52;">&nbsp;&middot;&nbsp;</span>
+        <a href="${escHtml(isInbox ? 'https://hivly.live/contact/' : unsubUrl)}" style="color:#7a6f52;text-decoration:underline;">Unsubscribe</a>
+      </p>
+      <p style="margin:14px 0 4px;font-family:Inter,Arial,Helvetica,sans-serif;font-size:11px;line-height:16px;color:#7a6f52;">
+        Hivly &mdash; a hive of small, sharp tools &middot; 850+ tools &middot; 0 bytes uploaded
+      </p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`;
+      };
+
+      const bgTasks = [];
+
+      if (env && env.SEND_EMAIL) {
+        const sendInboxTask = (async () => {
+          try {
+            const { EmailMessage } = await import('cloudflare:email');
+            const msgId = `<${crypto.randomUUID()}@hivly.live>`;
+            const boundary = `----=_Hivly_${crypto.randomUUID().replace(/-/g, '')}`;
+            const inboxHtml = buildDevConsoleEmail('inbox');
+            const raw = [
+              `From: Hivly Contact <contact@hivly.live>`,
+              `To: abhinavmaurya6672@gmail.com`,
+              `Reply-To: ${safeName} <${safeEmail}>`,
+              `Subject: [${ticketId}] ${safeSubject} — from ${safeName}`,
+              `Message-ID: ${msgId}`,
+              `MIME-Version: 1.0`,
+              `Content-Type: multipart/alternative; boundary="${boundary}"`,
+              ``,
+              `--${boundary}`,
+              `Content-Type: text/plain; charset=utf-8`,
+              ``,
+              `Ticket: ${ticketId}`,
+              `From: ${safeName} <${safeEmail}>`,
+              `Subject: ${safeSubject}`,
+              `Reason: ${reasonLabel}`,
+              `Tool: ${safeTool}`,
+              `IP: ${ipLabel}`,
+              `Browser: ${browser}`,
+              `Received: ${receivedAt}`,
+              ``,
+              safeMessage,
+              ``,
+              `--${boundary}`,
+              `Content-Type: text/html; charset=utf-8`,
+              ``,
+              inboxHtml,
+              ``,
+              `--${boundary}--`,
+            ].join('\r\n');
+            const message = new EmailMessage('contact@hivly.live', 'abhinavmaurya6672@gmail.com', raw);
+            await env.SEND_EMAIL.send(message);
+          } catch (err) {
+            console.error('SEND_EMAIL failed:', err);
+          }
+        })();
+        bgTasks.push(sendInboxTask);
+      }
+
+      // Auto-reply via Brevo Transactional API (only if recipient/domain is not unsubscribed or on 1h cooldown)
+      if (env && env.BREVO_API_KEY) {
+        const sendReplyTask = (async () => {
+          try {
+            let blocked = false;
+            if (env.CONTACT_KV) {
+              const [emUnsub, cooled] = await Promise.all([
+                env.CONTACT_KV.get(`unsub:email:${safeEmail.toLowerCase()}`),
+                env.CONTACT_KV.get(`cool:${safeEmail.toLowerCase()}`),
+              ]);
+              blocked = Boolean(emUnsub || cooled);
+            }
+            if (!blocked) {
+              const replyHtml = buildDevConsoleEmail('reply');
+              const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+                  'api-key': env.BREVO_API_KEY,
+                },
+                body: JSON.stringify({
+                  sender: { name: 'Hivly Support', email: 'support@hivly.live' },
+                  to: [{ email: safeEmail, name: safeName }],
+                  replyTo: { name: 'Hivly Support', email: 'support@hivly.live' },
+                  subject: `We received your request [${ticketId}] — ${safeSubject}`,
+                  htmlContent: replyHtml,
+                  textContent: `Thanks ${safeName}, we received your message (${ticketId}) via hivly.live/contact/.\n\nUnsubscribe: ${unsubUrl}`,
+                }),
+              });
+              if (r.ok) {
+                if (env.CONTACT_KV) {
+                  await env.CONTACT_KV.put(`cool:${safeEmail.toLowerCase()}`, '1', { expirationTtl: 3600 });
+                }
+              } else {
+                console.error('Brevo auto-reply failed:', r.status, await r.text().catch(() => ''));
+              }
+            }
+          } catch (err) {
+            console.error('Auto-reply task failed:', err);
+          }
+        })();
+        bgTasks.push(sendReplyTask);
+      }
+
+      if (bgTasks.length > 0) {
+        const runAll = Promise.allSettled(bgTasks);
+        if (ctx && typeof ctx.waitUntil === 'function') {
+          ctx.waitUntil(runAll);
+        } else {
+          await runAll;
+        }
+      }
+
+      return new Response(JSON.stringify({ ok: true, ticketId }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      } catch (err) {
+        console.error('POST /api/contact unhandled error:', err);
+        return new Response(JSON.stringify({ ok: false, error: `Server error: ${err && err.message ? err.message : String(err)}` }), { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
     }
 
     if ((pathname === '/api/report' || pathname === '/api/report/') && request.method === 'OPTIONS') {

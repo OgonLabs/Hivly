@@ -397,8 +397,13 @@
       let interval = null;
       let completedSessions = 0;
 
+      const baseTitle = document.title;
+
       function updateDisplay() {
-        if (display) display.textContent = formatSecs(remaining);
+        const formatted = formatSecs(remaining);
+        if (display) display.textContent = formatted;
+        const label = currentMode === 'focus' ? 'Focus' : currentMode === 'short' ? 'Short Break' : 'Long Break';
+        document.title = interval ? `${formatted} — ${label} · Hivly` : baseTitle;
       }
 
       function setMode(mode) {
@@ -451,6 +456,7 @@
                 }
               }
             }, 1000);
+            updateDisplay();
           } else {
             clearInterval(interval);
             interval = null;
@@ -793,8 +799,13 @@
       let remaining = 9 * 60; // 9 min default (medium)
       let interval = null;
 
+      const baseTitle = document.title;
+
       function updateDisplay() {
-        if (display) display.textContent = formatSecs(remaining);
+        const formatted = formatSecs(remaining);
+        if (display) display.textContent = formatted;
+        const label = currentMode === 'focus' ? 'Focus' : currentMode === 'short' ? 'Short Break' : 'Long Break';
+        document.title = interval ? `${formatted} — ${label} · Hivly` : baseTitle;
       }
 
       presetBtns.forEach((btn, idx) => {
@@ -871,8 +882,13 @@
       let interval = null;
       let isMuted = false;
 
+      const baseTitle = document.title;
+
       function updateDisplay() {
-        if (display) display.textContent = formatSecs(remaining);
+        const formatted = formatSecs(remaining);
+        if (display) display.textContent = formatted;
+        const label = currentMode === 'focus' ? 'Focus' : currentMode === 'short' ? 'Short Break' : 'Long Break';
+        document.title = interval ? `${formatted} — ${label} · Hivly` : baseTitle;
       }
 
       if (muteBtn) {
@@ -1262,8 +1278,13 @@
       let remaining = 300;
       let interval = null;
 
+      const baseTitle = document.title;
+
       function updateDisplay() {
-        if (display) display.textContent = formatSecs(remaining);
+        const formatted = formatSecs(remaining);
+        if (display) display.textContent = formatted;
+        const label = currentMode === 'focus' ? 'Focus' : currentMode === 'short' ? 'Short Break' : 'Long Break';
+        document.title = interval ? `${formatted} — ${label} · Hivly` : baseTitle;
       }
 
       presetBtns.forEach(btn => {

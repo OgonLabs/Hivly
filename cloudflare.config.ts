@@ -14,6 +14,12 @@ export default defineConfig({
 		],
 		env: {
 			ASSETS: bindings.assets(),
+			SEND_EMAIL: bindings.sendEmail({
+				destinationAddress: "abhinavmaurya6672@gmail.com",
+			}),
+			CONTACT_KV: bindings.kv({
+				id: "3d099617b93f432f871992be3701391a",
+			}),
 		},
 	},
 });
