@@ -41,7 +41,8 @@ const TEMPLATES = [
   { id: 'ocean-deep', name: 'Deep Ocean', bg: '#082f49', bg2: '#0369a1', accent: '#7dd3fc', text: '#f0f9ff', style: 'mirror', font: 'system-ui, sans-serif', card: 'glass', badge: 'DEEP DIVE' },
   { id: 'amber-bold', name: 'Amber Bold', bg: '#f59e0b', bg2: '#d97706', accent: '#111827', text: '#111827', style: 'bars', font: '"Bricolage Grotesque", system-ui, sans-serif', card: 'none', badge: 'FEATURED' },
   { id: 'lavender-soft', name: 'Soft Lavender', bg: '#2e1065', bg2: '#5b21b6', accent: '#e9d5ff', text: '#faf5ff', style: 'circle', font: 'system-ui, sans-serif', card: 'glow', badge: 'CHILL MIX' },
-  { id: 'studio-clean', name: 'Clean Slate', bg: '#f1f5f9', bg2: '#cbd5e1', accent: '#0f172a', text: '#0f172a', style: 'bars', font: 'system-ui, sans-serif', card: 'border', badge: 'PODCAST' }
+  { id: 'studio-clean', name: 'Clean Slate', bg: '#f1f5f9', bg2: '#cbd5e1', accent: '#0f172a', text: '#0f172a', style: 'bars', font: 'system-ui, sans-serif', card: 'border', badge: 'PODCAST' },
+  { id: 'pulsar', name: 'Pulsar', bg: '#030712', bg2: '#0f172a', accent: '#38bdf8', text: '#e0f2fe', style: 'pulsar', font: 'system-ui, sans-serif', card: 'glow', badge: 'PULSAR // 01' }
 ];
 
 const DEFAULT_POS = {
@@ -81,7 +82,7 @@ function loadState() {
     if (typeof e.caption === 'string') state.caption = e.caption;
     if (typeof e.badge === 'string') state.badge = e.badge;
     if (ASPECTS[e.aspect]) state.aspect = e.aspect;
-    if (['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix'].includes(e.style)) state.style = e.style;
+    if (['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].includes(e.style)) state.style = e.style;
     if (COLORS[e.color]) state.color = e.color;
     if (typeof e.bg === 'string') state.bg = e.bg;
     if (typeof e.bg2 === 'string') state.bg2 = e.bg2;
@@ -548,6 +549,65 @@ function drawElements(samples) {
       }
     }
     ctx.globalAlpha = 1;
+  } else if (state.style === 'pulsar') {
+    let avg = 0;
+    for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
+    const energy = Math.min(1, (avg / data.length) * 3.4);
+    const maxR = Math.min(waveW, waveH) * 0.62;
+    const spin = (Date.now() / 1400) % (Math.PI * 2);
+
+    // Twinkling starfield
+    for (let s = 0; s < 22; s++) {
+      const a = (s * 2.39996) + spin * 0.15;
+      const d = maxR * (0.35 + ((s * 37) % 100) / 120);
+      const sx = wx + Math.cos(a) * d, sy = wy + Math.sin(a) * d;
+      ctx.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(spin * 2 + s));
+      ctx.fillStyle = txtCol;
+      ctx.beginPath(); ctx.arc(sx, sy, 1.5 + (s % 2) + energy * 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Twin relativistic pulsar jets
+    const jetLen = maxR * (0.75 + energy * 0.75);
+    const jetW = Math.max(8, maxR * (0.12 + energy * 0.18));
+    [spin, spin + Math.PI].forEach((ang) => {
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(ang);
+      const jg = ctx.createLinearGradient(0, 0, jetLen, 0);
+      jg.addColorStop(0, '#ffffff');
+      jg.addColorStop(0.25, waveCol);
+      jg.addColorStop(1, 'transparent');
+      ctx.fillStyle = jg;
+      ctx.beginPath();
+      ctx.moveTo(0, -jetW * 0.18);
+      ctx.lineTo(jetLen, -jetW);
+      ctx.lineTo(jetLen, jetW);
+      ctx.lineTo(0, jetW * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Expanding shockwave rings on strike
+    ctx.strokeStyle = waveCol;
+    ctx.lineWidth = Math.max(1.5, W * 0.003);
+    for (let r = 0; r < 3; r++) {
+      ctx.globalAlpha = Math.max(0.12, (0.75 - r * 0.22) * (0.4 + energy));
+      ctx.beginPath();
+      ctx.arc(wx, wy, maxR * (0.25 + r * 0.24 + energy * 0.22), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Neutron star core
+    const coreR = Math.max(10, maxR * (0.14 + energy * 0.08));
+    const cg = ctx.createRadialGradient(wx, wy, 1, wx, wy, coreR * 2.4);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.35, waveCol);
+    cg.addColorStop(1, 'transparent');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(wx, wy, coreR * 2.4, 0, Math.PI * 2); ctx.fill();
   } else if (state.style === 'circle') {
     const baseR = Math.min(waveW, waveH) * 0.42;
     const bars = 48;
@@ -860,7 +920,7 @@ function mountEnhancements() {
 
   const styleSel = n('am-style');
   if (styleSel && !styleSel.querySelector('option[value="circle"]')) {
-    ['circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix'].forEach((v) => {
+    ['circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v;
       opt.textContent = v.charAt(0).toUpperCase() + v.slice(1);
@@ -944,11 +1004,11 @@ function mountEnhancements() {
       <p class="text-[11px] text-[var(--muted)]">Tip: Drag the badge, title, caption, waveform, or progress bar directly on the canvas to position them anywhere.</p>
       <div class="space-y-2 pt-2 border-t border-[var(--rule)]">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (17)</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (18)</span>
           <button id="am-preview-all-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-amber-500 cursor-pointer">Preview All Waves</button>
         </div>
         <div id="am-preview-all-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-1" style="display:none">
-          ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix'].map((st) => `
+          ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].map((st) => `
             <button type="button" class="am-wave-card rounded-xl border p-2 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
               <canvas width="180" height="72" class="am-wave-mini w-full h-14 rounded-lg block mb-1.5" data-wave="${st}"></canvas>
               <span class="block text-[11px] font-bold text-[var(--ink)] capitalize">${st}</span>
@@ -1159,6 +1219,16 @@ function mountEnhancements() {
               mctx.stroke();
             }
           }
+        } else if (st === 'pulsar') {
+          const spin = (Date.now() / 1200) % (Math.PI * 2);
+          [spin, spin + Math.PI].forEach((a) => {
+            mctx.save(); mctx.translate(wx, wy); mctx.rotate(a);
+            mctx.fillStyle = waveCol; mctx.globalAlpha = 0.7;
+            mctx.beginPath(); mctx.moveTo(0, -1); mctx.lineTo(28, -5); mctx.lineTo(28, 5); mctx.lineTo(0, 1); mctx.fill();
+            mctx.restore();
+          });
+          mctx.fillStyle = '#ffffff';
+          mctx.beginPath(); mctx.arc(wx, wy, 4.5, 0, Math.PI * 2); mctx.fill();
         } else if (st === 'rings') {
           mctx.lineWidth = 1.6;
           for (let r = 1; r <= 3; r++) {
