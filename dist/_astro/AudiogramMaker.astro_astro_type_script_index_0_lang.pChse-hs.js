@@ -554,15 +554,16 @@ function drawElements(samples) {
     for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
     const energy = Math.min(1, (avg / data.length) * 3.5);
     const maxR = Math.min(waveW, waveH) * 0.65;
-    const spin = (Date.now() / 1100) % (Math.PI * 2);
-    const tilt = Math.sin(spin * 0.5) * 0.35;
+    const t = Date.now() / 1000;
+    const axisSpin = (t * 500) % (Math.PI * 2);
+    const beamAngle = Math.sin(t * 1000) * (10 * Math.PI / 180);
 
     // 1. Twinkling starfield
     for (let s = 0; s < 26; s++) {
-      const a = s * 2.39996 + spin * 0.1;
+      const a = s * 2.39996 + axisSpin * 0.05;
       const d = maxR * (0.3 + ((s * 41) % 100) / 105);
       const sx = wx + Math.cos(a) * d, sy = wy + Math.sin(a) * d;
-      ctx.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(spin * 2 + s));
+      ctx.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(t * 12 + s));
       ctx.fillStyle = txtCol;
       ctx.beginPath(); ctx.arc(sx, sy, 1.4 + (s % 2) + energy * 1.1, 0, Math.PI * 2); ctx.fill();
     }
@@ -571,10 +572,10 @@ function drawElements(samples) {
     // 2. Tilted accretion / equator disk
     ctx.save();
     ctx.translate(wx, wy);
-    ctx.rotate(tilt);
+    ctx.rotate(beamAngle * 0.5);
     ctx.strokeStyle = waveCol;
     ctx.lineWidth = Math.max(1.5, W * 0.0025);
-    ctx.globalAlpha = 0.35 + energy * 0.45;
+    ctx.globalAlpha = 0.4 + energy * 0.45;
     ctx.beginPath();
     ctx.ellipse(0, 0, maxR * (0.55 + energy * 0.15), maxR * 0.16, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -584,7 +585,7 @@ function drawElements(samples) {
     // 3. Dipole magnetic field lines (north-to-south lobes)
     ctx.save();
     ctx.translate(wx, wy);
-    ctx.rotate(spin);
+    ctx.rotate(beamAngle);
     ctx.strokeStyle = waveCol;
     ctx.lineWidth = Math.max(1.2, W * 0.002);
     for (const side of [-1, 1]) {
@@ -600,10 +601,10 @@ function drawElements(samples) {
     ctx.restore();
     ctx.globalAlpha = 1;
 
-    // 4. Twin relativistic polar jets
+    // 4. Twin relativistic polar jets (±10° sweep at 1000/s)
     const jetLen = maxR * (0.8 + energy * 0.85);
     const jetW = Math.max(7, maxR * (0.1 + energy * 0.18));
-    [spin - Math.PI / 2, spin + Math.PI / 2].forEach((ang) => {
+    [beamAngle - Math.PI / 2, beamAngle + Math.PI / 2].forEach((ang) => {
       ctx.save();
       ctx.translate(wx, wy);
       ctx.rotate(ang);
@@ -1041,10 +1042,10 @@ function mountEnhancements() {
           <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (18)</span>
           <button id="am-preview-all-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-amber-500 cursor-pointer">Preview All Waves</button>
         </div>
-        <div id="am-preview-all-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2" style="display:none">
+        <div id="am-preview-all-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2" style="display:none">
           ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].map((st) => `
-            <button type="button" class="am-wave-card rounded-xl border p-2.5 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
-              <canvas width="320" height="140" class="am-wave-mini w-full h-28 rounded-lg block mb-2" data-wave="${st}"></canvas>
+            <button type="button" class="am-wave-card rounded-xl border p-3 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
+              <canvas width="480" height="220" class="am-wave-mini w-full h-44 rounded-lg block mb-2" data-wave="${st}"></canvas>
               <span class="block text-xs font-bold text-[var(--ink)] capitalize">${st}</span>
             </button>
           `).join('')}
@@ -1254,28 +1255,32 @@ function mountEnhancements() {
             }
           }
         } else if (st === 'pulsar') {
-          const spin = (Date.now() / 1100) % (Math.PI * 2);
+          const t = Date.now() / 1000;
+          const beamAngle = Math.sin(t * 1000) * (10 * Math.PI / 180);
           mctx.strokeStyle = waveCol;
-          mctx.lineWidth = 1.2;
+          mctx.lineWidth = 1.5;
           mctx.globalAlpha = 0.45;
           mctx.beginPath();
-          mctx.ellipse(wx, wy, 36, 10, 0.2, 0, Math.PI * 2);
+          mctx.ellipse(wx, wy, ww * 0.34, wh * 0.22, beamAngle * 0.5, 0, Math.PI * 2);
           mctx.stroke();
-          [spin - Math.PI / 2, spin + Math.PI / 2].forEach((a) => {
+          [beamAngle - Math.PI / 2, beamAngle + Math.PI / 2].forEach((a) => {
             mctx.save(); mctx.translate(wx, wy); mctx.rotate(a);
-            mctx.fillStyle = waveCol; mctx.globalAlpha = 0.8;
-            mctx.beginPath(); mctx.moveTo(0, -1.5); mctx.lineTo(44, -8); mctx.lineTo(44, 8); mctx.lineTo(0, 1.5); mctx.fill();
+            mctx.fillStyle = waveCol; mctx.globalAlpha = 0.85;
+            mctx.beginPath(); mctx.moveTo(0, -2); mctx.lineTo(wh * 0.65, -12); mctx.lineTo(wh * 0.65, 12); mctx.lineTo(0, 2); mctx.closePath(); mctx.fill();
             mctx.restore();
           });
           mctx.globalAlpha = 1;
           mctx.fillStyle = '#ffffff';
-          mctx.beginPath(); mctx.arc(wx, wy, 6, 0, Math.PI * 2); mctx.fill();
+          mctx.beginPath(); mctx.arc(wx, wy, 8, 0, Math.PI * 2); mctx.fill();
         } else if (st === 'rings') {
-          mctx.lineWidth = 1.6;
-          for (let r = 1; r <= 3; r++) {
-            mctx.globalAlpha = 1 - r * 0.22;
+          let avg = 0;
+          for (let k = 0; k < sample.length; k++) avg += Math.abs(sample[k] - 128) / 128;
+          avg = Math.min(1, (avg / sample.length) * 3);
+          mctx.lineWidth = 2.2;
+          for (let r = 1; r <= 4; r++) {
+            mctx.globalAlpha = Math.max(0.18, 1 - r * 0.2);
             mctx.beginPath();
-            mctx.arc(wx, wy, r * 7, 0, Math.PI * 2);
+            mctx.arc(wx, wy, r * (10 + avg * 14), 0, Math.PI * 2);
             mctx.stroke();
           }
           mctx.globalAlpha = 1;
