@@ -81,7 +81,7 @@ function loadState() {
     if (typeof e.caption === 'string') state.caption = e.caption;
     if (typeof e.badge === 'string') state.badge = e.badge;
     if (ASPECTS[e.aspect]) state.aspect = e.aspect;
-    if (['bars', 'line', 'mirror', 'circle', 'dots'].includes(e.style)) state.style = e.style;
+    if (['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix'].includes(e.style)) state.style = e.style;
     if (COLORS[e.color]) state.color = e.color;
     if (typeof e.bg === 'string') state.bg = e.bg;
     if (typeof e.bg2 === 'string') state.bg2 = e.bg2;
@@ -147,14 +147,17 @@ function getAccent() {
 
 function wrapLines(text, maxW, px, weight) {
   ctx.font = `${weight} ${px}px ${state.font || 'system-ui, sans-serif'}`;
-  const words = text.split(/\s+/), lines = [];
-  let cur = '';
-  for (const w of words) {
-    const test = cur ? cur + ' ' + w : w;
-    if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
-    else cur = test;
+  const lines = [];
+  for (const para of String(text).split(/\r?\n/)) {
+    const words = para.trim().length ? para.split(/\s+/) : [''];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    }
+    lines.push(cur);
   }
-  if (cur) lines.push(cur);
   return lines;
 }
 
@@ -270,7 +273,7 @@ function drawElements(samples) {
   ctx.shadowBlur = Math.round(W * 0.01);
   ctx.fillStyle = txtCol;
   ctx.font = `800 ${tPx}px ${state.font}`;
-  const tLines = wrapLines(titleText, maxTextW, tPx, '800').slice(0, 3);
+  const tLines = wrapLines(titleText, maxTextW, tPx, '800');
   let maxLineW = 0;
   tLines.forEach((ln, idx) => {
     ctx.fillText(ln, tx, ty + idx * Math.round(tPx * 1.14));
@@ -289,7 +292,7 @@ function drawElements(samples) {
   ctx.textAlign = 'left';
   ctx.fillStyle = txtCol + 'cc';
   ctx.font = `500 ${cPx}px ${state.font}`;
-  const cLines = wrapLines(capText, maxTextW, cPx, '500').slice(0, 2);
+  const cLines = wrapLines(capText, maxTextW, cPx, '500');
   let maxCapW = 0;
   cLines.forEach((ln, idx) => {
     ctx.fillText(ln, cx, cy + idx * Math.round(cPx * 1.2));
@@ -299,20 +302,51 @@ function drawElements(samples) {
   hitBoxes.caption = { x: cx, y: cy, w: Math.max(120, maxCapW), h: cLines.length * Math.round(cPx * 1.2) };
 
   // 4. Waveform
+  if (state.showWave !== false) {
   const wx = state.pos.wave.x * W;
   const wy = state.pos.wave.y * H;
   const waveW = W * 0.84 * (state.waveScale || 1);
   const waveH = H * 0.20 * (state.waveScale || 1);
   const waveLeft = wx - waveW / 2;
 
-  // Build synthetic idle samples if no live audio is playing
-  const data = samples || (() => {
+  // Build wave samples from audio (default) or manual timeline curve, scaled by intensityGain
+  const gain = Number(state.intensityGain || 1);
+  const pts = Array.isArray(state.intensityPoints) && state.intensityPoints.length === 8
+    ? state.intensityPoints
+    : [0.35, 0.75, 0.55, 0.95, 0.45, 0.85, 0.65, 0.30];
+  let data;
+  if (state.intensityMode === 'manual') {
+    const p = Math.max(0, Math.min(1, isPlaying || isRecording ? playProgress : 0.38));
+    const idx = p * (pts.length - 1);
+    const i0 = Math.floor(idx), i1 = Math.min(pts.length - 1, i0 + 1);
+    const frac = idx - i0;
+    const level = (pts[i0] * (1 - frac) + pts[i1] * frac) * gain;
+    const phase = (Date.now() / 120);
     const arr = new Uint8Array(128);
     for (let k = 0; k < 128; k++) {
-      arr[k] = 128 + Math.round(Math.sin(k * 0.35) * 42 * Math.sin((k / 128) * Math.PI));
+      const env = Math.sin((k / 128) * Math.PI);
+      const val = Math.sin(k * 0.32 + phase) * 0.65 + Math.cos(k * 0.17 - phase * 0.7) * 0.35;
+      arr[k] = Math.max(0, Math.min(255, 128 + Math.round(val * 110 * level * env)));
     }
-    return arr;
-  })();
+    data = arr;
+  } else {
+    const raw = samples || (() => {
+      const arr = new Uint8Array(128);
+      for (let k = 0; k < 128; k++) {
+        arr[k] = 128 + Math.round(Math.sin(k * 0.35) * 42 * Math.sin((k / 128) * Math.PI));
+      }
+      return arr;
+    })();
+    if (gain === 1) {
+      data = raw;
+    } else {
+      const scaled = new Uint8Array(raw.length);
+      for (let k = 0; k < raw.length; k++) {
+        scaled[k] = Math.max(0, Math.min(255, 128 + Math.round((raw[k] - 128) * gain)));
+      }
+      data = scaled;
+    }
+  }
 
   ctx.save();
   ctx.fillStyle = acc;
@@ -327,6 +361,183 @@ function drawElements(samples) {
       if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
+  } else if (state.style === 'ribbon') {
+    ctx.beginPath();
+    ctx.moveTo(waveLeft, wy + waveH / 2);
+    for (let k = 0; k < data.length; k++) {
+      const px = waveLeft + (k / (data.length - 1)) * waveW;
+      const py = wy - ((data[k] - 128) / 128) * (waveH / 2);
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(waveLeft + waveW, wy + waveH / 2);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(0, wy - waveH / 2, 0, wy + waveH / 2);
+    rg.addColorStop(0, waveCol + 'cc');
+    rg.addColorStop(1, waveCol + '11');
+    ctx.fillStyle = rg;
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, Math.round(W * 0.004));
+    ctx.stroke();
+  } else if (state.style === 'peaks') {
+    ctx.lineWidth = Math.max(2, Math.round(W * 0.004));
+    ctx.shadowColor = waveCol;
+    ctx.shadowBlur = Math.round(W * 0.015);
+    [1, -1].forEach((dir) => {
+      ctx.beginPath();
+      for (let k = 0; k < data.length; k++) {
+        const px = waveLeft + (k / (data.length - 1)) * waveW;
+        const amp = Math.abs(data[k] - 128) / 128;
+        const py = wy + dir * amp * (waveH * 0.55);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+  } else if (state.style === 'rings') {
+    const baseR = Math.min(waveW, waveH) * 0.22;
+    let avg = 0;
+    for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
+    avg = Math.min(1, (avg / data.length) * 3.2);
+    ctx.lineWidth = Math.max(2, Math.round(W * 0.004));
+    for (let r = 0; r < 4; r++) {
+      ctx.globalAlpha = Math.max(0.15, 0.9 - r * 0.2);
+      ctx.beginPath();
+      ctx.arc(wx, wy, baseR * (1 + r * 0.55 + avg * 0.65), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else if (state.style === 'spiral') {
+    const bars = 64;
+    const step = Math.floor(data.length / bars) || 1;
+    const maxR = Math.min(waveW, waveH) * 0.55;
+    ctx.lineWidth = Math.max(2, Math.round(W * 0.004));
+    for (let k = 0; k < bars; k++) {
+      const amp = Math.min(1, (Math.abs(data[k * step] - 128) / 128) * 2.5);
+      const ang = (k / bars) * Math.PI * 2;
+      const r1 = maxR * 0.2;
+      const r2 = r1 + Math.max(6, amp * maxR * 0.8);
+      ctx.beginPath();
+      ctx.moveTo(wx + Math.cos(ang) * r1, wy + Math.sin(ang) * r1);
+      ctx.lineTo(wx + Math.cos(ang) * r2, wy + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+  } else if (state.style === 'blocks' || state.style === 'hex') {
+    const bars = 32;
+    const slot = waveW / bars;
+    const bw = Math.max(4, slot * 0.65);
+    const chunk = Math.floor(data.length / bars) || 1;
+    const segH = Math.max(4, waveH / 10);
+    for (let k = 0; k < bars; k++) {
+      let sum = 0;
+      for (let j = 0; j < chunk; j++) sum += Math.abs((data[k * chunk + j] - 128) / 128);
+      const amp = Math.min(1, (sum / chunk) * 2.6);
+      const count = Math.max(1, Math.round(amp * 8));
+      const bx = waveLeft + k * slot + (slot - bw) / 2;
+      for (let s = 0; s < count; s++) {
+        const by = wy + waveH / 2 - (s + 1) * (segH + 3);
+        if (state.style === 'hex') {
+          ctx.beginPath();
+          ctx.arc(bx + bw / 2, by + segH / 2, Math.min(bw, segH) * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(bx, by, bw, segH);
+        }
+      }
+    }
+  } else if (state.style === 'dualbars') {
+    const bars = 44;
+    const slot = waveW / bars;
+    const bw = Math.max(3, slot * 0.56);
+    const chunk = Math.floor(data.length / bars) || 1;
+    for (let k = 0; k < bars; k++) {
+      let sum = 0;
+      for (let j = 0; j < chunk; j++) sum += Math.abs((data[k * chunk + j] - 128) / 128);
+      const amp = Math.min(1, (sum / chunk) * 2.5);
+      const bh = Math.max(4, amp * (waveH * 0.48));
+      const bx = waveLeft + k * slot + (slot - bw) / 2;
+      ctx.fillStyle = waveCol;
+      ctx.beginPath();
+      ctx.roundRect(bx, wy - bh - 2, bw, bh, bw / 2);
+      ctx.fill();
+      ctx.fillStyle = txtCol + 'aa';
+      ctx.beginPath();
+      ctx.roundRect(bx, wy + 2, bw, bh * 0.8, bw / 2);
+      ctx.fill();
+    }
+  } else if (state.style === 'stairs') {
+    const bars = 36;
+    const slot = waveW / bars;
+    const chunk = Math.floor(data.length / bars) || 1;
+    ctx.lineWidth = Math.max(3, Math.round(W * 0.005));
+    ctx.beginPath();
+    for (let k = 0; k < bars; k++) {
+      let sum = 0;
+      for (let j = 0; j < chunk; j++) sum += Math.abs((data[k * chunk + j] - 128) / 128);
+      const amp = Math.min(1, (sum / chunk) * 2.6);
+      const x1 = waveLeft + k * slot;
+      const y1 = wy + waveH / 2 - amp * waveH;
+      if (k === 0) ctx.moveTo(x1, y1);
+      else ctx.lineTo(x1, y1);
+      ctx.lineTo(x1 + slot, y1);
+    }
+    ctx.stroke();
+  } else if (state.style === 'orbit') {
+    const baseR = Math.min(waveW, waveH) * 0.42;
+    const dots = 36;
+    const step = Math.floor(data.length / dots) || 1;
+    for (let k = 0; k < dots; k++) {
+      const amp = Math.min(1, (Math.abs(data[k * step] - 128) / 128) * 2.4);
+      const ang = (k / dots) * Math.PI * 2;
+      const r = baseR * (0.75 + amp * 0.55);
+      const dotR = Math.max(3, W * 0.005 + amp * W * 0.006);
+      ctx.beginPath();
+      ctx.arc(wx + Math.cos(ang) * r, wy + Math.sin(ang) * r, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (state.style === 'dna') {
+    ctx.lineWidth = Math.max(2.5, Math.round(W * 0.0045));
+    [1, -1].forEach((dir, idx) => {
+      ctx.strokeStyle = idx === 0 ? waveCol : txtCol + 'cc';
+      ctx.beginPath();
+      for (let k = 0; k < data.length; k++) {
+        const px = waveLeft + (k / (data.length - 1)) * waveW;
+        const amp = (data[k] - 128) / 128;
+        const phase = Math.sin((k / data.length) * Math.PI * 6) * (waveH * 0.28);
+        const py = wy + dir * (phase + amp * waveH * 0.35);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+  } else if (state.style === 'pulse') {
+    ctx.lineWidth = Math.max(2.5, Math.round(W * 0.0045));
+    ctx.beginPath();
+    for (let k = 0; k < data.length; k++) {
+      const t = k / (data.length - 1);
+      const env = Math.sin(t * Math.PI);
+      const px = waveLeft + t * waveW;
+      const py = wy - ((data[k] - 128) / 128) * (waveH * 0.65) * env;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  } else if (state.style === 'matrix') {
+    const cols = 28, rows = 9;
+    const slot = waveW / cols;
+    const rDot = Math.max(2.5, Math.min(slot * 0.28, waveH / (rows * 2.8)));
+    const chunk = Math.floor(data.length / cols) || 1;
+    for (let k = 0; k < cols; k++) {
+      let sum = 0;
+      for (let j = 0; j < chunk; j++) sum += Math.abs((data[k * chunk + j] - 128) / 128);
+      const amp = Math.min(1, (sum / chunk) * 2.6);
+      const activeRows = Math.max(1, Math.round(amp * rows));
+      const cx = waveLeft + k * slot + slot / 2;
+      for (let r = 0; r < rows; r++) {
+        const cy = wy + waveH / 2 - (r + 0.5) * (waveH / rows);
+        ctx.globalAlpha = r < activeRows ? 1 : 0.16;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDot, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   } else if (state.style === 'circle') {
     const baseR = Math.min(waveW, waveH) * 0.42;
     const bars = 48;
@@ -371,8 +582,12 @@ function drawElements(samples) {
   }
   ctx.restore();
   hitBoxes.wave = { x: waveLeft, y: wy - waveH / 2, w: waveW, h: waveH };
+  } else {
+    delete hitBoxes.wave;
+  }
 
   // 5. Progress Bar
+  if (state.showProgress !== false) {
   const px = state.pos.progress.x * W;
   const py = state.pos.progress.y * H;
   const pw = W * 0.84;
@@ -388,6 +603,9 @@ function drawElements(samples) {
   ctx.fill();
   ctx.restore();
   hitBoxes.progress = { x: px, y: py - 12, w: pw, h: ph + 24 };
+  } else {
+    delete hitBoxes.progress;
+  }
 
   // Draw active/hover selection outline
   const activeKey = activeDragKey || hoverKey;
@@ -592,6 +810,12 @@ function syncControls() {
   if (n('am-font-sel')) n('am-font-sel').value = state.font;
   if (n('am-accent-inp')) n('am-accent-inp').value = getAccent();
   if (n('am-text-inp')) n('am-text-inp').value = state.textColor;
+  if (n('am-show-wave')) n('am-show-wave').checked = state.showWave !== false;
+  if (n('am-show-progress')) n('am-show-progress').checked = state.showProgress !== false;
+  if (n('am-int-mode')) n('am-int-mode').value = state.intensityMode || 'audio';
+  if (n('am-int-gain')) n('am-int-gain').value = String(state.intensityGain || 1);
+  if (n('am-int-gain-val')) n('am-int-gain-val').textContent = `${Number(state.intensityGain || 1).toFixed(1)}x`;
+  if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'grid' : 'none';
   document.querySelectorAll('.am-tpl-btn').forEach((btn) => {
     const active = btn.dataset.tpl === state.templateId;
     btn.style.borderColor = active ? '#f59e0b' : 'var(--rule)';
@@ -600,9 +824,28 @@ function syncControls() {
 }
 
 function mountEnhancements() {
+  ['am-title', 'am-caption'].forEach((id) => {
+    const inp = n(id);
+    if (inp && inp.tagName === 'INPUT') {
+      const ta = document.createElement('textarea');
+      ta.id = inp.id;
+      ta.className = inp.className;
+      ta.rows = 2;
+      ta.placeholder = inp.placeholder || '';
+      ta.value = inp.value || '';
+      ta.addEventListener('input', () => {
+        if (id === 'am-title') state.title = ta.value;
+        else state.caption = ta.value;
+        saveState();
+        render(null);
+      });
+      inp.replaceWith(ta);
+    }
+  });
+
   const styleSel = n('am-style');
   if (styleSel && !styleSel.querySelector('option[value="circle"]')) {
-    ['circle', 'dots'].forEach((v) => {
+    ['circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix'].forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v;
       opt.textContent = v.charAt(0).toUpperCase() + v.slice(1);
@@ -653,6 +896,40 @@ function mountEnhancements() {
           <input id="am-text-inp" type="color" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer" />
         </div>
       </div>
+      <div class="flex flex-wrap items-center gap-4 pt-1">
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+          <input id="am-show-wave" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
+          Show Audiogram Waves
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+          <input id="am-show-progress" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
+          Show Completion Bar
+        </label>
+      </div>
+      <div class="space-y-2 pt-2 border-t border-[var(--rule)]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Intensity</span>
+          <div class="flex items-center gap-2">
+            <select id="am-int-mode" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--ink)]">
+              <option value="audio">Audio-Driven (Default)</option>
+              <option value="manual">Manual Timeline Curve</option>
+            </select>
+            <span class="text-[11px] font-semibold text-[var(--muted)]">Gain: <strong id="am-int-gain-val" class="text-[var(--ink)]">1.0x</strong></span>
+            <input id="am-int-gain" type="range" min="0.2" max="2.5" step="0.1" value="1" class="w-20 accent-amber-500 cursor-pointer" />
+          </div>
+        </div>
+        <div id="am-int-timeline" class="grid grid-cols-8 gap-1.5 pt-1" style="display:none">
+          ${[0,1,2,3,4,5,6,7].map((i) => {
+            const pct = Math.round((i / 7) * 100);
+            const def = [0.35, 0.75, 0.55, 0.95, 0.45, 0.85, 0.65, 0.30][i];
+            const val = (Array.isArray(state.intensityPoints) && typeof state.intensityPoints[i] === 'number') ? state.intensityPoints[i] : def;
+            return `<div class="flex flex-col items-center gap-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-1.5">
+              <input type="range" min="0" max="1" step="0.05" value="${val}" data-pt="${i}" class="am-int-pt w-full accent-amber-500 cursor-pointer" />
+              <span class="text-[10px] font-mono text-[var(--muted)]">${pct}%</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
       <p class="text-[11px] text-[var(--muted)]">Tip: Drag the badge, title, caption, waveform, or progress bar directly on the canvas to position them anywhere.</p>
     `;
     controlsRoot.appendChild(panel);
@@ -667,6 +944,27 @@ function mountEnhancements() {
     n('am-font-sel').addEventListener('change', (e) => { state.font = e.target.value; saveState(); render(null); });
     n('am-accent-inp').addEventListener('input', (e) => { state.customAccent = e.target.value; saveState(); render(null); });
     n('am-text-inp').addEventListener('input', (e) => { state.textColor = e.target.value; saveState(); render(null); });
+    n('am-show-wave').addEventListener('change', (e) => { state.showWave = e.target.checked; saveState(); render(null); });
+    n('am-show-progress').addEventListener('change', (e) => { state.showProgress = e.target.checked; saveState(); render(null); });
+    n('am-int-mode').addEventListener('change', (e) => {
+      state.intensityMode = e.target.value;
+      if (n('am-int-timeline')) n('am-int-timeline').style.display = state.intensityMode === 'manual' ? 'grid' : 'none';
+      saveState(); render(null);
+    });
+    n('am-int-gain').addEventListener('input', (e) => {
+      state.intensityGain = parseFloat(e.target.value) || 1;
+      if (n('am-int-gain-val')) n('am-int-gain-val').textContent = `${state.intensityGain.toFixed(1)}x`;
+      saveState(); render(null);
+    });
+    panel.querySelectorAll('.am-int-pt').forEach((sl) => {
+      sl.addEventListener('input', (e) => {
+        if (!Array.isArray(state.intensityPoints) || state.intensityPoints.length !== 8) {
+          state.intensityPoints = [0.35, 0.75, 0.55, 0.95, 0.45, 0.85, 0.65, 0.30];
+        }
+        state.intensityPoints[Number(sl.dataset.pt)] = parseFloat(e.target.value);
+        saveState(); render(null);
+      });
+    });
     n('am-reset-pos').addEventListener('click', () => {
       state.pos = JSON.parse(JSON.stringify(DEFAULT_POS));
       saveState();
