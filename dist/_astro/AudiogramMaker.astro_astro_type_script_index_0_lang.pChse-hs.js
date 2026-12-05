@@ -552,62 +552,95 @@ function drawElements(samples) {
   } else if (state.style === 'pulsar') {
     let avg = 0;
     for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
-    const energy = Math.min(1, (avg / data.length) * 3.4);
-    const maxR = Math.min(waveW, waveH) * 0.62;
-    const spin = (Date.now() / 1400) % (Math.PI * 2);
+    const energy = Math.min(1, (avg / data.length) * 3.5);
+    const maxR = Math.min(waveW, waveH) * 0.65;
+    const spin = (Date.now() / 1100) % (Math.PI * 2);
+    const tilt = Math.sin(spin * 0.5) * 0.35;
 
-    // Twinkling starfield
-    for (let s = 0; s < 22; s++) {
-      const a = (s * 2.39996) + spin * 0.15;
-      const d = maxR * (0.35 + ((s * 37) % 100) / 120);
+    // 1. Twinkling starfield
+    for (let s = 0; s < 26; s++) {
+      const a = s * 2.39996 + spin * 0.1;
+      const d = maxR * (0.3 + ((s * 41) % 100) / 105);
       const sx = wx + Math.cos(a) * d, sy = wy + Math.sin(a) * d;
       ctx.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(spin * 2 + s));
       ctx.fillStyle = txtCol;
-      ctx.beginPath(); ctx.arc(sx, sy, 1.5 + (s % 2) + energy * 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 1.4 + (s % 2) + energy * 1.1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // Twin relativistic pulsar jets
-    const jetLen = maxR * (0.75 + energy * 0.75);
-    const jetW = Math.max(8, maxR * (0.12 + energy * 0.18));
-    [spin, spin + Math.PI].forEach((ang) => {
+    // 2. Tilted accretion / equator disk
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(tilt);
+    ctx.strokeStyle = waveCol;
+    ctx.lineWidth = Math.max(1.5, W * 0.0025);
+    ctx.globalAlpha = 0.35 + energy * 0.45;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, maxR * (0.55 + energy * 0.15), maxR * 0.16, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // 3. Dipole magnetic field lines (north-to-south lobes)
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(spin);
+    ctx.strokeStyle = waveCol;
+    ctx.lineWidth = Math.max(1.2, W * 0.002);
+    for (const side of [-1, 1]) {
+      for (let loop = 1; loop <= 2; loop++) {
+        ctx.globalAlpha = (0.35 + energy * 0.4) / loop;
+        const spread = maxR * (0.35 + loop * 0.22 + energy * 0.18) * side;
+        ctx.beginPath();
+        ctx.moveTo(0, -maxR * 0.12);
+        ctx.bezierCurveTo(spread, -maxR * 0.45, spread, maxR * 0.45, 0, maxR * 0.12);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // 4. Twin relativistic polar jets
+    const jetLen = maxR * (0.8 + energy * 0.85);
+    const jetW = Math.max(7, maxR * (0.1 + energy * 0.18));
+    [spin - Math.PI / 2, spin + Math.PI / 2].forEach((ang) => {
       ctx.save();
       ctx.translate(wx, wy);
       ctx.rotate(ang);
       const jg = ctx.createLinearGradient(0, 0, jetLen, 0);
       jg.addColorStop(0, '#ffffff');
-      jg.addColorStop(0.25, waveCol);
+      jg.addColorStop(0.22, waveCol);
       jg.addColorStop(1, 'transparent');
       ctx.fillStyle = jg;
       ctx.beginPath();
-      ctx.moveTo(0, -jetW * 0.18);
+      ctx.moveTo(0, -jetW * 0.15);
       ctx.lineTo(jetLen, -jetW);
       ctx.lineTo(jetLen, jetW);
-      ctx.lineTo(0, jetW * 0.18);
+      ctx.lineTo(0, jetW * 0.15);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     });
 
-    // Expanding shockwave rings on strike
+    // 5. Shockwave rings on beat strike
     ctx.strokeStyle = waveCol;
     ctx.lineWidth = Math.max(1.5, W * 0.003);
     for (let r = 0; r < 3; r++) {
-      ctx.globalAlpha = Math.max(0.12, (0.75 - r * 0.22) * (0.4 + energy));
+      ctx.globalAlpha = Math.max(0.1, (0.7 - r * 0.2) * (0.35 + energy));
       ctx.beginPath();
-      ctx.arc(wx, wy, maxR * (0.25 + r * 0.24 + energy * 0.22), 0, Math.PI * 2);
+      ctx.arc(wx, wy, maxR * (0.24 + r * 0.24 + energy * 0.24), 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
-    // Neutron star core
-    const coreR = Math.max(10, maxR * (0.14 + energy * 0.08));
-    const cg = ctx.createRadialGradient(wx, wy, 1, wx, wy, coreR * 2.4);
+    // 6. Blinding neutron star core
+    const coreR = Math.max(9, maxR * (0.13 + energy * 0.09));
+    const cg = ctx.createRadialGradient(wx, wy, 1, wx, wy, coreR * 2.5);
     cg.addColorStop(0, '#ffffff');
     cg.addColorStop(0.35, waveCol);
     cg.addColorStop(1, 'transparent');
     ctx.fillStyle = cg;
-    ctx.beginPath(); ctx.arc(wx, wy, coreR * 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(wx, wy, coreR * 2.5, 0, Math.PI * 2); ctx.fill();
   } else if (state.style === 'circle') {
     const baseR = Math.min(waveW, waveH) * 0.42;
     const bars = 48;
@@ -1221,15 +1254,22 @@ function mountEnhancements() {
             }
           }
         } else if (st === 'pulsar') {
-          const spin = (Date.now() / 1200) % (Math.PI * 2);
-          [spin, spin + Math.PI].forEach((a) => {
+          const spin = (Date.now() / 1100) % (Math.PI * 2);
+          mctx.strokeStyle = waveCol;
+          mctx.lineWidth = 1.2;
+          mctx.globalAlpha = 0.45;
+          mctx.beginPath();
+          mctx.ellipse(wx, wy, 36, 10, 0.2, 0, Math.PI * 2);
+          mctx.stroke();
+          [spin - Math.PI / 2, spin + Math.PI / 2].forEach((a) => {
             mctx.save(); mctx.translate(wx, wy); mctx.rotate(a);
-            mctx.fillStyle = waveCol; mctx.globalAlpha = 0.7;
-            mctx.beginPath(); mctx.moveTo(0, -1); mctx.lineTo(28, -5); mctx.lineTo(28, 5); mctx.lineTo(0, 1); mctx.fill();
+            mctx.fillStyle = waveCol; mctx.globalAlpha = 0.8;
+            mctx.beginPath(); mctx.moveTo(0, -1.5); mctx.lineTo(44, -8); mctx.lineTo(44, 8); mctx.lineTo(0, 1.5); mctx.fill();
             mctx.restore();
           });
+          mctx.globalAlpha = 1;
           mctx.fillStyle = '#ffffff';
-          mctx.beginPath(); mctx.arc(wx, wy, 4.5, 0, Math.PI * 2); mctx.fill();
+          mctx.beginPath(); mctx.arc(wx, wy, 6, 0, Math.PI * 2); mctx.fill();
         } else if (st === 'rings') {
           mctx.lineWidth = 1.6;
           for (let r = 1; r <= 3; r++) {
