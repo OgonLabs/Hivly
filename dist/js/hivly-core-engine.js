@@ -689,6 +689,20 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
           close();
+          return;
+        }
+        if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          const t = e.target;
+          const isInput = t && (/^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName) || t.isContentEditable);
+          if (!isInput) {
+            const btn = document.querySelector('button[aria-label*="Search"], #cmdk-trigger');
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+              const inp = document.querySelector('#cmdk-input');
+              if (inp) setTimeout(() => inp.focus(), 40);
+            }
+          }
         }
       });
 
