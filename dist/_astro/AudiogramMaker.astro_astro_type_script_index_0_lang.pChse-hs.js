@@ -82,7 +82,7 @@ function loadState() {
     if (typeof e.caption === 'string') state.caption = e.caption;
     if (typeof e.badge === 'string') state.badge = e.badge;
     if (ASPECTS[e.aspect]) state.aspect = e.aspect;
-    if (['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].includes(e.style)) state.style = e.style;
+    if (['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar', 'helical', 'nebula', 'aurora', 'waveform3d'].includes(e.style)) state.style = e.style;
     if (COLORS[e.color]) state.color = e.color;
     if (typeof e.bg === 'string') state.bg = e.bg;
     if (typeof e.bg2 === 'string') state.bg2 = e.bg2;
@@ -360,8 +360,10 @@ function drawElements(samples) {
   if (typeof window.__amSyncPreviews === 'function') window.__amSyncPreviews(data);
 
   ctx.save();
+  ctx.globalAlpha = Number(state.waveOpacity ?? 1);
   ctx.fillStyle = acc;
   ctx.strokeStyle = acc;
+  const waveCol = acc;
 
   if (state.style === 'line') {
     ctx.lineWidth = Math.max(3, Math.round(W * 0.005));
@@ -642,6 +644,73 @@ function drawElements(samples) {
     cg.addColorStop(1, 'transparent');
     ctx.fillStyle = cg;
     ctx.beginPath(); ctx.arc(wx, wy, coreR * 2.5, 0, Math.PI * 2); ctx.fill();
+  } else if (state.style === 'helical') {
+    const t = Date.now() / 600;
+    const nodes = 32;
+    for (let k = 0; k < nodes; k++) {
+      const f = k / (nodes - 1);
+      const px = waveLeft + f * waveW;
+      const amp = Math.min(1, (Math.abs(data[Math.floor(f * (data.length - 1))] - 128) / 128) * 2.4);
+      const ang = f * Math.PI * 4 + t;
+      const yOff = Math.sin(ang) * (waveH * (0.28 + amp * 0.28));
+      const z = Math.cos(ang);
+      ctx.strokeStyle = waveCol;
+      ctx.globalAlpha = 0.25 + 0.35 * (z + 1) * 0.5;
+      ctx.lineWidth = Math.max(1.5, W * 0.0025);
+      ctx.beginPath(); ctx.moveTo(px, wy - yOff); ctx.lineTo(px, wy + yOff); ctx.stroke();
+      ctx.globalAlpha = 0.4 + 0.6 * ((z + 1) / 2);
+      ctx.fillStyle = waveCol;
+      ctx.beginPath(); ctx.arc(px, wy - yOff, Math.max(3, W * 0.005 * (1 + z * 0.35)), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = txtCol;
+      ctx.beginPath(); ctx.arc(px, wy + yOff, Math.max(3, W * 0.005 * (1 - z * 0.35)), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (state.style === 'nebula') {
+    let avg = 0;
+    for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
+    const energy = Math.min(1, (avg / data.length) * 3.2);
+    const t = Date.now() / 1500;
+    for (let c = 0; c < 5; c++) {
+      const cx = wx + Math.cos(t + c * 1.3) * (waveW * 0.24);
+      const cy = wy + Math.sin(t * 1.2 + c * 1.7) * (waveH * 0.22);
+      const r = Math.min(waveW, waveH) * (0.38 + energy * 0.35);
+      const rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      rg.addColorStop(0, c % 2 === 0 ? waveCol + 'aa' : txtCol + '66');
+      rg.addColorStop(1, 'transparent');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (state.style === 'aurora') {
+    const bars = 36, slot = waveW / bars, bw = slot * 0.9;
+    const chunk = Math.floor(data.length / bars) || 1;
+    for (let k = 0; k < bars; k++) {
+      let sum = 0;
+      for (let j = 0; j < chunk; j++) sum += Math.abs((data[k * chunk + j] - 128) / 128);
+      const amp = Math.min(1, (sum / chunk) * 2.5);
+      const h = Math.max(10, amp * waveH * 1.15);
+      const bx = waveLeft + k * slot;
+      const ag = ctx.createLinearGradient(0, wy - h / 2, 0, wy + h / 2);
+      ag.addColorStop(0, 'transparent');
+      ag.addColorStop(0.5, waveCol + 'cc');
+      ag.addColorStop(1, 'transparent');
+      ctx.fillStyle = ag;
+      ctx.fillRect(bx, wy - h / 2, bw, h);
+    }
+  } else if (state.style === 'waveform3d') {
+    for (let layer = 4; layer >= 0; layer--) {
+      ctx.globalAlpha = 1 - layer * 0.18;
+      ctx.strokeStyle = layer === 0 ? waveCol : txtCol;
+      ctx.lineWidth = layer === 0 ? Math.max(3, W * 0.0045) : Math.max(1.5, W * 0.002);
+      ctx.beginPath();
+      for (let k = 0; k < data.length; k++) {
+        const f = k / (data.length - 1);
+        const px = waveLeft + f * waveW + layer * (W * 0.006);
+        const py = wy - ((data[k] - 128) / 128) * (waveH * 0.45) - layer * (H * 0.014);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   } else if (state.style === 'circle') {
     const baseR = Math.min(waveW, waveH) * 0.42;
     const bars = 48;
@@ -773,7 +842,7 @@ function togglePlay() {
   const tick = () => {
     if (!isPlaying || !analyserNode || !audioCtx) return;
     analyserNode.getByteTimeDomainData(buf);
-    setProgress((audioCtx.currentTime - startTime) / duration);
+    setProgress(((audioCtx.currentTime - startTime) % duration) / duration);
     render(buf);
     rafId = requestAnimationFrame(tick);
   };
@@ -915,6 +984,12 @@ function syncControls() {
   if (n('am-font-sel')) n('am-font-sel').value = state.font;
   if (n('am-accent-inp')) n('am-accent-inp').value = getAccent();
   if (n('am-text-inp')) n('am-text-inp').value = state.textColor;
+  if (n('am-title-scale')) n('am-title-scale').value = String(state.titleScale || 1);
+  if (n('am-wave-scale')) n('am-wave-scale').value = String(state.waveScale || 1);
+  if (n('am-wave-opacity')) n('am-wave-opacity').value = String(state.waveOpacity ?? 1);
+  if (n('am-title-scale-val')) n('am-title-scale-val').textContent = `${Number(state.titleScale || 1).toFixed(1)}x`;
+  if (n('am-wave-scale-val')) n('am-wave-scale-val').textContent = `${Number(state.waveScale || 1).toFixed(1)}x`;
+  if (n('am-wave-opacity-val')) n('am-wave-opacity-val').textContent = `${Math.round(Number(state.waveOpacity ?? 1) * 100)}%`;
   if (n('am-show-wave')) n('am-show-wave').checked = state.showWave !== false;
   if (n('am-show-progress')) n('am-show-progress').checked = state.showProgress !== false;
   if (n('am-int-mode')) n('am-int-mode').value = state.intensityMode || 'audio';
@@ -955,7 +1030,7 @@ function mountEnhancements() {
 
   const styleSel = n('am-style');
   if (styleSel && !styleSel.querySelector('option[value="circle"]')) {
-    ['circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].forEach((v) => {
+    ['circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar', 'helical', 'nebula', 'aurora', 'waveform3d'].forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v;
       opt.textContent = v.charAt(0).toUpperCase() + v.slice(1);
@@ -1005,6 +1080,18 @@ function mountEnhancements() {
           <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Text Color</label>
           <input id="am-text-inp" type="color" class="h-8 w-full rounded border border-[var(--rule)] cursor-pointer" />
         </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Text Size: <strong id="am-title-scale-val" class="text-[var(--ink)]">1.0x</strong></label>
+          <input id="am-title-scale" type="range" min="0.5" max="2.2" step="0.1" value="1" class="w-full accent-amber-500 cursor-pointer" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Wave Size: <strong id="am-wave-scale-val" class="text-[var(--ink)]">1.0x</strong></label>
+          <input id="am-wave-scale" type="range" min="0.5" max="2.0" step="0.1" value="1" class="w-full accent-amber-500 cursor-pointer" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold text-[var(--muted)] mb-1">Wave Opacity: <strong id="am-wave-opacity-val" class="text-[var(--ink)]">100%</strong></label>
+          <input id="am-wave-opacity" type="range" min="0.1" max="1" step="0.05" value="1" class="w-full accent-amber-500 cursor-pointer" />
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-4 pt-1">
         <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
@@ -1039,11 +1126,11 @@ function mountEnhancements() {
       <p class="text-[11px] text-[var(--muted)]">Tip: Drag the badge, title, caption, waveform, or progress bar directly on the canvas to position them anywhere.</p>
       <div class="space-y-2 pt-2 border-t border-[var(--rule)]">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (18)</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Wave Styles Gallery (22)</span>
           <button id="am-preview-all-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-amber-500 cursor-pointer">Preview All Waves</button>
         </div>
         <div id="am-preview-all-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2" style="display:none">
-          ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar'].map((st) => `
+          ${['bars', 'line', 'mirror', 'circle', 'dots', 'blocks', 'ribbon', 'rings', 'peaks', 'spiral', 'hex', 'dualbars', 'stairs', 'orbit', 'dna', 'pulse', 'matrix', 'pulsar', 'helical', 'nebula', 'aurora', 'waveform3d'].map((st) => `
             <button type="button" class="am-wave-card rounded-xl border p-3 text-left transition cursor-pointer bg-[var(--bg)]" data-wave="${st}" style="border-color:var(--rule)">
               <canvas width="480" height="220" class="am-wave-mini w-full h-44 rounded-lg block mb-2" data-wave="${st}"></canvas>
               <span class="block text-xs font-bold text-[var(--ink)] capitalize">${st}</span>
@@ -1053,6 +1140,12 @@ function mountEnhancements() {
       </div>
     `;
     controlsRoot.appendChild(panel);
+    const fullWidthParent = controlsRoot.parentElement?.parentElement;
+    const galleryEl = n('am-preview-all-grid')?.parentElement;
+    if (fullWidthParent && galleryEl) {
+      galleryEl.className = 'space-y-2 pt-4 mt-4 border-t border-[var(--rule)] w-full';
+      fullWidthParent.appendChild(galleryEl);
+    }
 
     panel.querySelectorAll('.am-tpl-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1064,6 +1157,21 @@ function mountEnhancements() {
     n('am-font-sel').addEventListener('change', (e) => { state.font = e.target.value; saveState(); render(null); });
     n('am-accent-inp').addEventListener('input', (e) => { state.customAccent = e.target.value; saveState(); render(null); });
     n('am-text-inp').addEventListener('input', (e) => { state.textColor = e.target.value; saveState(); render(null); });
+    n('am-title-scale').addEventListener('input', (e) => {
+      state.titleScale = parseFloat(e.target.value) || 1;
+      if (n('am-title-scale-val')) n('am-title-scale-val').textContent = `${state.titleScale.toFixed(1)}x`;
+      saveState(); render(null);
+    });
+    n('am-wave-scale').addEventListener('input', (e) => {
+      state.waveScale = parseFloat(e.target.value) || 1;
+      if (n('am-wave-scale-val')) n('am-wave-scale-val').textContent = `${state.waveScale.toFixed(1)}x`;
+      saveState(); render(null);
+    });
+    n('am-wave-opacity').addEventListener('input', (e) => {
+      state.waveOpacity = parseFloat(e.target.value);
+      if (n('am-wave-opacity-val')) n('am-wave-opacity-val').textContent = `${Math.round(state.waveOpacity * 100)}%`;
+      saveState(); render(null);
+    });
     n('am-show-wave').addEventListener('change', (e) => { state.showWave = e.target.checked; saveState(); render(null); });
     n('am-show-progress').addEventListener('change', (e) => { state.showProgress = e.target.checked; saveState(); render(null); });
     const defaultCurve = () => [{ x: 0, y: 0.3 }, { x: 0.25, y: 0.75 }, { x: 0.5, y: 0.5 }, { x: 0.75, y: 0.9 }, { x: 1, y: 0.35 }];
@@ -1254,6 +1362,52 @@ function mountEnhancements() {
               mctx.stroke();
             }
           }
+        } else if (st === 'helical') {
+          const t = Date.now() / 600;
+          for (let k = 0; k < 18; k++) {
+            const f = k / 17, x = wl + f * ww;
+            const yOff = Math.sin(f * Math.PI * 4 + t) * (wh * 0.42);
+            mctx.strokeStyle = waveCol; mctx.globalAlpha = 0.35; mctx.lineWidth = 1.2;
+            mctx.beginPath(); mctx.moveTo(x, wy - yOff); mctx.lineTo(x, wy + yOff); mctx.stroke();
+            mctx.globalAlpha = 1;
+            mctx.fillStyle = waveCol; mctx.beginPath(); mctx.arc(x, wy - yOff, 3, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = txtCol; mctx.beginPath(); mctx.arc(x, wy + yOff, 3, 0, Math.PI * 2); mctx.fill();
+          }
+        } else if (st === 'nebula') {
+          const t = Date.now() / 1500;
+          for (let c = 0; c < 4; c++) {
+            const cx = wx + Math.cos(t + c * 1.4) * (ww * 0.22);
+            const cy = wy + Math.sin(t * 1.2 + c * 1.7) * (wh * 0.2);
+            const rg = mctx.createRadialGradient(cx, cy, 1, cx, cy, wh * 0.55);
+            rg.addColorStop(0, c % 2 === 0 ? waveCol + 'aa' : txtCol + '66');
+            rg.addColorStop(1, 'transparent');
+            mctx.fillStyle = rg;
+            mctx.beginPath(); mctx.arc(cx, cy, wh * 0.55, 0, Math.PI * 2); mctx.fill();
+          }
+        } else if (st === 'aurora') {
+          const bars = 18, slot = ww / bars, bw = slot * 0.9;
+          for (let k = 0; k < bars; k++) {
+            const amp = Math.min(1, (Math.abs(sample[k * 7] - 128) / 128) * 1.5);
+            const h = Math.max(8, amp * wh * 1.1);
+            const ag = mctx.createLinearGradient(0, wy - h / 2, 0, wy + h / 2);
+            ag.addColorStop(0, 'transparent'); ag.addColorStop(0.5, waveCol + 'cc'); ag.addColorStop(1, 'transparent');
+            mctx.fillStyle = ag;
+            mctx.fillRect(wl + k * slot, wy - h / 2, bw, h);
+          }
+        } else if (st === 'waveform3d') {
+          for (let layer = 3; layer >= 0; layer--) {
+            mctx.globalAlpha = 1 - layer * 0.22;
+            mctx.strokeStyle = layer === 0 ? waveCol : txtCol;
+            mctx.lineWidth = layer === 0 ? 2 : 1.2;
+            mctx.beginPath();
+            for (let k = 0; k < sample.length; k++) {
+              const x = wl + (k / (sample.length - 1)) * ww + layer * 3;
+              const y = wy - ((sample[k] - 128) / 128) * (wh * 0.4) - layer * 4;
+              if (k === 0) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+            }
+            mctx.stroke();
+          }
+          mctx.globalAlpha = 1;
         } else if (st === 'pulsar') {
           const t = Date.now() / 1000;
           const beamAngle = Math.sin(t * 1000) * (10 * Math.PI / 180);
