@@ -377,6 +377,16 @@ export const workspaces: Workspace[] = [
     "keywords": "video caption lyric video honeycomb photo grid swarm board mockup studio",
     "tools": 64,
     "href": "/tools/"
+  },
+  {
+    "slug": "recovery",
+    "name": "File recovery",
+    "desc": "Repair corrupt PDFs, strip damaged headers, and salvage readable images and data locally in your browser.",
+    "cat": "docs",
+    "icon": "ShieldCheck",
+    "keywords": "recover repair corrupt pdf image jpeg png salvage xref eof",
+    "tools": 0,
+    "href": "/recovery/"
   }
 ];
 

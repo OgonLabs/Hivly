@@ -19,7 +19,14 @@ const d = window.__AGM_STRINGS__ || {
 };
 const n = (id) => document.getElementById(id);
 const STORAGE_KEY = 'hivly-audiogram-v1';
-const ASPECTS = { square: { w: 1080, h: 1080 }, portrait: { w: 1080, h: 1350 }, wide: { w: 1280, h: 720 } };
+const ASPECTS = {
+  square: { w: 1080, h: 1080 },
+  wide: { w: 1920, h: 1080 },
+  reels: { w: 1080, h: 1920 },
+  portrait: { w: 1080, h: 1350 },
+  classic: { w: 1440, h: 1080 },
+  ultrawide: { w: 2560, h: 1080 }
+};
 const COLORS = { accent: '#f59e0b', white: '#ffffff', ink: '#0f172a', mint: '#34d399', rose: '#fb7185', gold: '#fbbf24', sky: '#38bdf8', violet: '#a78bfa' };
 const MAX_SEC = 120;
 
@@ -240,7 +247,7 @@ function drawElements(samples) {
   hitBoxes = {};
 
   // 1. Badge
-  if (state.badge) {
+  if (state.showBadge !== false && state.badge) {
     const bx = state.pos.badge.x * W;
     const by = state.pos.badge.y * H;
     const bFont = Math.round(W * 0.022);
@@ -261,12 +268,14 @@ function drawElements(samples) {
     hitBoxes.badge = { x: bx, y: by - bh / 2, w: bw, h: bh };
   }
 
+  const maxTextW = W * 0.84;
+
   // 2. Title
+  if (state.showTitle !== false) {
   const titleText = state.title || 'Drag any element on this canvas';
   const tPx = Math.round(W * 0.062 * (state.titleScale || 1));
   const tx = state.pos.title.x * W;
   const ty = state.pos.title.y * H;
-  const maxTextW = W * 0.84;
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
@@ -282,8 +291,12 @@ function drawElements(samples) {
   });
   ctx.restore();
   hitBoxes.title = { x: tx, y: ty, w: Math.max(120, maxLineW), h: tLines.length * Math.round(tPx * 1.14) };
+  } else {
+    delete hitBoxes.title;
+  }
 
   // 3. Caption
+  if (state.showCaption !== false) {
   const capText = state.caption || 'Move title, caption, badge, waveform, or bar';
   const cPx = Math.round(W * 0.034 * (state.titleScale || 1));
   const cx = state.pos.caption.x * W;
@@ -291,7 +304,7 @@ function drawElements(samples) {
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
-  ctx.fillStyle = txtCol + 'cc';
+  ctx.fillStyle = (state.captionColor || txtCol) + 'cc';
   ctx.font = `500 ${cPx}px ${state.font}`;
   const cLines = wrapLines(capText, maxTextW, cPx, '500');
   let maxCapW = 0;
@@ -301,6 +314,9 @@ function drawElements(samples) {
   });
   ctx.restore();
   hitBoxes.caption = { x: cx, y: cy, w: Math.max(120, maxCapW), h: cLines.length * Math.round(cPx * 1.2) };
+  } else {
+    delete hitBoxes.caption;
+  }
 
   // 4. Waveform
   if (state.showWave !== false) {
@@ -780,6 +796,65 @@ function drawElements(samples) {
     delete hitBoxes.progress;
   }
 
+  // 6. Custom Items (Text, Shapes, Lucide Icons)
+  if (!window.__amIconCache) window.__amIconCache = new Map();
+  if (Array.isArray(state.items)) {
+    state.items.forEach((it, idx) => {
+      const ix = it.x * W, iy = it.y * H, sc = it.scale || 1;
+      const col = it.color || acc;
+      ctx.save();
+      if (it.kind === 'text') {
+        const fs = Math.round(W * 0.045 * sc);
+        ctx.font = `700 ${fs}px ${state.font}`;
+        ctx.fillStyle = col;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        const lines = String(it.text || 'Custom Text').split(/\r?\n/);
+        let mw = 60;
+        lines.forEach((ln, li) => {
+          ctx.fillText(ln, ix, iy + li * Math.round(fs * 1.18));
+          mw = Math.max(mw, ctx.measureText(ln).width);
+        });
+        hitBoxes[`item_${idx}`] = { x: ix, y: iy, w: mw, h: lines.length * Math.round(fs * 1.18) };
+      } else if (it.kind === 'rect' || it.kind === 'pill') {
+        const w = W * 0.22 * sc, h = H * (it.kind === 'pill' ? 0.07 : 0.16) * sc;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.roundRect(ix, iy, w, h, it.kind === 'pill' ? h / 2 : 16);
+        ctx.fill();
+        hitBoxes[`item_${idx}`] = { x: ix, y: iy, w, h };
+      } else if (it.kind === 'circle') {
+        const r = Math.min(W, H) * 0.09 * sc;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(ix + r, iy + r, r, 0, Math.PI * 2);
+        ctx.fill();
+        hitBoxes[`item_${idx}`] = { x: ix, y: iy, w: r * 2, h: r * 2 };
+      } else if (it.kind === 'line') {
+        const w = W * 0.35 * sc, h = Math.max(4, H * 0.006 * sc);
+        ctx.fillStyle = col;
+        ctx.fillRect(ix, iy, w, h);
+        hitBoxes[`item_${idx}`] = { x: ix, y: iy - 8, w, h: h + 16 };
+      } else if (it.kind === 'icon') {
+        const sz = Math.min(W, H) * 0.11 * sc;
+        const key = `${it.icon}|${col}`;
+        let img = window.__amIconCache.get(key);
+        if (!img) {
+          img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => render(null);
+          img.src = `https://api.iconify.design/lucide/${encodeURIComponent(it.icon)}.svg?color=${encodeURIComponent(col)}`;
+          window.__amIconCache.set(key, img);
+        }
+        if (img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, ix, iy, sz, sz);
+        }
+        hitBoxes[`item_${idx}`] = { x: ix, y: iy, w: sz, h: sz };
+      }
+      ctx.restore();
+    });
+  }
+
   // Draw active/hover selection outline
   const activeKey = activeDragKey || hoverKey;
   if (activeKey && hitBoxes[activeKey]) {
@@ -789,6 +864,13 @@ function drawElements(samples) {
     ctx.lineWidth = Math.max(2, Math.round(W * 0.003));
     ctx.setLineDash([8, 6]);
     ctx.strokeRect(b.x - 8, b.y - 8, b.w + 16, b.h + 16);
+    ctx.setLineDash([]);
+    const hx = b.x + b.w + 8, hy = b.y + b.h + 8, hs = Math.max(10, Math.round(W * 0.012));
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+    ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
     ctx.restore();
   }
 }
@@ -990,6 +1072,9 @@ function syncControls() {
   if (n('am-title-scale-val')) n('am-title-scale-val').textContent = `${Number(state.titleScale || 1).toFixed(1)}x`;
   if (n('am-wave-scale-val')) n('am-wave-scale-val').textContent = `${Number(state.waveScale || 1).toFixed(1)}x`;
   if (n('am-wave-opacity-val')) n('am-wave-opacity-val').textContent = `${Math.round(Number(state.waveOpacity ?? 1) * 100)}%`;
+  if (n('am-show-title')) n('am-show-title').checked = state.showTitle !== false;
+  if (n('am-show-caption')) n('am-show-caption').checked = state.showCaption !== false;
+  if (n('am-show-badge')) n('am-show-badge').checked = state.showBadge !== false;
   if (n('am-show-wave')) n('am-show-wave').checked = state.showWave !== false;
   if (n('am-show-progress')) n('am-show-progress').checked = state.showProgress !== false;
   if (n('am-int-mode')) n('am-int-mode').value = state.intensityMode || 'audio';
@@ -1027,6 +1112,19 @@ function mountEnhancements() {
       inp.replaceWith(ta);
     }
   });
+
+  const aspSel = n('am-aspect');
+  if (aspSel && !aspSel.querySelector('option[value="reels"]')) {
+    aspSel.innerHTML = `
+      <option value="square">Square 1:1 (1080×1080)</option>
+      <option value="wide">Landscape 16:9 (1920×1080)</option>
+      <option value="reels">Vertical 9:16 (1080×1920)</option>
+      <option value="portrait">Portrait 4:5 (1080×1350)</option>
+      <option value="classic">Classic 4:3 (1440×1080)</option>
+      <option value="ultrawide">Ultrawide 21:9 (2560×1080)</option>
+    `;
+    aspSel.value = state.aspect || 'square';
+  }
 
   const styleSel = n('am-style');
   if (styleSel && !styleSel.querySelector('option[value="circle"]')) {
@@ -1095,12 +1193,24 @@ function mountEnhancements() {
       </div>
       <div class="flex flex-wrap items-center gap-4 pt-1">
         <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+          <input id="am-show-title" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
+          Title
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+          <input id="am-show-caption" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
+          Caption
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
+          <input id="am-show-badge" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
+          Badge
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
           <input id="am-show-wave" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
-          Show Audiogram Waves
+          Waves
         </label>
         <label class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer">
           <input id="am-show-progress" type="checkbox" class="accent-amber-500 cursor-pointer" checked />
-          Show Completion Bar
+          Completion Bar
         </label>
       </div>
       <div class="space-y-2 pt-2 border-t border-[var(--rule)]">
@@ -1172,6 +1282,9 @@ function mountEnhancements() {
       if (n('am-wave-opacity-val')) n('am-wave-opacity-val').textContent = `${Math.round(state.waveOpacity * 100)}%`;
       saveState(); render(null);
     });
+    n('am-show-title').addEventListener('change', (e) => { state.showTitle = e.target.checked; saveState(); render(null); });
+    n('am-show-caption').addEventListener('change', (e) => { state.showCaption = e.target.checked; saveState(); render(null); });
+    n('am-show-badge').addEventListener('change', (e) => { state.showBadge = e.target.checked; saveState(); render(null); });
     n('am-show-wave').addEventListener('change', (e) => { state.showWave = e.target.checked; saveState(); render(null); });
     n('am-show-progress').addEventListener('change', (e) => { state.showProgress = e.target.checked; saveState(); render(null); });
     const defaultCurve = () => [{ x: 0, y: 0.3 }, { x: 0.25, y: 0.75 }, { x: 0.5, y: 0.5 }, { x: 0.75, y: 0.9 }, { x: 1, y: 0.35 }];
@@ -1522,6 +1635,16 @@ function getCanvasPoint(e) {
 }
 
 function hitTestCanvas(pt) {
+  if (Array.isArray(state.items)) {
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      const key = `item_${i}`;
+      const b = hitBoxes[key];
+      if (!b) continue;
+      if (pt.x >= b.x - 10 && pt.x <= b.x + b.w + 10 && pt.y >= b.y - 10 && pt.y <= b.y + b.h + 10) {
+        return key;
+      }
+    }
+  }
   const order = ['badge', 'title', 'caption', 'progress', 'wave'];
   for (const key of order) {
     const b = hitBoxes[key];
@@ -1535,30 +1658,232 @@ function hitTestCanvas(pt) {
 
 function bindCanvasDrag() {
   canvas.style.touchAction = 'none';
+  let isResizing = false, resizeStartX = 0, resizeStartScale = 1, downClient = null, downKey = null;
+
   canvas.addEventListener('pointerdown', (e) => {
+    downClient = { x: e.clientX, y: e.clientY };
     const pt = getCanvasPoint(e);
+    downKey = hitTestCanvas(pt);
+    const curKey = activeDragKey || hoverKey;
+    if (curKey && hitBoxes[curKey]) {
+      const b = hitBoxes[curKey];
+      const hx = b.x + b.w + 8, hy = b.y + b.h + 8;
+      if (Math.hypot(pt.x - hx, pt.y - hy) <= 22) {
+        e.preventDefault();
+        isResizing = true;
+        activeDragKey = curKey;
+        resizeStartX = pt.x;
+        const isItem = curKey.startsWith('item_');
+        const isText = curKey === 'title' || curKey === 'caption' || curKey === 'badge';
+        resizeStartScale = isItem ? (state.items[Number(curKey.slice(5))]?.scale || 1) : isText ? (state.titleScale || 1) : (state.waveScale || 1);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        canvas.style.cursor = 'nwse-resize';
+        render(null);
+        return;
+      }
+    }
     const key = hitTestCanvas(pt);
     if (!key) return;
     e.preventDefault();
+    isResizing = false;
     activeDragKey = key;
+    const posObj = key.startsWith('item_') ? state.items[Number(key.slice(5))] : state.pos[key];
+    if (!posObj) return;
     dragOffset = {
-      x: pt.x / canvas.width - state.pos[key].x,
-      y: pt.y / canvas.height - state.pos[key].y
+      x: pt.x / canvas.width - posObj.x,
+      y: pt.y / canvas.height - posObj.y
     };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     canvas.style.cursor = 'grabbing';
     render(null);
   });
 
+  canvas.addEventListener('contextmenu', (e) => {
+    const pt = getCanvasPoint(e);
+    const key = hitTestCanvas(pt);
+    e.preventDefault();
+    let menu = n('am-ctx-menu');
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'am-ctx-menu';
+      menu.className = 'fixed z-50 min-w-[220px] rounded-xl border border-[var(--rule)] bg-[var(--paper)] p-2.5 shadow-xl text-xs text-[var(--ink)] space-y-2';
+      document.body.appendChild(menu);
+      document.addEventListener('click', (ev) => {
+        if (menu && !menu.contains(ev.target)) menu.style.display = 'none';
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && menu) menu.style.display = 'none';
+      });
+    }
+
+    if (!key) {
+      const nx = Math.max(0.05, Math.min(0.85, pt.x / canvas.width));
+      const ny = Math.max(0.05, Math.min(0.85, pt.y / canvas.height));
+      if (!Array.isArray(state.items)) state.items = [];
+      menu.innerHTML = `
+        <div class="font-bold uppercase tracking-wider text-[10px] text-[var(--muted)] px-1">Add to Canvas</div>
+        <button type="button" data-add="text" class="w-full rounded-lg border border-[var(--rule)] px-2.5 py-1.5 text-left font-semibold hover:border-amber-500 cursor-pointer">+ Add Custom Text</button>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-add="rect" class="rounded-lg border border-[var(--rule)] px-2 py-1 text-left font-semibold hover:border-amber-500 cursor-pointer">+ Rectangle</button>
+          <button type="button" data-add="circle" class="rounded-lg border border-[var(--rule)] px-2 py-1 text-left font-semibold hover:border-amber-500 cursor-pointer">+ Circle</button>
+          <button type="button" data-add="pill" class="rounded-lg border border-[var(--rule)] px-2 py-1 text-left font-semibold hover:border-amber-500 cursor-pointer">+ Pill</button>
+          <button type="button" data-add="line" class="rounded-lg border border-[var(--rule)] px-2 py-1 text-left font-semibold hover:border-amber-500 cursor-pointer">+ Divider</button>
+        </div>
+        <div class="pt-1 border-t border-[var(--rule)] space-y-1.5">
+          <input type="text" id="am-icon-search" placeholder="Search Lucide icon (e.g. mic, star, music)" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-[11px] outline-none focus:border-amber-500" />
+          <div id="am-icon-results" class="flex flex-wrap gap-1"></div>
+        </div>
+        <button type="button" data-add="bg" class="w-full rounded-lg border border-[var(--rule)] px-2.5 py-1.5 text-left font-semibold hover:border-amber-500 cursor-pointer">Change Background Color</button>
+      `;
+      menu.style.display = 'block';
+      menu.style.left = Math.min(window.innerWidth - 240, e.clientX) + 'px';
+      menu.style.top = Math.min(window.innerHeight - 280, e.clientY) + 'px';
+
+      const popularIcons = ['mic', 'music', 'headphones', 'radio', 'play', 'sparkles', 'star', 'heart', 'flame', 'zap', 'volume-2', 'podcast', 'disc', 'waves', 'crown', 'rocket', 'check-circle', 'bell', 'camera', 'video', 'mail', 'at-sign', 'send', 'globe', 'share-2'];
+      const resEl = menu.querySelector('#am-icon-results');
+      let iconTimer = 0;
+      const paintIcons = (list, emptyMsg) => {
+        if (!list.length) {
+          resEl.innerHTML = `<span class="text-[10px] text-[var(--muted)] px-1">${emptyMsg || 'No matching Lucide icons'}</span>`;
+          return;
+        }
+        resEl.innerHTML = list.slice(0, 10).map((ic) => `<button type="button" data-ic="${ic}" class="rounded border border-[var(--rule)] px-1.5 py-0.5 text-[10px] hover:border-amber-500 cursor-pointer">${ic}</button>`).join('');
+        resEl.querySelectorAll('[data-ic]').forEach((b) => {
+          b.onclick = () => {
+            state.items.push({ kind: 'icon', icon: b.dataset.ic, x: nx, y: ny, scale: 1, color: getAccent() });
+            menu.style.display = 'none';
+            saveState(); render(null);
+          };
+        });
+      };
+      const renderIcons = (q) => {
+        const query = (q || '').trim().toLowerCase();
+        if (!query) { paintIcons(popularIcons.slice(0, 8)); return; }
+        const local = popularIcons.filter((ic) => ic.includes(query));
+        if (local.length) paintIcons(local);
+        else resEl.innerHTML = '<span class="text-[10px] text-[var(--muted)] px-1">Searching...</span>';
+        clearTimeout(iconTimer);
+        iconTimer = setTimeout(async () => {
+          try {
+            const r = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(query)}&prefix=lucide&limit=10`);
+            const data = await r.json();
+            const hits = (data.icons || []).map((id) => id.replace(/^lucide:/, ''));
+            paintIcons(hits, `No Lucide icon for "${query}"`);
+          } catch {
+            if (!local.length) paintIcons([], `No local match for "${query}"`);
+          }
+        }, 180);
+      };
+      renderIcons('');
+      menu.querySelector('#am-icon-search').oninput = (ev) => renderIcons(ev.target.value);
+
+      menu.querySelectorAll('[data-add]').forEach((b) => {
+        b.onclick = () => {
+          const kind = b.dataset.add;
+          if (kind === 'bg') { menu.style.display = 'none'; n('am-bg')?.click(); return; }
+          state.items.push({ kind, text: kind === 'text' ? 'New Text' : '', x: nx, y: ny, scale: 1, color: kind === 'text' ? (state.textColor || '#ffffff') : getAccent() });
+          menu.style.display = 'none';
+          saveState(); render(null);
+        };
+      });
+      return;
+    }
+    const isItem = key.startsWith('item_');
+    const itemIdx = isItem ? Number(key.slice(5)) : -1;
+    const itemObj = isItem ? state.items?.[itemIdx] : null;
+    const labels = { title: 'Title', caption: 'Caption', badge: 'Badge', wave: 'Waveform', progress: 'Completion Bar' };
+    const isText = key === 'title' || key === 'caption' || key === 'badge';
+    const curCol = isItem ? (itemObj?.color || getAccent()) : key === 'caption' ? (state.captionColor || state.textColor || '#ffffff') : key === 'badge' ? (state.badgeColor || getAccent()) : isText ? (state.textColor || '#ffffff') : getAccent();
+    const titleLabel = isItem ? (itemObj?.icon ? `Icon: ${itemObj.icon}` : (itemObj?.kind || 'Item')) : (labels[key] || key);
+    menu.innerHTML = `
+      <div class="font-bold uppercase tracking-wider text-[10px] text-[var(--muted)] px-1">${titleLabel}</div>
+      <div class="flex items-center justify-between gap-2 px-1">
+        <span>Size</span>
+        <div class="flex items-center gap-1">
+          <button type="button" data-act="smaller" class="rounded border border-[var(--rule)] px-2 py-0.5 font-bold hover:border-amber-500 cursor-pointer">-</button>
+          <button type="button" data-act="larger" class="rounded border border-[var(--rule)] px-2 py-0.5 font-bold hover:border-amber-500 cursor-pointer">+</button>
+        </div>
+      </div>
+      <label class="flex items-center justify-between gap-2 px-1 cursor-pointer">
+        <span>Color</span>
+        <input type="color" data-act="color" value="${curCol}" class="h-6 w-10 rounded border border-[var(--rule)] cursor-pointer" />
+      </label>
+      <button type="button" data-act="remove" class="w-full rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-left font-semibold text-red-500 hover:bg-red-500/20 cursor-pointer">Remove</button>
+    `;
+    menu.style.display = 'block';
+    menu.style.left = Math.min(window.innerWidth - 220, e.clientX) + 'px';
+    menu.style.top = Math.min(window.innerHeight - 170, e.clientY) + 'px';
+
+    menu.querySelector('[data-act="smaller"]').onclick = () => {
+      if (isItem && itemObj) itemObj.scale = Math.max(0.3, Number((itemObj.scale || 1) - 0.1));
+      else if (isText) state.titleScale = Math.max(0.5, Number((state.titleScale || 1) - 0.1));
+      else state.waveScale = Math.max(0.5, Number((state.waveScale || 1) - 0.1));
+      saveState(); syncControls(); render(null);
+    };
+    menu.querySelector('[data-act="larger"]').onclick = () => {
+      if (isItem && itemObj) itemObj.scale = Math.min(3.0, Number((itemObj.scale || 1) + 0.1));
+      else if (isText) state.titleScale = Math.min(2.2, Number((state.titleScale || 1) + 0.1));
+      else state.waveScale = Math.min(2.0, Number((state.waveScale || 1) + 0.1));
+      saveState(); syncControls(); render(null);
+    };
+    menu.querySelector('[data-act="color"]').oninput = (ev) => {
+      if (isItem && itemObj) itemObj.color = ev.target.value;
+      else if (key === 'caption') state.captionColor = ev.target.value;
+      else if (key === 'badge') state.badgeColor = ev.target.value;
+      else if (isText) state.textColor = ev.target.value;
+      else state.customAccent = ev.target.value;
+      saveState(); syncControls(); render(null);
+    };
+    menu.querySelector('[data-act="remove"]').onclick = () => {
+      if (isItem && Array.isArray(state.items)) state.items.splice(itemIdx, 1);
+      else if (key === 'title') state.showTitle = false;
+      else if (key === 'caption') state.showCaption = false;
+      else if (key === 'badge') state.showBadge = false;
+      else if (key === 'wave') state.showWave = false;
+      else if (key === 'progress') state.showProgress = false;
+      menu.style.display = 'none';
+      saveState(); syncControls(); render(null);
+    };
+  });
+
   canvas.addEventListener('pointermove', (e) => {
     const pt = getCanvasPoint(e);
     if (activeDragKey) {
-      state.pos[activeDragKey] = {
-        x: Math.max(0.02, Math.min(0.95, pt.x / canvas.width - dragOffset.x)),
-        y: Math.max(0.04, Math.min(0.96, pt.y / canvas.height - dragOffset.y))
-      };
+      if (isResizing) {
+        const delta = (pt.x - resizeStartX) / (canvas.width * 0.35);
+        const isItem = activeDragKey.startsWith('item_');
+        const isText = activeDragKey === 'title' || activeDragKey === 'caption' || activeDragKey === 'badge';
+        const nextScale = Math.max(isItem ? 0.3 : 0.5, Math.min(isItem ? 3.0 : isText ? 2.2 : 2.0, resizeStartScale + delta));
+        if (isItem) {
+          const it = state.items?.[Number(activeDragKey.slice(5))];
+          if (it) it.scale = nextScale;
+        } else if (isText) state.titleScale = nextScale;
+        else state.waveScale = nextScale;
+        syncControls();
+        render(null);
+        return;
+      }
+      if (activeDragKey.startsWith('item_')) {
+        const it = state.items?.[Number(activeDragKey.slice(5))];
+        if (it) {
+          it.x = Math.max(0.02, Math.min(0.95, pt.x / canvas.width - dragOffset.x));
+          it.y = Math.max(0.02, Math.min(0.95, pt.y / canvas.height - dragOffset.y));
+        }
+      } else {
+        state.pos[activeDragKey] = {
+          x: Math.max(0.02, Math.min(0.95, pt.x / canvas.width - dragOffset.x)),
+          y: Math.max(0.04, Math.min(0.96, pt.y / canvas.height - dragOffset.y))
+        };
+      }
       render(null);
       return;
+    }
+    if (hoverKey && hitBoxes[hoverKey]) {
+      const b = hitBoxes[hoverKey];
+      if (Math.hypot(pt.x - (b.x + b.w + 8), pt.y - (b.y + b.h + 8)) <= 22) {
+        canvas.style.cursor = 'nwse-resize';
+        return;
+      }
     }
     const nextHover = hitTestCanvas(pt);
     if (nextHover !== hoverKey) {
@@ -1575,7 +1900,44 @@ function bindCanvasDrag() {
     saveState();
     render(null);
   };
-  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointerup', (e) => {
+    const moved = downClient ? Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y) : 99;
+    const clickedKey = downKey;
+    const wasResizing = isResizing;
+    end(e);
+    if (moved < 5 && !wasResizing && e.button === 0) {
+      const isCustomText = clickedKey && clickedKey.startsWith('item_') && state.items?.[Number(clickedKey.slice(5))]?.kind === 'text';
+      if (clickedKey === 'title' || clickedKey === 'caption' || clickedKey === 'badge' || isCustomText) {
+        let ed = n('am-inline-editor');
+        if (!ed) {
+          ed = document.createElement('textarea');
+          ed.id = 'am-inline-editor';
+          ed.rows = 2;
+          ed.className = 'fixed z-50 rounded-xl border-2 border-amber-500 bg-[var(--paper)] px-3 py-2 text-sm font-semibold text-[var(--ink)] shadow-xl outline-none';
+          document.body.appendChild(ed);
+          ed.addEventListener('blur', () => { ed.style.display = 'none'; });
+          ed.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape') ed.style.display = 'none';
+          });
+        }
+        const itemRef = isCustomText ? state.items[Number(clickedKey.slice(5))] : null;
+        ed.value = itemRef ? (itemRef.text || '') : (state[clickedKey] || '');
+        ed.style.display = 'block';
+        ed.style.left = Math.min(window.innerWidth - 280, Math.max(12, e.clientX - 40)) + 'px';
+        ed.style.top = Math.min(window.innerHeight - 100, Math.max(12, e.clientY - 20)) + 'px';
+        ed.style.width = '260px';
+        ed.oninput = () => {
+          if (itemRef) itemRef.text = ed.value;
+          else state[clickedKey] = ed.value;
+          saveState(); syncControls(); render(null);
+        };
+        ed.focus();
+        ed.select();
+      } else if (!clickedKey) {
+        n('am-bg')?.click();
+      }
+    }
+  });
   canvas.addEventListener('pointercancel', end);
 }
 

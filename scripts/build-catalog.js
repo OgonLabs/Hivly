@@ -71,6 +71,7 @@ const workspacesMeta = [
   { slug: "brand", name: "Brand name tools", desc: "Generate brandable names, then check domains and social handles, a palette and a tagline.", cat: "dev", icon: "Tag", keywords: "startup name domain logo tagline handle brand domain availability" },
   { slug: "ai", name: "AI cost calculators", desc: "Price LLM and API calls, count tokens, plan context windows and compare models, with live prices.", cat: "dev", icon: "Cpu", keywords: "llm gpt claude tokens api pricing openai context llm speed roi" },
   { slug: "tools", name: "Standalone & studio tools", desc: "Feature-packed private tools: lyric video studio, screen recorder, caption generator, and mockups.", cat: "media", icon: "Wrench", keywords: "video caption lyric video honeycomb photo grid swarm board mockup studio" },
+  { slug: "recovery", name: "File recovery", desc: "Repair corrupt PDFs, strip damaged headers, and salvage readable images and data locally in your browser.", cat: "docs", icon: "ShieldCheck", keywords: "recover repair corrupt pdf image jpeg png salvage xref eof" },
 ];
 
 // Calculate exact tools counts for each workspace
