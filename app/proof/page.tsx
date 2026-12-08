@@ -7,6 +7,13 @@ export const metadata = {
   title: "Privacy You Can Verify: Proof Nothing Is Uploaded · Hivly",
   description:
     "Step-by-step instructions and live interactive proof that files processed on Hivly never leave your browser.",
+  alternates: {
+    canonical: "https://hivly.live/proof/",
+  },
+  openGraph: {
+    title: "Privacy You Can Verify: Proof Nothing Is Uploaded · Hivly",
+    url: "https://hivly.live/proof/",
+  },
 };
 
 export default function ProofPage() {

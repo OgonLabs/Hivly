@@ -4,6 +4,13 @@ import Link from "next/link";
 export const metadata = {
   title: "Terms of Use · Hivly",
   description: "Terms of use and acceptable conditions for using Hivly's private browser tools.",
+  alternates: {
+    canonical: "https://hivly.live/terms/",
+  },
+  openGraph: {
+    title: "Terms of Use · Hivly",
+    url: "https://hivly.live/terms/",
+  },
 };
 
 export default function TermsPage() {

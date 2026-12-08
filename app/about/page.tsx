@@ -6,6 +6,13 @@ export const metadata = {
   title: "About Hivly — Who Makes These Tools and Why",
   description:
     "Hivly is a modern hive of browser-based utilities designed to handle everyday file tasks quickly, securely, and completely offline on your device.",
+  alternates: {
+    canonical: "https://hivly.live/about/",
+  },
+  openGraph: {
+    title: "About Hivly — Who Makes These Tools and Why",
+    url: "https://hivly.live/about/",
+  },
 };
 
 export default function AboutPage() {

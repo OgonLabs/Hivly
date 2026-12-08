@@ -5,6 +5,13 @@ import { Shield, Lock, EyeOff, ServerOff } from "lucide-react";
 export const metadata = {
   title: "Privacy Policy · Hivly",
   description: "At Hivly, we take privacy seriously by design. Zero files are ever transmitted to our servers.",
+  alternates: {
+    canonical: "https://hivly.live/privacy/",
+  },
+  openGraph: {
+    title: "Privacy Policy · Hivly",
+    url: "https://hivly.live/privacy/",
+  },
 };
 
 export default function PrivacyPage() {

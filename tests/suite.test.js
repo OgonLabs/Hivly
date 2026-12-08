@@ -706,4 +706,15 @@ console.log('20. Auditing Search Index (cmdk-index), Sitemap, and Workspace Hub 
 assert.ok(engineContent.includes('installGlobalArrowControls'), 'hivly-core-engine.js must install global arrow-key navigation');
 assert.ok(!fs.existsSync(path.join(ROOT_DIR, 'something.txt')), 'Temporary file something.txt must be removed');
 
+for (const slug of ['tools', 'about', 'contact', 'proof', 'privacy', 'terms', 'unsubscribe']) {
+  const html = fs.readFileSync(path.join(DIST_DIR, slug, 'index.html'), 'utf8');
+  assert.ok(html.includes(`https://hivly.live/${slug}/`), `/${slug}/ must declare self-canonical https://hivly.live/${slug}/`);
+  if (slug === 'tools') {
+    assert.ok(html.includes('Tools Directory'), '/tools/ must have unique directory title instead of homepage title');
+  }
+  if (slug === 'unsubscribe') {
+    assert.ok(html.includes('noindex'), '/unsubscribe/ must declare noindex robots directive');
+  }
+}
+
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");
