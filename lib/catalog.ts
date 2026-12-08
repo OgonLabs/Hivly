@@ -115,7 +115,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "FolderSearch",
     "keywords": "exif metadata hash subtitles favicon duplicates split srt file",
-    "tools": 18,
+    "tools": 19,
     "href": "/files/"
   },
   {
@@ -6901,6 +6901,13 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "3D model viewers",
     "url": "/3d/stl-filament-calculator/",
     "kw": "stl volume calculator 3d print filament weight cost pla petg abs"
+  },
+  {
+    "t": "tool",
+    "label": "Text to File Converter",
+    "sub": "File tools",
+    "url": "/files/text-to-file/",
+    "kw": "text to file txt md json csv html pdf rtf png zip download save text as file"
   }
 ];
 

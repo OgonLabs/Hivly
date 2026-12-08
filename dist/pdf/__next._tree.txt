@@ -2,4 +2,4 @@
 :HL["https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":{"n":"category","t":"d","k":"pdf","s":["about","contact","privacy","proof","terms","tools","unsubscribe"]},"h":96,"c":"$Q2"}]]
-0:{"b":"qa9CSvfrC2pwRG7M0pCRp","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Hoq8lWYpCGPsMgUlSgeS_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
