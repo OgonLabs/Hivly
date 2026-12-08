@@ -14,8 +14,8 @@ export function getIndexedTools() {
 }
 
 const stats = [
-  { n: "850+", l: "free tools" },
-  { n: "35", l: "workspaces" },
+  { n: "920+", l: "free tools" },
+  { n: "36", l: "workspaces" },
   { n: "0", l: "bytes uploaded" },
   { n: "0", l: "sign-ups" },
 ];
@@ -162,7 +162,7 @@ export function Hero() {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onKeyDown={onInputKey}
-              placeholder="Search 850+ tools (compress, pdf, json...)"
+              placeholder="Search 920+ tools (compress, pdf, json...)"
               aria-label="Search tools and workspaces"
               className="h-11 w-full min-w-0 bg-transparent px-3 text-base text-ink outline-hidden placeholder:text-stone-400 dark:text-white"
             />

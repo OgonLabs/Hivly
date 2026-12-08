@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Hivly — A hive of small, sharp tools",
   description:
-    "850+ free, private tools across 35 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
+    "920+ free, private tools across 36 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
   metadataBase: new URL("https://hivly.live"),
   alternates: {
     canonical: "https://hivly.live/",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Hivly — A hive of small, sharp tools",
     description:
-      "850+ free, private tools across 35 workspaces. 100% client-side, zero files uploaded.",
+      "920+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.",
     url: "https://hivly.live",
     siteName: "Hivly",
     type: "website",
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
         url: "https://hivly.live/icon-512.png",
         width: 512,
         height: 512,
-        alt: "Hivly — 850+ Free In-Browser Tools",
+        alt: "Hivly — 920+ Free In-Browser Tools",
       },
     ],
   },
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "Hivly — A hive of small, sharp tools",
     description:
-      "850+ free, private tools across 35 workspaces. 100% client-side, zero files uploaded.",
+      "920+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.",
     images: ["https://hivly.live/icon-512.png"],
   },
   icons: {
@@ -94,7 +94,7 @@ export default function RootLayout({
                   url: "https://hivly.live/",
                   name: "Hivly",
                   description:
-                    "850+ free, private in-browser tools across 35 workspaces. 100% client-side, zero files uploaded.",
+                    "920+ free, private in-browser tools across 36 workspaces. 100% client-side, zero files uploaded.",
                 },
                 {
                   "@type": "Organization",

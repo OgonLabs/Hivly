@@ -65,7 +65,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-stone-900/5 py-6 text-center text-xs text-stone-500 dark:border-white/5">
-        © {new Date().getFullYear()} Hivly · 850+ tools across 35 workspaces · 100% In-Browser Privacy.
+        © {new Date().getFullYear()} Hivly · 920+ tools across 36 workspaces · 100% In-Browser Privacy.
       </div>
     </footer>
   );

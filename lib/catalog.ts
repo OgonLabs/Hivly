@@ -35,7 +35,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Image",
     "keywords": "photo jpg png webp compress resize crop convert background upscale",
-    "tools": 43,
+    "tools": 46,
     "href": "/image/"
   },
   {
@@ -45,7 +45,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "FileText",
     "keywords": "merge split sign unlock protect document pdf compress",
-    "tools": 16,
+    "tools": 21,
     "href": "/pdf/"
   },
   {
@@ -55,7 +55,7 @@ export const workspaces: Workspace[] = [
     "cat": "dev",
     "icon": "Code2",
     "keywords": "json base64 jwt regex uuid hash dns format validate subnet ipv6 curl api",
-    "tools": 152,
+    "tools": 156,
     "href": "/dev/"
   },
   {
@@ -75,7 +75,7 @@ export const workspaces: Workspace[] = [
     "cat": "dev",
     "icon": "Palette",
     "keywords": "palette contrast hex rgb gradient design color hsl",
-    "tools": 15,
+    "tools": 16,
     "href": "/color/"
   },
   {
@@ -115,7 +115,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "FolderSearch",
     "keywords": "exif metadata hash subtitles favicon duplicates split srt file",
-    "tools": 16,
+    "tools": 18,
     "href": "/files/"
   },
   {
@@ -155,7 +155,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "AudioLines",
     "keywords": "mp3 wav trim record sound convert merge waveform",
-    "tools": 17,
+    "tools": 19,
     "href": "/audio/"
   },
   {
@@ -165,7 +165,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Video",
     "keywords": "mp4 gif compress trim mute rotate movie subtitles reel lyric",
-    "tools": 19,
+    "tools": 20,
     "href": "/video/"
   },
   {
@@ -265,7 +265,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "PenLine",
     "keywords": "gmail outlook email footer signature html branded",
-    "tools": 2,
+    "tools": 3,
     "href": "/signature/"
   },
   {
@@ -275,7 +275,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Box",
     "keywords": "glb gltf stl obj ply model viewer 3d mesh render",
-    "tools": 6,
+    "tools": 7,
     "href": "/3d/"
   },
   {
@@ -385,7 +385,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "ShieldCheck",
     "keywords": "recover repair corrupt pdf image jpeg png salvage xref eof",
-    "tools": 2,
+    "tools": 4,
     "href": "/recovery/"
   }
 ];
@@ -3931,7 +3931,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "t": "tool",
     "label": "Fence drawing tool",
     "sub": "Fence tools",
-    "url": "/fence//",
+    "url": "/fence/",
     "kw": "fence drawing tool fence draw design fence planner layout diagram hoa permit no sign up free sketch yard"
   },
   {
@@ -6747,6 +6747,160 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Hivly · All tools",
     "url": "/tools/webm-to-mp4/",
     "kw": "webm to mp4 mp4 to webm mov mkv gif mp3 wav video converter gpu webcodecs ffmpeg"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Redactor (Permanent Blackout)",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-redactor/",
+    "kw": "pdf redactor redact pdf black out sensitive info permanent rasterize privacy"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Flatten, Grayscale & Metadata Editor",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-metadata-flatten-grayscale/",
+    "kw": "pdf flatten grayscale metadata editor stripper remove author properties bw pdf"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Visual Diff & Compare",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-visual-diff/",
+    "kw": "pdf visual diff compare two pdfs overlay changes contract revision diff"
+  },
+  {
+    "t": "tool",
+    "label": "PDF N-Up Sheet Imposition (2-Up / 4-Up)",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-nup-booklet/",
+    "kw": "pdf n-up 2-up 4-up booklet multiple pages per sheet print pdf layout"
+  },
+  {
+    "t": "tool",
+    "label": "Markdown & HTML to PDF",
+    "sub": "PDF tools",
+    "url": "/pdf/markdown-to-pdf/",
+    "kw": "markdown to pdf html to pdf md pdf converter print styled pdf"
+  },
+  {
+    "t": "tool",
+    "label": "Local PII & Secrets Scrubber",
+    "sub": "File tools",
+    "url": "/files/pii-scrubber/",
+    "kw": "pii scrubber redact secrets api keys email ssn mask anonymize chatgpt prompt"
+  },
+  {
+    "t": "tool",
+    "label": "Local File Vault (AES-256-GCM Encryptor)",
+    "sub": "File tools",
+    "url": "/files/local-file-vault/",
+    "kw": "encrypt file aes 256 gcm decrypt file local file vault password lock"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt ZIP Repairer & Salvager",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-zip-repairer/",
+    "kw": "repair corrupt zip recover broken zip archive salvage missing central directory"
+  },
+  {
+    "t": "tool",
+    "label": "Broken JSON / CSV / XML Repairer",
+    "sub": "File recovery",
+    "url": "/recovery/broken-data-repairer/",
+    "kw": "repair broken json fix malformed csv fix unclosed xml data recovery"
+  },
+  {
+    "t": "tool",
+    "label": "SVG Optimizer & Image Vectorizer",
+    "sub": "Image tools",
+    "url": "/image/svg-optimizer-vectorizer/",
+    "kw": "svg optimizer svgo png to svg jpg to svg image vectorizer trace svg"
+  },
+  {
+    "t": "tool",
+    "label": "Image Diff & Before/After Slider",
+    "sub": "Image tools",
+    "url": "/image/image-diff/",
+    "kw": "image diff before after slider compare two images pixel diff"
+  },
+  {
+    "t": "tool",
+    "label": "Photo Adjustments & Screenshot Beautifier",
+    "sub": "Image tools",
+    "url": "/image/photo-filter-studio/",
+    "kw": "photo editor filters brightness contrast rounded corners screenshot beautifier"
+  },
+  {
+    "t": "tool",
+    "label": "Burn SRT Subtitles & Audio Replacer",
+    "sub": "Video tools",
+    "url": "/video/subtitle-audio-muxer/",
+    "kw": "burn subtitles srt into video replace audio track video muxer"
+  },
+  {
+    "t": "tool",
+    "label": "Audio Loudness Normalizer & 3-Band EQ",
+    "sub": "Audio tools",
+    "url": "/audio/audio-loudness-eq/",
+    "kw": "audio loudness normalizer lufs eq bass boost podcast voice normalize"
+  },
+  {
+    "t": "tool",
+    "label": "BPM Detector & Chromatic Mic Tuner",
+    "sub": "Audio tools",
+    "url": "/audio/bpm-key-tuner/",
+    "kw": "bpm detector tap tempo chromatic tuner guitar pitch detector"
+  },
+  {
+    "t": "tool",
+    "label": "X.509 SSL Certificate & CSR Decoder",
+    "sub": "Developer & network",
+    "url": "/dev/ssl-cert-decoder/",
+    "kw": "ssl certificate decoder x509 csr pem asn1 der sha256 san parser"
+  },
+  {
+    "t": "tool",
+    "label": "HAR Trace & JSONL Log Analyzer",
+    "sub": "Developer & network",
+    "url": "/dev/har-jsonl-analyzer/",
+    "kw": "har file analyzer jsonl log viewer chrome network trace offline inspect"
+  },
+  {
+    "t": "tool",
+    "label": "Live JSONPath Query Tester",
+    "sub": "Developer & network",
+    "url": "/dev/jsonpath-tester/",
+    "kw": "jsonpath tester jq online query json evaluate filter"
+  },
+  {
+    "t": "tool",
+    "label": "Code Diff Viewer & Unified Patch",
+    "sub": "Developer & network",
+    "url": "/dev/code-diff/",
+    "kw": "code diff viewer compare text unified patch offline git diff"
+  },
+  {
+    "t": "tool",
+    "label": "OKLCH, OKLab, HSL & HEX Converter",
+    "sub": "Color tools",
+    "url": "/color/oklch-color-converter/",
+    "kw": "oklch color converter oklab css color 4 hex rgb hsl contrast"
+  },
+  {
+    "t": "tool",
+    "label": "Handwritten Signature Pad (PNG & SVG)",
+    "sub": "Email signatures",
+    "url": "/signature/handwritten-signature-pad/",
+    "kw": "handwritten signature pad draw signature transparent png svg maker"
+  },
+  {
+    "t": "tool",
+    "label": "3D STL Mesh Volume & Filament Calculator",
+    "sub": "3D model viewers",
+    "url": "/3d/stl-filament-calculator/",
+    "kw": "stl volume calculator 3d print filament weight cost pla petg abs"
   }
 ];
 
@@ -6767,14 +6921,14 @@ export const faqs = [
   { q: "Do my files get uploaded anywhere?", a: "No. Your browser handles your files on your own device and they never reach a server. Open your browser's network tab and watch, or use the proof page to hash a file locally and confirm nothing leaves." },
   { q: "Do I need to sign up or install anything?", a: "No account, no download, no extension. Open a tool and use it. Most keep working offline once the page has loaded." },
   { q: "Who is behind Hivly?", a: "Hivly is a suite of focused, private tools for everyday file work, built to handle tasks directly in your browser without file uploads or logins." },
-  { q: "How many tools are there, and are more coming?", a: "There are over 850 tools across 35 workspaces today, and the set grows continuously. If one you want is missing, report it or request it." },
+  { q: "How many tools are there, and are more coming?", a: "There are over 920 tools across 36 workspaces today, and the set grows continuously. If one you want is missing, report it or request it." },
 ];
 
 export function getWorkspaceBySlug(slug: string): Workspace | undefined {
   return workspaces.find((w) => w.slug === slug);
 }
 
-export const wsCrossLinks: Record<string, string[]> = {"video":["/tools/webm-to-mp4/","/tools/audiogram-maker/"],"audio":["/tools/audio-converter/","/tools/audiogram-maker/"],"image":["/tools/image-format-converter/"],"dev":["/tools/data-format-converter/"]};
+export const wsCrossLinks: Record<string, string[]> = {"video":["/tools/webm-to-mp4/","/tools/audiogram-maker/"],"audio":["/tools/audio-converter/","/tools/audiogram-maker/"],"image":["/tools/image-format-converter/"],"dev":["/tools/data-format-converter/"],"css":["/dev/css-grid-generator/","/dev/css-flexbox-playground/","/dev/css-animation-keyframes/","/dev/box-shadow-generator/","/dev/glassmorphism-generator/","/dev/css-clip-path/","/dev/border-radius-generator/","/dev/css-gradient-generator/","/dev/css-minifier/","/dev/css-beautifier/","/dev/css-specificity/","/dev/css-triangle-generator/","/dev/css-loader-generator/","/dev/css-button-generator/","/dev/css-scrollbar-styler/","/dev/css-filter-generator/","/dev/css-units-converter/","/dev/css-reset-cheatsheet/"]};
 
 export function getToolsByWorkspace(slug: string): ToolItem[] {
   const extra = wsCrossLinks[slug] || [];

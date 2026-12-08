@@ -1,5 +1,5 @@
-:HL["/_next/static/chunks/0nurbkn1n0o9h.css","style"]
+:HL["/_next/static/chunks/36wciamulbay6.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":{"n":"category","t":"d","k":"audio","s":["about","contact","privacy","proof","terms","tools","unsubscribe"]},"h":96,"c":"$Q2"}]]
-0:{"b":"TpTTm0LYfQ0N3WQndr_na","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"3omj-pVhhIAL7ZKccZY7k","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

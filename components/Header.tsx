@@ -59,7 +59,7 @@ export function Header({ onOpenSearch }: { onOpenSearch?: () => void }) {
             aria-label="Search tools"
           >
             <Search className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Search 850+ tools...</span>
+            <span className="hidden sm:inline">Search 920+ tools...</span>
             <kbd className="hidden rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600 sm:inline-block dark:bg-white/10 dark:text-stone-300">
               ⌘K
             </kbd>
@@ -125,7 +125,7 @@ export function Header({ onOpenSearch }: { onOpenSearch?: () => void }) {
             onClick={() => setMobileOpen(false)}
             className="mt-2 block w-full rounded-xl bg-honey-400 py-2.5 text-center text-sm font-bold text-ink"
           >
-            Browse All 850+ Tools
+            Browse All 920+ Tools
           </Link>
         </nav>
       )}

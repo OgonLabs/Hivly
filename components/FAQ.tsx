@@ -44,7 +44,7 @@ export function CTA({ onOpenSearch }: { onOpenSearch?: () => void }) {
             onClick={handleOpenSearch}
             className="rounded-full bg-honey-400 px-7 py-3.5 font-semibold text-ink transition hover:bg-honey-300 dark:bg-ink dark:text-white dark:hover:bg-stone-800"
           >
-            Search all 850+ tools
+            Search all 920+ tools
           </button>
           <Link
             href="/tools/"

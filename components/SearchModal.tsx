@@ -104,7 +104,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search all 850+ tools, calculators, studios, or categories..."
+            placeholder="Search all 920+ tools, calculators, studios, or categories..."
             className="flex-1 bg-transparent px-3 text-base text-ink outline-hidden placeholder:text-stone-400 dark:text-white"
           />
           <button
@@ -123,7 +123,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           {query.trim().length === 0 ? (
             <div className="p-6 text-center text-sm text-stone-500">
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-honey-500 opacity-80" />
-              <p className="font-semibold text-ink dark:text-white">Discover tools across 35 workspaces</p>
+              <p className="font-semibold text-ink dark:text-white">Discover tools across 36 workspaces</p>
               <p className="mt-1 text-xs">Type a keyword like "compress", "pdf", "lyric", "json", "timer", or "qr".</p>
             </div>
           ) : flatItems.length === 0 ? (

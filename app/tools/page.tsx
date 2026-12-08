@@ -40,10 +40,10 @@ export default function ToolsDirectoryPage() {
           Master Directory
         </span>
         <h1 className="font-display mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl dark:text-white">
-          All 850+ Tools
+          All 920+ Tools
         </h1>
         <p className="mt-3 text-base leading-relaxed text-stone-600 dark:text-stone-400">
-          Search and browse every single utility across all 35 workspaces. Every tool runs 100% locally in your web browser.
+          Search and browse every single utility across all 36 workspaces. Every tool runs 100% locally in your web browser.
         </p>
       </div>
 

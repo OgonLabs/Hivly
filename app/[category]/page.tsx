@@ -117,7 +117,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ cate
           href="/tools/"
           className="text-xs font-semibold text-honey-600 hover:text-honey-700 dark:text-honey-400 hover:underline"
         >
-          View all 850+ tools →
+          View all 920+ tools →
         </Link>
       </div>
 

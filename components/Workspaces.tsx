@@ -106,7 +106,7 @@ export function Workspaces({
   return (
     <section id="tools" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
       <SectionHeading
-        eyebrow="35 workspaces, one hive"
+        eyebrow="36 workspaces, one hive"
         title="Pick the workspace that fits the job."
       >
         Each workspace is its own focused suite of tools. Pin the ones you use most and they'll wait for you at the top.

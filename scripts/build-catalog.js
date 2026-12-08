@@ -79,6 +79,14 @@ const wsCrossLinks = {
   audio: ['/tools/audio-converter/', '/tools/audiogram-maker/'],
   image: ['/tools/image-format-converter/'],
   dev: ['/tools/data-format-converter/'],
+  css: [
+    '/dev/css-grid-generator/', '/dev/css-flexbox-playground/', '/dev/css-animation-keyframes/',
+    '/dev/box-shadow-generator/', '/dev/glassmorphism-generator/', '/dev/css-clip-path/',
+    '/dev/border-radius-generator/', '/dev/css-gradient-generator/', '/dev/css-minifier/',
+    '/dev/css-beautifier/', '/dev/css-specificity/', '/dev/css-triangle-generator/',
+    '/dev/css-loader-generator/', '/dev/css-button-generator/', '/dev/css-scrollbar-styler/',
+    '/dev/css-filter-generator/', '/dev/css-units-converter/', '/dev/css-reset-cheatsheet/'
+  ],
 };
 
 // Calculate exact tools counts for each workspace
@@ -155,7 +163,7 @@ export const faqs = [
   { q: "Do my files get uploaded anywhere?", a: "No. Your browser handles your files on your own device and they never reach a server. Open your browser's network tab and watch, or use the proof page to hash a file locally and confirm nothing leaves." },
   { q: "Do I need to sign up or install anything?", a: "No account, no download, no extension. Open a tool and use it. Most keep working offline once the page has loaded." },
   { q: "Who is behind Hivly?", a: "Hivly is a suite of focused, private tools for everyday file work, built to handle tasks directly in your browser without file uploads or logins." },
-  { q: "How many tools are there, and are more coming?", a: "There are over 850 tools across 35 workspaces today, and the set grows continuously. If one you want is missing, report it or request it." },
+  { q: "How many tools are there, and are more coming?", a: "There are over 920 tools across 36 workspaces today, and the set grows continuously. If one you want is missing, report it or request it." },
 ];
 
 export function getWorkspaceBySlug(slug: string): Workspace | undefined {
