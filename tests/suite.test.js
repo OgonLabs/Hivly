@@ -640,4 +640,35 @@ for (const sf of suiteFiles) {
 }
 console.log(`   ✓ CSP DoH policy, local /cdn-cgi/trace, audio editor HTML, repaired engines, and ${suiteFiles.length} modular suite endpoints verified.`);
 
+console.log('19. Auditing All HTML Pages for Compiled CSS & Layout Shell (Header/Footer)...');
+{
+  const exemptNoShell = new Set(['/video/video-editor/index.html', '/404/index.html', '/500/index.html', '/_not-found/index.html']);
+  const badPages = [];
+  const checkShell = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, ent.name);
+      if (ent.isDirectory()) checkShell(p);
+      else if (ent.name === 'index.html') {
+        const html = fs.readFileSync(p, 'utf8');
+        if (/http-equiv=["']refresh["']/i.test(html)) continue;
+        const rel = '/' + path.relative(DIST_DIR, p).replace(/\\/g, '/');
+        if (rel.startsWith('/cdn-cgi/') || rel.startsWith('/offline')) continue;
+        const headEnd = html.indexOf('</head>');
+        const head = headEnd > 0 ? html.slice(0, headEnd) : html;
+        const hasCss = /BaseLayout\.[A-Za-z0-9_-]+\.css|\/_next\/static\/[^'"]+\.css|\/_astro\/[^'"]+\.css|@layer utilities/i.test(head);
+        const hasHeader = /<header[\s>]/i.test(html);
+        const hasFooter = /<footer[\s>]/i.test(html);
+        const needsShell = !exemptNoShell.has(rel) && rel.split('/').length >= 3;
+        const toolsTwOk = !rel.startsWith('/tools/') || /@layer utilities|BaseLayout\.0V9ksDsp\.css|\/_next\/static\/[^'"]+\.css/i.test(head);
+        if (!hasCss || !toolsTwOk || (needsShell && (!hasHeader || !hasFooter))) {
+          badPages.push({ rel, hasCss, toolsTwOk, hasHeader, hasFooter });
+        }
+      }
+    }
+  };
+  checkShell(DIST_DIR);
+  assert.strictEqual(badPages.length, 0, `Unstyled or shell-less HTML pages detected: ${JSON.stringify(badPages.slice(0, 10))}`);
+  console.log('   ✓ All HTML pages verified for compiled CSS, Tailwind utilities, header, and footer.');
+}
+
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");

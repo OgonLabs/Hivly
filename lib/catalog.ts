@@ -856,6 +856,34 @@ export const ALL_TOOLS: ToolItem[] = [
   },
   {
     "t": "tool",
+    "label": "WebM to MP4 & Video Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/webm-to-mp4/",
+    "kw": "webm to mp4 video converter mp4 to webm mov mkv avi gif mp3 wav ffmpeg client side"
+  },
+  {
+    "t": "tool",
+    "label": "Audio Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/audio-converter/",
+    "kw": "audio converter mp3 to wav wav to mp3 m4a ogg flac aac convert audio client side"
+  },
+  {
+    "t": "tool",
+    "label": "Image Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/image-format-converter/",
+    "kw": "heic to jpg heic to png avif webp svg png jpg image format converter"
+  },
+  {
+    "t": "tool",
+    "label": "Data & Docs Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/data-format-converter/",
+    "kw": "json to csv csv to json json to yaml json to xml markdown to html converter"
+  },
+  {
+    "t": "tool",
     "label": "Compress",
     "sub": "Image tools",
     "url": "/image/compress-image/",

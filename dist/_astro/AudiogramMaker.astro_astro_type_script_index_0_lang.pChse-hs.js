@@ -115,7 +115,7 @@ function saveState() {
 }
 
 let audioBuffer = null, bgImg = null, duration = 0, videoUrl = '', isPlaying = false, rafId = 0;
-let audioCtx = null, sourceNode = null, analyserNode = null, startTime = 0, isRecording = false, playProgress = 0;
+let audioCtx = null, sourceNode = null, analyserNode = null, startTime = 0, isRecording = false, playProgress = 0, renderNowMs = null;
 let activeDragKey = null, hoverKey = null, dragOffset = { x: 0, y: 0 };
 let hitBoxes = {};
 
@@ -346,7 +346,7 @@ function drawElements(samples) {
       if (p > sorted[sorted.length - 1].x) level = sorted[sorted.length - 1].y;
     }
     level *= gain;
-    const phase = Date.now() / 120;
+    const phase = (renderNowMs !== null ? renderNowMs : Date.now()) / 120;
     const arr = new Uint8Array(128);
     for (let k = 0; k < 128; k++) {
       const env = Math.sin((k / 128) * Math.PI);
@@ -356,7 +356,7 @@ function drawElements(samples) {
     data = arr;
   } else {
     const raw = samples || (() => {
-      const phase = Date.now() / 180;
+      const phase = (renderNowMs !== null ? renderNowMs : Date.now()) / 180;
       const arr = new Uint8Array(128);
       for (let k = 0; k < 128; k++) {
         arr[k] = 128 + Math.round(Math.sin(k * 0.35 + phase) * 42 * Math.sin((k / 128) * Math.PI));
@@ -572,7 +572,7 @@ function drawElements(samples) {
     for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
     const energy = Math.min(1, (avg / data.length) * 3.5);
     const maxR = Math.min(waveW, waveH) * 0.65;
-    const t = Date.now() / 1000;
+    const t = (renderNowMs !== null ? renderNowMs : Date.now()) / 1000;
     const axisSpin = (t * 500) % (Math.PI * 2);
     const beamAngle = Math.sin(t * 1000) * (10 * Math.PI / 180);
 
@@ -661,7 +661,7 @@ function drawElements(samples) {
     ctx.fillStyle = cg;
     ctx.beginPath(); ctx.arc(wx, wy, coreR * 2.5, 0, Math.PI * 2); ctx.fill();
   } else if (state.style === 'helical') {
-    const t = Date.now() / 600;
+    const t = (renderNowMs !== null ? renderNowMs : Date.now()) / 600;
     const nodes = 32;
     for (let k = 0; k < nodes; k++) {
       const f = k / (nodes - 1);
@@ -685,7 +685,7 @@ function drawElements(samples) {
     let avg = 0;
     for (let k = 0; k < data.length; k++) avg += Math.abs(data[k] - 128) / 128;
     const energy = Math.min(1, (avg / data.length) * 3.2);
-    const t = Date.now() / 1500;
+    const t = (renderNowMs !== null ? renderNowMs : Date.now()) / 1500;
     for (let c = 0; c < 5; c++) {
       const cx = wx + Math.cos(t + c * 1.3) * (waveW * 0.24);
       const cy = wy + Math.sin(t * 1.2 + c * 1.7) * (waveH * 0.22);
@@ -942,6 +942,69 @@ async function recordVideo() {
   n('am-download').classList.add('hidden');
   if (videoUrl) { try { URL.revokeObjectURL(videoUrl); } catch {} videoUrl = ''; }
 
+  const wantMp4 = (n('am-export-fmt')?.value || 'mp4') === 'mp4';
+
+  // Fast GPU-accelerated Mediabunny WebCodecs export (fixed 30fps, faster than real-time)
+  if (typeof window.VideoEncoder === 'function' && typeof window.AudioEncoder === 'function') {
+    try {
+      const mb = await import('/js/vendor/mediabunny.min.mjs');
+      const format = wantMp4 ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat();
+      const output = new mb.Output({ format, target: new mb.BufferTarget() });
+      const w = canvas.width & ~1, h = canvas.height & ~1;
+      const vCodec = (await mb.getFirstEncodableVideoCodec(output.format.getSupportedVideoCodecs(), { width: w, height: h })) || (wantMp4 ? 'avc' : 'vp9');
+      const aCodec = (await mb.getFirstEncodableAudioCodec(output.format.getSupportedAudioCodecs(), { numberOfChannels: Math.min(2, audioBuffer.numberOfChannels || 1), sampleRate: audioBuffer.sampleRate })) || (wantMp4 ? 'aac' : 'opus');
+      if (vCodec && aCodec) {
+        const videoSrc = new mb.CanvasSource(canvas, { codec: vCodec, bitrate: mb.QUALITY_HIGH, hardwareAcceleration: 'prefer-hardware' });
+        const audioSrc = new mb.AudioBufferSource({ codec: aCodec, bitrate: mb.QUALITY_HIGH });
+        output.addVideoTrack(videoSrc, { frameRate: 30 });
+        output.addAudioTrack(audioSrc);
+        await output.start();
+        await audioSrc.add(audioBuffer);
+        audioSrc.close();
+
+        const fps = 30;
+        const totalFrames = Math.max(1, Math.ceil(duration * fps));
+        const totalSamples = audioBuffer.length;
+        const sr = audioBuffer.sampleRate;
+        const ch0 = audioBuffer.getChannelData(0);
+        const fftBuf = new Uint8Array(1024);
+        for (let f = 0; f < totalFrames; f++) {
+          const t = f / fps;
+          renderNowMs = Math.round(t * 1000);
+          const sStart = Math.min(totalSamples - 1, Math.floor(t * sr));
+          for (let k = 0; k < 1024; k++) {
+            const sample = ch0[Math.min(totalSamples - 1, sStart + k)] || 0;
+            fftBuf[k] = Math.max(0, Math.min(255, Math.round(128 + sample * 127)));
+          }
+          setProgress(Math.min(1, t / duration));
+          render(fftBuf);
+          await videoSrc.add(t, 1 / fps, { keyFrame: f % 60 === 0 });
+          if (f % 6 === 0) {
+            n('am-status').textContent = `GPU Export: ${Math.round(((f + 1) / totalFrames) * 100)}% (${f + 1}/${totalFrames} frames)`;
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+        renderNowMs = null;
+        videoSrc.close();
+        await output.finalize();
+        const ext = wantMp4 ? 'mp4' : 'webm';
+        window.__amExportExt = ext;
+        videoUrl = URL.createObjectURL(new Blob([output.target.buffer], { type: wantMp4 ? 'video/mp4' : 'video/webm' }));
+        n('am-download')?.classList.remove('hidden');
+        isRecording = false;
+        n('am-record').textContent = d.record;
+        n('am-record').removeAttribute('disabled');
+        n('am-play').removeAttribute('disabled');
+        setStatus(`${d.recordDone} (GPU 30 FPS ${ext.toUpperCase()})`, true);
+        setProgress(1);
+        return;
+      }
+    } catch (gpuErr) {
+      renderNowMs = null;
+      console.warn('GPU Mediabunny export fallback to MediaRecorder:', gpuErr);
+    }
+  }
+
   const ac = new AudioCtx();
   const src = ac.createBufferSource();
   src.buffer = audioBuffer;
@@ -954,17 +1017,49 @@ async function recordVideo() {
   const stream = new MediaStream();
   canvas.captureStream(30).getVideoTracks().forEach((t) => stream.addTrack(t));
   dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-  const mime = pickMime();
+  const mp4Mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.4d4028,mp4a.40.2', 'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].find((m) => { try { return window.MediaRecorder.isTypeSupported(m); } catch { return false; } });
+  const mime = (wantMp4 && mp4Mime) ? mp4Mime : pickMime();
   let rec;
-  try { rec = mime ? new window.MediaRecorder(stream, { mimeType: mime }) : new window.MediaRecorder(stream); }
-  catch { finishRec(ac); setStatus(d.unsupportedTitle); return; }
+  try {
+    const recOpts = mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 } : { videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 };
+    rec = new window.MediaRecorder(stream, recOpts);
+  } catch { finishRec(ac); setStatus(d.unsupportedTitle); return; }
 
   const chunks = [];
   rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-  rec.onstop = () => {
-    const blob = new Blob(chunks, { type: mime || 'video/webm' });
+  rec.onstop = async () => {
+    let blob = new Blob(chunks, { type: mime || 'video/webm' });
+    let ext = (mime && mime.includes('mp4')) ? 'mp4' : 'webm';
+    if (wantMp4 && ext !== 'mp4') {
+      try {
+        setStatus('Converting WebM to MP4...', true);
+        if (!window.FFmpegWASM) {
+          await new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = '/js/vendor/ffmpeg.js';
+            s.onload = res; s.onerror = rej;
+            document.head.appendChild(s);
+          });
+        }
+        const { FFmpeg } = window.FFmpegWASM;
+        const ff = new FFmpeg();
+        await ff.load({
+          coreURL: '/js/vendor/ffmpeg-core.js',
+          wasmURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+        });
+        await ff.writeFile('in.webm', new Uint8Array(await blob.arrayBuffer()));
+        await ff.exec(['-fflags', '+genpts', '-i', 'in.webm', '-vsync', 'cfr', '-r', '30', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '192k', 'out.mp4']);
+        const data = await ff.readFile('out.mp4');
+        blob = new Blob([data.buffer], { type: 'video/mp4' });
+        ext = 'mp4';
+      } catch (err) {
+        console.warn('MP4 transcode fallback to WebM:', err);
+      }
+    }
+    window.__amExportExt = ext;
     videoUrl = URL.createObjectURL(blob);
-    n('am-download').classList.remove('hidden');
+    const dl = n('am-download');
+    if (dl) dl.classList.remove('hidden');
     finishRec(ac);
     setStatus(d.recordDone, true);
     setProgress(1);
@@ -1000,7 +1095,7 @@ function downloadVideo() {
   const a = document.createElement('a');
   a.href = videoUrl;
   const slug = (state.title || 'audiogram').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'audiogram';
-  a.download = slug + '.webm';
+  a.download = slug + '.' + (window.__amExportExt || 'webm');
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -1476,7 +1571,7 @@ function mountEnhancements() {
             }
           }
         } else if (st === 'helical') {
-          const t = Date.now() / 600;
+          const t = (renderNowMs !== null ? renderNowMs : Date.now()) / 600;
           for (let k = 0; k < 18; k++) {
             const f = k / 17, x = wl + f * ww;
             const yOff = Math.sin(f * Math.PI * 4 + t) * (wh * 0.42);
@@ -1487,7 +1582,7 @@ function mountEnhancements() {
             mctx.fillStyle = txtCol; mctx.beginPath(); mctx.arc(x, wy + yOff, 3, 0, Math.PI * 2); mctx.fill();
           }
         } else if (st === 'nebula') {
-          const t = Date.now() / 1500;
+          const t = (renderNowMs !== null ? renderNowMs : Date.now()) / 1500;
           for (let c = 0; c < 4; c++) {
             const cx = wx + Math.cos(t + c * 1.4) * (ww * 0.22);
             const cy = wy + Math.sin(t * 1.2 + c * 1.7) * (wh * 0.2);
@@ -1522,7 +1617,7 @@ function mountEnhancements() {
           }
           mctx.globalAlpha = 1;
         } else if (st === 'pulsar') {
-          const t = Date.now() / 1000;
+          const t = (renderNowMs !== null ? renderNowMs : Date.now()) / 1000;
           const beamAngle = Math.sin(t * 1000) * (10 * Math.PI / 180);
           mctx.strokeStyle = waveCol;
           mctx.lineWidth = 1.5;
@@ -1949,6 +2044,14 @@ function init() {
   }
   loadState();
   mountEnhancements();
+  const recBtn = n('am-record');
+  if (recBtn && !n('am-export-fmt')) {
+    const sel = document.createElement('select');
+    sel.id = 'am-export-fmt';
+    sel.className = 'rounded-xl border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-2 text-xs font-semibold text-[var(--ink)]';
+    sel.innerHTML = '<option value="mp4">MP4</option><option value="webm">WebM</option>';
+    recBtn.parentNode?.insertBefore(sel, recBtn);
+  }
   syncControls();
   bindCanvasDrag();
   render(null);
