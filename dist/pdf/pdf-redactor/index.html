@@ -101,6 +101,15 @@
     nextBtn.onclick = () => { if (pdfDoc && pageNum < pdfDoc.numPages) renderPage(++pageNum); };
     undoBtn.onclick = () => { if (boxes[pageNum]?.length) { boxes[pageNum].pop(); undoBtn.disabled = clearBtn.disabled = !boxes[pageNum].length; drawOverlay(); } };
     clearBtn.onclick = () => { boxes[pageNum] = []; undoBtn.disabled = clearBtn.disabled = true; drawOverlay(); };
+    document.addEventListener('keydown', (e) => {
+      if (!pdfDoc) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) && boxes[pageNum]?.length) {
+        e.preventDefault();
+        undoBtn.click();
+      }
+    });
 
     const pt = (e) => {
       const r = cv.getBoundingClientRect();

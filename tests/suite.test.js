@@ -703,4 +703,7 @@ console.log('20. Auditing Search Index (cmdk-index), Sitemap, and Workspace Hub 
   console.log(`   ✓ 100% of ${cmdkUrls.size} tools verified in cmdk-index.json, homepage index, sitemap.xml, and workspace hubs.`);
 }
 
+assert.ok(engineContent.includes('installGlobalArrowControls'), 'hivly-core-engine.js must install global arrow-key navigation');
+assert.ok(!fs.existsSync(path.join(ROOT_DIR, 'something.txt')), 'Temporary file something.txt must be removed');
+
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");

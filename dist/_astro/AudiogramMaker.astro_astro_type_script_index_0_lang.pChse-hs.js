@@ -1753,12 +1753,13 @@ function hitTestCanvas(pt) {
 
 function bindCanvasDrag() {
   canvas.style.touchAction = 'none';
-  let isResizing = false, resizeStartX = 0, resizeStartScale = 1, downClient = null, downKey = null;
+  let isResizing = false, resizeStartX = 0, resizeStartScale = 1, downClient = null, downKey = null, selectedKey = null;
 
   canvas.addEventListener('pointerdown', (e) => {
     downClient = { x: e.clientX, y: e.clientY };
     const pt = getCanvasPoint(e);
     downKey = hitTestCanvas(pt);
+    selectedKey = downKey;
     const curKey = activeDragKey || hoverKey;
     if (curKey && hitBoxes[curKey]) {
       const b = hitBoxes[curKey];
@@ -2034,6 +2035,36 @@ function bindCanvasDrag() {
     }
   });
   canvas.addEventListener('pointercancel', end);
+
+  document.addEventListener('keydown', (e) => {
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return;
+    if (document.querySelector('dialog[open]')) return;
+    const k = activeDragKey || selectedKey || hoverKey;
+    if (!k) return;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+      const step = e.shiftKey ? 0.02 : 0.005;
+      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+      const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      const posObj = k.startsWith('item_') ? state.items?.[Number(k.slice(5))] : state.pos?.[k];
+      if (!posObj) return;
+      posObj.x = Math.max(0.01, Math.min(0.96, posObj.x + dx));
+      posObj.y = Math.max(0.01, Math.min(0.96, posObj.y + dy));
+      saveState();
+      render(null);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      if (k.startsWith('item_') && Array.isArray(state.items)) state.items.splice(Number(k.slice(5)), 1);
+      else if (k === 'title') state.showTitle = false;
+      else if (k === 'caption') state.showCaption = false;
+      else if (k === 'badge') state.showBadge = false;
+      else if (k === 'wave') state.showWave = false;
+      else if (k === 'progress') state.showProgress = false;
+      selectedKey = hoverKey = null;
+      saveState(); syncControls(); render(null);
+    }
+  });
 }
 
 function init() {

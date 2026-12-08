@@ -1236,10 +1236,92 @@
     };
   }
 
+  function installGlobalArrowControls() {
+    if (window.__hivlyArrowControlsInstalled) return;
+    window.__hivlyArrowControlsInstalled = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      if (document.querySelector('dialog[open]')) return;
+      const ae = document.activeElement;
+      if (ae) {
+        const tag = ae.tagName;
+        if (tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return;
+        if (tag === 'INPUT') {
+          const t = (ae.type || 'text').toLowerCase();
+          if (!['button', 'submit', 'reset', 'checkbox', 'radio'].includes(t)) return;
+        }
+      }
+      const root = document.querySelector('main') || document.body;
+      if (!root) return;
+
+      // 1. Tablist arrow navigation when focus is on a tab
+      if (ae && ae.getAttribute('role') === 'tab' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const list = ae.closest('[role="tablist"]');
+        if (list) {
+          const tabs = [...list.querySelectorAll('[role="tab"]:not([disabled])')];
+          const idx = tabs.indexOf(ae);
+          if (idx >= 0 && tabs.length > 1) {
+            e.preventDefault();
+            const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+            next.focus(); next.click();
+            return;
+          }
+        }
+      }
+
+      // 2. Prev / Next page or step buttons (PDF viewers, flashcards, paginated previews)
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const isNext = e.key === 'ArrowRight';
+        const btns = [...root.querySelectorAll('button:not([disabled]), a[role="button"]')].filter((b) => b.offsetParent !== null);
+        const target = btns.find((b) => {
+          const id = (b.id || '').toLowerCase();
+          const ar = (b.getAttribute('aria-label') || '').toLowerCase();
+          const tx = (b.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+          if (isNext) {
+            return id === 'next' || b.hasAttribute('data-next') || /\bnext(?:\s+page|\s+card|\s+slide)?\b/.test(ar) || /^(?:next(?:\s+page|\s+card)?(?:\s*→)?|→)$/.test(tx);
+          }
+          return id === 'prev' || b.hasAttribute('data-prev') || /\bprev(?:ious)?(?:\s+page|\s+card|\s+slide)?\b/.test(ar) || /^(?:(?:←\s*)?prev(?:ious)?(?:\s+page|\s+card)?|←)$/.test(tx);
+        });
+        if (target) {
+          e.preventDefault();
+          target.click();
+          return;
+        }
+      }
+
+      // 3. Active audio / video seek (ArrowLeft/Right) & volume (ArrowUp/Down)
+      const media = [...root.querySelectorAll('video, audio')].find((m) => Number.isFinite(m.duration) && m.duration > 0 && !m.classList.contains('hidden'));
+      if (media) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const step = e.shiftKey ? 1 : 5;
+          media.currentTime = Math.max(0, Math.min(media.duration, media.currentTime + (e.key === 'ArrowRight' ? step : -step)));
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          media.volume = Math.max(0, Math.min(1, Number((media.volume + (e.key === 'ArrowUp' ? 0.05 : -0.05)).toFixed(2))));
+          return;
+        }
+      }
+
+      // 4. Primary visual split / comparison slider (e.g. #split on image-diff)
+      const slider = root.querySelector('#split, [data-arrow-slider]');
+      if (slider && slider.offsetParent !== null && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        const min = Number(slider.min || 0), max = Number(slider.max || 100), st = Number(slider.step || 1) * (e.shiftKey ? 5 : 1);
+        slider.value = String(Math.max(min, Math.min(max, Number(slider.value) + (e.key === 'ArrowRight' ? st : -st))));
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  }
+
   // Self-execute on DOM load
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); });
   } else {
     init();
+    installGlobalArrowControls();
   }
 })();
