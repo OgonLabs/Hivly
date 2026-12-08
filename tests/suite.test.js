@@ -149,6 +149,10 @@ function walkHtml(dir) {
         const sp = sm[1].split(/[?#]/)[0];
         assert.ok(fs.existsSync(path.join(DIST_DIR, sp)), `Missing script ${sp} in ${full}`);
       }
+      let am, aRe = /(?:component-url|renderer-url)=["'](\/_astro\/[^"']+)["']/g;
+      while ((am = aRe.exec(c)) !== null) {
+        assert.ok(fs.existsSync(path.join(DIST_DIR, am[1])), `Missing astro-island module ${am[1]} in ${full}`);
+      }
     }
   }
 }
@@ -680,7 +684,7 @@ console.log('20. Auditing Search Index (cmdk-index), Sitemap, and Workspace Hub 
   assert.ok(homeMatch, 'Homepage must embed cmdk-index JSON');
   const homeUrls = new Set(JSON.parse(homeMatch[1]).map((x) => x.url));
   const fullSitemap = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
-  const ignoreWs = new Set(['_astro', '_next', '404', '500', '_not-found', 'about', 'assets', 'cdn-cgi', 'contact', 'css', 'error', 'guides', 'js', 'offline', 'privacy', 'proof', 'sitemaps', 'terms', 'unsubscribe', '.well-known', 'data']);
+  const ignoreWs = new Set(['_astro', '_next', '404', '500', '_not-found', 'about', 'assets', 'cdn-cgi', 'contact', 'css', 'error', 'guides', 'js', 'offline', 'og', 'privacy', 'proof', 'sitemaps', 'terms', 'unsubscribe', '.well-known', 'data']);
   const gaps = [];
   for (const wsEnt of fs.readdirSync(DIST_DIR, { withFileTypes: true })) {
     if (!wsEnt.isDirectory() || ignoreWs.has(wsEnt.name)) continue;
@@ -708,13 +712,28 @@ assert.ok(!fs.existsSync(path.join(ROOT_DIR, 'something.txt')), 'Temporary file 
 
 for (const slug of ['tools', 'about', 'contact', 'proof', 'privacy', 'terms', 'unsubscribe']) {
   const html = fs.readFileSync(path.join(DIST_DIR, slug, 'index.html'), 'utf8');
-  assert.ok(html.includes(`https://hivly.live/${slug}/`), `/${slug}/ must declare self-canonical https://hivly.live/${slug}/`);
+  assert.ok(html.includes(`https://hivly.live/${slug}/`), `/${slug}/ must reference https://hivly.live/${slug}/`);
   if (slug === 'tools') {
     assert.ok(html.includes('Tools Directory'), '/tools/ must have unique directory title instead of homepage title');
   }
   if (slug === 'unsubscribe') {
     assert.ok(html.includes('noindex'), '/unsubscribe/ must declare noindex robots directive');
+    assert.ok(!/<link rel="canonical"/i.test(html), '/unsubscribe/ (noindex) must not declare rel="canonical"');
+  } else {
+    assert.ok(new RegExp(`<link rel="canonical" href="https://hivly\\.live/${slug}/"`).test(html), `/${slug}/ must declare self-canonical`);
   }
+}
+
+// 21. Verify Sitemap Dedup (B13), Video Editor Metadata (B12), Fake Tweet CSP (B5), Vendor AI Files (B1-B4)
+{
+  const locs = [...latestSitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+  assert.equal(new Set(locs).size, locs.length, 'sitemap.xml must have zero duplicate URLs');
+  const ve = fs.readFileSync(path.join(DIST_DIR, 'video/video-editor/index.html'), 'utf8');
+  assert.ok(ve.includes('rel="canonical"') && ve.includes('<h1'), '/video/video-editor/ must have canonical and h1');
+  assert.ok(!fs.readFileSync(path.join(DIST_DIR, 'js/image-suites/non-upload.js'), 'utf8').includes('cdn.jsdelivr.net/npm/html2canvas'), 'fake-tweet-generator must use local /js/html2canvas.min.js');
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/tesseract/tesseract.min.js')), 'Tesseract.js must be self-hosted');
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/mediapipe/blaze_face_short_range.tflite')), 'MediaPipe FaceDetector model must be self-hosted');
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/ort/u2netp.onnx')), 'U2-Netp ONNX model must be self-hosted');
 }
 
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");

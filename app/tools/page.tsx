@@ -105,7 +105,7 @@ export default function ToolsDirectoryPage() {
           </div>
         ) : (
           filteredTools.map((t) => (
-            <Link
+            <a
               key={t.url}
               href={t.url}
               className="group flex flex-col justify-between rounded-xl border border-stone-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-honey-400 hover:shadow-md dark:border-white/10 dark:bg-stone-900/60 dark:hover:border-honey-400/50"
@@ -126,7 +126,7 @@ export default function ToolsDirectoryPage() {
                 <span className="font-mono text-[10px] opacity-75">{t.url}</span>
                 <ArrowUpRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink dark:group-hover:text-white" />
               </div>
-            </Link>
+            </a>
           ))
         )}
       </div>

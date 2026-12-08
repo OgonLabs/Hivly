@@ -279,22 +279,24 @@
         if (path.includes('compress-pdf')) {
           const bytes = await files[0].arrayBuffer();
           const pdf = await PDFDocument.load(bytes);
+          const pageCount = pdf.getPageCount();
           const savedBytes = await pdf.save({ useObjectStreams: true });
           const origKb = (files[0].size / 1024).toFixed(1);
           const compKb = (savedBytes.length / 1024).toFixed(1);
+          const pct = files[0].size > 0 ? (((files[0].size - savedBytes.length) / files[0].size) * 100).toFixed(1) : '0.0';
 
           resultsContainer.innerHTML = `
             <div class="space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
                 <div>
-                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)}</h3>
-                  <p class="text-xs text-[var(--muted)]">Compressed using object streams & structure optimization</p>
+                  <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)} (${pageCount} page${pageCount === 1 ? '' : 's'})</h3>
+                  <p class="text-xs text-[var(--muted)]">Compressed using object streams &amp; structure optimization</p>
                 </div>
                 <button id="pdf-dl-compressed" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
                   Download Compressed PDF
                 </button>
               </div>
-              <div class="grid grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
                   <span class="text-xs text-[var(--muted)] uppercase font-semibold">Original Size</span>
                   <p class="text-2xl font-bold text-[var(--ink)] mt-1">${origKb} KB</p>
@@ -303,9 +305,43 @@
                   <span class="text-xs text-[var(--muted)] uppercase font-semibold">Compressed Size</span>
                   <p class="text-2xl font-bold text-emerald-600 mt-1">${compKb} KB</p>
                 </div>
+                <div class="p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] text-center">
+                  <span class="text-xs text-[var(--muted)] uppercase font-semibold">Size Difference</span>
+                  <p class="text-2xl font-bold ${Number(pct) >= 0 ? 'text-emerald-600' : 'text-amber-500'} mt-1">${Number(pct) >= 0 ? `−${pct}%` : `+${Math.abs(Number(pct)).toFixed(1)}%`}</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 text-center">
+                  <p class="text-[11px] font-bold uppercase text-[var(--muted)] mb-2">Before (Page 1 Preview)</p>
+                  <canvas id="pdf-cmp-before" class="max-w-full max-h-[280px] mx-auto rounded border border-[var(--rule)] bg-white"></canvas>
+                </div>
+                <div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 text-center">
+                  <p class="text-[11px] font-bold uppercase text-emerald-600 mb-2">After Compressed (Page 1 Preview)</p>
+                  <canvas id="pdf-cmp-after" class="max-w-full max-h-[280px] mx-auto rounded border border-[var(--rule)] bg-white"></canvas>
+                </div>
               </div>
             </div>
           `;
+
+          (async () => {
+            try {
+              const pdfjs = await loadPdfJs();
+              const [d1, d2] = await Promise.all([
+                pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise,
+                pdfjs.getDocument({ data: new Uint8Array(savedBytes.slice(0)) }).promise
+              ]);
+              for (const [doc, id] of [[d1, 'pdf-cmp-before'], [d2, 'pdf-cmp-after']]) {
+                const pg = await doc.getPage(1);
+                const vp = pg.getViewport({ scale: 0.7 });
+                const cv = document.getElementById(id);
+                if (cv) {
+                  cv.width = Math.max(1, Math.floor(vp.width));
+                  cv.height = Math.max(1, Math.floor(vp.height));
+                  await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+                }
+              }
+            } catch (e) { console.warn('Compressed PDF preview skipped:', e); }
+          })();
 
           document.getElementById('pdf-dl-compressed').addEventListener('click', () => {
             downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), `compressed-${files[0].name}`);
@@ -2814,72 +2850,234 @@
           const bytes = await files[0].arrayBuffer();
           const pdf = await PDFDocument.load(bytes);
           const count = pdf.getPageCount();
-          const u8 = new Uint8Array(bytes);
-          const rawLatin = new TextDecoder('latin1').decode(u8);
+          const fileBase = files[0].name.replace(/\.pdf$/i, '') || 'extracted';
 
-          async function extractPdfText() {
-            const chunks = [];
-            const title = pdf.getTitle(), author = pdf.getAuthor();
-            if (title) chunks.push(`Title: ${title}`);
-            if (author) chunks.push(`Author: ${author}`);
-            const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-            let m;
-            const decodeContent = (str) => {
-              const out = [];
-              const tjRe = /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj|\[((?:[^\[\]]|\([^)]*\))*)\]\s*TJ/g;
-              let tm;
-              while ((tm = tjRe.exec(str)) !== null) {
-                if (tm[1] !== undefined) {
-                  out.push(tm[1].replace(/\\([nrtbf()\\])/g, (_, c) => ({ n: '\n', r: '\r', t: '\t', b: '', f: '\n', '(': '(', ')': ')', '\\': '\\' }[c] || c)));
-                } else if (tm[2]) {
-                  const sub = [...tm[2].matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)].map(x => x[1]).join('');
-                  if (sub) out.push(sub);
-                }
-              }
-              return out.join(' ');
-            };
-            while ((m = streamRe.exec(rawLatin)) !== null) {
-              const body = m[1];
-              const direct = decodeContent(body);
-              if (direct.trim()) chunks.push(direct.trim());
-              else if (typeof DecompressionStream === 'function' && body.length > 2 && body.length < 500000) {
-                try {
-                  const sb = new Uint8Array(body.length);
-                  for (let i = 0; i < body.length; i++) sb[i] = body.charCodeAt(i) & 0xff;
-                  const ds = new DecompressionStream('deflate');
-                  const writer = ds.writable.getWriter();
-                  writer.write(sb).catch(() => {});
-                  writer.close().catch(() => {});
-                  const decBuf = await new Response(ds.readable).arrayBuffer();
-                  const decStr = new TextDecoder('latin1').decode(decBuf);
-                  const txt = decodeContent(decStr);
-                  if (txt.trim()) chunks.push(txt.trim());
-                } catch (e) {}
-              }
-            }
-            return chunks.join('\n\n').trim() || `[${files[0].name} — ${count} page(s) scanned; no embedded ASCII/Flate text streams found (may contain scanned images).]`;
+          let pdfJsDoc = null;
+          try {
+            const pdfjs = await loadPdfJs();
+            pdfJsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+          } catch (err) {
+            console.error('PDF.js init error in pdf-to-text:', err);
           }
 
-          const extracted = await extractPdfText();
+          function reconstructPageLines(textContent) {
+            const items = (textContent && textContent.items) || [];
+            if (!items.length) return '';
+            const tokens = [];
+            for (const it of items) {
+              const s = typeof it.str === 'string' ? it.str : '';
+              const x = Array.isArray(it.transform) ? it.transform[4] : 0;
+              const y = Array.isArray(it.transform) ? it.transform[5] : 0;
+              const h = Array.isArray(it.transform) ? Math.abs(it.transform[3]) || Math.abs(it.transform[0]) || 10 : 10;
+              if (!s && !it.hasEOL) continue;
+              tokens.push({ str: s, x, y, h, w: it.width || 0, eol: Boolean(it.hasEOL) });
+            }
+            if (!tokens.length) return '';
+            // Group into visual lines by baseline Y tolerance
+            const lines = [];
+            for (const tk of tokens) {
+              let line = lines.find((ln) => Math.abs(ln.y - tk.y) <= Math.max(3, tk.h * 0.45));
+              if (!line) {
+                line = { y: tk.y, h: tk.h, items: [] };
+                lines.push(line);
+              }
+              line.items.push(tk);
+            }
+            lines.sort((a, b) => b.y - a.y);
+            const outLines = [];
+            let prevY = null;
+            for (const ln of lines) {
+              ln.items.sort((a, b) => a.x - b.x);
+              let row = '';
+              let lastEnd = null;
+              for (const it of ln.items) {
+                if (lastEnd !== null && it.x - lastEnd > Math.max(2.5, ln.h * 0.22) && !row.endsWith(' ') && !it.str.startsWith(' ')) {
+                  row += ' ';
+                }
+                row += it.str;
+                lastEnd = it.x + it.w;
+              }
+              const cleaned = row.replace(/[ \t]+$/g, '');
+              if (cleaned.trim()) {
+                if (prevY !== null && prevY - ln.y > ln.h * 1.9) {
+                  outLines.push('');
+                }
+                outLines.push(cleaned);
+                prevY = ln.y;
+              }
+            }
+            return outLines.join('\n').trim();
+          }
+
+          async function extractTextViaPdfJs(includeMarkers, includeMeta) {
+            const pageTexts = [];
+            if (includeMeta) {
+              const metaParts = [];
+              const title = pdf.getTitle();
+              const author = pdf.getAuthor();
+              if (title) metaParts.push(`Title: ${title}`);
+              if (author) metaParts.push(`Author: ${author}`);
+              if (metaParts.length) pageTexts.push(metaParts.join('\n'));
+            }
+            let totalChars = 0;
+            if (pdfJsDoc) {
+              for (let p = 1; p <= pdfJsDoc.numPages; p++) {
+                const pg = await pdfJsDoc.getPage(p);
+                const tc = await pg.getTextContent();
+                const body = reconstructPageLines(tc);
+                totalChars += body.length;
+                if (body) {
+                  pageTexts.push(includeMarkers ? `--- Page ${p} of ${pdfJsDoc.numPages} ---\n${body}` : body);
+                } else if (includeMarkers) {
+                  pageTexts.push(`--- Page ${p} of ${pdfJsDoc.numPages} ---\n[No embedded text found on this page — scanned image?]`);
+                }
+              }
+            }
+            return { text: pageTexts.join('\n\n').trim(), totalChars };
+          }
+
+          async function ensureHivlyAi() {
+            if (window.HivlyAI) return window.HivlyAI;
+            await new Promise((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = '/js/vendor/hivly-ai.js';
+              s.onload = resolve;
+              s.onerror = reject;
+              document.head.appendChild(s);
+            });
+            return window.HivlyAI;
+          }
+
+          let lastOcrPages = null;
+          let isScannedPdf = false;
+
           resultsContainer.innerHTML = `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--rule)]">
                 <div>
                   <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(files[0].name)} (${count} pages)</h3>
-                  <p class="text-xs text-[var(--muted)]">${extracted.split(/\s+/).filter(Boolean).length.toLocaleString()} words extracted locally</p>
+                  <p id="pdf-txt-stat" class="text-xs text-[var(--muted)]">Reading PDF text layer locally...</p>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
+                  <button id="pdf-txt-ocr" type="button" class="rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] px-3.5 py-2 text-xs font-bold text-[var(--ink)] hover:opacity-90">Run Local OCR (Scanned PDF)</button>
+                  <button id="pdf-txt-spdf" type="button" class="hidden rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--ink)]">Save Searchable PDF</button>
                   <button id="pdf-txt-copy" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--ink)]">Copy Text</button>
                   <button id="pdf-txt-dl" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download .TXT</button>
                 </div>
               </div>
-              <textarea id="pdf-txt-out" rows="12" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 text-xs font-mono text-[var(--ink)]"></textarea>
+              <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--muted)]">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[var(--ink)]">
+                  <input id="pdf-txt-markers" type="checkbox" checked class="accent-[var(--accent)]" />
+                  Include page-break markers
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[var(--ink)]">
+                  <input id="pdf-txt-meta" type="checkbox" class="accent-[var(--accent)]" />
+                  Include PDF Title / Author metadata
+                </label>
+                <label class="inline-flex items-center gap-1.5">
+                  <span>OCR Language:</span>
+                  <select id="pdf-txt-lang" class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--ink)]">
+                    <option value="eng" selected>English (Offline Instant)</option>
+                    <option value="spa">Spanish</option>
+                    <option value="fra">French</option>
+                    <option value="deu">German</option>
+                    <option value="hin">Hindi</option>
+                  </select>
+                </label>
+              </div>
+              <textarea id="pdf-txt-out" rows="13" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 text-xs font-mono text-[var(--ink)] leading-relaxed"></textarea>
             </div>
           `;
+
           const ta = document.getElementById('pdf-txt-out');
-          ta.value = extracted;
+          const statEl = document.getElementById('pdf-txt-stat');
+          const markersCb = document.getElementById('pdf-txt-markers');
+          const metaCb = document.getElementById('pdf-txt-meta');
+          const ocrBtn = document.getElementById('pdf-txt-ocr');
+          const spdfBtn = document.getElementById('pdf-txt-spdf');
+          const langSel = document.getElementById('pdf-txt-lang');
+
+          async function refreshNativeExtraction() {
+            const { text, totalChars } = await extractTextViaPdfJs(markersCb.checked, metaCb.checked);
+            isScannedPdf = totalChars < 10;
+            if (!text || isScannedPdf) {
+              ta.value = text || `[${files[0].name} — ${count} page(s) appear to be scanned images with no selectable text layer. Click "Run Local OCR (Scanned PDF)" above to extract text locally with Tesseract.js.]`;
+              statEl.textContent = `0 embedded characters found across ${count} page(s) — click "Run Local OCR" to scan image pages`;
+            } else {
+              ta.value = text;
+              const wc = text.split(/\s+/).filter(Boolean).length;
+              statEl.textContent = `${wc.toLocaleString()} words · ${text.length.toLocaleString()} chars extracted locally across ${count} page(s)`;
+            }
+          }
+
+          markersCb.onchange = () => { if (!lastOcrPages) refreshNativeExtraction(); };
+          metaCb.onchange = () => { if (!lastOcrPages) refreshNativeExtraction(); };
+
+          ocrBtn.onclick = async () => {
+            if (!pdfJsDoc) {
+              alert('PDF rendering engine is unavailable for this file.');
+              return;
+            }
+            const origLabel = ocrBtn.textContent;
+            ocrBtn.disabled = true;
+            try {
+              const ai = await ensureHivlyAi();
+              const lang = langSel.value || 'eng';
+              const ocrBlocks = [];
+              const searchablePages = [];
+              for (let p = 1; p <= pdfJsDoc.numPages; p++) {
+                statEl.textContent = `Running local OCR on page ${p}/${pdfJsDoc.numPages}...`;
+                ocrBtn.textContent = `OCR Page ${p}/${pdfJsDoc.numPages}...`;
+                const pg = await pdfJsDoc.getPage(p);
+                const vp = pg.getViewport({ scale: 2.0 });
+                const cv = document.createElement('canvas');
+                cv.width = Math.max(1, Math.floor(vp.width));
+                cv.height = Math.max(1, Math.floor(vp.height));
+                await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+                const ocr = await ai.recognizeCanvasOcr(cv, {
+                  lang,
+                  onProgress: (m) => {
+                    if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                      statEl.textContent = `OCR page ${p}/${pdfJsDoc.numPages}: ${Math.round(m.progress * 100)}% (local)`;
+                    }
+                  }
+                });
+                searchablePages.push({ canvas: cv, ocr });
+                const txt = ocr.text || '[No readable text detected]';
+                ocrBlocks.push(markersCb.checked ? `--- Page ${p} of ${pdfJsDoc.numPages} (OCR ${ocr.confidence}%) ---\n${txt}` : txt);
+                ta.value = ocrBlocks.join('\n\n');
+              }
+              lastOcrPages = searchablePages;
+              spdfBtn.classList.remove('hidden');
+              const wc = ta.value.split(/\s+/).filter(Boolean).length;
+              statEl.textContent = `OCR complete: ${wc.toLocaleString()} words extracted across ${pdfJsDoc.numPages} page(s)`;
+            } catch (err) {
+              console.error('PDF OCR failed:', err);
+              statEl.textContent = 'OCR error: ' + (err && err.message ? err.message : String(err));
+            } finally {
+              ocrBtn.disabled = false;
+              ocrBtn.textContent = origLabel;
+            }
+          };
+
+          spdfBtn.onclick = async () => {
+            if (!lastOcrPages || !window.HivlyAI) return;
+            spdfBtn.disabled = true;
+            spdfBtn.textContent = 'Building Searchable PDF...';
+            try {
+              const outBytes = await window.HivlyAI.buildSearchablePdf(lastOcrPages, PDFLib);
+              downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${fileBase}-searchable.pdf`);
+            } catch (err) {
+              alert('Searchable PDF export failed: ' + err.message);
+            } finally {
+              spdfBtn.disabled = false;
+              spdfBtn.textContent = 'Save Searchable PDF';
+            }
+          };
+
           document.getElementById('pdf-txt-copy').onclick = (e) => copyText(ta.value, e.currentTarget);
-          document.getElementById('pdf-txt-dl').onclick = () => downloadFile(ta.value, files[0].name.replace(/\.pdf$/i, '') + '.txt', 'text/plain');
+          document.getElementById('pdf-txt-dl').onclick = () => downloadFile(ta.value, fileBase + '.txt', 'text/plain');
+          await refreshNativeExtraction();
           return;
         }
 

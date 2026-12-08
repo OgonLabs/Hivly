@@ -180,7 +180,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       const itemIndex = workspaces.length + idx;
                       const isSelected = activeIndex === itemIndex;
                       return (
-                        <Link
+                        <a
                           key={t.url}
                           ref={isSelected ? activeItemRef : null}
                           href={t.url}
@@ -197,7 +197,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                             <div className="truncate text-xs text-stone-500 dark:text-stone-400">{t.sub}</div>
                           </div>
                           <ArrowUpRight className="h-4 w-4 shrink-0 text-stone-400" />
-                        </Link>
+                        </a>
                       );
                     })}
                   </div>

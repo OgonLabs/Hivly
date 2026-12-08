@@ -1744,7 +1744,7 @@
         h = h.replace(/```([\s\S]*?)```/g, '<pre class="rounded-lg bg-black/30 p-3 font-mono text-xs overflow-x-auto"><code>$1</code></pre>');
         h = h.replace(/^### (.+)$/gm, '<h3 class="text-lg font-bold mt-3">$1</h3>');
         h = h.replace(/^## (.+)$/gm, '<h2 class="text-xl font-bold mt-4">$1</h2>');
-        h = h.replace(/^# (.+)$/gm, '<h1 class="text-2xl font-extrabold mt-2">$1</h1>');
+        h = h.replace(/^# (.+)$/gm, '<div role="heading" aria-level="2" class="text-2xl font-extrabold mt-2">$1</div>');
         h = h.replace(/^&gt; (.+)$/gm, '<blockquote class="border-l-4 border-[var(--accent)] pl-3 italic text-[var(--muted)]">$1</blockquote>');
         h = h.replace(/^- \[x\] (.+)$/gim, '<div>☑ <span class="line-through opacity-75">$1</span></div>');
         h = h.replace(/^- \[ \] (.+)$/gm, '<div>☐ $1</div>');

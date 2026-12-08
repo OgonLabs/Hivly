@@ -579,7 +579,7 @@
         if (window.html2canvas) return Promise.resolve(window.html2canvas);
         return new Promise((resolve, reject) => {
           const s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+          s.src = '/js/html2canvas.min.js';
           s.onload = () => resolve(window.html2canvas);
           s.onerror = reject;
           document.head.appendChild(s);

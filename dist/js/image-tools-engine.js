@@ -416,6 +416,102 @@
     return bundles;
   }
 
+  /**
+   * Shared interactive Before / After image comparison widget (Split Slider + Side-by-Side).
+   */
+  function renderBeforeAfterCompare(mountEl, opts = {}) {
+    if (!mountEl) return;
+    const {
+      beforeUrl = '',
+      afterUrl = '',
+      beforeMeta = 'Original',
+      afterMeta = 'Processed',
+      savingsText = '',
+      savingsPositive = true
+    } = opts;
+    if (!beforeUrl || !afterUrl) return;
+
+    let mode = mountEl.dataset.compareMode || 'split';
+    let splitPct = Number(mountEl.dataset.comparePct || 50);
+
+    mountEl.innerHTML = `
+      <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] pb-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-[var(--ink)]">Visual Result &amp; Comparison</span>
+            <span class="font-mono text-[var(--muted)]">${escapeHtml(beforeMeta)} → <strong class="text-[var(--ink)]">${escapeHtml(afterMeta)}</strong></span>
+            ${savingsText ? `<span class="px-2 py-0.5 rounded-full font-bold ${savingsPositive ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">${escapeHtml(savingsText)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-cmp-mode="split" class="px-2.5 py-1 rounded-lg border font-bold ${mode === 'split' ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]' : 'border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)]'}">◧ Split Slider</button>
+            <button type="button" data-cmp-mode="side" class="px-2.5 py-1 rounded-lg border font-bold ${mode === 'side' ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]' : 'border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)]'}">◫ Side-by-Side</button>
+          </div>
+        </div>
+        <div data-cmp-stage class="relative overflow-hidden rounded-xl border border-[var(--rule)] bg-[#0f172a]/5"></div>
+      </div>
+    `;
+
+    const stage = mountEl.querySelector('[data-cmp-stage]');
+    const renderStage = () => {
+      if (mode === 'side') {
+        stage.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
+            <div class="space-y-1.5 text-center">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]"><span>Before (Original)</span><span class="font-mono">${escapeHtml(beforeMeta)}</span></div>
+              <img src="${beforeUrl}" alt="Original" class="w-full max-h-[380px] object-contain rounded-lg border border-[var(--rule)] bg-white mx-auto">
+            </div>
+            <div class="space-y-1.5 text-center">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-emerald-500"><span>After (Result)</span><span class="font-mono">${escapeHtml(afterMeta)}</span></div>
+              <img src="${afterUrl}" alt="Result" class="w-full max-h-[380px] object-contain rounded-lg border border-[var(--rule)] bg-white mx-auto">
+            </div>
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div class="relative flex items-center justify-center p-3 select-none">
+            <div data-cmp-box class="relative inline-block max-w-full overflow-hidden rounded-lg border border-[var(--rule)] shadow-sm">
+              <img src="${afterUrl}" alt="After" class="block max-w-full max-h-[400px] w-auto h-auto select-none pointer-events-none">
+              <div data-cmp-before-wrap class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 ${100 - splitPct}% 0 0);">
+                <img src="${beforeUrl}" alt="Before" class="block max-w-full max-h-[400px] w-full h-full object-contain select-none">
+              </div>
+              <div data-cmp-divider class="absolute top-0 bottom-0 w-0.5 bg-[var(--accent)] pointer-events-none" style="left: ${splitPct}%;">
+                <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-black flex items-center justify-center shadow-md border border-black/20">↔</div>
+              </div>
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold pointer-events-none">BEFORE · ${escapeHtml(beforeMeta)}</span>
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/70 text-emerald-300 text-[10px] font-bold pointer-events-none">AFTER · ${escapeHtml(afterMeta)}</span>
+              <input data-cmp-range type="range" min="0" max="100" value="${splitPct}" aria-label="Comparison split slider" class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize m-0">
+            </div>
+          </div>
+        `;
+        const rng = stage.querySelector('[data-cmp-range]');
+        const bWrap = stage.querySelector('[data-cmp-before-wrap]');
+        const divEl = stage.querySelector('[data-cmp-divider]');
+        if (rng) {
+          rng.oninput = () => {
+            splitPct = Number(rng.value);
+            mountEl.dataset.comparePct = String(splitPct);
+            if (bWrap) bWrap.style.clipPath = `inset(0 ${100 - splitPct}% 0 0)`;
+            if (divEl) divEl.style.left = `${splitPct}%`;
+          };
+        }
+      }
+    };
+
+    mountEl.querySelectorAll('[data-cmp-mode]').forEach((btn) => {
+      btn.onclick = () => {
+        mode = btn.dataset.cmpMode;
+        mountEl.dataset.compareMode = mode;
+        mountEl.querySelectorAll('[data-cmp-mode]').forEach((b) => {
+          b.className = b === btn
+            ? 'px-2.5 py-1 rounded-lg border font-bold border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+            : 'px-2.5 py-1 rounded-lg border font-bold border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)]';
+        });
+        renderStage();
+      };
+    });
+    renderStage();
+  }
+
   window.__hivlyImageCore = {
     loadJsZip,
     loadPdfLib,
@@ -423,6 +519,7 @@
     downloadBlob,
     escapeHtml,
     crc32,
+    renderBeforeAfterCompare,
     encodeGifFromCanvases,
     encodeApngFromCanvases,
     encodeAnimatedWebpFromCanvases,

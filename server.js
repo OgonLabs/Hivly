@@ -87,7 +87,7 @@ const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://api.iconify.design https://tessdata.projectnaptha.com https://huggingface.co https://*.hf.co https://*.huggingface.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';"
 };
 
 function withSecurityHeaders(extra = {}) {
@@ -357,23 +357,6 @@ const server = http.createServer((req, res) => {
 
       // Check smart tool routing for /<tool-name> or /<tool-name>/
       const cleanPath = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+|\/+$/g, '');
-
-      // Missing _astro dynamic imports return stub ES module to avoid console/hydration errors
-      if (cleanPath.startsWith('_astro/') && cleanPath.endsWith('.js')) {
-        res.writeHead(200, withSecurityHeaders({
-          'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'no-cache, no-store',
-          'Access-Control-Allow-Origin': '*'
-        }));
-        res.end('export default function() { return function() {}; }; export const client = {};');
-        return;
-      }
-      if (cleanPath.startsWith('_astro/') && cleanPath.endsWith('.css')) {
-        const fallbackCss = path.join(DIST_DIR, '_astro', 'BaseLayout.CZPvEZTc.css');
-        if (fs.existsSync(fallbackCss)) {
-          return serveFile(fallbackCss, req, res);
-        }
-      }
 
       // Redirect deleted editorial sections to homepage
       if (/^(?:blog|recipes|author)(?:\/.*)?$/i.test(cleanPath)) {

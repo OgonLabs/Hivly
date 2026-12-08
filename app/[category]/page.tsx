@@ -125,7 +125,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ cate
       <div className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {tools.map((t) => (
           <article key={t.url} className="flex">
-            <Link
+            <a
               href={t.url}
               className="group flex w-full flex-col justify-between rounded-2xl border border-stone-200 bg-white p-5 transition duration-150 hover:-translate-y-1 hover:border-honey-400 hover:shadow-lg dark:border-white/10 dark:bg-stone-900/60 dark:hover:border-honey-400/50"
             >
@@ -147,7 +147,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ cate
               <div className="mt-4 border-t border-stone-100 pt-3 text-[11px] font-mono text-stone-400 dark:border-white/5">
                 {t.url}
               </div>
-            </Link>
+            </a>
           </article>
         ))}
       </div>

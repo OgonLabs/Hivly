@@ -80,12 +80,12 @@ const wsCrossLinks = {
   image: ['/tools/image-format-converter/'],
   dev: ['/tools/data-format-converter/'],
   css: [
-    '/dev/css-grid-generator/', '/dev/css-flexbox-playground/', '/dev/css-animation-keyframes/',
-    '/dev/box-shadow-generator/', '/dev/glassmorphism-generator/', '/dev/css-clip-path/',
-    '/dev/border-radius-generator/', '/dev/css-gradient-generator/', '/dev/css-minifier/',
-    '/dev/css-beautifier/', '/dev/css-specificity/', '/dev/css-triangle-generator/',
-    '/dev/css-loader-generator/', '/dev/css-button-generator/', '/dev/css-scrollbar-styler/',
-    '/dev/css-filter-generator/', '/dev/css-units-converter/', '/dev/css-reset-cheatsheet/'
+    '/dev/css-grid-generator/', '/dev/css-flexbox-generator/', '/dev/css-keyframes-generator/',
+    '/dev/css-box-shadow-generator/', '/dev/glassmorphism-css-generator/', '/dev/css-clip-path-generator/',
+    '/dev/css-border-radius-generator/', '/dev/css-gradient-generator/', '/dev/css-text-shadow-generator/',
+    '/dev/css-triangle-generator/', '/dev/css-loader-generator/', '/dev/css-button-generator/',
+    '/dev/css-scrollbar-generator/', '/dev/css-filter-generator/', '/dev/css-toggle-switch-generator/',
+    '/dev/css-transform-generator/', '/dev/css-generator/'
   ],
 };
 

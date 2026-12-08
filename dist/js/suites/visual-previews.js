@@ -2756,63 +2756,7 @@
       return true;
     }
 
-    // 23. Org Chart Maker (/draw/org-chart-maker/)
-    if (slug === 'org-chart-maker' || path.includes('org-chart')) {
-      area.innerHTML = `
-        <div class="space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
-            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Organization Hierarchy</span>
-            <div class="flex items-center gap-2">
-              <button id="oc-dl-svg" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 cursor-pointer">Download SVG</button>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-[var(--rule)] bg-slate-50 dark:bg-slate-900/60 p-6 flex flex-col items-center justify-center min-h-[360px] overflow-x-auto">
-            <div id="oc-tree" class="flex flex-col items-center space-y-8 min-w-[500px]">
-              <!-- Level 1 -->
-              <div class="p-3.5 rounded-xl border-2 border-indigo-500 bg-white dark:bg-slate-800 shadow-md text-center w-48">
-                <input type="text" value="Alex Morgan" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 text-center w-full bg-transparent outline-none"/>
-                <input type="text" value="Chief Executive Officer" class="text-[11px] text-slate-500 text-center w-full bg-transparent outline-none"/>
-              </div>
-
-              <!-- Connecting Line -->
-              <div class="w-0.5 h-6 bg-slate-300 dark:bg-slate-700 -my-4"></div>
-
-              <!-- Level 2 -->
-              <div class="grid grid-cols-3 gap-6 relative">
-                <div class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm text-center w-40">
-                  <input type="text" value="Jordan Avery" class="text-xs font-bold text-slate-900 dark:text-white text-center w-full bg-transparent outline-none"/>
-                  <input type="text" value="VP of Product" class="text-[10px] text-teal-600 font-semibold text-center w-full bg-transparent outline-none"/>
-                </div>
-                <div class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm text-center w-40">
-                  <input type="text" value="David Chen" class="text-xs font-bold text-slate-900 dark:text-white text-center w-full bg-transparent outline-none"/>
-                  <input type="text" value="VP of Engineering" class="text-[10px] text-teal-600 font-semibold text-center w-full bg-transparent outline-none"/>
-                </div>
-                <div class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm text-center w-40">
-                  <input type="text" value="Elena Rostova" class="text-xs font-bold text-slate-900 dark:text-white text-center w-full bg-transparent outline-none"/>
-                  <input type="text" value="VP of Marketing" class="text-[10px] text-teal-600 font-semibold text-center w-full bg-transparent outline-none"/>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      area.querySelector('#oc-dl-svg').onclick = () => {
-        const vals = Array.from(area.querySelectorAll('#oc-tree input')).map(el => escapeHtml((el.value || '').trim()));
-        const [
-          ceoName = 'Alex Morgan', ceoRole = 'Chief Executive Officer',
-          p1Name = 'Jordan Avery', p1Role = 'VP of Product',
-          p2Name = 'David Chen', p2Role = 'VP of Engineering',
-          p3Name = 'Elena Rostova', p3Role = 'VP of Marketing'
-        ] = vals;
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300"><rect width="600" height="300" fill="#f8fafc"/><rect x="220" y="30" width="160" height="60" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="2"/><text x="300" y="55" font-family="sans-serif" font-weight="bold" font-size="12" fill="#4338ca" text-anchor="middle">${ceoName}</text><text x="300" y="75" font-family="sans-serif" font-size="10" fill="#64748b" text-anchor="middle">${ceoRole}</text><line x1="300" y1="90" x2="300" y2="130" stroke="#cbd5e1" stroke-width="2"/><line x1="120" y1="130" x2="480" y2="130" stroke="#cbd5e1" stroke-width="2"/><rect x="50" y="150" width="140" height="55" rx="8" fill="#ffffff" stroke="#cbd5e1"/><text x="120" y="175" font-family="sans-serif" font-weight="bold" font-size="11" fill="#0f172a" text-anchor="middle">${p1Name}</text><text x="120" y="192" font-family="sans-serif" font-size="9" fill="#0f766e" text-anchor="middle">${p1Role}</text><rect x="230" y="150" width="140" height="55" rx="8" fill="#ffffff" stroke="#cbd5e1"/><text x="300" y="175" font-family="sans-serif" font-weight="bold" font-size="11" fill="#0f172a" text-anchor="middle">${p2Name}</text><text x="300" y="192" font-family="sans-serif" font-size="9" fill="#0f766e" text-anchor="middle">${p2Role}</text><rect x="410" y="150" width="140" height="55" rx="8" fill="#ffffff" stroke="#cbd5e1"/><text x="480" y="175" font-family="sans-serif" font-weight="bold" font-size="11" fill="#0f172a" text-anchor="middle">${p3Name}</text><text x="480" y="192" font-family="sans-serif" font-size="9" fill="#0f766e" text-anchor="middle">${p3Role}</text></svg>`;
-        downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'org-chart.svg');
-      };
-
-      return true;
-    }
-
+    // 23. Org Chart Maker is handled interactively by suites/draw.js
 
     // ==========================================
     // 25. AUDITORY REACTION TIME DRILL

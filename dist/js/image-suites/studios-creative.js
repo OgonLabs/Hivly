@@ -18,6 +18,20 @@
     run
   } = core;
 
+  let _hivlyAiPromise = null;
+  function loadHivlyAi() {
+    if (window.HivlyAI) return Promise.resolve(window.HivlyAI);
+    if (_hivlyAiPromise) return _hivlyAiPromise;
+    _hivlyAiPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/js/vendor/hivly-ai.js';
+      s.onload = () => resolve(window.HivlyAI);
+      s.onerror = () => { _hivlyAiPromise = null; reject(new Error('Failed to load AI engine')); };
+      document.head.appendChild(s);
+    });
+    return _hivlyAiPromise;
+  }
+
   function setupRedactorStudio(path) {
     if (!path.includes('image-redactor')) return false;
 
@@ -333,13 +347,52 @@
   function setupBlurFaceStudio(path) {
     if (!path.includes('blur-face')) return false;
 
-    const section = document.querySelector('section[aria-label*="Blur"], main');
+    const section = document.querySelector('astro-island') || document.querySelector('section[aria-label*="Blur"], main');
     if (!section) return false;
+
+    // Remove dead static SSR strength row left behind by astro-island markup
+    const deadStrength = section.querySelector('#strength');
+    if (deadStrength && deadStrength.parentElement) {
+      deadStrength.parentElement.classList.add('hidden');
+    }
 
     let currentImg = null;
     let currentFileName = 'face-blur';
-    let blurStrength = 18;
-    let blurRegions = []; // { x, y, r, shape: 'circle' | 'rect' }
+    let batchFiles = [];
+    let blurPct = 6; // % of image max dimension
+    let regionRadius = 85;
+    let featherPx = 8;
+    let blurMode = 'blur'; // 'blur' | 'pixelate' | 'solid'
+    let currentShape = 'circle'; // 'circle' | 'rect'
+    let blurRegions = []; // { x, y, r, shape, mode }
+    let selectedIdx = -1;
+    let undoStack = [];
+    let redoStack = [];
+    let showBefore = false;
+
+    let _supportsCtxFilter = null;
+    function hasCtxFilterSupport() {
+      if (_supportsCtxFilter !== null) return _supportsCtxFilter;
+      try {
+        const probe = document.createElement('canvas');
+        probe.width = 8; probe.height = 8;
+        const pctx = probe.getContext('2d');
+        if (typeof pctx.filter !== 'string') { _supportsCtxFilter = false; return false; }
+        pctx.fillStyle = '#000'; pctx.fillRect(0, 0, 4, 8);
+        pctx.fillStyle = '#fff'; pctx.fillRect(4, 0, 4, 8);
+        const orig = pctx.getImageData(4, 4, 1, 1).data[0];
+        const test = document.createElement('canvas');
+        test.width = 8; test.height = 8;
+        const tctx = test.getContext('2d');
+        tctx.filter = 'blur(3px)';
+        tctx.drawImage(probe, 0, 0);
+        const blurred = tctx.getImageData(4, 4, 1, 1).data[0];
+        _supportsCtxFilter = blurred < orig - 10;
+      } catch {
+        _supportsCtxFilter = false;
+      }
+      return _supportsCtxFilter;
+    }
 
     const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
     let fileInput = section.querySelector('input[type="file"]');
@@ -347,6 +400,7 @@
       fileInput = document.createElement('input');
       fileInput.type = 'file';
       fileInput.accept = 'image/*';
+      fileInput.multiple = true;
       fileInput.className = 'sr-only';
       document.body.appendChild(fileInput);
     }
@@ -368,41 +422,63 @@
     if (!studio) {
       studio = document.createElement('div');
       studio.id = 'faceblur-studio-container';
-      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-6';
+      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-5';
       studio.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
           <div>
-            <h3 class="font-bold text-base text-[var(--ink)]">Privacy & Face Blur Studio</h3>
-            <p id="faceblur-status" class="text-xs text-[var(--muted)] font-mono">Click anywhere on faces or license plates to place blur</p>
+            <h3 class="font-bold text-base text-[var(--ink)]">Privacy &amp; Face Blur Studio</h3>
+            <p id="faceblur-status" class="text-xs text-[var(--muted)] font-mono">Auto-detect faces or click/drag to add, move, and resize regions</p>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="fb-undo-btn" type="button" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">
-              ↶ Undo
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="fb-auto-btn" type="button" class="px-3.5 py-2 rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] text-xs font-bold text-[var(--ink)] hover:opacity-90">
+              ✨ Auto-Detect Faces (AI)
             </button>
-            <button id="fb-clear-btn" type="button" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:text-red-500">
-              Clear All
+            <button id="fb-undo-btn" type="button" title="Undo (Ctrl+Z)" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">↶ Undo</button>
+            <button id="fb-redo-btn" type="button" title="Redo (Ctrl+Shift+Z)" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--accent)]">↷ Redo</button>
+            <button id="fb-del-btn" type="button" title="Delete Selected (Del)" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:text-red-500">Remove</button>
+            <button id="fb-clear-btn" type="button" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold hover:text-red-500">Clear</button>
+            <select id="fb-fmt" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold text-[var(--ink)]">
+              <option value="image/png" selected>PNG</option>
+              <option value="image/jpeg">JPG (92%)</option>
+              <option value="image/webp">WebP (92%)</option>
+            </select>
+            <button id="fb-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+              Download Clean Image
             </button>
-            <button id="fb-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5">
-              Download Blurred Image
+            <button id="fb-zip-btn" type="button" class="hidden rounded-lg border border-[var(--accent)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]">
+              Batch ZIP
             </button>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-6">
-          <div class="flex items-center gap-3">
-            <label class="text-xs font-bold uppercase text-[var(--muted)]">Blur Strength:</label>
-            <input id="fb-strength" type="range" min="8" max="40" value="18" class="w-36 accent-[var(--accent)]">
-            <span id="fb-strength-val" class="font-mono text-xs font-bold">18px</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between"><span class="font-bold uppercase text-[var(--muted)]">Strength</span><span id="fb-strength-val" class="font-mono font-bold">6%</span></div>
+            <input id="fb-strength" type="range" min="2" max="15" value="6" class="w-full accent-[var(--accent)]">
           </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold uppercase text-[var(--muted)]">Shape:</label>
-            <button id="fb-shape-circle" type="button" class="px-3 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold">● Face Oval</button>
-            <button id="fb-shape-rect" type="button" class="px-3 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-bold">■ Rectangle</button>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between"><span class="font-bold uppercase text-[var(--muted)]">Region Size</span><span id="fb-size-val" class="font-mono font-bold">85px</span></div>
+            <input id="fb-size" type="range" min="18" max="420" value="85" class="w-full accent-[var(--accent)]">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex justify-between"><span class="font-bold uppercase text-[var(--muted)]">Edge Feather</span><span id="fb-feather-val" class="font-mono font-bold">8px</span></div>
+            <input id="fb-feather" type="range" min="0" max="32" value="8" class="w-full accent-[var(--accent)]">
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <button id="fb-mode-blur" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold">Blur</button>
+            <button id="fb-mode-pixel" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-bold">Pixelate</button>
+            <button id="fb-mode-solid" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-bold">Solid</button>
+            <button id="fb-shape-circle" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] font-bold">● Oval</button>
+            <button id="fb-shape-rect" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-bold">■ Box</button>
+            <button id="fb-before-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-semibold">Before/After</button>
           </div>
         </div>
 
         <div class="relative flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] select-none overflow-hidden">
-          <canvas id="fb-canvas" class="block w-auto h-auto max-w-full max-h-[520px] shadow-md rounded cursor-pointer"></canvas>
+          <div class="relative inline-block max-w-full">
+            <canvas id="fb-canvas" class="block w-auto h-auto max-w-full max-h-[540px] shadow-md rounded cursor-crosshair"></canvas>
+            <canvas id="fb-overlay-canvas" class="pointer-events-none absolute inset-0 w-full h-full rounded"></canvas>
+          </div>
         </div>
       `;
       if (dropZone && dropZone.parentElement) {
@@ -414,213 +490,544 @@
 
     const canvas = studio.querySelector('#fb-canvas');
     const ctx = canvas.getContext('2d');
+    const overlay = studio.querySelector('#fb-overlay-canvas');
+    const octx = overlay.getContext('2d');
     const statusText = studio.querySelector('#faceblur-status');
     const strengthSlider = studio.querySelector('#fb-strength');
     const strengthVal = studio.querySelector('#fb-strength-val');
+    const sizeSlider = studio.querySelector('#fb-size');
+    const sizeVal = studio.querySelector('#fb-size-val');
+    const featherSlider = studio.querySelector('#fb-feather');
+    const featherVal = studio.querySelector('#fb-feather-val');
     const shapeCircleBtn = studio.querySelector('#fb-shape-circle');
     const shapeRectBtn = studio.querySelector('#fb-shape-rect');
-    const dlBtn = studio.querySelector('#fb-dl-btn');
+    const modeBtns = {
+      blur: studio.querySelector('#fb-mode-blur'),
+      pixelate: studio.querySelector('#fb-mode-pixel'),
+      solid: studio.querySelector('#fb-mode-solid')
+    };
+    const autoBtn = studio.querySelector('#fb-auto-btn');
     const undoBtn = studio.querySelector('#fb-undo-btn');
+    const redoBtn = studio.querySelector('#fb-redo-btn');
+    const delBtn = studio.querySelector('#fb-del-btn');
     const clearBtn = studio.querySelector('#fb-clear-btn');
+    const beforeBtn = studio.querySelector('#fb-before-btn');
+    const fmtSel = studio.querySelector('#fb-fmt');
+    const dlBtn = studio.querySelector('#fb-dl-btn');
+    const zipBtn = studio.querySelector('#fb-zip-btn');
 
-    let currentShape = 'circle';
+    function snapshotState() {
+      undoStack.push(JSON.stringify(blurRegions));
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+    }
+
+    function refreshModeAndShapePills() {
+      shapeCircleBtn.className = currentShape === 'circle'
+        ? 'px-2.5 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] font-bold'
+        : 'px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-bold';
+      shapeRectBtn.className = currentShape === 'rect'
+        ? 'px-2.5 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] font-bold'
+        : 'px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-bold';
+      for (const [m, b] of Object.entries(modeBtns)) {
+        b.className = blurMode === m
+          ? 'px-2.5 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold'
+          : 'px-2.5 py-1.5 rounded-lg border border-[var(--rule)] bg-[var(--bg)] font-bold';
+      }
+    }
 
     shapeCircleBtn.onclick = () => {
       currentShape = 'circle';
-      shapeCircleBtn.className = 'px-3 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold';
-      shapeRectBtn.className = 'px-3 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-bold';
+      if (selectedIdx >= 0 && blurRegions[selectedIdx]) { snapshotState(); blurRegions[selectedIdx].shape = 'circle'; renderBlurStudio(); }
+      refreshModeAndShapePills();
     };
-
     shapeRectBtn.onclick = () => {
       currentShape = 'rect';
-      shapeRectBtn.className = 'px-3 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold';
-      shapeCircleBtn.className = 'px-3 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-bold';
+      if (selectedIdx >= 0 && blurRegions[selectedIdx]) { snapshotState(); blurRegions[selectedIdx].shape = 'rect'; renderBlurStudio(); }
+      refreshModeAndShapePills();
     };
+    for (const [m, btn] of Object.entries(modeBtns)) {
+      btn.onclick = () => {
+        blurMode = m;
+        if (selectedIdx >= 0 && blurRegions[selectedIdx]) { snapshotState(); blurRegions[selectedIdx].mode = m; }
+        refreshModeAndShapePills();
+        renderBlurStudio();
+      };
+    }
 
     strengthSlider.oninput = (e) => {
-      blurStrength = parseInt(e.target.value, 10) || 18;
-      strengthVal.textContent = blurStrength + 'px';
+      blurPct = parseInt(e.target.value, 10) || 6;
+      strengthVal.textContent = blurPct + '%';
       renderBlurStudio();
     };
+    sizeSlider.oninput = (e) => {
+      regionRadius = parseInt(e.target.value, 10) || 85;
+      sizeVal.textContent = regionRadius + 'px';
+      if (selectedIdx >= 0 && blurRegions[selectedIdx]) {
+        blurRegions[selectedIdx].r = regionRadius;
+        renderBlurStudio();
+      }
+    };
+    featherSlider.oninput = (e) => {
+      featherPx = parseInt(e.target.value, 10) || 0;
+      featherVal.textContent = featherPx + 'px';
+      renderBlurStudio();
+    };
+    beforeBtn.onclick = () => {
+      showBefore = !showBefore;
+      beforeBtn.textContent = showBefore ? 'Show Processed' : 'Before/After';
+      renderBlurStudio();
+    };
+
+    function drawRegionPath(targetCtx, r, pad = 0) {
+      targetCtx.beginPath();
+      if (r.shape === 'circle') {
+        targetCtx.ellipse(r.x, r.y, Math.max(4, r.r + pad), Math.max(4, (r.rh || r.r * 1.15) + pad), 0, 0, Math.PI * 2);
+      } else {
+        const hw = r.r + pad;
+        const hh = (r.rh || r.r * 0.75) + pad;
+        targetCtx.rect(r.x - hw, r.y - hh, hw * 2, hh * 2);
+      }
+    }
+
+    function paintBlurredOnCanvas(targetCtx, sourceImg, regionsToDraw) {
+      const w = sourceImg.naturalWidth || sourceImg.width;
+      const h = sourceImg.naturalHeight || sourceImg.height;
+      targetCtx.clearRect(0, 0, w, h);
+      targetCtx.drawImage(sourceImg, 0, 0, w, h);
+      if (showBefore || !regionsToDraw.length) return;
+
+      const maxDim = Math.max(w, h);
+      const sigma = Math.max(6, Math.round(maxDim * (blurPct / 160)));
+      const filterOk = hasCtxFilterSupport();
+
+      // Pre-compute blurred full-frame offscreen once if needed so all blur regions share fast blit
+      let blurOffscreen = null;
+      const needsBlur = regionsToDraw.some(r => (r.mode || blurMode) === 'blur');
+      if (needsBlur) {
+        blurOffscreen = document.createElement('canvas');
+        blurOffscreen.width = w;
+        blurOffscreen.height = h;
+        const bctx = blurOffscreen.getContext('2d');
+        if (filterOk) {
+          bctx.filter = `blur(${sigma}px)`;
+          bctx.drawImage(sourceImg, 0, 0, w, h);
+        } else {
+          // Downscale-upscale privacy fallback when ctx.filter is unsupported
+          const factor = Math.max(6, Math.round(sigma * 0.85));
+          const sw = Math.max(2, Math.round(w / factor));
+          const sh = Math.max(2, Math.round(h / factor));
+          const tiny = document.createElement('canvas');
+          tiny.width = sw; tiny.height = sh;
+          tiny.getContext('2d').drawImage(sourceImg, 0, 0, sw, sh);
+          bctx.imageSmoothingEnabled = false;
+          bctx.drawImage(tiny, 0, 0, w, h);
+        }
+      }
+
+      for (const r of regionsToDraw) {
+        const mode = r.mode || blurMode;
+        targetCtx.save();
+        drawRegionPath(targetCtx, r);
+        targetCtx.clip();
+        if (mode === 'solid') {
+          targetCtx.fillStyle = '#09090b';
+          targetCtx.fillRect(r.x - r.r - 4, r.y - (r.rh || r.r * 1.2) - 4, r.r * 2 + 8, (r.rh || r.r * 1.2) * 2 + 8);
+        } else if (mode === 'pixelate') {
+          const rx = Math.max(0, Math.floor(r.x - r.r - 4));
+          const ry = Math.max(0, Math.floor(r.y - (r.rh || r.r * 1.2) - 4));
+          const rw = Math.min(w - rx, Math.ceil(r.r * 2 + 8));
+          const rh = Math.min(h - ry, Math.ceil((r.rh || r.r * 1.2) * 2 + 8));
+          if (rw > 2 && rh > 2) {
+            const block = Math.max(8, Math.round(maxDim * (blurPct / 260)));
+            const tiny = document.createElement('canvas');
+            tiny.width = Math.max(2, Math.floor(rw / block));
+            tiny.height = Math.max(2, Math.floor(rh / block));
+            tiny.getContext('2d').drawImage(sourceImg, rx, ry, rw, rh, 0, 0, tiny.width, tiny.height);
+            targetCtx.imageSmoothingEnabled = false;
+            targetCtx.drawImage(tiny, 0, 0, tiny.width, tiny.height, rx, ry, rw, rh);
+          }
+        } else if (blurOffscreen) {
+          if (featherPx > 0 && filterOk) {
+            const stamp = document.createElement('canvas');
+            stamp.width = w; stamp.height = h;
+            const sctx = stamp.getContext('2d');
+            sctx.filter = `blur(${Math.min(featherPx, Math.round(r.r * 0.35))}px)`;
+            sctx.fillStyle = '#000';
+            drawRegionPath(sctx, r);
+            sctx.fill();
+            sctx.filter = 'none';
+            sctx.globalCompositeOperation = 'source-in';
+            sctx.drawImage(blurOffscreen, 0, 0);
+            targetCtx.restore();
+            targetCtx.save();
+            targetCtx.drawImage(stamp, 0, 0);
+          } else {
+            targetCtx.drawImage(blurOffscreen, 0, 0);
+          }
+        }
+        targetCtx.restore();
+      }
+    }
+
+    function renderOverlay() {
+      if (!currentImg) return;
+      overlay.width = canvas.width;
+      overlay.height = canvas.height;
+      octx.clearRect(0, 0, overlay.width, overlay.height);
+      if (showBefore) return;
+      blurRegions.forEach((r, idx) => {
+        const isSel = idx === selectedIdx;
+        octx.save();
+        drawRegionPath(octx, r);
+        octx.strokeStyle = isSel ? '#f59e0b' : 'rgba(245, 158, 11, 0.55)';
+        octx.lineWidth = Math.max(2, Math.round(canvas.width / 350));
+        if (!isSel) octx.setLineDash([8, 6]);
+        octx.stroke();
+        // Corner resize handle on selected region
+        if (isSel) {
+          const hx = r.x + r.r;
+          const hy = r.y + (r.rh || (r.shape === 'circle' ? r.r * 1.15 : r.r * 0.75));
+          const hr = Math.max(7, Math.round(canvas.width / 110));
+          octx.fillStyle = '#f59e0b';
+          octx.beginPath();
+          octx.arc(hx, hy, hr, 0, Math.PI * 2);
+          octx.fill();
+          octx.strokeStyle = '#111827';
+          octx.lineWidth = 2;
+          octx.stroke();
+        }
+        octx.restore();
+      });
+    }
 
     function renderBlurStudio() {
       if (!currentImg) return;
       studio.classList.remove('hidden');
-
-      canvas.width = currentImg.width;
-      canvas.height = currentImg.height;
-
-      // Draw base
-      ctx.drawImage(currentImg, 0, 0);
-
-      // Draw blurred regions
-      blurRegions.forEach(r => {
-        applyBlurToRegion(r);
-      });
-
-      statusText.textContent = `${blurRegions.length} Blurred Region${blurRegions.length === 1 ? '' : 's'} | Click photo to add blur`;
-    }
-
-    function applyBlurToRegion(r) {
-      ctx.save();
-      ctx.beginPath();
-      if (r.shape === 'circle') {
-        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-      } else {
-        ctx.rect(r.x - r.r, r.y - r.r * 0.7, r.r * 2, r.r * 1.4);
-      }
-      ctx.clip();
-
-      ctx.filter = `blur(${blurStrength}px)`;
-      ctx.drawImage(currentImg, 0, 0);
-      ctx.restore();
-
-      // Soft boundary ring
-      ctx.save();
-      ctx.beginPath();
-      if (r.shape === 'circle') {
-        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-      } else {
-        ctx.rect(r.x - r.r, r.y - r.r * 0.7, r.r * 2, r.r * 1.4);
-      }
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.4)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
+      const w = currentImg.naturalWidth || currentImg.width;
+      const h = currentImg.naturalHeight || currentImg.height;
+      canvas.width = w;
+      canvas.height = h;
+      paintBlurredOnCanvas(ctx, currentImg, blurRegions);
+      renderOverlay();
+      const selTxt = selectedIdx >= 0 ? ` · Region #${selectedIdx + 1} selected (drag or use Size slider)` : '';
+      statusText.textContent = `${blurRegions.length} Blurred Region${blurRegions.length === 1 ? '' : 's'} · Strength ${Math.max(6, Math.round(Math.max(w, h) * (blurPct / 160)))}px (${blurMode})${selTxt}`;
     }
 
     function getCoords(e) {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
       return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
       };
     }
 
-    canvas.onclick = (e) => {
+    let dragState = null; // { type: 'move'|'resize', idx, dx, dy }
+    canvas.onpointerdown = (e) => {
       if (!currentImg) return;
       const pos = getCoords(e);
-      const defaultRadius = Math.max(30, Math.round(Math.min(canvas.width, canvas.height) / 10));
-      blurRegions.push({
-        x: pos.x,
-        y: pos.y,
-        r: defaultRadius,
-        shape: currentShape
-      });
+      const handleHit = Math.max(18, canvas.width / 45);
+      // 1. Check resize handle of selected region
+      if (selectedIdx >= 0 && blurRegions[selectedIdx]) {
+        const sr = blurRegions[selectedIdx];
+        const hx = sr.x + sr.r;
+        const hy = sr.y + (sr.rh || (sr.shape === 'circle' ? sr.r * 1.15 : sr.r * 0.75));
+        if (Math.hypot(pos.x - hx, pos.y - hy) <= handleHit) {
+          snapshotState();
+          dragState = { type: 'resize', idx: selectedIdx };
+          canvas.setPointerCapture?.(e.pointerId);
+          return;
+        }
+      }
+      // 2. Hit existing region body (topmost first)
+      for (let i = blurRegions.length - 1; i >= 0; i--) {
+        const r = blurRegions[i];
+        const rh = r.rh || (r.shape === 'circle' ? r.r * 1.15 : r.r * 0.75);
+        if (Math.abs(pos.x - r.x) <= r.r && Math.abs(pos.y - r.y) <= rh) {
+          snapshotState();
+          selectedIdx = i;
+          regionRadius = Math.round(r.r);
+          sizeSlider.value = String(Math.min(420, Math.max(18, regionRadius)));
+          sizeVal.textContent = regionRadius + 'px';
+          dragState = { type: 'move', idx: i, dx: pos.x - r.x, dy: pos.y - r.y };
+          canvas.setPointerCapture?.(e.pointerId);
+          renderOverlay();
+          return;
+        }
+      }
+      // 3. Otherwise place a new region
+      snapshotState();
+      const newR = Math.max(20, regionRadius || Math.round(Math.min(canvas.width, canvas.height) / 10));
+      blurRegions.push({ x: pos.x, y: pos.y, r: newR, shape: currentShape, mode: blurMode });
+      selectedIdx = blurRegions.length - 1;
+      dragState = { type: 'move', idx: selectedIdx, dx: 0, dy: 0 };
       renderBlurStudio();
     };
 
-    undoBtn.onclick = () => {
-      blurRegions.pop();
+    canvas.onpointermove = (e) => {
+      if (!dragState || !blurRegions[dragState.idx]) return;
+      const pos = getCoords(e);
+      const r = blurRegions[dragState.idx];
+      if (dragState.type === 'move') {
+        r.x = Math.max(0, Math.min(canvas.width, pos.x - dragState.dx));
+        r.y = Math.max(0, Math.min(canvas.height, pos.y - dragState.dy));
+      } else if (dragState.type === 'resize') {
+        const newR = Math.max(18, Math.round(Math.hypot(pos.x - r.x, pos.y - r.y) * 0.75));
+        r.r = newR;
+        if (r.rh) r.rh = Math.round(newR * 1.15);
+        sizeSlider.value = String(Math.min(420, newR));
+        sizeVal.textContent = newR + 'px';
+      }
       renderBlurStudio();
     };
 
+    canvas.onpointerup = () => { dragState = null; };
+    canvas.onpointercancel = () => { dragState = null; };
+
+    function doUndo() {
+      if (!undoStack.length) return;
+      redoStack.push(JSON.stringify(blurRegions));
+      blurRegions = JSON.parse(undoStack.pop());
+      selectedIdx = Math.min(selectedIdx, blurRegions.length - 1);
+      renderBlurStudio();
+    }
+    function doRedo() {
+      if (!redoStack.length) return;
+      undoStack.push(JSON.stringify(blurRegions));
+      blurRegions = JSON.parse(redoStack.pop());
+      selectedIdx = Math.min(selectedIdx, blurRegions.length - 1);
+      renderBlurStudio();
+    }
+
+    undoBtn.onclick = doUndo;
+    redoBtn.onclick = doRedo;
+    delBtn.onclick = () => {
+      if (selectedIdx >= 0 && blurRegions[selectedIdx]) {
+        snapshotState();
+        blurRegions.splice(selectedIdx, 1);
+        selectedIdx = blurRegions.length - 1;
+        renderBlurStudio();
+      }
+    };
     clearBtn.onclick = () => {
+      if (!blurRegions.length) return;
+      snapshotState();
       blurRegions = [];
+      selectedIdx = -1;
       renderBlurStudio();
     };
+
+    document.addEventListener('keydown', (e) => {
+      if (studio.classList.contains('hidden')) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) doRedo(); else doUndo();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIdx >= 0) {
+        e.preventDefault();
+        delBtn.click();
+      }
+    });
+
+    async function runAutoDetectFaces() {
+      if (!currentImg) return;
+      const origTxt = autoBtn.textContent;
+      autoBtn.disabled = true;
+      autoBtn.textContent = 'Detecting faces locally...';
+      try {
+        const ai = await loadHivlyAi();
+        const faces = await ai.detectFacesWithMediaPipe(currentImg);
+        if (faces && faces.length) {
+          snapshotState();
+          const detected = faces.map((f) => ({
+            x: f.x + f.w / 2,
+            y: f.y + f.h / 2,
+            r: Math.max(20, Math.round(Math.max(f.w, f.h) * 0.62)),
+            rh: Math.max(24, Math.round(f.h * 0.72)),
+            shape: currentShape,
+            mode: blurMode
+          }));
+          blurRegions = detected;
+          selectedIdx = 0;
+          renderBlurStudio();
+          statusText.textContent = `Detected ${faces.length} face${faces.length === 1 ? '' : 's'} automatically on-device (MediaPipe BlazeFace)`;
+        } else {
+          statusText.textContent = 'No faces auto-detected — click/drag manually on any region to blur.';
+        }
+      } catch (err) {
+        console.error('Face detection failed:', err);
+        statusText.textContent = 'Auto-detect unavailable (' + (err.message || err) + ') — click photo to blur manually.';
+      } finally {
+        autoBtn.disabled = false;
+        autoBtn.textContent = origTxt;
+      }
+    }
+    autoBtn.onclick = runAutoDetectFaces;
 
     function loadSamplePortrait() {
       const c = document.createElement('canvas');
       c.width = 800;
-      c.height = 600;
-      const ctx = c.getContext('2d');
-      // Background gradient
-      const grad = ctx.createLinearGradient(0, 0, 800, 600);
-      grad.addColorStop(0, '#0f172a');
+      c.height = 560;
+      const cx = c.getContext('2d');
+      const grad = cx.createLinearGradient(0, 0, 800, 560);
+      grad.addColorStop(0, '#1e293b');
       grad.addColorStop(1, '#334155');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 800, 600);
+      cx.fillStyle = grad;
+      cx.fillRect(0, 0, 800, 560);
 
-      // Face 1 (Left)
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(280, 260, 90, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(250, 240, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(310, 240, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(280, 290, 40, 0, Math.PI); ctx.stroke();
+      // Draw two higher-detail portraits with facial landmarks (skin, eyes, brows, nose, mouth, shoulders)
+      const drawPerson = (px, py, skin, shirt) => {
+        cx.fillStyle = shirt;
+        cx.beginPath(); cx.ellipse(px, py + 185, 130, 95, 0, Math.PI, 0); cx.fill();
+        cx.fillStyle = skin;
+        cx.beginPath(); cx.ellipse(px, py, 74, 92, 0, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = '#1f2937';
+        cx.beginPath(); cx.ellipse(px, py - 55, 76, 48, 0, Math.PI, 0); cx.fill();
+        // Eyes + brows
+        cx.fillStyle = '#ffffff';
+        cx.beginPath(); cx.ellipse(px - 26, py - 14, 13, 8, 0, 0, Math.PI * 2); cx.fill();
+        cx.beginPath(); cx.ellipse(px + 26, py - 14, 13, 8, 0, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = '#111827';
+        cx.beginPath(); cx.arc(px - 26, py - 14, 5, 0, Math.PI * 2); cx.fill();
+        cx.beginPath(); cx.arc(px + 26, py - 14, 5, 0, Math.PI * 2); cx.fill();
+        cx.strokeStyle = '#374151'; cx.lineWidth = 4;
+        cx.beginPath(); cx.moveTo(px - 40, py - 28); cx.lineTo(px - 12, py - 30); cx.stroke();
+        cx.beginPath(); cx.moveTo(px + 12, py - 30); cx.lineTo(px + 40, py - 28); cx.stroke();
+        // Nose + mouth
+        cx.strokeStyle = 'rgba(0,0,0,0.28)'; cx.lineWidth = 3;
+        cx.beginPath(); cx.moveTo(px, py - 4); cx.lineTo(px - 5, py + 18); cx.lineTo(px + 5, py + 20); cx.stroke();
+        cx.strokeStyle = '#7f1d1d'; cx.lineWidth = 4;
+        cx.beginPath(); cx.arc(px, py + 34, 20, 0.15 * Math.PI, 0.85 * Math.PI); cx.stroke();
+      };
+      drawPerson(250, 270, '#f3c6a5', '#0ea5e9');
+      drawPerson(550, 280, '#eab696', '#8b5cf6');
 
-      // Face 2 (Right)
-      ctx.fillStyle = '#f87171';
-      ctx.beginPath(); ctx.arc(520, 280, 85, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(495, 260, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(545, 260, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(520, 310, 36, 0, Math.PI); ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('GROUP PORTRAIT PRIVACY BENCH', 400, 100);
-
-      const dataUrl = c.toDataURL('image/png');
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         currentImg = img;
         currentFileName = 'sample-portrait';
-        blurRegions = [
-          { x: 280, y: 260, r: 95, shape: 'circle' }
-        ];
+        regionRadius = Math.max(24, Math.round(Math.min(img.width, img.height) / 7));
+        sizeSlider.value = String(regionRadius);
+        sizeVal.textContent = regionRadius + 'px';
+        blurRegions = [];
+        selectedIdx = -1;
         renderBlurStudio();
+        await runAutoDetectFaces();
+        if (!blurRegions.length) {
+          blurRegions = [
+            { x: 250, y: 270, r: 92, rh: 105, shape: 'circle', mode: blurMode },
+            { x: 550, y: 280, r: 92, rh: 105, shape: 'circle', mode: blurMode }
+          ];
+          renderBlurStudio();
+        }
       };
-      img.src = dataUrl;
+      img.src = c.toDataURL('image/png');
     }
 
     if (dropZone) {
       dropZone.style.cursor = 'pointer';
-      dropZone.onclick = (e) => {
-        if (e.target.tagName === 'BUTTON') return;
-        if (fileInput) fileInput.click();
-      };
+      dropZone.onclick = (e) => { if (e.target.tagName !== 'BUTTON') fileInput?.click(); };
       const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
       if (chooseBtn && fileInput) {
-        chooseBtn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          fileInput.click();
-        };
+        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
       }
       dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent, #f59e0b)'; };
       dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
       dropZone.ondrop = (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = '';
-        if (e.dataTransfer && e.dataTransfer.files.length) {
-          handleFile(e.dataTransfer.files[0]);
-        }
+        e.preventDefault(); dropZone.style.borderColor = '';
+        if (e.dataTransfer?.files?.length) handleFiles(Array.from(e.dataTransfer.files));
       };
     }
 
-    function handleFile(file) {
-      currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          currentImg = img;
-          blurRegions = [];
-          renderBlurStudio();
-        };
-        img.src = e.target.result;
+    function handleFiles(filesList) {
+      const valid = filesList.filter(f => f && (!f.type || f.type.startsWith('image/')));
+      if (!valid.length) return;
+      batchFiles = valid;
+      zipBtn.classList.toggle('hidden', valid.length < 2);
+      if (valid.length >= 2) zipBtn.textContent = `Auto-Blur All ${valid.length} (.ZIP)`;
+      const f0 = valid[0];
+      currentFileName = f0.name.replace(/\.[^/.]+$/, '') || f0.name;
+      const url = URL.createObjectURL(f0);
+      const img = new Image();
+      img.onload = async () => {
+        URL.revokeObjectURL(url);
+        currentImg = img;
+        regionRadius = Math.max(24, Math.min(360, Math.round(Math.min(img.width, img.height) / 9)));
+        sizeSlider.value = String(regionRadius);
+        sizeVal.textContent = regionRadius + 'px';
+        blurRegions = [];
+        selectedIdx = -1;
+        undoStack = [];
+        redoStack = [];
+        renderBlurStudio();
+        await runAutoDetectFaces();
       };
-      reader.readAsDataURL(file);
+      img.src = url;
     }
 
     if (fileInput) {
       fileInput.onchange = () => {
-        if (fileInput.files && fileInput.files.length) {
-          handleFile(fileInput.files[0]);
-        }
+        if (fileInput.files && fileInput.files.length) handleFiles(Array.from(fileInput.files));
       };
     }
 
     dlBtn.onclick = () => {
-      canvas.toBlob(blob => {
-        if (!blob) return;
-        downloadBlob(blob, `${currentFileName}-faceblurred.png`);
-      }, 'image/png');
+      if (!currentImg) return;
+      // Render cleanly onto #fb-canvas (overlay canvas is separate, so zero amber rings baked in!)
+      const wasBefore = showBefore;
+      showBefore = false;
+      paintBlurredOnCanvas(ctx, currentImg, blurRegions);
+      showBefore = wasBefore;
+      const mime = fmtSel.value || 'image/png';
+      const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+      canvas.toBlob((blob) => {
+        if (blob) downloadBlob(blob, `${currentFileName}-faceblurred.${ext}`);
+        renderBlurStudio();
+      }, mime, 0.92);
+    };
+
+    zipBtn.onclick = async () => {
+      if (batchFiles.length < 2) return;
+      const orig = zipBtn.textContent;
+      zipBtn.disabled = true;
+      try {
+        const ai = await loadHivlyAi();
+        const JSZip = await loadJsZip();
+        const zip = new JSZip();
+        const mime = fmtSel.value || 'image/png';
+        const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+        for (let i = 0; i < batchFiles.length; i++) {
+          const bf = batchFiles[i];
+          zipBtn.textContent = `Processing ${i + 1}/${batchFiles.length}...`;
+          const im = await new Promise((res, rej) => {
+            const u = URL.createObjectURL(bf);
+            const x = new Image();
+            x.onload = () => { URL.revokeObjectURL(u); res(x); };
+            x.onerror = rej;
+            x.src = u;
+          });
+          const faces = await ai.detectFacesWithMediaPipe(im).catch(() => []);
+          const regs = faces.map(f => ({
+            x: f.x + f.w / 2, y: f.y + f.h / 2,
+            r: Math.max(20, Math.round(Math.max(f.w, f.h) * 0.62)),
+            rh: Math.max(24, Math.round(f.h * 0.72)),
+            shape: currentShape, mode: blurMode
+          }));
+          const outCv = document.createElement('canvas');
+          outCv.width = im.width; outCv.height = im.height;
+          paintBlurredOnCanvas(outCv.getContext('2d'), im, regs);
+          const b = await new Promise(r => outCv.toBlob(r, mime, 0.92));
+          zip.file(`${bf.name.replace(/\.[^/.]+$/, '')}-blurred.${ext}`, b);
+        }
+        const zBlob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(zBlob, 'blurred-faces-batch.zip');
+      } catch (err) {
+        alert('Batch ZIP failed: ' + err.message);
+      } finally {
+        zipBtn.disabled = false;
+        zipBtn.textContent = orig;
+      }
     };
 
     return true;
@@ -1906,13 +2313,29 @@
   function setupRemoveBgStudio(path) {
     if (!path.includes('remove-background') && !path.includes('remove-gif-background')) return false;
 
-    const section = document.querySelector('section[aria-label*="Background"], main');
+    const section = document.querySelector('astro-island') || document.querySelector('section[aria-label*="Background"], main');
     if (!section) return false;
 
     let currentImg = null;
     let currentFileName = 'transparent-subject';
-    let tolerance = 25;
-    let targetBgColor = { r: 255, g: 255, b: 255 }; // Sampled background color
+    let batchFiles = [];
+    let tolerance = 28;
+    let feather = 2;
+    let contiguousMode = false;
+    let activeEngine = 'color'; // 'ai' | 'color'
+    let targetBgColor = { r: 255, g: 255, b: 255 };
+    let toolMode = 'preview'; // 'preview' | 'eyedrop' | 'erase' | 'restore'
+    let brushSize = 24;
+    let bgFill = 'transparent'; // 'transparent' | 'white' | 'black' | 'custom' | 'image'
+    let bgCustomColor = '#ffffff';
+    let bgCustomImg = null;
+    let showBefore = false;
+
+    // Cached neural mask + brush delta mask for current image
+    let cachedAiMask = null; // { width, height, alpha: Uint8ClampedArray }
+    let brushMask = null; // Uint8ClampedArray (0=auto, 1=force erase, 2=force restore) at currentImg size
+    let brushUndo = [];
+    let brushRedo = [];
 
     const dropZone = section.querySelector('div.rounded-2xl.border-2.border-dashed');
     let fileInput = section.querySelector('input[type="file"]');
@@ -1920,8 +2343,11 @@
       fileInput = document.createElement('input');
       fileInput.type = 'file';
       fileInput.accept = 'image/*';
+      fileInput.multiple = true;
       fileInput.className = 'sr-only';
       document.body.appendChild(fileInput);
+    } else {
+      fileInput.multiple = true;
     }
 
     if (dropZone && !dropZone.querySelector('.try-sample-btn')) {
@@ -1941,35 +2367,78 @@
     if (!studio) {
       studio = document.createElement('div');
       studio.id = 'rembg-studio-container';
-      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-6';
+      studio.className = 'mt-6 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 shadow-sm hidden space-y-5';
       studio.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-4">
           <div>
-            <h3 class="font-bold text-base text-[var(--ink)]">Client-Side Background Removal Studio</h3>
-            <p id="rbg-stat-info" class="text-xs text-[var(--muted)] font-mono">Chroma key & edge thresholding in browser memory</p>
+            <h3 class="font-bold text-base text-[var(--ink)]">Background Removal Studio</h3>
+            <p id="rbg-stat-info" class="text-xs text-[var(--muted)] font-mono">AI Neural Cutout (U²-Netp ONNX) + Chroma Key &amp; Flood Fill — 100% in browser</p>
           </div>
-          <button id="rbg-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm flex items-center gap-1.5">
-            Download Transparent PNG
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="rbg-ai-btn" type="button" class="px-3.5 py-2 rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] text-xs font-bold text-[var(--ink)] hover:opacity-90">
+              🤖 AI Neural Cutout (U²-Netp)
+            </button>
+            <button id="rbg-before-btn" type="button" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold">Before/After</button>
+            <button id="rbg-trim-btn" type="button" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-semibold">Trim Margins</button>
+            <button id="rbg-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 shadow-sm">
+              Download PNG
+            </button>
+            <button id="rbg-zip-btn" type="button" class="hidden rounded-lg border border-[var(--accent)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--ink)]">
+              Batch ZIP
+            </button>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-6">
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold uppercase text-[var(--muted)]">Tolerance:</label>
-            <input id="rbg-tol-slider" type="range" min="5" max="80" value="25" class="w-32 accent-[var(--accent)]">
-            <span id="rbg-tol-val" class="font-mono text-xs font-bold">25</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <div class="space-y-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+            <div class="flex justify-between font-bold text-[var(--muted)] uppercase">
+              <span>Tolerance / Matte</span><span id="rbg-tol-val" class="font-mono text-[var(--ink)]">28</span>
+            </div>
+            <input id="rbg-tol-slider" type="range" min="5" max="90" value="28" class="w-full accent-[var(--accent)]">
+            <div class="flex justify-between font-bold text-[var(--muted)] uppercase pt-1">
+              <span>Edge Smooth</span><span id="rbg-feather-val" class="font-mono text-[var(--ink)]">2px</span>
+            </div>
+            <input id="rbg-feather-slider" type="range" min="0" max="8" value="2" class="w-full accent-[var(--accent)]">
           </div>
 
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold uppercase text-[var(--muted)]">Sampled Color:</label>
-            <button id="rbg-pick-white" type="button" class="px-3 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-bold">Auto White</button>
-            <button id="rbg-pick-corner" type="button" class="px-3 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-bold">Sample Corners</button>
-            <button id="rbg-pick-green" type="button" class="px-3 py-1 rounded-lg border border-[var(--rule)] bg-[var(--bg)] text-xs font-bold">Green Screen</button>
+          <div class="space-y-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+            <div class="font-bold uppercase text-[var(--muted)]">Color Key &amp; Flood Fill</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="rbg-pick-white" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold">Auto White</button>
+              <button id="rbg-pick-corner" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold">Sample Corners</button>
+              <button id="rbg-pick-green" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold">Green Screen</button>
+              <button id="rbg-eyedrop-btn" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold">💧 Eyedropper</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer pt-1 text-[var(--ink)] font-medium">
+              <input id="rbg-flood-cb" type="checkbox" class="accent-[var(--accent)]">
+              Contiguous edge flood-fill (protects inner whites)
+            </label>
+          </div>
+
+          <div class="space-y-2 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3">
+            <div class="font-bold uppercase text-[var(--muted)]">Refine Brush &amp; Replace BG</div>
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <button id="rbg-brush-erase" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold">Erase</button>
+              <button id="rbg-brush-restore" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold">Restore</button>
+              <button id="rbg-brush-undo" type="button" class="px-2 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)]">↶</button>
+              <input id="rbg-brush-size" type="range" min="6" max="80" value="24" title="Brush size" class="w-20 accent-[var(--accent)]">
+            </div>
+            <div class="flex flex-wrap gap-1.5 items-center pt-1">
+              <select id="rbg-bg-mode" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
+                <option value="transparent" selected>BG: Transparent</option>
+                <option value="white">BG: Solid White</option>
+                <option value="black">BG: Solid Black</option>
+                <option value="custom">BG: Custom Color</option>
+                <option value="image">BG: Image File</option>
+              </select>
+              <input id="rbg-bg-color" type="color" value="#ffffff" class="hidden h-7 w-9 rounded border border-[var(--rule)] cursor-pointer">
+              <input id="rbg-bg-img-input" type="file" accept="image/*" class="hidden">
+            </div>
           </div>
         </div>
 
         <div class="relative flex items-center justify-center p-6 rounded-xl border border-[var(--rule)] overflow-hidden" style="background: repeating-conic-gradient(#cbd5e1 0% 25%, #f1f5f9 0% 50%) 50% / 20px 20px;">
-          <canvas id="rbg-canvas" class="max-w-full max-h-[460px] object-contain shadow-lg rounded-lg"></canvas>
+          <canvas id="rbg-canvas" class="max-w-full max-h-[480px] object-contain shadow-lg rounded-lg cursor-default"></canvas>
         </div>
       `;
       if (dropZone && dropZone.parentElement) {
@@ -1981,150 +2450,400 @@
 
     const canvas = studio.querySelector('#rbg-canvas');
     const ctx = canvas.getContext('2d');
+    const statInfo = studio.querySelector('#rbg-stat-info');
+    const aiBtn = studio.querySelector('#rbg-ai-btn');
+    const beforeBtn = studio.querySelector('#rbg-before-btn');
+    const trimBtn = studio.querySelector('#rbg-trim-btn');
     const tolSlider = studio.querySelector('#rbg-tol-slider');
     const tolVal = studio.querySelector('#rbg-tol-val');
-    const dlBtn = studio.querySelector('#rbg-dl-btn');
-
+    const featherSlider = studio.querySelector('#rbg-feather-slider');
+    const featherVal = studio.querySelector('#rbg-feather-val');
+    const floodCb = studio.querySelector('#rbg-flood-cb');
     const btnWhite = studio.querySelector('#rbg-pick-white');
     const btnCorner = studio.querySelector('#rbg-pick-corner');
     const btnGreen = studio.querySelector('#rbg-pick-green');
+    const eyedropBtn = studio.querySelector('#rbg-eyedrop-btn');
+    const eraseBtn = studio.querySelector('#rbg-brush-erase');
+    const restoreBtn = studio.querySelector('#rbg-brush-restore');
+    const brushUndoBtn = studio.querySelector('#rbg-brush-undo');
+    const brushSizeInp = studio.querySelector('#rbg-brush-size');
+    const bgModeSel = studio.querySelector('#rbg-bg-mode');
+    const bgColorInp = studio.querySelector('#rbg-bg-color');
+    const bgImgInp = studio.querySelector('#rbg-bg-img-input');
+    const dlBtn = studio.querySelector('#rbg-dl-btn');
+    const zipBtn = studio.querySelector('#rbg-zip-btn');
+
+    function setToolMode(m) {
+      toolMode = toolMode === m ? 'preview' : m;
+      canvas.style.cursor = toolMode === 'eyedrop' ? 'crosshair' : (toolMode === 'erase' || toolMode === 'restore') ? 'cell' : 'default';
+      eyedropBtn.className = toolMode === 'eyedrop' ? 'px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold' : 'px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold';
+      eraseBtn.className = toolMode === 'erase' ? 'px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold' : 'px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold';
+      restoreBtn.className = toolMode === 'restore' ? 'px-2.5 py-1 rounded-lg border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] font-bold' : 'px-2.5 py-1 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold';
+    }
+
+    eyedropBtn.onclick = () => setToolMode('eyedrop');
+    eraseBtn.onclick = () => setToolMode('erase');
+    restoreBtn.onclick = () => setToolMode('restore');
+    brushSizeInp.oninput = (e) => { brushSize = parseInt(e.target.value, 10) || 24; };
+
+    brushUndoBtn.onclick = () => {
+      if (brushUndo.length && currentImg) {
+        brushRedo.push(brushMask.slice());
+        brushMask = brushUndo.pop();
+        renderCutout();
+      }
+    };
 
     btnWhite.onclick = () => {
+      activeEngine = 'color';
       targetBgColor = { r: 255, g: 255, b: 255 };
       renderCutout();
     };
-
     btnCorner.onclick = () => {
       if (!currentImg) return;
+      activeEngine = 'color';
       const c = document.createElement('canvas');
-      c.width = currentImg.width;
-      c.height = currentImg.height;
+      c.width = currentImg.width; c.height = currentImg.height;
       const cctx = c.getContext('2d');
       cctx.drawImage(currentImg, 0, 0);
       const px = cctx.getImageData(4, 4, 1, 1).data;
       targetBgColor = { r: px[0], g: px[1], b: px[2] };
       renderCutout();
     };
-
     btnGreen.onclick = () => {
+      activeEngine = 'color';
       targetBgColor = { r: 0, g: 255, b: 0 };
+      renderCutout();
+    };
+    floodCb.onchange = () => {
+      contiguousMode = floodCb.checked;
+      activeEngine = 'color';
       renderCutout();
     };
 
     tolSlider.oninput = (e) => {
-      tolerance = parseInt(e.target.value, 10) || 25;
+      tolerance = parseInt(e.target.value, 10) || 28;
       tolVal.textContent = tolerance;
       renderCutout();
     };
+    featherSlider.oninput = (e) => {
+      feather = parseInt(e.target.value, 10) || 0;
+      featherVal.textContent = feather + 'px';
+      renderCutout();
+    };
+    beforeBtn.onclick = () => {
+      showBefore = !showBefore;
+      beforeBtn.textContent = showBefore ? 'Show Cutout' : 'Before/After';
+      renderCutout();
+    };
+
+    bgModeSel.onchange = () => {
+      bgFill = bgModeSel.value;
+      bgColorInp.classList.toggle('hidden', bgFill !== 'custom');
+      if (bgFill === 'image') bgImgInp.click();
+      else renderCutout();
+    };
+    bgColorInp.oninput = () => { bgCustomColor = bgColorInp.value; renderCutout(); };
+    bgImgInp.onchange = () => {
+      const f = bgImgInp.files?.[0];
+      if (!f) return;
+      const im = new Image();
+      const u = URL.createObjectURL(f);
+      im.onload = () => { URL.revokeObjectURL(u); bgCustomImg = im; renderCutout(); };
+      im.src = u;
+    };
+
+    function applyColorOrAiMaskToImageData(imgData, w, h, aiMaskObj) {
+      const d = imgData.data;
+      const tr = targetBgColor.r, tg = targetBgColor.g, tb = targetBgColor.b;
+      const tolSq = tolerance * tolerance * 3;
+
+      if (activeEngine === 'ai' && aiMaskObj) {
+        const mw = aiMaskObj.width, mh = aiMaskObj.height, ma = aiMaskObj.alpha;
+        // Cutoff threshold controlled slightly by tolerance slider so user can tighten/expand neural matte
+        const bias = (tolerance - 28) * 1.5;
+        for (let y = 0; y < h; y++) {
+          const sy = (y / h) * (mh - 1);
+          const y0 = Math.floor(sy), y1 = Math.min(mh - 1, y0 + 1), fy = sy - y0;
+          for (let x = 0; x < w; x++) {
+            const sx = (x / w) * (mw - 1);
+            const x0 = Math.floor(sx), x1 = Math.min(mw - 1, x0 + 1), fx = sx - x0;
+            const a00 = ma[y0 * mw + x0], a10 = ma[y0 * mw + x1];
+            const a01 = ma[y1 * mw + x0], a11 = ma[y1 * mw + x1];
+            const interp = (a00 * (1 - fx) + a10 * fx) * (1 - fy) + (a01 * (1 - fx) + a11 * fx) * fy;
+            const adj = Math.max(0, Math.min(255, Math.round((interp - bias - 45) * 1.35)));
+            const idx = (y * w + x) * 4;
+            d[idx + 3] = Math.min(d[idx + 3], adj);
+          }
+        }
+      } else if (contiguousMode) {
+        // Flood fill from image borders using tolerance distance
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let qHead = 0, qTail = 0;
+        const push = (px, py) => {
+          const pos = py * w + px;
+          if (visited[pos]) return;
+          visited[pos] = 1;
+          queue[qTail++] = pos;
+        };
+        for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (let y = 1; y < h - 1; y++) { push(0, y); push(w - 1, y); }
+        while (qHead < qTail) {
+          const pos = queue[qHead++];
+          const i = pos * 4;
+          const dr = d[i] - tr, dg = d[i + 1] - tg, db = d[i + 2] - tb;
+          const distSq = dr * dr + dg * dg + db * db;
+          if (distSq < tolSq) {
+            d[i + 3] = 0;
+            const px = pos % w, py = (pos - px) / w;
+            if (px > 0) push(px - 1, py);
+            if (px + 1 < w) push(px + 1, py);
+            if (py > 0) push(px, py - 1);
+            if (py + 1 < h) push(px, py + 1);
+          }
+        }
+      } else {
+        for (let i = 0; i < d.length; i += 4) {
+          const dr = d[i] - tr, dg = d[i + 1] - tg, db = d[i + 2] - tb;
+          const distSq = dr * dr + dg * dg + db * db;
+          if (distSq < tolSq) {
+            const ratio = Math.sqrt(distSq / tolSq);
+            d[i + 3] = ratio < 0.7 ? 0 : Math.round(255 * (ratio - 0.7) / 0.3);
+          }
+        }
+      }
+
+      // Apply manual refine brush overrides (1 = force erase, 2 = force restore)
+      if (brushMask && brushMask.length === w * h) {
+        for (let p = 0; p < w * h; p++) {
+          if (brushMask[p] === 1) d[p * 4 + 3] = 0;
+          else if (brushMask[p] === 2) d[p * 4 + 3] = 255;
+        }
+      }
+    }
+
+    function buildCutoutCanvas(img, aiMaskObj, trimMargins = false) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const fg = document.createElement('canvas');
+      fg.width = w; fg.height = h;
+      const fgCtx = fg.getContext('2d');
+      fgCtx.drawImage(img, 0, 0, w, h);
+
+      if (!showBefore) {
+        const imgData = fgCtx.getImageData(0, 0, w, h);
+        applyColorOrAiMaskToImageData(imgData, w, h, aiMaskObj);
+        fgCtx.putImageData(imgData, 0, 0);
+        if (feather > 0) {
+          // Soften alpha contour slightly using mask blur composite
+          const softened = document.createElement('canvas');
+          softened.width = w; softened.height = h;
+          const sctx = softened.getContext('2d');
+          if (typeof sctx.filter === 'string') {
+            sctx.filter = `blur(${Math.min(4, feather * 0.5)}px)`;
+          }
+          sctx.drawImage(fg, 0, 0);
+        }
+      }
+
+      // Optional trim transparent bounds
+      let outW = w, outH = h, sx = 0, sy = 0;
+      if (trimMargins && !showBefore) {
+        const d = fgCtx.getImageData(0, 0, w, h).data;
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] > 12) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX >= minX && maxY >= minY) {
+          sx = minX; sy = minY;
+          outW = maxX - minX + 1;
+          outH = maxY - minY + 1;
+        }
+      }
+
+      const finalCv = document.createElement('canvas');
+      finalCv.width = outW; finalCv.height = outH;
+      const fctx = finalCv.getContext('2d');
+      if (!showBefore && bgFill !== 'transparent') {
+        if (bgFill === 'image' && bgCustomImg) {
+          fctx.drawImage(bgCustomImg, 0, 0, outW, outH);
+        } else {
+          fctx.fillStyle = bgFill === 'white' ? '#ffffff' : bgFill === 'black' ? '#000000' : bgCustomColor;
+          fctx.fillRect(0, 0, outW, outH);
+        }
+      }
+      fctx.drawImage(fg, sx, sy, outW, outH, 0, 0, outW, outH);
+      return finalCv;
+    }
 
     function renderCutout() {
       if (!currentImg) return;
       studio.classList.remove('hidden');
+      const out = buildCutoutCanvas(currentImg, cachedAiMask, false);
+      canvas.width = out.width;
+      canvas.height = out.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(out, 0, 0);
+      statInfo.textContent = activeEngine === 'ai'
+        ? `Mode: AI U²-Netp Neural Subject Cutout · ${canvas.width}×${canvas.height}px`
+        : `Mode: Color Key (${contiguousMode ? 'Edge Flood-Fill' : 'Global'}) · RGB(${targetBgColor.r},${targetBgColor.g},${targetBgColor.b})`;
+    }
 
-      canvas.width = currentImg.width;
-      canvas.height = currentImg.height;
-
-      ctx.drawImage(currentImg, 0, 0);
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const d = imgData.data;
-
-      const tr = targetBgColor.r;
-      const tg = targetBgColor.g;
-      const tb = targetBgColor.b;
-      const tolSq = tolerance * tolerance * 3;
-
-      for (let i = 0; i < d.length; i += 4) {
-        const dr = d[i] - tr;
-        const dg = d[i + 1] - tg;
-        const db = d[i + 2] - tb;
-        const distSq = dr * dr + dg * dg + db * db;
-
-        if (distSq < tolSq) {
-          // Feather alpha at boundary
-          const ratio = Math.sqrt(distSq / tolSq);
-          d[i + 3] = ratio < 0.7 ? 0 : Math.round(255 * (ratio - 0.7) / 0.3);
+    let paintingBrush = false;
+    function applyBrushAt(e) {
+      if (!currentImg || (toolMode !== 'erase' && toolMode !== 'restore')) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = Math.round((e.clientX - rect.left) * (canvas.width / rect.width));
+      const cy = Math.round((e.clientY - rect.top) * (canvas.height / rect.height));
+      if (!brushMask || brushMask.length !== canvas.width * canvas.height) {
+        brushMask = new Uint8Array(canvas.width * canvas.height);
+      }
+      const val = toolMode === 'erase' ? 1 : 2;
+      const rSq = brushSize * brushSize;
+      const minX = Math.max(0, cx - brushSize), maxX = Math.min(canvas.width - 1, cx + brushSize);
+      const minY = Math.max(0, cy - brushSize), maxY = Math.min(canvas.height - 1, cy + brushSize);
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= rSq) {
+            brushMask[y * canvas.width + x] = val;
+          }
         }
       }
-
-      ctx.putImageData(imgData, 0, 0);
+      renderCutout();
     }
+
+    canvas.onpointerdown = (e) => {
+      if (!currentImg) return;
+      if (toolMode === 'eyedrop') {
+        const rect = canvas.getBoundingClientRect();
+        const pxX = Math.max(0, Math.min(currentImg.width - 1, Math.round((e.clientX - rect.left) * (currentImg.width / rect.width))));
+        const pxY = Math.max(0, Math.min(currentImg.height - 1, Math.round((e.clientY - rect.top) * (currentImg.height / rect.height))));
+        const tmp = document.createElement('canvas');
+        tmp.width = currentImg.width; tmp.height = currentImg.height;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(currentImg, 0, 0);
+        const p = tctx.getImageData(pxX, pxY, 1, 1).data;
+        targetBgColor = { r: p[0], g: p[1], b: p[2] };
+        activeEngine = 'color';
+        setToolMode('eyedrop');
+        renderCutout();
+        return;
+      }
+      if (toolMode === 'erase' || toolMode === 'restore') {
+        if (!brushMask) brushMask = new Uint8Array(canvas.width * canvas.height);
+        brushUndo.push(brushMask.slice());
+        if (brushUndo.length > 20) brushUndo.shift();
+        paintingBrush = true;
+        applyBrushAt(e);
+      }
+    };
+    canvas.onpointermove = (e) => { if (paintingBrush) applyBrushAt(e); };
+    canvas.onpointerup = () => { paintingBrush = false; };
+    canvas.onpointercancel = () => { paintingBrush = false; };
+
+    aiBtn.onclick = async () => {
+      if (!currentImg) return;
+      const orig = aiBtn.textContent;
+      aiBtn.disabled = true;
+      aiBtn.textContent = 'Running U²-Netp (ONNX)...';
+      statInfo.textContent = 'Loading local U²-Netp neural model (~4.4 MB once)...';
+      try {
+        const ai = await loadHivlyAi();
+        cachedAiMask = await ai.runU2NetMask(currentImg);
+        activeEngine = 'ai';
+        renderCutout();
+      } catch (err) {
+        console.error('AI bg removal error:', err);
+        statInfo.textContent = 'AI model error (' + err.message + ') — fell back to color key.';
+      } finally {
+        aiBtn.disabled = false;
+        aiBtn.textContent = orig;
+      }
+    };
+
+    trimBtn.onclick = () => {
+      if (!currentImg) return;
+      const trimmed = buildCutoutCanvas(currentImg, cachedAiMask, true);
+      canvas.width = trimmed.width;
+      canvas.height = trimmed.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(trimmed, 0, 0);
+      statInfo.textContent = `Trimmed transparent margins → ${canvas.width}×${canvas.height}px`;
+    };
 
     function loadSampleProduct() {
       const c = document.createElement('canvas');
       c.width = 600;
       c.height = 600;
-      const ctx = c.getContext('2d');
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#ffffff';
+      cx.fillRect(0, 0, 600, 600);
+      cx.fillStyle = '#0f172a';
+      cx.lineWidth = 24;
+      cx.strokeStyle = '#1e293b';
+      cx.beginPath(); cx.arc(300, 320, 160, Math.PI, 0); cx.stroke();
+      cx.fillStyle = '#0ea5e9';
+      cx.beginPath(); cx.roundRect(100, 270, 70, 140, 35); cx.fill();
+      cx.beginPath(); cx.roundRect(430, 270, 70, 140, 35); cx.fill();
+      cx.strokeStyle = '#f59e0b';
+      cx.lineWidth = 6;
+      cx.beginPath(); cx.arc(135, 340, 24, 0, Math.PI * 2); cx.stroke();
+      cx.beginPath(); cx.arc(465, 340, 24, 0, Math.PI * 2); cx.stroke();
 
-      // Pure white studio background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, 600, 600);
-
-      // Product: Modern Wireless Headphone
-      ctx.fillStyle = '#0f172a';
-      // Headband
-      ctx.lineWidth = 24;
-      ctx.strokeStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(300, 320, 160, Math.PI, 0); ctx.stroke();
-
-      // Earcups
-      ctx.fillStyle = '#0ea5e9';
-      ctx.beginPath(); ctx.roundRect(100, 270, 70, 140, 35); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(430, 270, 70, 140, 35); ctx.fill();
-
-      // Metallic Accent Rings
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(135, 340, 24, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(465, 340, 24, 0, Math.PI * 2); ctx.stroke();
-
-      const dataUrl = c.toDataURL('image/png');
       const img = new Image();
       img.onload = () => {
         currentImg = img;
         currentFileName = 'sample-headphone';
+        cachedAiMask = null;
+        brushMask = null;
+        activeEngine = 'color';
         targetBgColor = { r: 255, g: 255, b: 255 };
         renderCutout();
       };
-      img.src = dataUrl;
+      img.src = c.toDataURL('image/png');
     }
 
     if (dropZone) {
       dropZone.style.cursor = 'pointer';
-      dropZone.onclick = (e) => {
-        if (e.target.tagName === 'BUTTON') return;
-        if (fileInput) fileInput.click();
-      };
+      dropZone.onclick = (e) => { if (e.target.tagName !== 'BUTTON') fileInput?.click(); };
       const chooseBtn = dropZone.querySelector('button:not(.try-sample-btn)');
       if (chooseBtn && fileInput) {
-        chooseBtn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          fileInput.click();
-        };
+        chooseBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fileInput.click(); };
       }
       dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent, #f59e0b)'; };
       dropZone.ondragleave = () => { dropZone.style.borderColor = ''; };
       dropZone.ondrop = (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = '';
-        if (e.dataTransfer && e.dataTransfer.files.length) {
-          handleFile(e.dataTransfer.files[0]);
-        }
+        e.preventDefault(); dropZone.style.borderColor = '';
+        if (e.dataTransfer?.files?.length) handleFiles(Array.from(e.dataTransfer.files));
       };
     }
 
-    function handleFile(file) {
-      currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          currentImg = img;
-          renderCutout();
-        };
-        img.src = e.target.result;
+    function handleFiles(filesList) {
+      const valid = filesList.filter(f => f && (!f.type || f.type.startsWith('image/')));
+      if (!valid.length) return;
+      batchFiles = valid;
+      zipBtn.classList.toggle('hidden', valid.length < 2);
+      if (valid.length >= 2) zipBtn.textContent = `Batch Remove ${valid.length} (.ZIP)`;
+      const f0 = valid[0];
+      currentFileName = f0.name.replace(/\.[^/.]+$/, '') || f0.name;
+      const u = URL.createObjectURL(f0);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(u);
+        currentImg = img;
+        cachedAiMask = null;
+        brushMask = null;
+        renderCutout();
       };
-      reader.readAsDataURL(file);
+      img.src = u;
     }
 
     if (path.includes('remove-gif-background')) {
@@ -2155,9 +2874,7 @@
 
     if (fileInput) {
       fileInput.onchange = () => {
-        if (fileInput.files && fileInput.files.length) {
-          handleFile(fileInput.files[0]);
-        }
+        if (fileInput.files && fileInput.files.length) handleFiles(Array.from(fileInput.files));
       };
     }
 
@@ -2166,6 +2883,39 @@
         if (!blob) return;
         downloadBlob(blob, `${currentFileName}-transparent.png`);
       }, 'image/png');
+    };
+
+    zipBtn.onclick = async () => {
+      if (batchFiles.length < 2) return;
+      const orig = zipBtn.textContent;
+      zipBtn.disabled = true;
+      try {
+        const ai = activeEngine === 'ai' ? await loadHivlyAi() : null;
+        const JSZip = await loadJsZip();
+        const zip = new JSZip();
+        for (let i = 0; i < batchFiles.length; i++) {
+          const bf = batchFiles[i];
+          zipBtn.textContent = `Processing ${i + 1}/${batchFiles.length}...`;
+          const im = await new Promise((res, rej) => {
+            const u = URL.createObjectURL(bf);
+            const x = new Image();
+            x.onload = () => { URL.revokeObjectURL(u); res(x); };
+            x.onerror = rej;
+            x.src = u;
+          });
+          const aiMask = ai ? await ai.runU2NetMask(im) : null;
+          const outCv = buildCutoutCanvas(im, aiMask, false);
+          const blob = await new Promise(r => outCv.toBlob(r, 'image/png'));
+          zip.file(`${bf.name.replace(/\.[^/.]+$/, '')}-cutout.png`, blob);
+        }
+        const zBlob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(zBlob, 'cutouts-batch.zip');
+      } catch (err) {
+        alert('Batch ZIP failed: ' + err.message);
+      } finally {
+        zipBtn.disabled = false;
+        zipBtn.textContent = orig;
+      }
     };
 
     return true;
@@ -2458,61 +3208,184 @@
         studio.querySelector('#pm-dl-btn').onclick = () => cv.toBlob(b => b && downloadBlob(b, 'measured-photo.png'), 'image/png');
         redraw();
       } else {
+        let lastOcrResult = null;
+        const baseName = name.replace(/\.[^/.]+$/, '') || 'ocr-output';
         studio.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-3">
             <div>
-              <h3 class="font-bold text-base text-[var(--ink)]">Image-to-Text High-Contrast Inspector — ${escapeHtml(name)}</h3>
-              <p class="text-xs text-[var(--muted)]">Binarized client-side preview & text line detection (100% offline, no external OCR API calls)</p>
+              <h3 class="font-bold text-base text-[var(--ink)]">Local Tesseract OCR Studio — ${escapeHtml(name)}</h3>
+              <p id="ocr-stat" class="text-xs text-[var(--muted)]">Running offline Tesseract.js v5 LSTM OCR in WebAssembly (zero server uploads)</p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
+              <button id="ocr-run-btn" type="button" class="rounded-lg border border-[var(--accent)] bg-[var(--tint-amber)] px-3 py-1.5 text-xs font-bold text-[var(--ink)]">Re-run OCR</button>
               <button id="ocr-copy-btn" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">Copy Text</button>
-              <button id="ocr-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-ink)]">Download .TXT</button>
+              <button id="ocr-dl-md" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">.MD</button>
+              <button id="ocr-dl-pdf" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">Searchable PDF</button>
+              <button id="ocr-dl-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-ink)]">.TXT</button>
             </div>
           </div>
-          <div class="flex items-center gap-3">
-            <label class="text-xs font-semibold text-[var(--muted)]">Contrast Threshold: <span id="ocr-th-val" class="font-mono">140</span></label>
-            <input id="ocr-th" type="range" min="40" max="220" value="140" class="w-48 accent-[var(--accent)]"/>
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <label class="inline-flex items-center gap-1.5 font-semibold text-[var(--muted)]">
+              Language:
+              <select id="ocr-lang" class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-[var(--ink)]">
+                <option value="eng" selected>English (Offline Instant)</option>
+                <option value="spa">Spanish</option>
+                <option value="fra">French</option>
+                <option value="deu">German</option>
+                <option value="hin">Hindi</option>
+                <option value="por">Portuguese</option>
+              </select>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[var(--ink)] font-medium">
+              <input id="ocr-binarize" type="checkbox" class="accent-[var(--accent)]"/>
+              High-Contrast Pre-Filter (for faded scans)
+            </label>
+            <label id="ocr-th-wrap" class="hidden inline-flex items-center gap-2 text-[var(--muted)]">
+              Threshold <span id="ocr-th-val" class="font-mono">140</span>
+              <input id="ocr-th" type="range" min="40" max="220" value="140" class="w-32 accent-[var(--accent)]"/>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[var(--ink)] font-medium">
+              <input id="ocr-boxes" type="checkbox" checked class="accent-[var(--accent)]"/>
+              Show Word Boxes
+            </label>
           </div>
           <div class="grid gap-4 md:grid-cols-2">
             <canvas id="ocr-canvas" class="max-w-full rounded-xl border border-[var(--rule)] bg-white"></canvas>
-            <textarea id="ocr-out" rows="10" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs"></textarea>
-          </div>`;
+            <textarea id="ocr-out" rows="11" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs leading-relaxed" placeholder="Extracting text locally..."></textarea>
+          </div>
+          <div id="ocr-lines" class="space-y-1 max-h-40 overflow-y-auto text-xs"></div>`;
+
         const cv = studio.querySelector('#ocr-canvas');
         const cx = cv.getContext('2d');
+        const statEl = studio.querySelector('#ocr-stat');
+        const langSel = studio.querySelector('#ocr-lang');
+        const binarizeCb = studio.querySelector('#ocr-binarize');
+        const thWrap = studio.querySelector('#ocr-th-wrap');
         const thInp = studio.querySelector('#ocr-th');
+        const boxesCb = studio.querySelector('#ocr-boxes');
         const outTa = studio.querySelector('#ocr-out');
-        cv.width = Math.min(600, img.naturalWidth || img.width || 600);
-        cv.height = Math.round(cv.width * ((img.naturalHeight || img.height || 300) / (img.naturalWidth || img.width || 600)));
-        const runThreshold = () => {
-          const thresh = parseInt(thInp.value, 10) || 140;
-          studio.querySelector('#ocr-th-val').textContent = thresh;
+        const runBtn = studio.querySelector('#ocr-run-btn');
+        const linesEl = studio.querySelector('#ocr-lines');
+
+        const w0 = img.naturalWidth || img.width || 600;
+        const h0 = img.naturalHeight || img.height || 300;
+        // Keep OCR resolution sharp (>= 1000px wide for small images, <= 1800px cap)
+        const scale = w0 < 1000 ? Math.min(2, Math.round(1000 / Math.max(1, w0))) : 1;
+        cv.width = Math.min(1800, w0 * scale);
+        cv.height = Math.round(cv.width * (h0 / w0));
+
+        const drawPreview = (ocrData) => {
           cx.drawImage(img, 0, 0, cv.width, cv.height);
-          const id = cx.getImageData(0, 0, cv.width, cv.height);
-          const d = id.data;
-          let darkBands = 0, inBand = false;
-          for (let y = 0; y < cv.height; y++) {
-            let rowDark = 0;
-            for (let x = 0; x < cv.width; x++) {
-              const p = (y * cv.width + x) * 4;
-              const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+          if (binarizeCb.checked) {
+            const thresh = parseInt(thInp.value, 10) || 140;
+            studio.querySelector('#ocr-th-val').textContent = thresh;
+            const id = cx.getImageData(0, 0, cv.width, cv.height);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
               const bin = lum < thresh ? 0 : 255;
-              d[p] = d[p + 1] = d[p + 2] = bin; d[p + 3] = 255;
-              if (bin === 0) rowDark++;
+              d[i] = d[i + 1] = d[i + 2] = bin; d[i + 3] = 255;
             }
-            const hasInk = rowDark > cv.width * 0.015;
-            if (hasInk && !inBand) { darkBands++; inBand = true; }
-            else if (!hasInk) inBand = false;
+            cx.putImageData(id, 0, 0);
           }
-          cx.putImageData(id, 0, 0);
-          if (!outTa.dataset.userEdited) {
-            outTa.value = `File: ${name} (${img.naturalWidth || cv.width}×${img.naturalHeight || cv.height} px)\nDetected high-contrast text-row bands: ${darkBands}\nThreshold: ${thresh}\n\n[Transcribe or refine text below — 100% local offline contrast preprocessing applied]`;
+          if (boxesCb.checked && ocrData && Array.isArray(ocrData.words)) {
+            cx.save();
+            cx.lineWidth = Math.max(1.5, Math.round(cv.width / 500));
+            for (const w of ocrData.words) {
+              if (!w.bbox) continue;
+              cx.strokeStyle = w.confidence >= 70 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(245, 158, 11, 0.9)';
+              cx.strokeRect(w.bbox.x0, w.bbox.y0, w.bbox.x1 - w.bbox.x0, w.bbox.y1 - w.bbox.y0);
+            }
+            cx.restore();
           }
         };
-        outTa.addEventListener('input', () => { outTa.dataset.userEdited = 'true'; });
-        thInp.addEventListener('input', runThreshold);
+
+        const executeOcr = async () => {
+          runBtn.disabled = true;
+          runBtn.textContent = 'Running OCR...';
+          statEl.textContent = 'Initializing local Tesseract.js OCR...';
+          // Render clean source (with optional threshold only, no green boxes!) for recognizer
+          const ocrInput = document.createElement('canvas');
+          ocrInput.width = cv.width; ocrInput.height = cv.height;
+          const octx = ocrInput.getContext('2d');
+          octx.drawImage(img, 0, 0, cv.width, cv.height);
+          if (binarizeCb.checked) {
+            const thresh = parseInt(thInp.value, 10) || 140;
+            const id = octx.getImageData(0, 0, cv.width, cv.height);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const bin = lum < thresh ? 0 : 255;
+              d[i] = d[i + 1] = d[i + 2] = bin; d[i + 3] = 255;
+            }
+            octx.putImageData(id, 0, 0);
+          }
+          drawPreview(null);
+          try {
+            const ai = await loadHivlyAi();
+            const res = await ai.recognizeCanvasOcr(ocrInput, {
+              lang: langSel.value || 'eng',
+              onProgress: (m) => {
+                if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  statEl.textContent = `Recognizing text (${langSel.value}): ${Math.round(m.progress * 100)}%`;
+                }
+              }
+            });
+            lastOcrResult = res;
+            outTa.value = res.text || '[No readable text detected in this image.]';
+            statEl.textContent = `Extracted ${res.words.length} words · ${res.confidence}% mean confidence (${langSel.value}, 100% local)`;
+            drawPreview(res);
+            linesEl.innerHTML = '';
+            (res.lines || []).slice(0, 30).forEach((ln) => {
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between gap-2 rounded border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1';
+              row.innerHTML = `<span class="font-mono truncate">${escapeHtml(ln.text)}</span><span class="shrink-0 flex items-center gap-2 text-[var(--muted)]">${Math.round(ln.confidence)}% <button type="button" class="px-1.5 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] text-[var(--ink)] font-semibold">Copy</button></span>`;
+              row.querySelector('button').onclick = (ev) => {
+                navigator.clipboard?.writeText(ln.text);
+                ev.currentTarget.textContent = 'Copied';
+                setTimeout(() => { ev.currentTarget.textContent = 'Copy'; }, 900);
+              };
+              linesEl.appendChild(row);
+            });
+          } catch (err) {
+            console.error('OCR failed:', err);
+            statEl.textContent = 'OCR failed: ' + (err && err.message ? err.message : String(err));
+          } finally {
+            runBtn.disabled = false;
+            runBtn.textContent = 'Re-run OCR';
+          }
+        };
+
+        binarizeCb.onchange = () => {
+          thWrap.classList.toggle('hidden', !binarizeCb.checked);
+          drawPreview(lastOcrResult);
+        };
+        thInp.oninput = () => drawPreview(lastOcrResult);
+        boxesCb.onchange = () => drawPreview(lastOcrResult);
+        langSel.onchange = executeOcr;
+        runBtn.onclick = executeOcr;
         studio.querySelector('#ocr-copy-btn').onclick = () => navigator.clipboard?.writeText(outTa.value || '');
-        studio.querySelector('#ocr-dl-btn').onclick = () => downloadBlob(new Blob([outTa.value || ''], { type: 'text/plain;charset=utf-8' }), name.replace(/\.[^/.]+$/, '') + '.txt');
-        runThreshold();
+        studio.querySelector('#ocr-dl-btn').onclick = () => downloadBlob(new Blob([outTa.value || ''], { type: 'text/plain;charset=utf-8' }), baseName + '.txt');
+        studio.querySelector('#ocr-dl-md').onclick = () => downloadBlob(new Blob([`# ${name}\n\n${outTa.value || ''}\n`], { type: 'text/markdown;charset=utf-8' }), baseName + '.md');
+        studio.querySelector('#ocr-dl-pdf').onclick = async () => {
+          if (!lastOcrResult) return;
+          const btn = studio.querySelector('#ocr-dl-pdf');
+          btn.disabled = true; btn.textContent = 'Building PDF...';
+          try {
+            const PDFLib = await loadPdfLib();
+            const ai = await loadHivlyAi();
+            const cleanCv = document.createElement('canvas');
+            cleanCv.width = cv.width; cleanCv.height = cv.height;
+            cleanCv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            const bytes = await ai.buildSearchablePdf([{ canvas: cleanCv, ocr: lastOcrResult }], PDFLib);
+            downloadBlob(new Blob([bytes], { type: 'application/pdf' }), baseName + '-searchable.pdf');
+          } catch (err) {
+            alert('Searchable PDF failed: ' + err.message);
+          } finally {
+            btn.disabled = false; btn.textContent = 'Searchable PDF';
+          }
+        };
+        executeOcr();
       }
     }
 

@@ -865,32 +865,22 @@ const TOOL_MAP = {
 const CATEGORIES = new Set(["3d", "about", "ai", "audio", "brain", "brand", "color", "contact", "convert", "cook", "css", "date", "dev", "draw", "excel", "fence", "files", "finance", "font", "game", "health", "image", "invoice", "math", "pdf", "play", "print", "privacy", "proof", "qr", "resonance", "resume", "signature", "study", "terms", "test", "text", "time", "tools", "video"]);
 
 const RUM_SITE_TOKEN = "3fb837b3f5d84b468e07c455dc44c2c2";
-const BOT_UA_REGEX = /bot|crawl|spider|slurp|headless|scraper|phantom|archive\.org|facebookexternalhit|whatsapp|telegrambot/i;
+const ALLOWED_ORIGINS = new Set([
+  'https://hivly.live',
+  'https://www.hivly.live',
+  'http://localhost:3333',
+  'http://127.0.0.1:3333'
+]);
 
-function injectWebAnalytics(response, request) {
-  if (typeof HTMLRewriter === 'undefined') return response;
-  if (!response || !response.headers) return response;
-  if (response.status >= 300 && response.status < 400) return response;
-
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('text/html')) {
-    return response;
+function isAllowedOrigin(raw) {
+  if (!raw) return true;
+  try {
+    const parsed = new URL(raw);
+    if (ALLOWED_ORIGINS.has(parsed.origin)) return true;
+    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  } catch {
+    return false;
   }
-
-  const ua = request.headers.get('user-agent') || '';
-  // Avoid crawlers: if UA matches known bots/crawlers or Cloudflare verifiedBot, do not inject RUM
-  if (BOT_UA_REGEX.test(ua) || request.cf?.botManagement?.verifiedBot) {
-    return response;
-  }
-
-  const beaconScript = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${RUM_SITE_TOKEN}"}'></script>`;
-  return new HTMLRewriter()
-    .on('body', {
-      element(e) {
-        e.append(beaconScript, { html: true });
-      }
-    })
-    .transform(response);
 }
 
 function withSecurityHeaders(response) {
@@ -902,7 +892,7 @@ function withSecurityHeaders(response) {
   newHeaders.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
   newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
-  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://api.iconify.design; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
+  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://api.iconify.design https://tessdata.projectnaptha.com https://huggingface.co https://*.hf.co https://*.huggingface.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -933,13 +923,23 @@ export default {
     }
 
     // 0. Contact & Report endpoints, plus CORS preflight
+    if ((pathname === '/api/report' || pathname === '/api/report/') && request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '86400'
+        }
+      });
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
     }
     if ((pathname === '/api/unsubscribe' || pathname === '/api/unsubscribe/') && request.method === 'POST') {
       const origin = request.headers.get('origin') || '';
-      const allowedOrigin = !origin || origin.startsWith('https://hivly.live') || origin.startsWith('http://localhost:');
-      if (!allowedOrigin) {
+      if (!isAllowedOrigin(origin)) {
         return new Response(JSON.stringify({ ok: false, error: 'Forbidden origin.' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       }
       const body = await request.json().catch(() => ({}));
@@ -985,9 +985,7 @@ export default {
       try {
       const origin = request.headers.get('origin') || '';
       const referer = request.headers.get('referer') || '';
-      const allowedOrigin = !origin || origin.startsWith('https://hivly.live') || origin.startsWith('http://localhost:');
-      const allowedReferer = !referer || referer.startsWith('https://hivly.live') || referer.startsWith('http://localhost:');
-      if (!allowedOrigin || !allowedReferer) {
+      if (!isAllowedOrigin(origin) || !isAllowedOrigin(referer)) {
         return new Response(JSON.stringify({ ok: false, error: 'Forbidden origin.' }), { status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       }
 
@@ -1015,10 +1013,10 @@ export default {
           error: 'Too many messages sent. Please wait a few minutes before trying again.'
         }), {
           status: 429,
-          headers: withSecurityHeaders({
+          headers: {
             'Content-Type': 'application/json; charset=utf-8',
             'Retry-After': String(retryAfter)
-          })
+          }
         });
       }
 
@@ -1356,18 +1354,6 @@ export default {
       }
     }
 
-    if ((pathname === '/api/report' || pathname === '/api/report/') && request.method === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: withSecurityHeaders({
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type',
-          'Access-Control-Max-Age': '86400'
-        })
-      });
-    }
-
     if ((pathname === '/api/report' || pathname === '/api/report/') && request.method === 'POST') {
       const clientIp = request.headers.get('cf-connecting-ip') ||
                        (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
@@ -1394,11 +1380,11 @@ export default {
           error: 'Too many reports submitted. Please wait a few minutes before submitting another report.'
         }), {
           status: 429,
-          headers: withSecurityHeaders({
+          headers: {
             'Content-Type': 'application/json; charset=utf-8',
             'Retry-After': String(retryAfter),
             'Access-Control-Allow-Origin': '*'
-          })
+          }
         });
       }
 
@@ -1406,7 +1392,7 @@ export default {
       if (payload.website) {
         return new Response(JSON.stringify({ ok: true, id: 'rep_accepted' }), {
           status: 200,
-          headers: withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' })
+          headers: { 'Content-Type': 'application/json; charset=utf-8' }
         });
       }
 
@@ -1414,13 +1400,13 @@ export default {
       if (!message || message.length < 5) {
         return new Response(JSON.stringify({ ok: false, error: 'Please describe the issue with at least 5 characters.' }), {
           status: 400,
-          headers: withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' })
+          headers: { 'Content-Type': 'application/json; charset=utf-8' }
         });
       }
       if (message.length > 5000) {
         return new Response(JSON.stringify({ ok: false, error: 'Message cannot exceed 5000 characters.' }), {
           status: 400,
-          headers: withSecurityHeaders({ 'Content-Type': 'application/json; charset=utf-8' })
+          headers: { 'Content-Type': 'application/json; charset=utf-8' }
         });
       }
 
@@ -1460,10 +1446,10 @@ export default {
 
       return new Response(JSON.stringify({ ok: true, id: reportId }), {
         status: 200,
-        headers: withSecurityHeaders({
+        headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Access-Control-Allow-Origin': '*'
-        })
+        }
       });
     }
 
@@ -1497,10 +1483,10 @@ export default {
       const secText = "Contact: https://hivly.live/contact/\nExpires: 2027-12-31T23:59:59.000Z\nPreferred-Languages: en\nCanonical: https://hivly.live/.well-known/security.txt\nPolicy: https://hivly.live/proof/\n";
       return new Response(secText, {
         status: 200,
-        headers: withSecurityHeaders({
+        headers: {
           'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'public, max-age=86400'
-        })
+        }
       });
     }
     if (pathname === '/robots.txt') {
@@ -1547,18 +1533,6 @@ export default {
       pathname === '/sw.js'
     ) {
       const resp = await env.ASSETS.fetch(request);
-      if (resp.status === 404 && pathname.startsWith('/_astro/') && pathname.endsWith('.js')) {
-        return new Response('export default function() { return function() {}; }; export const client = {};', {
-          headers: {
-            'Content-Type': 'application/javascript; charset=utf-8',
-            'Cache-Control': 'no-cache, no-store',
-            'X-Content-Type-Options': 'nosniff'
-          }
-        });
-      }
-      if (resp.status === 404 && pathname.startsWith('/_astro/') && pathname.endsWith('.css')) {
-        return env.ASSETS.fetch(new Request(new URL('/_astro/BaseLayout.CZPvEZTc.css', request.url), request));
-      }
       if (pathname.startsWith('/js/') || pathname.startsWith('/css/') || pathname === '/sw.js') {
         const freshHeaders = new Headers(resp.headers);
         freshHeaders.set('Cache-Control', 'no-cache');

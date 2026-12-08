@@ -11,6 +11,7 @@
     downloadBlob,
     escapeHtml,
     crc32,
+    renderBeforeAfterCompare,
     encodeGifFromCanvases,
     encodeApngFromCanvases,
     encodeAnimatedWebpFromCanvases,
@@ -1453,23 +1454,61 @@
         ctx.drawImage(item.img, 0, 0);
 
         const card = document.createElement('div');
-        card.className = 'flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)]';
+        card.className = 'p-4 rounded-xl border border-[var(--rule)] bg-[var(--bg)] space-y-3';
         card.innerHTML = `
-          <div class="flex items-center gap-3">
-            <img src="${canvas.toDataURL('image/jpeg', 0.4)}" class="w-14 h-14 object-cover rounded-lg border border-[var(--rule)]">
-            <div>
-              <p class="font-bold text-sm text-[var(--ink)]">${escapeHtml(item.name)}</p>
-              <p class="text-xs text-[var(--muted)] font-mono">${(item.originalSize / 1024).toFixed(1)} KB ${item.originalType} ➔ <span class="text-[var(--ink)] font-bold uppercase">${targetFormat}</span></p>
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <img class="conv-thumb w-14 h-14 object-cover rounded-lg border border-[var(--rule)]" alt="Converted preview">
+              <div>
+                <p class="font-bold text-sm text-[var(--ink)]">${escapeHtml(item.name)}</p>
+                <p class="conv-meta text-xs text-[var(--muted)] font-mono">${(item.originalSize / 1024).toFixed(1)} KB ${item.originalType} ➔ <span class="text-[var(--ink)] font-bold uppercase">${targetFormat}</span></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="cmp-item-${i}" type="button" class="px-3 py-2 rounded-lg border border-[var(--rule)] bg-[var(--card)] font-bold text-xs hover:border-[var(--accent)]">Compare</button>
+              <button id="dl-item-${i}" type="button" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs hover:opacity-90 shadow-sm">
+                Download ${targetFormat.toUpperCase()}
+              </button>
             </div>
           </div>
-          <button id="dl-item-${i}" type="button" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs hover:opacity-90 shadow-sm">
-            Download ${targetFormat.toUpperCase()}
-          </button>
+          <div id="conv-cmp-wrap-${i}" class="${i === 0 ? '' : 'hidden'}"></div>
         `;
         list.appendChild(card);
 
         canvas.toBlob(blob => {
           if (!blob) return;
+          const outUrl = URL.createObjectURL(blob);
+          const thumbEl = card.querySelector('.conv-thumb');
+          if (thumbEl) thumbEl.src = outUrl;
+          const origKb = (item.originalSize / 1024).toFixed(1);
+          const outKb = (blob.size / 1024).toFixed(1);
+          const diffPct = item.originalSize > 0 ? (((item.originalSize - blob.size) / item.originalSize) * 100) : 0;
+          const badge = diffPct >= 0 ? `−${diffPct.toFixed(1)}%` : `+${Math.abs(diffPct).toFixed(1)}%`;
+          const metaEl = card.querySelector('.conv-meta');
+          if (metaEl) metaEl.innerHTML = `${origKb} KB → <strong class="text-[var(--ink)]">${outKb} KB</strong> <span class="font-bold uppercase">${targetFormat}</span> <span class="${diffPct >= 0 ? 'text-emerald-500' : 'text-amber-500'} font-bold">(${badge})</span>`;
+
+          const cmpWrap = card.querySelector(`#conv-cmp-wrap-${i}`);
+          const drawCmp = () => {
+            if (typeof renderBeforeAfterCompare === 'function' && cmpWrap) {
+              renderBeforeAfterCompare(cmpWrap, {
+                beforeUrl: item.img.src,
+                afterUrl: outUrl,
+                beforeMeta: `${origKb} KB`,
+                afterMeta: `${outKb} KB (${targetFormat.toUpperCase()})`,
+                savingsText: badge,
+                savingsPositive: diffPct >= 0
+              });
+            }
+          };
+          if (i === 0) drawCmp();
+          const cmpBtn = card.querySelector(`#cmp-item-${i}`);
+          if (cmpBtn && cmpWrap) {
+            cmpBtn.onclick = () => {
+              cmpWrap.classList.toggle('hidden');
+              if (!cmpWrap.classList.contains('hidden') && !cmpWrap.innerHTML) drawCmp();
+            };
+          }
+
           convertedBlobs.push({ name: item.baseName + '.' + targetFormat, blob });
           const cardBtn = card.querySelector(`#dl-item-${i}`);
           if (cardBtn) {
@@ -1667,6 +1706,7 @@
         <div class="flex items-center justify-center p-4 bg-[var(--bg)] rounded-xl border border-[var(--rule)] overflow-hidden">
           <canvas id="res-preview-canvas" class="max-w-full max-h-[380px] object-contain rounded-lg shadow-sm"></canvas>
         </div>
+        <div id="res-compare-wrap"></div>
       `;
       if (dropZone && dropZone.parentElement) {
         dropZone.parentElement.appendChild(resultsWrap);
@@ -1693,6 +1733,21 @@
       ctx.drawImage(currentImg, 0, 0, tw, th);
 
       dimInfo.textContent = `Original: ${origW}×${origH} ➔ Resized: ${tw}×${th} (${Math.round((tw/origW)*100)}% scale)`;
+      const resCmpWrap = resultsWrap.querySelector('#res-compare-wrap');
+      if (resCmpWrap && typeof renderBeforeAfterCompare === 'function') {
+        previewCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const outUrl = URL.createObjectURL(blob);
+          renderBeforeAfterCompare(resCmpWrap, {
+            beforeUrl: currentImg.src,
+            afterUrl: outUrl,
+            beforeMeta: `${origW}×${origH}`,
+            afterMeta: `${tw}×${th} (${(blob.size / 1024).toFixed(1)} KB)`,
+            savingsText: `${Math.round((tw / origW) * 100)}% scale`,
+            savingsPositive: true
+          });
+        }, 'image/png');
+      }
     }
 
     if (btnBySize && btnByPercent) {

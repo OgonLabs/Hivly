@@ -11,8 +11,12 @@ export const metadata: Metadata = {
       follow: false,
     },
   },
-  alternates: {
-    canonical: "https://hivly.live/unsubscribe/",
+  openGraph: {
+    title: "Unsubscribe · Hivly",
+    description: "Manage or unsubscribe from Hivly follow-up notifications.",
+    url: "https://hivly.live/unsubscribe/",
+    siteName: "Hivly",
+    type: "website",
   },
 };
 

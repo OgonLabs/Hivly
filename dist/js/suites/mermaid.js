@@ -33,7 +33,7 @@
     if (!island) return;
 
     island.innerHTML = `
-      <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+      <div id="mermaid-shell" class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm flex flex-col">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Template:</span>
@@ -51,6 +51,12 @@
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="mermaid-toggle-code" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
+              Minimize Code
+            </button>
+            <button id="mermaid-fullscreen" type="button" title="Maximize / Minimize workspace (Esc)" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)]">
+              ⛶ Maximize
+            </button>
             <button id="mermaid-copy-code" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">
               Copy Code
             </button>
@@ -81,8 +87,8 @@
           <button type="button" class="mm-tool-btn px-2 py-1 rounded border border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)] font-mono text-[11px]" data-insert="LR">Left-Right</button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)] min-h-[560px]">
-          <div class="flex flex-col bg-[var(--bg)]">
+        <div id="mermaid-split-grid" class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)] min-h-[560px] flex-1">
+          <div id="mermaid-code-pane" class="flex flex-col bg-[var(--bg)]">
             <div class="flex items-center justify-between border-b border-[var(--rule)] px-4 py-2 bg-[var(--card)] text-xs text-[var(--muted)] font-mono">
               <span>MERMAID SYNTAX</span>
               <button id="mermaid-clear" class="hover:text-red-500 text-xs">Clear</button>
@@ -90,17 +96,18 @@
             <textarea id="mermaid-code-input" class="flex-1 w-full min-h-[460px] p-4 font-mono text-sm leading-relaxed bg-transparent outline-none resize-none text-[var(--ink)]" spellcheck="false" placeholder="Write Mermaid diagram syntax here..."></textarea>
           </div>
 
-          <div class="flex flex-col bg-[var(--card)]">
+          <div id="mermaid-preview-pane" class="flex flex-col bg-[var(--card)]">
             <div class="flex items-center justify-between border-b border-[var(--rule)] px-4 py-2 bg-[var(--bg)] text-xs text-[var(--muted)] font-mono">
               <span>LIVE DIAGRAM PREVIEW</span>
-              <div class="flex items-center gap-2">
-                <button id="mermaid-zoom-out" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:bg-black/5 text-xs font-bold">-</button>
-                <button id="mermaid-zoom-reset" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:bg-black/5 text-xs">Reset</button>
-                <button id="mermaid-zoom-in" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:bg-black/5 text-xs font-bold">+</button>
+              <div class="flex items-center gap-1.5">
+                <button id="mermaid-zoom-out" type="button" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] text-xs font-bold">−</button>
+                <span id="mermaid-zoom-val" class="min-w-[3rem] text-center font-mono text-[11px]">100%</span>
+                <button id="mermaid-zoom-in" type="button" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] text-xs font-bold">+</button>
+                <button id="mermaid-zoom-reset" type="button" class="px-2 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] text-xs">Fit / Reset</button>
               </div>
             </div>
-            <div class="flex-1 overflow-auto p-6 flex items-center justify-center relative bg-white/50 min-h-[460px]" id="mermaid-preview-container">
-              <div id="mermaid-render-output" class="transition-transform duration-150 origin-center select-none w-full flex items-center justify-center"></div>
+            <div class="flex-1 overflow-hidden p-4 flex items-center justify-center relative bg-white min-h-[460px] cursor-grab select-none" id="mermaid-preview-container">
+              <div id="mermaid-render-output" class="transition-transform duration-75 origin-center select-none w-full flex items-center justify-center"></div>
             </div>
           </div>
         </div>
@@ -127,6 +134,71 @@
     const clearBtn = document.getElementById('mermaid-clear');
 
     let currentZoom = 1;
+    let panX = 0, panY = 0;
+    let isMaximized = false;
+    let codeMinimized = false;
+    const shell = document.getElementById('mermaid-shell');
+    const splitGrid = document.getElementById('mermaid-split-grid');
+    const codePane = document.getElementById('mermaid-code-pane');
+    const previewContainer = document.getElementById('mermaid-preview-container');
+    const toggleCodeBtn = document.getElementById('mermaid-toggle-code');
+    const fsBtn = document.getElementById('mermaid-fullscreen');
+    const zoomVal = document.getElementById('mermaid-zoom-val');
+
+    function applyTransform() {
+      renderOutput.style.transform = `translate(${panX}px, ${panY}px) scale(${currentZoom})`;
+      if (zoomVal) zoomVal.textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function setMaximized(next) {
+      isMaximized = next;
+      if (shell) {
+        if (next) {
+          shell.className = 'fixed inset-0 z-[100] bg-[var(--card)] flex flex-col overflow-hidden';
+          document.body.style.overflow = 'hidden';
+        } else {
+          shell.className = 'overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm flex flex-col';
+          document.body.style.overflow = '';
+        }
+      }
+      if (fsBtn) fsBtn.textContent = next ? '🗗 Minimize' : '⛶ Maximize';
+    }
+    if (fsBtn) fsBtn.onclick = () => setMaximized(!isMaximized);
+    if (toggleCodeBtn && codePane && splitGrid) {
+      toggleCodeBtn.onclick = () => {
+        codeMinimized = !codeMinimized;
+        codePane.classList.toggle('hidden', codeMinimized);
+        splitGrid.className = codeMinimized
+          ? 'grid grid-cols-1 min-h-[560px] flex-1'
+          : 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)] min-h-[560px] flex-1';
+        toggleCodeBtn.textContent = codeMinimized ? 'Show Code' : 'Minimize Code';
+      };
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isMaximized) setMaximized(false);
+    });
+    if (previewContainer) {
+      previewContainer.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        currentZoom = Math.max(0.25, Math.min(4, currentZoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+        applyTransform();
+      }, { passive: false });
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      previewContainer.addEventListener('pointerdown', (e) => {
+        dragging = true; sx = e.clientX; sy = e.clientY; ox = panX; oy = panY;
+        previewContainer.style.cursor = 'grabbing';
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        panX = ox + (e.clientX - sx);
+        panY = oy + (e.clientY - sy);
+        applyTransform();
+      });
+      window.addEventListener('pointerup', () => {
+        if (dragging) { dragging = false; if (previewContainer) previewContainer.style.cursor = 'grab'; }
+      });
+    }
+
     codeInput.value = templates.flowchart;
 
     function ensureMermaid(callback) {
@@ -210,16 +282,16 @@
     });
 
     document.getElementById('mermaid-zoom-in').onclick = () => {
-      currentZoom = Math.min(3, currentZoom + 0.15);
-      renderOutput.style.transform = `scale(${currentZoom})`;
+      currentZoom = Math.min(4, currentZoom + 0.2);
+      applyTransform();
     };
     document.getElementById('mermaid-zoom-out').onclick = () => {
-      currentZoom = Math.max(0.4, currentZoom - 0.15);
-      renderOutput.style.transform = `scale(${currentZoom})`;
+      currentZoom = Math.max(0.25, currentZoom - 0.2);
+      applyTransform();
     };
     document.getElementById('mermaid-zoom-reset').onclick = () => {
-      currentZoom = 1;
-      renderOutput.style.transform = 'scale(1)';
+      currentZoom = 1; panX = 0; panY = 0;
+      applyTransform();
     };
 
     copyCodeBtn.onclick = () => {

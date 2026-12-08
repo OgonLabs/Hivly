@@ -232,7 +232,7 @@ export function Hero() {
                         const itemIdx = workspaces.length + idx;
                         const isSelected = active === itemIdx;
                         return (
-                          <Link
+                          <a
                             key={t.url}
                             ref={isSelected ? activeItemRef : null}
                             href={t.url}
@@ -248,7 +248,7 @@ export function Hero() {
                               <span className="ml-2 text-xs text-stone-400">({t.sub})</span>
                             </div>
                             <CornerDownLeft className="h-3.5 w-3.5 text-stone-400" />
-                          </Link>
+                          </a>
                         );
                       })}
                     </div>

@@ -10,13 +10,18 @@ fs.cpSync(path.join(outDir, '_next'), path.join(distDir, '_next'), { recursive: 
 // 2. Copy root index.html
 fs.copyFileSync(path.join(outDir, 'index.html'), path.join(distDir, 'index.html'));
 
-// 3. Copy top-level static pages
-['tools', 'about', 'proof', 'privacy', 'terms', 'contact'].forEach((p) => {
+// 3. Copy top-level static pages + 404/_not-found
+['tools', 'about', 'proof', 'privacy', 'terms', 'contact', 'unsubscribe', '404', '_not-found'].forEach((p) => {
   const src = path.join(outDir, p, 'index.html');
   const destDir = path.join(distDir, p);
-  if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
-  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(destDir, 'index.html'));
+  if (fs.existsSync(src)) {
+    if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
+    fs.copyFileSync(src, path.join(destDir, 'index.html'));
+  }
 });
+if (fs.existsSync(path.join(outDir, '404.html'))) {
+  fs.copyFileSync(path.join(outDir, '404.html'), path.join(distDir, '404.html'));
+}
 
 // 4. Copy workspace hubs
 const cmdk = JSON.parse(

@@ -1246,7 +1246,9 @@
       const ae = document.activeElement;
       if (ae) {
         const tag = ae.tagName;
+        const role = (ae.getAttribute && ae.getAttribute('role')) || '';
         if (tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return;
+        if (['slider', 'listbox', 'combobox', 'spinbutton', 'menu', 'menubar', 'tree', 'grid'].includes(role)) return;
         if (tag === 'INPUT') {
           const t = (ae.type || 'text').toLowerCase();
           if (!['button', 'submit', 'reset', 'checkbox', 'radio'].includes(t)) return;
@@ -1276,12 +1278,12 @@
         const btns = [...root.querySelectorAll('button:not([disabled]), a[role="button"]')].filter((b) => b.offsetParent !== null);
         const target = btns.find((b) => {
           const id = (b.id || '').toLowerCase();
-          const ar = (b.getAttribute('aria-label') || '').toLowerCase();
+          const ar = (b.getAttribute('aria-label') || '').trim().toLowerCase();
           const tx = (b.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
           if (isNext) {
-            return id === 'next' || b.hasAttribute('data-next') || /\bnext(?:\s+page|\s+card|\s+slide)?\b/.test(ar) || /^(?:next(?:\s+page|\s+card)?(?:\s*→)?|→)$/.test(tx);
+            return id === 'next' || b.hasAttribute('data-next') || /^(?:next(?:\s+(?:page|card|slide|question|item))?|→)$/.test(ar) || /^(?:next(?:\s+(?:page|card|slide))?(?:\s*→)?|→)$/.test(tx);
           }
-          return id === 'prev' || b.hasAttribute('data-prev') || /\bprev(?:ious)?(?:\s+page|\s+card|\s+slide)?\b/.test(ar) || /^(?:(?:←\s*)?prev(?:ious)?(?:\s+page|\s+card)?|←)$/.test(tx);
+          return id === 'prev' || b.hasAttribute('data-prev') || /^(?:prev(?:ious)?(?:\s+(?:page|card|slide|question|item))?|←)$/.test(ar) || /^(?:(?:←\s*)?prev(?:ious)?(?:\s+(?:page|card|slide))?|←)$/.test(tx);
         });
         if (target) {
           e.preventDefault();
@@ -1290,16 +1292,20 @@
         }
       }
 
-      // 3. Active audio / video seek (ArrowLeft/Right) & volume (ArrowUp/Down)
-      const media = [...root.querySelectorAll('video, audio')].find((m) => Number.isFinite(m.duration) && m.duration > 0 && !m.classList.contains('hidden'));
+      // 3. Active audio / video seek (ArrowLeft/Right) & volume (ArrowUp/Down only when player focused)
+      const media = [...root.querySelectorAll('video, audio')].find((m) => Number.isFinite(m.duration) && m.duration > 0 && !m.classList.contains('hidden') && m.offsetParent !== null);
       if (media) {
+        const mediaContainer = media.closest('[data-player], .audio-player, .video-player, #player-controls') || media.parentElement;
+        const focusInPlayer = Boolean(ae && (ae === media || (mediaContainer && mediaContainer.contains(ae))));
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          e.preventDefault();
-          const step = e.shiftKey ? 1 : 5;
-          media.currentTime = Math.max(0, Math.min(media.duration, media.currentTime + (e.key === 'ArrowRight' ? step : -step)));
-          return;
+          if (focusInPlayer || !ae || ae === document.body) {
+            e.preventDefault();
+            const step = e.shiftKey ? 1 : 5;
+            media.currentTime = Math.max(0, Math.min(media.duration, media.currentTime + (e.key === 'ArrowRight' ? step : -step)));
+            return;
+          }
         }
-        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && focusInPlayer) {
           e.preventDefault();
           media.volume = Math.max(0, Math.min(1, Number((media.volume + (e.key === 'ArrowUp' ? 0.05 : -0.05)).toFixed(2))));
           return;

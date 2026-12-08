@@ -1,35 +1,21 @@
-"use client";
+import type { Metadata } from "next";
+import { HomeClient } from "@/components/HomeClient";
 
-import React from "react";
-import { Hero } from "@/components/Hero";
-import { Workspaces } from "@/components/Workspaces";
-import { LocalTools } from "@/components/LocalTools";
-import { Proof } from "@/components/Proof";
-import { FAQ, CTA } from "@/components/FAQ";
-import { usePins } from "@/hooks/usePins";
-import { ALL_TOOLS } from "@/lib/catalog";
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "https://hivly.live/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+    },
+  },
+};
 
 export default function HomePage() {
-  const { pins, toggle: togglePin } = usePins();
-
-  return (
-    <main>
-      <script
-        id="cmdk-index"
-        type="application/json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(ALL_TOOLS) }}
-      />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `function getIndexedTools(){return JSON.parse(document.getElementById("cmdk-index").textContent).map(function(t){return Object.assign({},t,{isTool:!0});});}`,
-        }}
-      />
-      <Hero />
-      <Workspaces pins={pins} onPin={togglePin} />
-      <LocalTools />
-      <Proof />
-      <FAQ />
-      <CTA />
-    </main>
-  );
+  return <HomeClient />;
 }

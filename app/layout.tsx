@@ -18,18 +18,6 @@ export const metadata: Metadata = {
   description:
     "920+ free, private tools across 36 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
   metadataBase: new URL("https://hivly.live"),
-  alternates: {
-    canonical: "https://hivly.live/",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-    },
-  },
   keywords: [
     "utilities",
     "browser-tools",
@@ -49,19 +37,19 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://hivly.live/icon-512.png",
-        width: 512,
-        height: 512,
+        url: "https://hivly.live/og-image.png",
+        width: 1200,
+        height: 630,
         alt: "Hivly — 920+ Free In-Browser Tools",
       },
     ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Hivly — A hive of small, sharp tools",
     description:
       "920+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.",
-    images: ["https://hivly.live/icon-512.png"],
+    images: ["https://hivly.live/og-image.png"],
   },
   icons: {
     icon: "/favicon.ico",
@@ -117,7 +105,7 @@ export default function RootLayout({
         <SearchProvider>
           <div className="flex min-h-screen flex-col overflow-x-clip">
             <Header />
-            <div className="flex-1">{children}</div>
+            <main className="flex-1">{children}</main>
             <Footer />
           </div>
         </SearchProvider>

@@ -34,7 +34,7 @@
 
     // 1. Number base converter
     if (ctx.path.includes('number-base-converter')) {
-      const island = document.querySelector('astro-island[component-url*="NumberBaseConverter"]') ||
+      const island = document.querySelector('astro-island[component-url*="NumberBaseConverter"], astro-island[opts*="NumberBaseConverter"]') ||
                      document.querySelector('[aria-label="Number Base Converter"]') ||
                      document;
       const rows = island.querySelectorAll('.space-y-px > div, .bg-\\[var\\(--rule\\)\\] > div');
@@ -84,7 +84,7 @@
 
     // 2. Roman Numeral Converter
     if (ctx.path.includes('roman-numeral-converter')) {
-      const island = document.querySelector('astro-island[component-url*="RomanNumeralConverter"]') ||
+      const island = document.querySelector('astro-island[component-url*="RomanNumeralConverter"], astro-island[opts*="RomanNumeralConverter"]') ||
                      document.querySelector('[aria-label="Roman Numeral Converter"]') ||
                      document;
       const swapBtn = Array.from(island.querySelectorAll('button')).find(b => (b.textContent || '').includes('Swap'));
@@ -345,7 +345,7 @@
     if (!toolSlug || !UNIT_DEFINITIONS[toolSlug]) return;
     const unitsTable = UNIT_DEFINITIONS[toolSlug];
 
-    const island = document.querySelector('astro-island[component-url*="UnitConverter"]') ||
+    const island = document.querySelector('astro-island[component-url*="UnitConverter"], astro-island[opts*="UnitConverter"]') ||
                    document.querySelector('[aria-label$="Converter"]') ||
                    document.querySelector('main');
     if (!island) return;

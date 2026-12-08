@@ -11,6 +11,7 @@
     downloadBlob,
     escapeHtml,
     crc32,
+    renderBeforeAfterCompare,
     encodeGifFromCanvases,
     encodeApngFromCanvases,
     encodeAnimatedWebpFromCanvases,
@@ -99,6 +100,35 @@
         e.stopPropagation();
         fileInput.click();
       });
+    }
+
+    if (!window.location.pathname.includes('/video/') && !window.location.pathname.includes('/pdf/') && !primaryZone.querySelector('.try-sample-btn')) {
+      const sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.className = 'try-sample-btn mt-3 ml-2 inline-flex items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--card)] px-4 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-deep)] shadow-sm';
+      sBtn.innerHTML = '⚡ Try Sample Photo';
+      sBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const sc = document.createElement('canvas');
+        sc.width = 960; sc.height = 640;
+        const sx = sc.getContext('2d');
+        const g = sx.createLinearGradient(0, 0, 960, 640);
+        g.addColorStop(0, '#0f172a'); g.addColorStop(0.5, '#1e3a8a'); g.addColorStop(1, '#b45309');
+        sx.fillStyle = g; sx.fillRect(0, 0, 960, 640);
+        for (let i = 0; i < 45; i++) {
+          sx.fillStyle = `hsla(${(i * 23) % 360}, 75%, 60%, 0.35)`;
+          sx.beginPath(); sx.arc((i * 97) % 960, (i * 151) % 640, 28 + (i % 5) * 14, 0, Math.PI * 2); sx.fill();
+        }
+        sx.fillStyle = '#ffffff'; sx.font = 'bold 42px system-ui'; sx.textAlign = 'center';
+        sx.fillText('Hivly Image Quality Test 960×640', 480, 310);
+        sx.font = '20px monospace'; sx.fillStyle = '#fde68a';
+        sx.fillText('Compare Detail & Compression Savings Locally', 480, 360);
+        sc.toBlob((b) => {
+          if (b) handleFiles([new File([b], 'sample-photo.png', { type: 'image/png' })], primaryZone);
+        }, 'image/png');
+      };
+      primaryZone.appendChild(sBtn);
     }
 
     fileInput.addEventListener('click', (e) => {
@@ -795,13 +825,20 @@
         return;
       }
 
-      // Default Canvas Processing
+      // Default Canvas Processing + Interactive Before/After Visual Result
       const canvas = document.createElement('canvas');
       const ctx2d = canvas.getContext('2d');
       let outW = w;
       let outH = h;
+      const requestedFmt = window._compressOutputFormat || 'auto';
       let exportFormat = file.type || 'image/jpeg';
-      let exportExt = exportFormat.includes('png') ? 'png' : 'jpg';
+      if (toolType === 'compress') {
+        if (requestedFmt === 'webp') exportFormat = 'image/webp';
+        else if (requestedFmt === 'jpeg') exportFormat = 'image/jpeg';
+        else if (requestedFmt === 'png') exportFormat = 'image/png';
+        else exportFormat = (file.type === 'image/png' || file.type === 'image/bmp') ? 'image/webp' : (file.type || 'image/jpeg');
+      }
+      let exportExt = exportFormat.includes('webp') ? 'webp' : (exportFormat.includes('png') ? 'png' : 'jpg');
       let quality = 0.85;
 
       if (toolType === 'circle') {
@@ -859,25 +896,69 @@
         ctx2d.drawImage(img, 0, 0, w, h);
       }
 
+      // Add Compress Format + Batch bar once above list
+      if (toolType === 'compress' && idx === 0 && !document.getElementById('cmp-img-fmt-bar')) {
+        const fmtBar = document.createElement('div');
+        fmtBar.id = 'cmp-img-fmt-bar';
+        fmtBar.className = 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 text-xs';
+        fmtBar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-[var(--muted)] uppercase">Output Format:</span>
+            <select id="cmp-img-fmt" class="rounded-lg border border-[var(--rule)] bg-[var(--card)] px-2.5 py-1.5 font-semibold text-[var(--ink)]">
+              <option value="auto" ${requestedFmt === 'auto' ? 'selected' : ''}>Auto (WebP/JPG — Smallest Size)</option>
+              <option value="webp" ${requestedFmt === 'webp' ? 'selected' : ''}>WebP (Best Compression)</option>
+              <option value="jpeg" ${requestedFmt === 'jpeg' ? 'selected' : ''}>JPEG</option>
+              <option value="png" ${requestedFmt === 'png' ? 'selected' : ''}>PNG (Lossless)</option>
+            </select>
+          </div>
+          <span class="font-mono text-[var(--muted)]">Adjust Quality slider above to compare live</span>
+        `;
+        list.parentElement.insertBefore(fmtBar, list);
+        fmtBar.querySelector('#cmp-img-fmt').onchange = (ev) => {
+          window._compressOutputFormat = ev.target.value;
+          processAndRenderImages(container);
+        };
+      }
+
       canvas.toBlob(blob => {
         if (!blob) return;
+        const resultUrl = URL.createObjectURL(blob);
+        const origKb = (file.size / 1024).toFixed(1);
+        const newKb = (blob.size / 1024).toFixed(1);
+        const diffPct = file.size > 0 ? (((file.size - blob.size) / file.size) * 100) : 0;
+        const badgeTxt = diffPct >= 0 ? `−${diffPct.toFixed(1)}% smaller` : `+${Math.abs(diffPct).toFixed(1)}% larger`;
+
         const card = document.createElement('div');
-        card.className = 'flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[var(--rule)] bg-[var(--card)] shadow-sm';
+        card.className = 'p-4 rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm space-y-3';
         card.innerHTML = `
-          <div class="flex items-center gap-3">
-            <img src="${canvas.toDataURL('image/jpeg', 0.5)}" class="w-16 h-16 object-cover rounded-lg border border-[var(--rule)]">
-            <div>
-              <p class="font-bold text-sm text-[var(--ink)]">${escapeHtml(file.name)}</p>
-              <p class="text-xs text-[var(--muted)] font-mono">${(file.size/1024).toFixed(1)} KB → ${(blob.size/1024).toFixed(1)} KB (${canvas.width}×${canvas.height})</p>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${resultUrl}" alt="Result thumbnail" class="w-14 h-14 object-cover rounded-lg border border-[var(--rule)] shrink-0">
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-[var(--ink)] truncate">${escapeHtml(file.name)} → .${exportExt}</p>
+                <p class="text-xs text-[var(--muted)] font-mono">${origKb} KB → <strong class="text-[var(--ink)]">${newKb} KB</strong> (${canvas.width}×${canvas.height}) <span class="ml-1 font-bold ${diffPct >= 0 ? 'text-emerald-500' : 'text-amber-500'}">${badgeTxt}</span></p>
+              </div>
             </div>
+            <button type="button" class="cmp-dl-item px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs hover:opacity-90 shadow-sm">
+              Download ${exportExt.toUpperCase()}
+            </button>
           </div>
-          <button type="button" class="px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-xs hover:opacity-90 shadow-sm">
-            Download ${exportExt.toUpperCase()}
-          </button>
+          <div id="cmp-visual-${idx}"></div>
         `;
-        card.querySelector('button').onclick = () => downloadBlob(blob, `${origBaseName}-${toolType}.${exportExt}`);
+        card.querySelector('.cmp-dl-item').onclick = () => downloadBlob(blob, `${origBaseName}-${toolType}.${exportExt}`);
         list.appendChild(card);
-      }, exportFormat, quality);
+
+        if (typeof renderBeforeAfterCompare === 'function') {
+          renderBeforeAfterCompare(card.querySelector(`#cmp-visual-${idx}`), {
+            beforeUrl: img.src,
+            afterUrl: resultUrl,
+            beforeMeta: `${origKb} KB`,
+            afterMeta: `${newKb} KB (.${exportExt.toUpperCase()})`,
+            savingsText: badgeTxt,
+            savingsPositive: diffPct >= 0
+          });
+        }
+      }, exportFormat, exportFormat === 'image/png' ? undefined : quality);
     });
   }
 

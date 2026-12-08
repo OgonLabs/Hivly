@@ -1182,7 +1182,7 @@
       renderFont();
     }
 
-    if (path.includes('/image/html-to-image') || path.includes('/image/youtube-thumbnail-downloader') || path.includes('/draw/diagram-maker')) {
+    if (path.includes('/image/html-to-image') || path.includes('/image/youtube-thumbnail-downloader')) {
       const renderVisual = () => {
         const inp = island.querySelector('textarea, input');
         const raw = (inp?.value || '').trim();
@@ -1203,7 +1203,7 @@
     }
 
     // 6. Dev Tools Live Reactivity (/dev/ip-subnet, ipv6, jwt-decoder, mermaid, regex)
-    if (path.includes('/dev/ip-subnet-calculator') || path.includes('/dev/ipv6-cidr-to-range') || path.includes('/dev/ipv6-range-to-cidr') || path.includes('/dev/jwt-decoder') || path.includes('/dev/mermaid-editor') || path.includes('/dev/regex-tester')) {
+    if (path.includes('/dev/ip-subnet-calculator') || path.includes('/dev/ipv6-cidr-to-range') || path.includes('/dev/ipv6-range-to-cidr') || path.includes('/dev/jwt-decoder') || path.includes('/dev/regex-tester')) {
       const updateDevLive = () => {
         const inps = Array.from(island.querySelectorAll('textarea:not([readonly]), input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'));
         const v0 = (inps[0]?.value || '').trim();

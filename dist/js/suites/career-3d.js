@@ -33,7 +33,7 @@
     const island = document.querySelector('astro-island') || document.querySelector('main');
     if (!island) return;
     // 3. 3D Model Viewers (/3d/*) — Real STL (ASCII+Binary), OBJ, PLY (ASCII+Binary), GLTF & GLB Parser
-    if (ctx.category === '3d' || path.includes('/3d/')) {
+    if ((ctx.category === '3d' || path.includes('/3d/')) && !path.includes('stl-filament-calculator')) {
       const fileInp = island.querySelector('input[type="file"]');
       const allBtns = Array.from(island.querySelectorAll('button'));
       const openBtns = allBtns.filter(b => /open model|browse your device/i.test(b.textContent || ''));

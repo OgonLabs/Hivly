@@ -79,7 +79,12 @@ export default function UnsubscribePage() {
     <div className="mx-auto max-w-2xl px-5 py-16">
       <div className="rounded-3xl border border-stone-200 bg-white p-8 shadow-xl shadow-honey-600/5 dark:border-white/10 dark:bg-stone-900/60">
         {!loaded ? (
-          <p className="text-sm text-stone-500 dark:text-stone-400">Loading preferences...</p>
+          <div className="py-4">
+            <h1 className="font-display text-2xl font-extrabold text-ink dark:text-white">
+              Email Notification Preferences
+            </h1>
+            <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Loading preferences...</p>
+          </div>
         ) : !meta ? (
           <div className="py-6 text-center">
             <ShieldAlert className="mx-auto h-11 w-11 text-amber-500" />

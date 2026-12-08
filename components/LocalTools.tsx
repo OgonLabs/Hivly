@@ -210,12 +210,12 @@ export function LocalTools() {
                 </p>
               </div>
               <div className="mt-3">
-                <Link
+                <a
                   href={item.href}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-honey-600 hover:text-honey-700 dark:text-honey-400 dark:hover:text-honey-300"
                 >
                   {item.cta} <ArrowRight className="h-3 w-3" />
-                </Link>
+                </a>
               </div>
             </div>
           ))}
