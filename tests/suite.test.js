@@ -671,4 +671,36 @@ console.log('19. Auditing All HTML Pages for Compiled CSS & Layout Shell (Header
   console.log('   ✓ All HTML pages verified for compiled CSS, Tailwind utilities, header, and footer.');
 }
 
+console.log('20. Auditing Search Index (cmdk-index), Sitemap, and Workspace Hub Coverage...');
+{
+  const cmdkArr = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'js', 'cmdk-index.json'), 'utf8'));
+  const cmdkUrls = new Set(cmdkArr.map((x) => x.url));
+  const homeHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
+  const homeMatch = homeHtml.match(/<script id="cmdk-index" type="application\/json">(.*?)<\/script>/s);
+  assert.ok(homeMatch, 'Homepage must embed cmdk-index JSON');
+  const homeUrls = new Set(JSON.parse(homeMatch[1]).map((x) => x.url));
+  const fullSitemap = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
+  const ignoreWs = new Set(['_astro', '_next', '404', '500', '_not-found', 'about', 'assets', 'cdn-cgi', 'contact', 'css', 'error', 'guides', 'js', 'offline', 'privacy', 'proof', 'sitemaps', 'terms', 'unsubscribe', '.well-known', 'data']);
+  const gaps = [];
+  for (const wsEnt of fs.readdirSync(DIST_DIR, { withFileTypes: true })) {
+    if (!wsEnt.isDirectory() || ignoreWs.has(wsEnt.name)) continue;
+    const wsPath = path.join(DIST_DIR, wsEnt.name);
+    const wsHubPath = path.join(wsPath, 'index.html');
+    assert.ok(fs.existsSync(wsHubPath), `Workspace hub missing: /${wsEnt.name}/index.html`);
+    const wsHtml = fs.readFileSync(wsHubPath, 'utf8');
+    for (const tEnt of fs.readdirSync(wsPath, { withFileTypes: true })) {
+      if (!tEnt.isDirectory() || tEnt.name.startsWith('__next')) continue;
+      const htmlPath = path.join(wsPath, tEnt.name, 'index.html');
+      if (!fs.existsSync(htmlPath)) continue;
+      if (/http-equiv=["']refresh["']/i.test(fs.readFileSync(htmlPath, 'utf8'))) continue;
+      const url = `/${wsEnt.name}/${tEnt.name}/`;
+      if (!cmdkUrls.has(url) || !homeUrls.has(url) || !fullSitemap.includes(`<loc>https://hivly.live${url}</loc>`) || !wsHtml.includes(url)) {
+        gaps.push({ url, cmdk: cmdkUrls.has(url), home: homeUrls.has(url), sitemap: fullSitemap.includes(`<loc>https://hivly.live${url}</loc>`), hub: wsHtml.includes(url) });
+      }
+    }
+  }
+  assert.strictEqual(gaps.length, 0, `Unindexed tools detected: ${JSON.stringify(gaps.slice(0, 10))}`);
+  console.log(`   ✓ 100% of ${cmdkUrls.size} tools verified in cmdk-index.json, homepage index, sitemap.xml, and workspace hubs.`);
+}
+
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");

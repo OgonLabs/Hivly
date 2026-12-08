@@ -74,12 +74,20 @@ const workspacesMeta = [
   { slug: "recovery", name: "File recovery", desc: "Repair corrupt PDFs, strip damaged headers, and salvage readable images and data locally in your browser.", cat: "docs", icon: "ShieldCheck", keywords: "recover repair corrupt pdf image jpeg png salvage xref eof" },
 ];
 
+const wsCrossLinks = {
+  video: ['/tools/webm-to-mp4/', '/tools/audiogram-maker/'],
+  audio: ['/tools/audio-converter/', '/tools/audiogram-maker/'],
+  image: ['/tools/image-format-converter/'],
+  dev: ['/tools/data-format-converter/'],
+};
+
 // Calculate exact tools counts for each workspace
 const workspaceList = workspacesMeta.map((w) => {
   let toolsCount = allItems.filter((item) => {
     if (item.t === "page") return false;
     const parts = item.url.split("/").filter(Boolean);
-    return parts[0] === w.slug;
+    const extra = wsCrossLinks[w.slug] || [];
+    return parts[0] === w.slug || extra.includes(item.url);
   }).length;
   if (w.slug === "css") toolsCount = 18;
   return {
@@ -154,14 +162,17 @@ export function getWorkspaceBySlug(slug: string): Workspace | undefined {
   return workspaces.find((w) => w.slug === slug);
 }
 
+export const wsCrossLinks: Record<string, string[]> = ${JSON.stringify(wsCrossLinks)};
+
 export function getToolsByWorkspace(slug: string): ToolItem[] {
+  const extra = wsCrossLinks[slug] || [];
   return ALL_TOOLS.filter((t) => {
     if (t.t === "page") return false;
     const parts = t.url.split("/").filter(Boolean);
     if (slug === "css") {
       return parts[0] === "css" || (parts[0] === "dev" && (t.url.includes("css-") || t.url.includes("glassmorphism")));
     }
-    return parts[0] === slug;
+    return parts[0] === slug || extra.includes(t.url);
   });
 }
 

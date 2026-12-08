@@ -35,7 +35,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Image",
     "keywords": "photo jpg png webp compress resize crop convert background upscale",
-    "tools": 42,
+    "tools": 43,
     "href": "/image/"
   },
   {
@@ -55,7 +55,7 @@ export const workspaces: Workspace[] = [
     "cat": "dev",
     "icon": "Code2",
     "keywords": "json base64 jwt regex uuid hash dns format validate subnet ipv6 curl api",
-    "tools": 151,
+    "tools": 152,
     "href": "/dev/"
   },
   {
@@ -95,7 +95,7 @@ export const workspaces: Workspace[] = [
     "cat": "calc",
     "icon": "Landmark",
     "keywords": "loan mortgage tax vat gst retirement savings payroll money interest roi",
-    "tools": 56,
+    "tools": 57,
     "href": "/finance/"
   },
   {
@@ -125,7 +125,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "Sheet",
     "keywords": "spreadsheet csv xlsx formula merge sheet workbook",
-    "tools": 15,
+    "tools": 16,
     "href": "/excel/"
   },
   {
@@ -155,7 +155,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "AudioLines",
     "keywords": "mp3 wav trim record sound convert merge waveform",
-    "tools": 15,
+    "tools": 17,
     "href": "/audio/"
   },
   {
@@ -165,7 +165,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Video",
     "keywords": "mp4 gif compress trim mute rotate movie subtitles reel lyric",
-    "tools": 17,
+    "tools": 19,
     "href": "/video/"
   },
   {
@@ -345,7 +345,7 @@ export const workspaces: Workspace[] = [
     "cat": "fun",
     "icon": "Gamepad2",
     "keywords": "sudoku 2048 minesweeper puzzle word search 2048 snake tic tac toe",
-    "tools": 27,
+    "tools": 28,
     "href": "/game/"
   },
   {
@@ -375,7 +375,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Wrench",
     "keywords": "video caption lyric video honeycomb photo grid swarm board mockup studio",
-    "tools": 64,
+    "tools": 68,
     "href": "/tools/"
   },
   {
@@ -385,7 +385,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "ShieldCheck",
     "keywords": "recover repair corrupt pdf image jpeg png salvage xref eof",
-    "tools": 0,
+    "tools": 2,
     "href": "/recovery/"
   }
 ];
@@ -853,34 +853,6 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Hivly · All tools",
     "url": "/tools/audiogram-maker/",
     "kw": "audiogram maker turn a short audio clip into a shareable video with an animated waveform over your image. no upload, no watermark, no account."
-  },
-  {
-    "t": "tool",
-    "label": "WebM to MP4 & Video Converter",
-    "sub": "Hivly · All tools",
-    "url": "/tools/webm-to-mp4/",
-    "kw": "webm to mp4 video converter mp4 to webm mov mkv avi gif mp3 wav ffmpeg client side"
-  },
-  {
-    "t": "tool",
-    "label": "Audio Format Converter",
-    "sub": "Hivly · All tools",
-    "url": "/tools/audio-converter/",
-    "kw": "audio converter mp3 to wav wav to mp3 m4a ogg flac aac convert audio client side"
-  },
-  {
-    "t": "tool",
-    "label": "Image Format Converter",
-    "sub": "Hivly · All tools",
-    "url": "/tools/image-format-converter/",
-    "kw": "heic to jpg heic to png avif webp svg png jpg image format converter"
-  },
-  {
-    "t": "tool",
-    "label": "Data & Docs Format Converter",
-    "sub": "Hivly · All tools",
-    "url": "/tools/data-format-converter/",
-    "kw": "json to csv csv to json json to yaml json to xml markdown to html converter"
   },
   {
     "t": "tool",
@@ -6379,339 +6351,402 @@ export const ALL_TOOLS: ToolItem[] = [
   },
   {
     "t": "tool",
-    "label": "174hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/174hz-solfeggio-tone/",
-    "kw": "174hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "285hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/285hz-solfeggio-tone/",
-    "kw": "285hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "396hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/396hz-solfeggio-tone/",
-    "kw": "396hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "4 7 8 Breathing Timer",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/4-7-8-breathing-timer/",
-    "kw": "4 7 8 breathing timer resonance"
-  },
-  {
-    "t": "tool",
-    "label": "417hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/417hz-solfeggio-tone/",
-    "kw": "417hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "432hz Tone Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/432hz-tone-generator/",
-    "kw": "432hz tone generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "440hz A4 Tuning Fork",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/440hz-a4-tuning-fork/",
-    "kw": "440hz a4 tuning fork resonance"
-  },
-  {
-    "t": "tool",
-    "label": "528hz Tone Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/528hz-tone-generator/",
-    "kw": "528hz tone generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "639hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/639hz-solfeggio-tone/",
-    "kw": "639hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "741hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/741hz-solfeggio-tone/",
-    "kw": "741hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "852hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/852hz-solfeggio-tone/",
-    "kw": "852hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "963hz Solfeggio Tone",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/963hz-solfeggio-tone/",
-    "kw": "963hz solfeggio tone resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Adhd Focus Modulation",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/adhd-focus-modulation/",
-    "kw": "adhd focus modulation resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Alpha Waves Relaxation",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/alpha-waves-relaxation/",
-    "kw": "alpha waves relaxation resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Ambient Drone Pad",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/ambient-drone-pad/",
-    "kw": "ambient drone pad resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Beta Waves Focus",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/beta-waves-focus/",
-    "kw": "beta waves focus resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Binaural Beats Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/binaural-beats-generator/",
-    "kw": "binaural beats generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Blue Violet Noise Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/blue-violet-noise-generator/",
-    "kw": "blue violet noise generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Box Breathing 4 4 4 4",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/box-breathing-4-4-4-4/",
-    "kw": "box breathing 4 4 4 4 resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Brown Noise Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/brown-noise-generator/",
-    "kw": "brown noise generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Coffee Shop Murmur",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/coffee-shop-murmur/",
-    "kw": "coffee shop murmur resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Coherent Breathing 5 5",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/coherent-breathing-5-5/",
-    "kw": "coherent breathing 5 5 resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Crackling Fireplace Sound",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/crackling-fireplace-sound/",
-    "kw": "crackling fireplace sound resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Delta Waves Sleep",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/delta-waves-sleep/",
-    "kw": "delta waves sleep resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Frequency Sweep Chirp",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/frequency-sweep-chirp/",
-    "kw": "frequency sweep chirp resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Gamma Waves Cognition",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/gamma-waves-cognition/",
-    "kw": "gamma waves cognition resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Green Noise Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/green-noise-generator/",
-    "kw": "green noise generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Grey Noise Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/grey-noise-generator/",
-    "kw": "grey noise generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Isochronic Tones Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/isochronic-tones-generator/",
-    "kw": "isochronic tones generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Monaural Beats Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/monaural-beats-generator/",
-    "kw": "monaural beats generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Ocean Waves Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/ocean-waves-generator/",
-    "kw": "ocean waves generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Pink Noise Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/pink-noise-generator/",
-    "kw": "pink noise generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Pure Tone Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/pure-tone-generator/",
-    "kw": "pure tone generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Rain Sound Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/rain-sound-generator/",
-    "kw": "rain sound generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Schumann Resonance 7 83hz",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/schumann-resonance-7-83hz/",
-    "kw": "schumann resonance 7 83hz resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Singing Bowl Synthesizer",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/singing-bowl-synthesizer/",
-    "kw": "singing bowl synthesizer resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Theta Waves Meditation",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/theta-waves-meditation/",
-    "kw": "theta waves meditation resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Thunderstorm Ambience",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/thunderstorm-ambience/",
-    "kw": "thunderstorm ambience resonance"
-  },
-  {
-    "t": "tool",
-    "label": "White Noise Generator",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/white-noise-generator/",
-    "kw": "white noise generator resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Wind Trees Ambience",
-    "sub": "Tones & focus sounds",
-    "url": "/resonance/wind-trees-ambience/",
-    "kw": "wind trees ambience resonance"
-  },
-  {
-    "t": "tool",
-    "label": "Brand Color Palette Generator",
+    "label": "Brand Color System Builder",
     "sub": "Brand name tools",
     "url": "/brand/brand-color-palette-generator/",
-    "kw": "brand color palette generator brand"
+    "kw": "brand color system builder brand color palette generator generate wcag-checked 5-token brand palettes (primary, secondary, accent, surface, ink) with css & tail"
   },
   {
     "t": "tool",
     "label": "Brand Font Pairing Studio",
     "sub": "Brand name tools",
     "url": "/brand/brand-font-pairing-studio/",
-    "kw": "brand font pairing studio brand"
+    "kw": "brand font pairing studio brand font pairing studio preview display + body + mono typography pairings on a live modular type scale and copy ready-to-use css."
   },
   {
     "t": "tool",
-    "label": "Brand Name Generator",
+    "label": "Brand & Startup Name Generator",
     "sub": "Brand name tools",
     "url": "/brand/brand-name-generator/",
-    "kw": "brand name generator brand"
+    "kw": "brand & startup name generator brand name generator generate short, pronounceable, brandable company and product names from keywords and naming styles."
   },
   {
     "t": "tool",
-    "label": "Brand Voice Style Guide",
+    "label": "1-Page Brand Kit & Voice Guide",
     "sub": "Brand name tools",
     "url": "/brand/brand-voice-style-guide/",
-    "kw": "brand voice style guide brand"
+    "kw": "1-page brand kit & voice guide brand voice style guide compile a shareable markdown & html brand style guide with mission, voice pillars, palette tokens, and co"
   },
   {
     "t": "tool",
-    "label": "Domain Availability Checker",
+    "label": "Instant Domain Matrix Checker",
     "sub": "Brand name tools",
     "url": "/brand/domain-availability-checker/",
-    "kw": "domain availability checker brand"
+    "kw": "instant domain matrix checker domain availability checker inspect .com, .io, .ai, .co, .dev, .app, and .live domain formats, length scores, and live dns status."
   },
   {
     "t": "tool",
-    "label": "Minimal Logo Mark Maker",
+    "label": "Minimal SVG Logo & Monogram Maker",
     "sub": "Brand name tools",
     "url": "/brand/minimal-logo-mark-maker/",
-    "kw": "minimal logo mark maker brand"
+    "kw": "minimal svg logo & monogram maker minimal logo mark maker design clean geometric brand marks and monograms in your browser and export crisp vector svg or png."
   },
   {
     "t": "tool",
-    "label": "Social Handle Checker",
+    "label": "Social Handle Consistency Checker",
     "sub": "Brand name tools",
     "url": "/brand/social-handle-checker/",
-    "kw": "social handle checker brand"
+    "kw": "social handle consistency checker social handle checker check username rules, character limits, and direct profile urls across github, x, instagram, youtube, an"
   },
   {
     "t": "tool",
-    "label": "Tagline Slogan Generator",
+    "label": "Tagline & Value-Prop Generator",
     "sub": "Brand name tools",
     "url": "/brand/tagline-slogan-generator/",
-    "kw": "tagline slogan generator brand"
+    "kw": "tagline & value-prop generator tagline slogan generator craft sharp 4–8 word taglines and hero subheadings tailored to your product category and tone."
+  },
+  {
+    "t": "tool",
+    "label": "CSV to JSON Converter",
+    "sub": "Excel tools",
+    "url": "/excel/csv-to-json/",
+    "kw": "csv to json converter csv to json convert csv or tsv spreadsheets into clean, typed json arrays locally in your browser."
+  },
+  {
+    "t": "tool",
+    "label": "Investment Growth Calculator",
+    "sub": "Finance calculators",
+    "url": "/finance/investment-calculator/",
+    "kw": "investment growth calculator investment calculator model long-term compound investment returns, monthly contributions, and inflation-adjusted purchasing power."
+  },
+  {
+    "t": "tool",
+    "label": "Wordle",
+    "sub": "Browser games",
+    "url": "/game/wordle/",
+    "kw": "wordle wordle"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt Image Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-image-recoverer/",
+    "kw": "repair corrupt jpeg png webp broken image header recovery"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt PDF Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-pdf-recoverer/",
+    "kw": "repair corrupt pdf salvage damaged pdf xref eof recovery"
+  },
+  {
+    "t": "tool",
+    "label": "174 Hz Low Grounding Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/174hz-solfeggio-tone/",
+    "kw": "174 hz low grounding tone 174hz solfeggio tone warm low-register 174.0 hz pure tone with zero loop seams or compression artifacts."
+  },
+  {
+    "t": "tool",
+    "label": "285 Hz Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/285hz-solfeggio-tone/",
+    "kw": "285 hz solfeggio tone 285hz solfeggio tone exact 285.0 hz continuous pure tone with adjustable low-pass softness and timer."
+  },
+  {
+    "t": "tool",
+    "label": "396 Hz Ut Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/396hz-solfeggio-tone/",
+    "kw": "396 hz ut solfeggio tone 396hz solfeggio tone rich 396.0 hz resonant sine wave generated mathematically in real time."
+  },
+  {
+    "t": "tool",
+    "label": "4-7-8 Sleep Breathing Pacer",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/4-7-8-breathing-timer/",
+    "kw": "4-7-8 sleep breathing pacer 4 7 8 breathing timer guided 4s inhale · 7s hold · 8s slow exhale visual pacer with soft harmonic cues."
+  },
+  {
+    "t": "tool",
+    "label": "417 Hz Re Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/417hz-solfeggio-tone/",
+    "kw": "417 hz re solfeggio tone 417hz solfeggio tone pure 417.0 hz continuous tone with live waveform visualizer and fade-out timer."
+  },
+  {
+    "t": "tool",
+    "label": "432 Hz Pure Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/432hz-tone-generator/",
+    "kw": "432 hz pure tone 432hz tone generator exact 432.0 hz verdi-pitch pure sine generator with optional fifth harmonic warmth."
+  },
+  {
+    "t": "tool",
+    "label": "440 Hz A4 Reference Tuning Fork",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/440hz-a4-tuning-fork/",
+    "kw": "440 hz a4 reference tuning fork 440hz a4 tuning fork concert pitch iso-16 a4 = 440.0 hz reference tone with musical pitch & cent offset readout."
+  },
+  {
+    "t": "tool",
+    "label": "528 Hz Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/528hz-tone-generator/",
+    "kw": "528 hz solfeggio tone 528hz tone generator crystal-clear 528.0 hz mi-tone synthesized directly in your browser"
+  },
+  {
+    "t": "tool",
+    "label": "639 Hz Fa Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/639hz-solfeggio-tone/",
+    "kw": "639 hz fa solfeggio tone 639hz solfeggio tone balanced mid-range 639.0 hz harmonic tone with optional triangle-wave overtones."
+  },
+  {
+    "t": "tool",
+    "label": "741 Hz Sol Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/741hz-solfeggio-tone/",
+    "kw": "741 hz sol solfeggio tone 741hz solfeggio tone bright, clear 741.0 hz pure tone synthesized locally with zero network buffering."
+  },
+  {
+    "t": "tool",
+    "label": "852 Hz La Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/852hz-solfeggio-tone/",
+    "kw": "852 hz la solfeggio tone 852hz solfeggio tone upper-register 852.0 hz pure sine wave with fine gain control for comfortable listening."
+  },
+  {
+    "t": "tool",
+    "label": "963 Hz Si Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/963hz-solfeggio-tone/",
+    "kw": "963 hz si solfeggio tone 963hz solfeggio tone luminous 963.0 hz pure tone generator with live oscilloscope and downloadable wav."
+  },
+  {
+    "t": "tool",
+    "label": "16 Hz Modulated Focus Bed",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/adhd-focus-modulation/",
+    "kw": "16 hz modulated focus bed adhd focus modulation gentle 16 hz lfo acoustic modulation designed to anchor attention during repetitive tasks."
+  },
+  {
+    "t": "tool",
+    "label": "Alpha Waves (10 Hz Calm Focus)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/alpha-waves-relaxation/",
+    "kw": "alpha waves (10 hz calm focus) alpha waves relaxation 10.0 hz alpha binaural beat associated with relaxed alertness and calm reading sessions."
+  },
+  {
+    "t": "tool",
+    "label": "Warm Fifth Ambient Drone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/ambient-drone-pad/",
+    "kw": "warm fifth ambient drone ambient drone pad detuned root + perfect-fifth + octave analog-style pad for deep reading and coding."
+  },
+  {
+    "t": "tool",
+    "label": "Beta Waves (18 Hz Active Study)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/beta-waves-focus/",
+    "kw": "beta waves (18 hz active study) beta waves focus 18.0 hz beta binaural beat for analytical coding, writing, and sustained cognitive work."
+  },
+  {
+    "t": "tool",
+    "label": "Binaural Beats Studio",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/binaural-beats-generator/",
+    "kw": "binaural beats studio binaural beats generator custom left/right stereo carrier and delta-theta-alpha-beta-gamma beat offset generator."
+  },
+  {
+    "t": "tool",
+    "label": "Blue & Violet Noise",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/blue-violet-noise-generator/",
+    "kw": "blue & violet noise blue violet noise generator high-frequency +3 db/+6 db per octave hiss used for audio dithering and high-pitch tinnitus masking."
+  },
+  {
+    "t": "tool",
+    "label": "Box Breathing (4-4-4-4)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/box-breathing-4-4-4-4/",
+    "kw": "box breathing (4-4-4-4) box breathing 4 4 4 4 visual & audio-cued 4s inhale · 4s hold · 4s exhale · 4s hold navy seal calm cadence."
+  },
+  {
+    "t": "tool",
+    "label": "Brown Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/brown-noise-generator/",
+    "kw": "brown noise generator brown noise generator deep brownian 1/f² low-frequency rumble (-6 db/octave) ideal for deep focus and blocking traffic."
+  },
+  {
+    "t": "tool",
+    "label": "Quiet Cafe Background Hum",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/coffee-shop-murmur/",
+    "kw": "quiet cafe background hum coffee shop murmur formant-filtered vocal-band murmur for productive coffee-shop ambience at home."
+  },
+  {
+    "t": "tool",
+    "label": "Coherent Breathing (5.5 BPM)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/coherent-breathing-5-5/",
+    "kw": "coherent breathing (5.5 bpm) coherent breathing 5 5 balanced 5.5-second inhale and 5.5-second exhale resonance-frequency breath pacer."
+  },
+  {
+    "t": "tool",
+    "label": "Cozy Crackling Fireplace",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/crackling-fireplace-sound/",
+    "kw": "cozy crackling fireplace crackling fireplace sound warm low hearth rumble accented by gentle procedural wood-ember pops."
+  },
+  {
+    "t": "tool",
+    "label": "Delta Waves (2 Hz Sleep)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/delta-waves-sleep/",
+    "kw": "delta waves (2 hz sleep) delta waves sleep gentle 2.0 hz binaural beat over a warm 160 hz carrier designed for wind-down and deep rest."
+  },
+  {
+    "t": "tool",
+    "label": "20 Hz – 20 kHz Sine Sweep",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/frequency-sweep-chirp/",
+    "kw": "20 hz – 20 khz sine sweep frequency sweep chirp logarithmic acoustic frequency sweep for testing headphones, studio monitors, and room modes."
+  },
+  {
+    "t": "tool",
+    "label": "Gamma Waves (40 Hz Peak Alert)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/gamma-waves-cognition/",
+    "kw": "gamma waves (40 hz peak alert) gamma waves cognition crisp 40.0 hz gamma frequency offset studied in sensory binding and high-focus tasks."
+  },
+  {
+    "t": "tool",
+    "label": "Green Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/green-noise-generator/",
+    "kw": "green noise generator green noise generator mid-spectrum 500 hz band-sculpted ambient noise tuned to natural outdoor environments."
+  },
+  {
+    "t": "tool",
+    "label": "Grey Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/grey-noise-generator/",
+    "kw": "grey noise generator grey noise generator psychoacoustically equal-loudness shaped noise that sounds evenly balanced to human ears."
+  },
+  {
+    "t": "tool",
+    "label": "Isochronic Tones Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/isochronic-tones-generator/",
+    "kw": "isochronic tones generator isochronic tones generator rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones."
+  },
+  {
+    "t": "tool",
+    "label": "Monaural Beats Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/monaural-beats-generator/",
+    "kw": "monaural beats generator monaural beats generator pre-mixed dual-oscillator interference beats audible on both speakers and headphones."
+  },
+  {
+    "t": "tool",
+    "label": "Ocean Surf & Waves Loop",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/ocean-waves-generator/",
+    "kw": "ocean surf & waves loop ocean waves generator slow lfo-swept brownian surf swells that ebb and crest organically without ever repeating."
+  },
+  {
+    "t": "tool",
+    "label": "Pink Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/pink-noise-generator/",
+    "kw": "pink noise generator pink noise generator 1/f octave-balanced noise (-3 db/octave) modelled after steady rainfall and rustling leaves."
+  },
+  {
+    "t": "tool",
+    "label": "Pure Sine Tone Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/pure-tone-generator/",
+    "kw": "pure sine tone generator pure tone generator precision 20 hz – 20,000 hz web audio oscillator with 0.1 hz fine control and wav export."
+  },
+  {
+    "t": "tool",
+    "label": "Procedural Rain Soundscape",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/rain-sound-generator/",
+    "kw": "procedural rain soundscape rain sound generator continuous procedural rainfall synthesized from filtered pink noise and stochastic water droplets."
+  },
+  {
+    "t": "tool",
+    "label": "7.83 Hz Schumann Resonance",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/schumann-resonance-7-83hz/",
+    "kw": "7.83 hz schumann resonance schumann resonance 7 83hz exact 7.83 hz earth-ionosphere fundamental beat layered over a warm 180 hz sub-carrier."
+  },
+  {
+    "t": "tool",
+    "label": "Tibetan Singing Bowl Synth",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/singing-bowl-synthesizer/",
+    "kw": "tibetan singing bowl synth singing bowl synthesizer modal physical-modelling bell & singing bowl with long shimmering harmonic decay."
+  },
+  {
+    "t": "tool",
+    "label": "Theta Waves (6 Hz Meditation)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/theta-waves-meditation/",
+    "kw": "theta waves (6 hz meditation) theta waves meditation 6.0 hz theta stereo offset for meditative breathwork, daydreaming, and creative stillness."
+  },
+  {
+    "t": "tool",
+    "label": "Distant Thunderstorm Sound",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/thunderstorm-ambience/",
+    "kw": "distant thunderstorm sound thunderstorm ambience steady rain bed paired with deep sub-bass rolling thunder envelopes."
+  },
+  {
+    "t": "tool",
+    "label": "White Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/white-noise-generator/",
+    "kw": "white noise generator white noise generator flat-spectrum equal-intensity noise across all audible frequencies to mask sudden room sounds."
+  },
+  {
+    "t": "tool",
+    "label": "Wind Through Pines",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/wind-trees-ambience/",
+    "kw": "wind through pines wind trees ambience resonant band-pass wind gusts drifting smoothly across stereo channels."
+  },
+  {
+    "t": "tool",
+    "label": "Audio Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/audio-converter/",
+    "kw": "audio converter mp3 wav ogg flac m4a aac client side"
+  },
+  {
+    "t": "tool",
+    "label": "Data & Docs Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/data-format-converter/",
+    "kw": "json to csv csv to json json to yaml xml markdown to html converter"
+  },
+  {
+    "t": "tool",
+    "label": "Image Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/image-format-converter/",
+    "kw": "heic to jpg heic to png avif webp svg png jpg image converter"
+  },
+  {
+    "t": "tool",
+    "label": "WebM to MP4 & Video Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/webm-to-mp4/",
+    "kw": "webm to mp4 mp4 to webm mov mkv gif mp3 wav video converter gpu webcodecs ffmpeg"
   }
 ];
 
@@ -6739,14 +6774,17 @@ export function getWorkspaceBySlug(slug: string): Workspace | undefined {
   return workspaces.find((w) => w.slug === slug);
 }
 
+export const wsCrossLinks: Record<string, string[]> = {"video":["/tools/webm-to-mp4/","/tools/audiogram-maker/"],"audio":["/tools/audio-converter/","/tools/audiogram-maker/"],"image":["/tools/image-format-converter/"],"dev":["/tools/data-format-converter/"]};
+
 export function getToolsByWorkspace(slug: string): ToolItem[] {
+  const extra = wsCrossLinks[slug] || [];
   return ALL_TOOLS.filter((t) => {
     if (t.t === "page") return false;
     const parts = t.url.split("/").filter(Boolean);
     if (slug === "css") {
       return parts[0] === "css" || (parts[0] === "dev" && (t.url.includes("css-") || t.url.includes("glassmorphism")));
     }
-    return parts[0] === slug;
+    return parts[0] === slug || extra.includes(t.url);
   });
 }
 
