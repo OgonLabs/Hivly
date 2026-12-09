@@ -3,6 +3,7 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SearchProvider } from "@/components/SearchContext";
+import { TopScrollBar } from "@/components/TopScrollBar";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -102,6 +103,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-comb text-ink antialiased transition-colors duration-200 dark:bg-night dark:text-stone-100">
+        <TopScrollBar />
         <SearchProvider>
           <div className="flex min-h-screen flex-col overflow-x-clip">
             <Header />
