@@ -1335,15 +1335,25 @@
 
     const modal = document.createElement('div');
     modal.id = 'hivly-cmdk-modal';
-    modal.className = 'fixed inset-0 z-[9999] hidden items-start justify-center bg-slate-950/60 backdrop-blur-sm p-4 pt-[10vh]';
+    modal.className = 'fixed inset-0 z-[9999] hidden items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-xs sm:p-6 sm:pt-24';
     modal.innerHTML = `
-      <div class="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100">
-        <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-          <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-          <input id="cmdk-input" type="search" autocomplete="off" placeholder="Search 930+ tools (e.g. pdf to text, blur face, compress)..." class="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
-          <button type="button" id="hivly-cmdk-close" class="px-2 py-1 text-xs rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white">Esc</button>
+      <div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl transition-all dark:border-white/10 dark:bg-stone-900 text-stone-900 dark:text-white" onclick="event.stopPropagation()">
+        <div class="flex items-center border-b border-stone-200 px-4 py-3 dark:border-white/10">
+          <svg class="h-5 w-5 text-stone-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="cmdk-input" type="text" autocomplete="off" placeholder="Search all 930+ tools, calculators, studios, or categories..." class="flex-1 bg-transparent px-3 text-base outline-none placeholder:text-stone-400 text-stone-900 dark:text-white" />
+          <button type="button" id="hivly-cmdk-close" class="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-600 dark:hover:bg-white/10 dark:hover:text-stone-200" aria-label="Close search">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
         </div>
-        <div id="hivly-cmdk-results" class="max-h-[55vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60"></div>
+        <div id="hivly-cmdk-results" class="max-h-[60vh] overflow-y-auto p-2 overscroll-contain"></div>
+        <div class="flex items-center justify-between border-t border-stone-200 bg-stone-50/70 px-4 py-2 text-[11px] text-stone-400 dark:border-white/10 dark:bg-stone-950/40">
+          <div class="flex items-center gap-3">
+            <span><kbd class="rounded border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-600 dark:border-white/15 dark:bg-stone-800 dark:text-stone-300">↑↓</kbd> Navigate</span>
+            <span><kbd class="rounded border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-600 dark:border-white/15 dark:bg-stone-800 dark:text-stone-300">↵</kbd> Open</span>
+            <span><kbd class="rounded border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-600 dark:border-white/15 dark:bg-stone-800 dark:text-stone-300">Esc</kbd> Close</span>
+          </div>
+          <span>100% private · client-side</span>
+        </div>
       </div>
     `;
     document.body.appendChild(modal);
@@ -1358,30 +1368,58 @@
     };
 
     const renderResults = (q) => {
-      if (!indexCache) {
-        resultsEl.innerHTML = '<div class="p-4 text-xs text-slate-500">Loading tools index...</div>';
+      const query = (q || '').trim().toLowerCase();
+      if (!query) {
+        currentMatches = [];
+        resultsEl.innerHTML = `
+          <div class="p-6 text-center text-sm text-stone-500">
+            <svg class="mx-auto mb-2 h-6 w-6 text-amber-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            <p class="font-semibold text-stone-900 dark:text-white">Discover tools across 36 workspaces</p>
+            <p class="mt-1 text-xs">Type a keyword like "compress", "pdf", "lyric", "json", "timer", or "qr".</p>
+          </div>`;
         return;
       }
-      const query = (q || '').trim().toLowerCase();
+      if (!indexCache) {
+        resultsEl.innerHTML = '<div class="p-6 text-center text-xs text-stone-500">Loading tools index...</div>';
+        return;
+      }
       const terms = query.split(/\s+/).filter(Boolean);
-      currentMatches = (terms.length === 0
-        ? indexCache.slice(0, 12)
-        : indexCache.filter((item) => {
-            const hay = `${item.label || ''} ${item.sub || ''} ${item.kw || ''} ${item.url || ''}`.toLowerCase();
-            return terms.every((t) => hay.includes(t));
-          }).slice(0, 18));
+      const matched = indexCache.filter((item) => {
+        const hay = `${item.label || ''} ${item.sub || ''} ${item.kw || ''} ${item.url || ''}`.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      });
+      const workspaces = matched.filter((m) => m.t === 'workspace' || m.t === 'cat').slice(0, 4);
+      const tools = matched.filter((m) => m.t !== 'workspace' && m.t !== 'cat').slice(0, 12);
+      currentMatches = [...workspaces, ...tools];
 
       activeIdx = 0;
       if (currentMatches.length === 0) {
-        resultsEl.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">No matching tools found.</div>';
+        const safeQ = q.replace(/[<>&]/g, '');
+        resultsEl.innerHTML = `<div class="p-8 text-center text-sm text-stone-500">No tools matching "<span class="font-semibold text-stone-900 dark:text-white">${safeQ}</span>".</div>`;
         return;
       }
-      resultsEl.innerHTML = currentMatches.map((item, i) => `
-        <a href="${item.url}" data-idx="${i}" class="hivly-cmdk-item flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${i === 0 ? 'bg-slate-100 dark:bg-slate-800' : ''}">
-          <span class="font-medium truncate">${String(item.label || '').replace(/[<>&]/g, '')}</span>
-          <span class="text-xs text-slate-400 shrink-0 ml-3">${String(item.sub || '').replace(/[<>&]/g, '')}</span>
-        </a>
-      `).join('');
+      let idxCounter = 0;
+      const renderRow = (item) => {
+        const i = idxCounter++;
+        const activeCls = i === 0 ? 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400' : 'hover:bg-stone-100 dark:hover:bg-white/5';
+        return `
+          <a href="${item.url}" data-idx="${i}" class="hivly-cmdk-item flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors ${activeCls}">
+            <div class="min-w-0">
+              <div class="font-medium truncate">${String(item.label || '').replace(/[<>&]/g, '')}</div>
+              <div class="text-xs text-stone-400 truncate">${String(item.sub || '').replace(/[<>&]/g, '')}</div>
+            </div>
+            <svg class="h-4 w-4 shrink-0 text-stone-400 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M7 7h10v10"/></svg>
+          </a>`;
+      };
+      let html = '<div class="space-y-3">';
+      if (workspaces.length) {
+        html += `<div><div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400">Workspaces (${workspaces.length})</div>${workspaces.map(renderRow).join('')}</div>`;
+      }
+      if (tools.length) {
+        html += `<div><div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400">Tools (${tools.length})</div>${tools.map(renderRow).join('')}</div>`;
+      }
+      html += '</div>';
+      resultsEl.innerHTML = html;
     };
 
     const openModal = async () => {
