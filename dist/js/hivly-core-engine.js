@@ -1335,24 +1335,24 @@
 
     const modal = document.createElement('div');
     modal.id = 'hivly-cmdk-modal';
-    modal.className = 'fixed inset-0 z-[9999] hidden items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-xs sm:p-6 sm:pt-24';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;display:none;align-items:flex-start;justify-content:center;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);padding:64px 16px 16px;';
     modal.innerHTML = `
-      <div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl transition-all dark:border-white/10 dark:bg-stone-900 text-stone-900 dark:text-white" onclick="event.stopPropagation()">
-        <div class="flex items-center border-b border-stone-200 px-4 py-3 dark:border-white/10">
-          <svg class="h-5 w-5 text-stone-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-          <input id="cmdk-input" type="text" autocomplete="off" placeholder="Search all 930+ tools, calculators, studios, or categories..." class="flex-1 bg-transparent px-3 text-base outline-none placeholder:text-stone-400 text-stone-900 dark:text-white" />
-          <button type="button" id="hivly-cmdk-close" class="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-600 dark:hover:bg-white/10 dark:hover:text-stone-200" aria-label="Close search">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      <div id="hivly-cmdk-card" style="width:100%;max-width:672px;overflow:hidden;border-radius:16px;border:1px solid rgba(255,255,255,0.12);background:#1c1917;color:#f5f5f4;box-shadow:0 25px 50px -12px rgba(0,0,0,0.65);font-family:inherit;">
+        <div style="display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding:12px 16px;">
+          <svg style="width:20px;height:20px;color:#a8a29e;flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="cmdk-input" type="text" autocomplete="off" placeholder="Search all 930+ tools, calculators, studios, or categories..." style="flex:1;background:transparent;border:none;outline:none;padding:0 12px;font-size:15px;color:#ffffff;" />
+          <button type="button" id="hivly-cmdk-close" style="background:transparent;border:none;border-radius:8px;padding:4px;color:#a8a29e;cursor:pointer;display:flex;align-items:center;justify-content:center;" aria-label="Close search">
+            <svg style="width:20px;height:20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
-        <div id="hivly-cmdk-results" class="max-h-[60vh] overflow-y-auto p-2 overscroll-contain"></div>
-        <div class="flex items-center justify-between border-t border-stone-200 bg-stone-50/70 px-4 py-2 text-[11px] text-stone-400 dark:border-white/10 dark:bg-stone-950/40">
-          <div class="flex items-center gap-3">
-            <span><kbd class="rounded border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-600 dark:border-white/15 dark:bg-stone-800 dark:text-stone-300">↑↓</kbd> Navigate</span>
-            <span><kbd class="rounded border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-600 dark:border-white/15 dark:bg-stone-800 dark:text-stone-300">↵</kbd> Open</span>
-            <span><kbd class="rounded border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-600 dark:border-white/15 dark:bg-stone-800 dark:text-stone-300">Esc</kbd> Close</span>
+        <div id="hivly-cmdk-results" style="max-height:60vh;overflow-y:auto;padding:8px;"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.1);background:rgba(12,10,9,0.55);padding:8px 16px;font-size:11px;color:#a8a29e;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <span><kbd style="border:1px solid rgba(255,255,255,0.15);background:#292524;color:#d6d3d1;border-radius:4px;padding:2px 6px;font-family:monospace;font-size:10px;">↑↓</kbd> to navigate</span>
+            <span><kbd style="border:1px solid rgba(255,255,255,0.15);background:#292524;color:#d6d3d1;border-radius:4px;padding:2px 6px;font-family:monospace;font-size:10px;">↵</kbd> to open</span>
+            <span><kbd style="border:1px solid rgba(255,255,255,0.15);background:#292524;color:#d6d3d1;border-radius:4px;padding:2px 6px;font-family:monospace;font-size:10px;">esc</kbd> to close</span>
           </div>
-          <span>100% private · client-side</span>
+          <span style="color:#10b981;font-weight:600;">100% In-Browser</span>
         </div>
       </div>
     `;
@@ -1363,8 +1363,7 @@
     const closeBtn = modal.querySelector('#hivly-cmdk-close');
 
     const closeModal = () => {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      modal.style.display = 'none';
     };
 
     const renderResults = (q) => {
@@ -1372,15 +1371,15 @@
       if (!query) {
         currentMatches = [];
         resultsEl.innerHTML = `
-          <div class="p-6 text-center text-sm text-stone-500">
-            <svg class="mx-auto mb-2 h-6 w-6 text-amber-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-            <p class="font-semibold text-stone-900 dark:text-white">Discover tools across 36 workspaces</p>
-            <p class="mt-1 text-xs">Type a keyword like "compress", "pdf", "lyric", "json", "timer", or "qr".</p>
+          <div style="padding:28px 16px;text-align:center;font-size:14px;color:#a8a29e;">
+            <svg style="width:24px;height:24px;color:#f59e0b;margin:0 auto 8px;opacity:0.9;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            <p style="font-weight:600;color:#ffffff;margin:0;">Discover tools across 36 workspaces</p>
+            <p style="margin:4px 0 0;font-size:12px;color:#a8a29e;">Type a keyword like "compress", "pdf", "lyric", "json", "timer", or "qr".</p>
           </div>`;
         return;
       }
       if (!indexCache) {
-        resultsEl.innerHTML = '<div class="p-6 text-center text-xs text-stone-500">Loading tools index...</div>';
+        resultsEl.innerHTML = '<div style="padding:24px;text-align:center;font-size:12px;color:#a8a29e;">Loading tools index...</div>';
         return;
       }
       const terms = query.split(/\s+/).filter(Boolean);
@@ -1395,36 +1394,36 @@
       activeIdx = 0;
       if (currentMatches.length === 0) {
         const safeQ = q.replace(/[<>&]/g, '');
-        resultsEl.innerHTML = `<div class="p-8 text-center text-sm text-stone-500">No tools matching "<span class="font-semibold text-stone-900 dark:text-white">${safeQ}</span>".</div>`;
+        resultsEl.innerHTML = `<div style="padding:32px 16px;text-align:center;font-size:14px;color:#a8a29e;">No tools matching "<span style="font-weight:600;color:#ffffff;">${safeQ}</span>".</div>`;
         return;
       }
       let idxCounter = 0;
       const renderRow = (item) => {
         const i = idxCounter++;
-        const activeCls = i === 0 ? 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400' : 'hover:bg-stone-100 dark:hover:bg-white/5';
+        const isFirst = i === 0;
+        const bg = isFirst ? 'background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);' : 'background:transparent;border:1px solid transparent;';
         return `
-          <a href="${item.url}" data-idx="${i}" class="hivly-cmdk-item flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors ${activeCls}">
-            <div class="min-w-0">
-              <div class="font-medium truncate">${String(item.label || '').replace(/[<>&]/g, '')}</div>
-              <div class="text-xs text-stone-400 truncate">${String(item.sub || '').replace(/[<>&]/g, '')}</div>
+          <a href="${item.url}" data-idx="${i}" class="hivly-cmdk-item" style="display:flex;align-items:center;justify-content:space-between;border-radius:12px;padding:10px 12px;text-decoration:none;color:#f5f5f4;margin-bottom:2px;${bg}">
+            <div style="min-width:0;">
+              <div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isFirst ? '#fbbf24' : '#f5f5f4'};">${String(item.label || '').replace(/[<>&]/g, '')}</div>
+              <div style="font-size:12px;color:#a8a29e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${String(item.sub || '').replace(/[<>&]/g, '')}</div>
             </div>
-            <svg class="h-4 w-4 shrink-0 text-stone-400 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M7 7h10v10"/></svg>
+            <svg style="width:16px;height:16px;flex-shrink:0;color:#a8a29e;margin-left:12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M7 7h10v10"/></svg>
           </a>`;
       };
-      let html = '<div class="space-y-3">';
+      let html = '<div style="display:flex;flex-direction:column;gap:12px;">';
       if (workspaces.length) {
-        html += `<div><div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400">Workspaces (${workspaces.length})</div>${workspaces.map(renderRow).join('')}</div>`;
+        html += `<div><div style="padding:4px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#a8a29e;">Workspaces (${workspaces.length})</div>${workspaces.map(renderRow).join('')}</div>`;
       }
       if (tools.length) {
-        html += `<div><div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-400">Tools (${tools.length})</div>${tools.map(renderRow).join('')}</div>`;
+        html += `<div><div style="padding:4px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#a8a29e;">Specific Tools (${tools.length})</div>${tools.map(renderRow).join('')}</div>`;
       }
       html += '</div>';
       resultsEl.innerHTML = html;
     };
 
     const openModal = async () => {
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      modal.style.display = 'flex';
       setTimeout(() => inp.focus(), 20);
       if (!indexCache) {
         renderResults(inp.value);
@@ -1446,6 +1445,17 @@
       }
     });
 
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        const t = e.target;
+        const isInput = t && (/^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName) || t.isContentEditable);
+        if (!isInput || (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          openModal();
+        }
+      }
+    });
+
     closeBtn.onclick = closeModal;
     modal.onclick = (e) => { if (e.target === modal) closeModal(); };
     inp.oninput = () => renderResults(inp.value);
@@ -1456,8 +1466,9 @@
         e.preventDefault();
         activeIdx = (activeIdx + (e.key === 'ArrowDown' ? 1 : -1) + currentMatches.length) % currentMatches.length;
         resultsEl.querySelectorAll('.hivly-cmdk-item').forEach((el, idx) => {
-          el.classList.toggle('bg-slate-100', idx === activeIdx);
-          el.classList.toggle('dark:bg-slate-800', idx === activeIdx);
+          const active = idx === activeIdx;
+          el.style.background = active ? 'rgba(245,158,11,0.14)' : 'transparent';
+          el.style.borderColor = active ? 'rgba(245,158,11,0.35)' : 'transparent';
         });
       } else if (e.key === 'Enter' && currentMatches[activeIdx]) {
         e.preventDefault();
@@ -1466,12 +1477,91 @@
     };
   }
 
+  function initPromptPermutationEnhancer() {
+    if (!location.pathname.includes('/tools/prompt-permutation-generator')) return;
+    const ta = document.querySelector('main textarea');
+    if (!ta || ta.dataset.hivlyEnhanced) return;
+    ta.dataset.hivlyEnhanced = '1';
+    const sample = 'A {photo|painting} of a {red, blue, green} car at {sunrise, sunset}';
+
+    const copyBtn = Array.from(document.querySelectorAll('main button')).find((b) => /copy all/i.test(b.textContent || ''));
+    if (copyBtn && copyBtn.parentElement) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:inline-flex;gap:8px;align-items:center;margin-right:8px;';
+      const exBtn = document.createElement('button');
+      exBtn.type = 'button';
+      exBtn.textContent = 'Load Example';
+      exBtn.style.cssText = 'padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#f5f5f4;font-size:13px;font-weight:600;cursor:pointer;';
+      exBtn.onclick = () => {
+        ta.value = sample;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+
+      const clrBtn = document.createElement('button');
+      clrBtn.type = 'button';
+      clrBtn.textContent = 'Clear';
+      clrBtn.style.cssText = 'padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:transparent;color:#a8a29e;font-size:13px;font-weight:600;cursor:pointer;';
+      clrBtn.onclick = () => {
+        ta.value = '';
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        ta.focus();
+      };
+
+      wrap.appendChild(exBtn);
+      wrap.appendChild(clrBtn);
+      copyBtn.parentElement.insertBefore(wrap, copyBtn);
+    }
+
+    if (!ta.value.trim()) {
+      ta.value = sample;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  function initTopScrollBar() {
+    if (document.getElementById('hivly-top-scroll-bar')) return;
+    const style = document.createElement('style');
+    style.id = 'hivly-hide-scrollbar-style';
+    style.textContent = `
+      html, body { scrollbar-width: none; -ms-overflow-style: none; }
+      html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    `;
+    document.head.appendChild(style);
+
+    const track = document.createElement('div');
+    track.id = 'hivly-top-scroll-bar';
+    track.setAttribute('aria-hidden', 'true');
+    track.style.cssText = 'position:fixed;top:0;left:0;right:0;height:3px;z-index:99998;pointer-events:none;background:rgba(255,255,255,0.06);';
+    const fill = document.createElement('div');
+    fill.style.cssText = 'height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#fbbf24,#fde68a);box-shadow:0 0 10px rgba(245,158,11,0.55);transition:width 80ms linear;border-radius:0 2px 2px 0;';
+    track.appendChild(fill);
+    document.body.appendChild(track);
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const doc = document.documentElement;
+      const max = Math.max(0, doc.scrollHeight - window.innerHeight);
+      const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+      fill.style.width = pct.toFixed(2) + '%';
+      track.style.opacity = max > 20 ? '1' : '0';
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+  }
+
   // Self-execute on DOM load
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); initGlobalSearchModal(); });
+    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); initGlobalSearchModal(); initPromptPermutationEnhancer(); initTopScrollBar(); });
   } else {
     init();
     installGlobalArrowControls();
     initGlobalSearchModal();
+    initPromptPermutationEnhancer();
+    initTopScrollBar();
   }
 })();

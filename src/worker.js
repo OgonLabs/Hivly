@@ -1436,10 +1436,55 @@ export default {
         }
       };
 
-      if (env && env.REPORTS_KV) {
+      if (env && (env.REPORTS_KV || env.CONTACT_KV)) {
         try {
-          await env.REPORTS_KV.put(reportId, JSON.stringify(reportRecord), { expirationTtl: 60 * 86400 * 30 });
+          const kv = env.REPORTS_KV || env.CONTACT_KV;
+          await kv.put(`report:${reportId}`, JSON.stringify(reportRecord), { expirationTtl: 60 * 86400 * 90 });
         } catch (_) {}
+      }
+
+      if (env && env.SEND_EMAIL) {
+        const sendReportEmail = (async () => {
+          try {
+            const { EmailMessage } = await import('cloudflare:email');
+            const msgId = `<${crypto.randomUUID()}@hivly.live>`;
+            const safeCat = reportRecord.category.replace(/[\r\n]/g, ' ');
+            const safePath = (reportRecord.toolPath || reportRecord.toolUrl || 'unknown').replace(/[\r\n]/g, ' ');
+            const safeReply = reportRecord.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportRecord.email)
+              ? reportRecord.email.replace(/[\r\n]/g, '')
+              : '';
+            const bodyText = [
+              `Tool Issue Report (${reportId})`,
+              `Time: ${reportRecord.createdAt}`,
+              `Category: ${safeCat}`,
+              `Tool: ${reportRecord.toolUrl || safePath}`,
+              `User Email: ${safeReply || '(not provided)'}`,
+              ``,
+              `Message:`,
+              reportRecord.message,
+              ``,
+              `Device:`,
+              `UA: ${reportRecord.deviceMetadata.userAgent}`,
+              `Screen: ${reportRecord.deviceMetadata.screenResolution} | Viewport: ${reportRecord.deviceMetadata.viewport} | Lang: ${reportRecord.deviceMetadata.language}`
+            ].join('\r\n');
+            const headers = [
+              `From: Hivly Reports <contact@hivly.live>`,
+              `To: abhinavmaurya6672@gmail.com`,
+              ...(safeReply ? [`Reply-To: ${safeReply}`] : []),
+              `Subject: [Hivly Report ${reportId}] ${safeCat} on ${safePath}`,
+              `Message-ID: ${msgId}`,
+              `MIME-Version: 1.0`,
+              `Content-Type: text/plain; charset=UTF-8`,
+              ``,
+              bodyText
+            ].join('\r\n');
+            await env.SEND_EMAIL.send(new EmailMessage('contact@hivly.live', 'abhinavmaurya6672@gmail.com', headers));
+          } catch (err) {
+            console.error('Report SEND_EMAIL failed:', err);
+          }
+        })();
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(sendReportEmail);
+        else await sendReportEmail;
       }
 
       console.log('[HIVLY_TOOL_REPORT]', JSON.stringify(reportRecord));
