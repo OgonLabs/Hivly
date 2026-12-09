@@ -3308,6 +3308,8 @@
           const ocrInput = document.createElement('canvas');
           ocrInput.width = cv.width; ocrInput.height = cv.height;
           const octx = ocrInput.getContext('2d');
+          octx.fillStyle = '#ffffff';
+          octx.fillRect(0, 0, cv.width, cv.height);
           octx.drawImage(img, 0, 0, cv.width, cv.height);
           if (binarizeCb.checked) {
             const thresh = parseInt(thInp.value, 10) || 140;

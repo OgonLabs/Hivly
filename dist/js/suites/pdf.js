@@ -3029,11 +3029,14 @@
                 statEl.textContent = `Running local OCR on page ${p}/${pdfJsDoc.numPages}...`;
                 ocrBtn.textContent = `OCR Page ${p}/${pdfJsDoc.numPages}...`;
                 const pg = await pdfJsDoc.getPage(p);
-                const vp = pg.getViewport({ scale: 2.0 });
+                const vp = pg.getViewport({ scale: 2.5 });
                 const cv = document.createElement('canvas');
                 cv.width = Math.max(1, Math.floor(vp.width));
                 cv.height = Math.max(1, Math.floor(vp.height));
-                await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+                const pctx = cv.getContext('2d');
+                pctx.fillStyle = '#ffffff';
+                pctx.fillRect(0, 0, cv.width, cv.height);
+                await pg.render({ canvasContext: pctx, viewport: vp }).promise;
                 const ocr = await ai.recognizeCanvasOcr(cv, {
                   lang,
                   onProgress: (m) => {

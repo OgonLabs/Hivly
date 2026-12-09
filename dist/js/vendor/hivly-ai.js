@@ -72,6 +72,57 @@
     return workerPromise;
   }
 
+  function preprocessForOcr(srcCanvas) {
+    const w = srcCanvas.width || 800;
+    const h = srcCanvas.height || 600;
+    // Upscale smaller images so text x-height is large enough for Tesseract LSTM
+    const maxDim = Math.max(w, h);
+    const scale = maxDim < 1800 ? Math.min(3, Math.max(1, 1800 / maxDim)) : 1;
+    const pw = Math.max(1, Math.round(w * scale));
+    const ph = Math.max(1, Math.round(h * scale));
+
+    const proc = document.createElement('canvas');
+    proc.width = pw;
+    proc.height = ph;
+    const pctx = proc.getContext('2d', { willReadFrequently: true });
+    // Always composite onto solid white so transparent PNGs never turn black
+    pctx.fillStyle = '#ffffff';
+    pctx.fillRect(0, 0, pw, ph);
+    pctx.imageSmoothingEnabled = true;
+    pctx.imageSmoothingQuality = 'high';
+    pctx.drawImage(srcCanvas, 0, 0, pw, ph);
+
+    const imgData = pctx.getImageData(0, 0, pw, ph);
+    const d = imgData.data;
+    let sumLum = 0;
+    let minLum = 255;
+    let maxLum = 0;
+    const n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      sumLum += lum;
+      if (lum < minLum) minLum = lum;
+      if (lum > maxLum) maxLum = lum;
+    }
+    const meanLum = sumLum / Math.max(1, n);
+    const invert = meanLum < 110; // Dark-mode screenshot -> light background, dark text
+    const range = Math.max(16, maxLum - minLum);
+
+    for (let i = 0; i < d.length; i += 4) {
+      let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      // Contrast stretch to [0, 255]
+      lum = ((lum - minLum) * 255) / range;
+      if (invert) lum = 255 - lum;
+      // Gentle S-curve contrast boost while preserving anti-aliasing
+      const norm = Math.max(0, Math.min(1, lum / 255));
+      const boosted = Math.round((norm < 0.5 ? 2 * norm * norm : 1 - Math.pow(-2 * norm + 2, 2) / 2) * 255);
+      d[i] = d[i + 1] = d[i + 2] = boosted;
+      d[i + 3] = 255;
+    }
+    pctx.putImageData(imgData, 0, 0);
+    return { canvas: proc, scale };
+  }
+
   async function recognizeCanvasOcr(canvasOrImg, opts = {}) {
     const lang = opts.lang || 'eng';
     const onProgress = opts.onProgress;
@@ -81,21 +132,32 @@
       srcCanvas = document.createElement('canvas');
       srcCanvas.width = canvasOrImg.naturalWidth || canvasOrImg.width || 800;
       srcCanvas.height = canvasOrImg.naturalHeight || canvasOrImg.height || 600;
-      srcCanvas.getContext('2d').drawImage(canvasOrImg, 0, 0, srcCanvas.width, srcCanvas.height);
+      const sctx = srcCanvas.getContext('2d');
+      sctx.fillStyle = '#ffffff';
+      sctx.fillRect(0, 0, srcCanvas.width, srcCanvas.height);
+      sctx.drawImage(canvasOrImg, 0, 0, srcCanvas.width, srcCanvas.height);
     }
 
+    const { canvas: procCanvas, scale } = preprocessForOcr(srcCanvas);
+    const scaleBox = (b) => b ? {
+      x0: Math.round(b.x0 / scale),
+      y0: Math.round(b.y0 / scale),
+      x1: Math.round(b.x1 / scale),
+      y1: Math.round(b.y1 / scale)
+    } : null;
+
     const worker = await getOcrWorker(lang, onProgress);
-    const res = await worker.recognize(srcCanvas);
+    const res = await worker.recognize(procCanvas);
     const data = (res && res.data) || {};
     const lines = Array.isArray(data.lines) ? data.lines.map(l => ({
       text: (l.text || '').trim(),
       confidence: typeof l.confidence === 'number' ? l.confidence : 0,
-      bbox: l.bbox || null
+      bbox: scaleBox(l.bbox)
     })).filter(l => l.text) : [];
     const words = Array.isArray(data.words) ? data.words.map(w => ({
       text: (w.text || '').trim(),
       confidence: typeof w.confidence === 'number' ? w.confidence : 0,
-      bbox: w.bbox || null
+      bbox: scaleBox(w.bbox)
     })).filter(w => w.text) : [];
 
     return {
