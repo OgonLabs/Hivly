@@ -691,14 +691,18 @@
           close();
           return;
         }
-        if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if ((e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
           const t = e.target;
           const isInput = t && (/^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName) || t.isContentEditable);
-          if (!isInput) {
-            const btn = document.querySelector('button[aria-label*="Search"], #cmdk-trigger');
-            if (btn) {
+          if (!isInput || (e.metaKey || e.ctrlKey)) {
+            const btn = document.querySelector('button[aria-label*="Search"], #cmdk-trigger, header nav div:nth-child(2) button');
+            if (btn || document.querySelector('#hivly-cmdk-modal')) {
               e.preventDefault();
-              btn.click();
+              if (typeof window.__hivlyOpenSearch === 'function') {
+                window.__hivlyOpenSearch();
+              } else if (btn) {
+                btn.click();
+              }
               const inp = document.querySelector('#cmdk-input');
               if (inp) setTimeout(() => inp.focus(), 40);
             }
@@ -1323,11 +1327,113 @@
     });
   }
 
+  function initGlobalSearchModal() {
+    if (document.getElementById('cmdk-input') || document.getElementById('hivly-cmdk-modal')) return;
+    let indexCache = null;
+    let activeIdx = 0;
+    let currentMatches = [];
+
+    const modal = document.createElement('div');
+    modal.id = 'hivly-cmdk-modal';
+    modal.className = 'fixed inset-0 z-[9999] hidden items-start justify-center bg-slate-950/60 backdrop-blur-sm p-4 pt-[10vh]';
+    modal.innerHTML = `
+      <div class="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100">
+        <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+          <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="cmdk-input" type="search" autocomplete="off" placeholder="Search 930+ tools (e.g. pdf to text, blur face, compress)..." class="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
+          <button type="button" id="hivly-cmdk-close" class="px-2 py-1 text-xs rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white">Esc</button>
+        </div>
+        <div id="hivly-cmdk-results" class="max-h-[55vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const inp = modal.querySelector('#cmdk-input');
+    const resultsEl = modal.querySelector('#hivly-cmdk-results');
+    const closeBtn = modal.querySelector('#hivly-cmdk-close');
+
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    const renderResults = (q) => {
+      if (!indexCache) {
+        resultsEl.innerHTML = '<div class="p-4 text-xs text-slate-500">Loading tools index...</div>';
+        return;
+      }
+      const query = (q || '').trim().toLowerCase();
+      const terms = query.split(/\s+/).filter(Boolean);
+      currentMatches = (terms.length === 0
+        ? indexCache.slice(0, 12)
+        : indexCache.filter((item) => {
+            const hay = `${item.label || ''} ${item.sub || ''} ${item.kw || ''} ${item.url || ''}`.toLowerCase();
+            return terms.every((t) => hay.includes(t));
+          }).slice(0, 18));
+
+      activeIdx = 0;
+      if (currentMatches.length === 0) {
+        resultsEl.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">No matching tools found.</div>';
+        return;
+      }
+      resultsEl.innerHTML = currentMatches.map((item, i) => `
+        <a href="${item.url}" data-idx="${i}" class="hivly-cmdk-item flex items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${i === 0 ? 'bg-slate-100 dark:bg-slate-800' : ''}">
+          <span class="font-medium truncate">${String(item.label || '').replace(/[<>&]/g, '')}</span>
+          <span class="text-xs text-slate-400 shrink-0 ml-3">${String(item.sub || '').replace(/[<>&]/g, '')}</span>
+        </a>
+      `).join('');
+    };
+
+    const openModal = async () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => inp.focus(), 20);
+      if (!indexCache) {
+        renderResults(inp.value);
+        try {
+          const res = await fetch('/js/cmdk-index.json');
+          if (res.ok) indexCache = await res.json();
+        } catch {}
+      }
+      renderResults(inp.value);
+    };
+
+    window.__hivlyOpenSearch = openModal;
+
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('button[aria-label*="Search"], #cmdk-trigger, header nav div:nth-child(2) button');
+      if (trigger) {
+        e.preventDefault();
+        openModal();
+      }
+    });
+
+    closeBtn.onclick = closeModal;
+    modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+    inp.oninput = () => renderResults(inp.value);
+    inp.onkeydown = (e) => {
+      if (e.key === 'Escape') { closeModal(); return; }
+      if (!currentMatches.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = (activeIdx + (e.key === 'ArrowDown' ? 1 : -1) + currentMatches.length) % currentMatches.length;
+        resultsEl.querySelectorAll('.hivly-cmdk-item').forEach((el, idx) => {
+          el.classList.toggle('bg-slate-100', idx === activeIdx);
+          el.classList.toggle('dark:bg-slate-800', idx === activeIdx);
+        });
+      } else if (e.key === 'Enter' && currentMatches[activeIdx]) {
+        e.preventDefault();
+        window.location.href = currentMatches[activeIdx].url;
+      }
+    };
+  }
+
   // Self-execute on DOM load
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); });
+    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); initGlobalSearchModal(); });
   } else {
     init();
     installGlobalArrowControls();
+    initGlobalSearchModal();
   }
 })();
