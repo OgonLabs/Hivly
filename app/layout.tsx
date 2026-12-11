@@ -71,6 +71,12 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <link
+          rel="search"
+          type="application/opensearchdescription+xml"
+          title="Hivly Tools"
+          href="https://hivly.live/opensearch.xml"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -84,6 +90,14 @@ export default function RootLayout({
                   name: "Hivly",
                   description:
                     "920+ free, private in-browser tools across 36 workspaces. 100% client-side, zero files uploaded.",
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: {
+                      "@type": "EntryPoint",
+                      urlTemplate: "https://hivly.live/tools/?q={search_term_string}",
+                    },
+                    "query-input": "required name=search_term_string",
+                  },
                 },
                 {
                   "@type": "Organization",

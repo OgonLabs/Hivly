@@ -253,6 +253,121 @@
       const heroVal = heroCard?.querySelector('.text-3xl, .text-4xl') || heroCard?.children[1];
       const statCards = Array.from(island.querySelectorAll('.grid.grid-cols-2 > div, .grid.sm\\:grid-cols-3 > div'));
       const bottomNote = island.querySelector('p.text-sm:last-child');
+      let graphWrap = island.querySelector('#qf-graph-wrap');
+      if (!graphWrap && heroCard && heroCard.parentNode) {
+        graphWrap = document.createElement('div');
+        graphWrap.id = 'qf-graph-wrap';
+        graphWrap.className = 'mt-5 rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-4';
+        graphWrap.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+            <span class="font-bold uppercase tracking-wider text-[var(--muted)]">Parabola Graph · y = ax² + bx + c</span>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-[var(--muted)]">
+              <span class="inline-flex items-center gap-1"><span style="width:10px;height:3px;background:#f59e0b;display:inline-block;border-radius:2px;"></span>Curve</span>
+              <span class="inline-flex items-center gap-1"><span style="width:8px;height:8px;background:#10b981;display:inline-block;border-radius:50%;"></span>Real Roots</span>
+              <span class="inline-flex items-center gap-1"><span style="width:8px;height:8px;background:#38bdf8;display:inline-block;border-radius:50%;"></span>Vertex</span>
+            </div>
+          </div>
+          <canvas id="qf-graph-canvas" width="640" height="320" class="w-full h-auto rounded-xl bg-black/25 border border-[var(--rule)] block"></canvas>
+          <p id="qf-graph-coords" class="mt-2 text-[11px] font-mono text-[var(--muted)]"></p>
+        `;
+        heroCard.parentNode.insertBefore(graphWrap, heroCard.nextSibling);
+      }
+      const graphCv = graphWrap?.querySelector('#qf-graph-canvas');
+      const graphCoords = graphWrap?.querySelector('#qf-graph-coords');
+
+      function drawParabola(a, b, c, roots) {
+        if (!graphCv) return;
+        const ctx = graphCv.getContext('2d');
+        const W = graphCv.width, H = graphCv.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#0c0a09';
+        ctx.fillRect(0, 0, W, H);
+
+        const h = a !== 0 ? -b / (2 * a) : 0;
+        const k = a * h * h + b * h + c;
+        const spanX = Math.max(6, Math.max(Math.abs(h), ...roots.map(Math.abs), 2) * 1.8);
+        const minX = h - spanX, maxX = h + spanX;
+
+        const ys = [0, k, c];
+        for (let i = 0; i <= 40; i++) {
+          const xv = minX + (i / 40) * (maxX - minX);
+          ys.push(a * xv * xv + b * xv + c);
+        }
+        let minY = Math.min(...ys), maxY = Math.max(...ys);
+        const padY = Math.max(2, (maxY - minY) * 0.15);
+        minY -= padY; maxY += padY;
+
+        const toPx = (x, y) => ({
+          px: ((x - minX) / (maxX - minX)) * W,
+          py: H - ((y - minY) / (maxY - minY)) * H
+        });
+
+        // Grid & axes
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        const stepX = Math.pow(10, Math.floor(Math.log10((maxX - minX) / 6)));
+        for (let gx = Math.ceil(minX / stepX) * stepX; gx <= maxX; gx += stepX) {
+          const p = toPx(gx, 0);
+          ctx.beginPath(); ctx.moveTo(p.px, 0); ctx.lineTo(p.px, H); ctx.stroke();
+        }
+        const stepY = Math.pow(10, Math.floor(Math.log10((maxY - minY) / 5)));
+        for (let gy = Math.ceil(minY / stepY) * stepY; gy <= maxY; gy += stepY) {
+          const p = toPx(0, gy);
+          ctx.beginPath(); ctx.moveTo(0, p.py); ctx.lineTo(W, p.py); ctx.stroke();
+        }
+
+        const origin = toPx(0, 0);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.5;
+        if (origin.px >= 0 && origin.px <= W) {
+          ctx.beginPath(); ctx.moveTo(origin.px, 0); ctx.lineTo(origin.px, H); ctx.stroke();
+        }
+        if (origin.py >= 0 && origin.py <= H) {
+          ctx.beginPath(); ctx.moveTo(0, origin.py); ctx.lineTo(W, origin.py); ctx.stroke();
+        }
+
+        // Axis of symmetry
+        if (a !== 0) {
+          const axP = toPx(h, 0);
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+          ctx.beginPath(); ctx.moveTo(axP.px, 0); ctx.lineTo(axP.px, H); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Curve
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let px = 0; px <= W; px += 2) {
+          const xv = minX + (px / W) * (maxX - minX);
+          const yv = a * xv * xv + b * xv + c;
+          const p = toPx(xv, yv);
+          if (px === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+        }
+        ctx.stroke();
+
+        // Vertex dot
+        if (a !== 0) {
+          const vp = toPx(h, k);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(vp.px, vp.py, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Root dots
+        ctx.fillStyle = '#10b981';
+        roots.forEach((rx) => {
+          const rp = toPx(rx, 0);
+          ctx.beginPath(); ctx.arc(rp.px, rp.py, 5.5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        if (graphCoords) {
+          graphCoords.textContent = a !== 0
+            ? `Vertex: (${Number(h.toFixed(2))}, ${Number(k.toFixed(2))}) · Y-intercept: (0, ${c})${roots.length ? ` · X-intercepts: ${roots.map(r => `(${Number(r.toFixed(2))}, 0)`).join(', ')}` : ''}`
+            : `Linear Y-intercept: (0, ${c})${roots.length ? ` · Root: (${Number(roots[0].toFixed(2))}, 0)` : ''}`;
+        }
+      }
 
       function calcQuadFormula() {
         if (inps.length < 3) return;
@@ -272,6 +387,7 @@
           if (statCards[1]) statCards[1].querySelector('.font-mono').textContent = 'Linear';
           if (statCards[2]) statCards[2].querySelector('.font-mono').textContent = '—';
           if (bottomNote) bottomNote.textContent = 'Quadratic coefficient a cannot be zero.';
+          drawParabola(0, b, c, b !== 0 ? [-c / b] : []);
           return;
         }
 
@@ -298,12 +414,14 @@
             heroVal.innerHTML = `<span class="break-words">x = ${Number(x1.toFixed(3))},  ${Number(x2.toFixed(3))}</span><div class="mt-2 text-sm text-[var(--muted)]">x = (−b ± √(b² − 4ac)) ÷ 2a = (−(${b}) ± √(${Number(D.toFixed(3))})) ÷ ${2 * a}</div>`;
           }
           if (bottomNote) bottomNote.textContent = 'Two distinct real roots.';
+          drawParabola(a, b, c, [x1, x2]);
         } else if (D === 0) {
           const x = -b / (2 * a);
           if (heroVal) {
             heroVal.innerHTML = `<span class="break-words">x = ${Number(x.toFixed(3))}</span><div class="mt-2 text-sm text-[var(--muted)]">x = −b ÷ 2a = −(${b}) ÷ ${2 * a}</div>`;
           }
           if (bottomNote) bottomNote.textContent = 'One repeated real root.';
+          drawParabola(a, b, c, [x]);
         } else {
           const real = (-b / (2 * a)).toFixed(3);
           const imag = (Math.sqrt(-D) / (2 * a)).toFixed(3);
@@ -311,6 +429,7 @@
             heroVal.innerHTML = `<span class="break-words">x = ${Number(real)} ± ${Number(imag)}i</span><div class="mt-2 text-sm text-[var(--muted)]">x = (−b ± i√(4ac − b²)) ÷ 2a = (−(${b}) ± i√(${Number((-D).toFixed(3))})) ÷ ${2 * a}</div>`;
           }
           if (bottomNote) bottomNote.textContent = 'Two complex conjugate roots (parabola does not cross x-axis).';
+          drawParabola(a, b, c, []);
         }
       }
       inps.forEach(i => i.addEventListener('input', calcQuadFormula));

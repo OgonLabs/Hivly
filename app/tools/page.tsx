@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { Search, ArrowUpRight, Grid, List, Sparkles } from "lucide-react";
 import { ALL_TOOLS, categories, workspaces, type CategoryId } from "@/lib/catalog";
@@ -10,6 +10,16 @@ import { cn } from "@/lib/cn";
 export default function ToolsDirectoryPage() {
   const [query, setQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState<CategoryId | "all">("all");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    const cat = params.get("cat") as CategoryId | "all" | null;
+    if (q) setQuery(q);
+    if (cat && (cat === "all" || categories.some((c) => c.id === cat))) {
+      setSelectedCat(cat);
+    }
+  }, []);
 
   const filteredTools = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
