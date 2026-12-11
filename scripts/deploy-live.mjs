@@ -226,11 +226,10 @@ async function deployAndPurge() {
     return;
   }
 
-  const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-  runCommand(npxBin, ['cf', 'deploy', '--prebuilt']);
+  runCommand('cf', ['deploy', '--prebuilt']);
 
   logStep('6. Purging Cloudflare edge cache for hivly.live...');
-  runCommand(npxBin, ['cf', 'cache', 'purge', '-z', 'hivly.live', '-f', '--body', '{"purge_everything":true}']);
+  runCommand('cf', ['cache', 'purge', '-z', 'hivly.live', '-f', '--body', '{"purge_everything":true}']);
 
   logStep('7. Verifying live production URLs...');
   const checks = [
