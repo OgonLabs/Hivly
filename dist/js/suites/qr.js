@@ -308,24 +308,58 @@
       area.innerHTML = `
         <div class="rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">One URL or Text per Line (up to 50)</label>
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">One URL or Text per Line (<span id="bqr-count">3</span> items)</label>
             <button id="bqr-zip" type="button" class="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download All (.ZIP)</button>
           </div>
           <textarea id="bqr-in" rows="4" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs">https://hivly.live\nhttps://hivly.live/dev/\nhttps://hivly.live/pdf/</textarea>
           <div id="bqr-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          <div id="bqr-pager" class="hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--rule)] text-xs text-[var(--muted)]"></div>
         </div>`;
-      const ta = area.querySelector('#bqr-in'), grid = area.querySelector('#bqr-grid');
+      const ta = area.querySelector('#bqr-in'), grid = area.querySelector('#bqr-grid'), pager = area.querySelector('#bqr-pager'), countEl = area.querySelector('#bqr-count');
+      let bqrPage = 1;
+      const bqrPerPage = 24;
+      let bqrShowAll = false;
+      const getAllLines = () => ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       const renderBulk = async () => {
-        const lines = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 50);
-        grid.innerHTML = lines.map((l, i) => `<div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 text-center space-y-1.5"><canvas data-bidx="${i}" width="160" height="160" class="mx-auto rounded bg-white p-1.5"></canvas><p class="truncate text-[11px] font-mono text-[var(--muted)]">${escapeHtml(l)}</p></div>`).join('');
+        const allLines = getAllLines();
+        if (countEl) countEl.textContent = String(allLines.length);
+        const total = allLines.length;
+        const totalPg = Math.max(1, Math.ceil(total / bqrPerPage));
+        if (bqrPage > totalPg) bqrPage = totalPg;
+        if (bqrPage < 1) bqrPage = 1;
+        const start = bqrShowAll ? 0 : (bqrPage - 1) * bqrPerPage;
+        const end = bqrShowAll ? total : Math.min(total, start + bqrPerPage);
+        const lines = allLines.slice(start, end);
+        grid.innerHTML = lines.map((l, i) => `<div class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 text-center space-y-1.5"><canvas data-bidx="${start + i}" width="160" height="160" class="mx-auto rounded bg-white p-1.5"></canvas><p class="truncate text-[11px] font-mono text-[var(--muted)]">#${start + i + 1} · ${escapeHtml(l)}</p></div>`).join('');
         const cvs = grid.querySelectorAll('canvas');
         for (let i = 0; i < lines.length; i++) await drawRealQR(cvs[i], lines[i], { size: 160 });
+        if (total > bqrPerPage) {
+          pager.classList.remove('hidden');
+          pager.classList.add('flex');
+          pager.innerHTML = `
+            <span class="font-mono">Showing QR ${start + 1}–${end} of ${total}</span>
+            <div class="flex items-center gap-1.5">
+              ${!bqrShowAll ? `<button id="bqr-prev" type="button" ${bqrPage <= 1 ? 'disabled' : ''} class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--ink)] disabled:opacity-40">‹ Prev</button><span class="font-mono font-semibold text-[var(--ink)]">${bqrPage} / ${totalPg}</span><button id="bqr-next" type="button" ${bqrPage >= totalPg ? 'disabled' : ''} class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--ink)] disabled:opacity-40">Next ›</button>` : ''}
+              <button id="bqr-all" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--ink)]">${bqrShowAll ? 'Paginate (24)' : `Show All (${total})`}</button>
+            </div>`;
+          pager.querySelector('#bqr-prev')?.addEventListener('click', () => { if (bqrPage > 1) { bqrPage--; renderBulk(); } });
+          pager.querySelector('#bqr-next')?.addEventListener('click', () => { if (bqrPage < totalPg) { bqrPage++; renderBulk(); } });
+          pager.querySelector('#bqr-all')?.addEventListener('click', () => { bqrShowAll = !bqrShowAll; bqrPage = 1; renderBulk(); });
+        } else {
+          pager.classList.add('hidden');
+        }
       };
-      ta.oninput = renderBulk;
+      ta.oninput = () => { bqrPage = 1; renderBulk(); };
       area.querySelector('#bqr-zip').onclick = async () => {
         if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        const allLines = getAllLines();
         const zip = new window.JSZip();
-        grid.querySelectorAll('canvas').forEach((cv, i) => zip.file(`qr-${i + 1}.png`, cv.toDataURL('image/png').split(',')[1], { base64: true }));
+        const tmpCv = document.createElement('canvas');
+        tmpCv.width = 240; tmpCv.height = 240;
+        for (let i = 0; i < allLines.length; i++) {
+          await drawRealQR(tmpCv, allLines[i], { size: 240 });
+          zip.file(`qr-${i + 1}.png`, tmpCv.toDataURL('image/png').split(',')[1], { base64: true });
+        }
         downloadBlob(await zip.generateAsync({ type: 'blob' }), 'bulk-qrcodes.zip');
       };
       renderBulk();

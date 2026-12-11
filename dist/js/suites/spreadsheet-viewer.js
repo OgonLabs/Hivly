@@ -93,6 +93,28 @@
           <div class="overflow-auto max-h-[560px]">
             <table id="sv-table" class="w-full border-collapse text-xs"></table>
           </div>
+          <div id="sv-pagination" class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule)] bg-[var(--bg)]/60 px-4 py-2.5 text-xs">
+            <span id="sv-page-info" class="font-mono text-[var(--muted)]">Showing 0 rows</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-[var(--muted)]">
+                Rows/page:
+                <select id="sv-page-size" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-xs font-semibold text-[var(--ink)] outline-none focus:border-[var(--accent)]">
+                  <option value="50">50</option>
+                  <option value="100" selected>100</option>
+                  <option value="250">250</option>
+                  <option value="500">500</option>
+                  <option value="all">All</option>
+                </select>
+              </label>
+              <div class="inline-flex items-center gap-1">
+                <button id="sv-first-pg" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 font-semibold hover:bg-[var(--card)] disabled:opacity-40" title="First page">«</button>
+                <button id="sv-prev-pg" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold hover:bg-[var(--card)] disabled:opacity-40">‹ Prev</button>
+                <span id="sv-page-num" class="px-2 font-mono font-semibold text-[var(--ink)]">1 / 1</span>
+                <button id="sv-next-pg" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold hover:bg-[var(--card)] disabled:opacity-40">Next ›</button>
+                <button id="sv-last-pg" type="button" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 font-semibold hover:bg-[var(--card)] disabled:opacity-40" title="Last page">»</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -109,6 +131,13 @@
     const statsEl = island.querySelector('#sv-stats');
     const tableEl = island.querySelector('#sv-table');
     const searchInp = island.querySelector('#sv-search');
+    const pageInfoEl = island.querySelector('#sv-page-info');
+    const pageNumEl = island.querySelector('#sv-page-num');
+    const pageSizeSel = island.querySelector('#sv-page-size');
+    const firstPgBtn = island.querySelector('#sv-first-pg');
+    const prevPgBtn = island.querySelector('#sv-prev-pg');
+    const nextPgBtn = island.querySelector('#sv-next-pg');
+    const lastPgBtn = island.querySelector('#sv-last-pg');
 
     const state = {
       filename: 'spreadsheet',
@@ -118,7 +147,9 @@
       filter: '',
       sortCol: -1,
       sortAsc: true,
-      selectedCol: 0
+      selectedCol: 0,
+      page: 1,
+      pageSize: 100 // number or 'all'
     };
 
     const loadWorkbookFromData = (sheetsObj, name) => {
@@ -128,6 +159,7 @@
       state.activeSheet = state.sheetNames[0] || '';
       state.sortCol = -1;
       state.filter = '';
+      state.page = 1;
       searchInp.value = '';
       dropZone.classList.add('hidden');
       pastePanel.classList.add('hidden');
@@ -182,7 +214,7 @@
         b.type = 'button';
         b.textContent = name;
         b.className = `px-3 py-1 rounded-lg text-xs font-semibold border ${name === state.activeSheet ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]' : 'border-[var(--rule)] bg-[var(--bg)] hover:bg-[var(--card)]'}`;
-        b.onclick = () => { state.activeSheet = name; state.sortCol = -1; renderTabs(); renderTable(); };
+        b.onclick = () => { state.activeSheet = name; state.sortCol = -1; state.page = 1; renderTabs(); renderTable(); };
         tabsEl.appendChild(b);
       });
     }
@@ -223,6 +255,17 @@
 
       renderStats(headers, rows.map(r => r.cells));
 
+      const total = rows.length;
+      const showAll = state.pageSize === 'all';
+      const perPage = showAll ? Math.max(1, total) : Math.max(1, Number(state.pageSize) || 100);
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
+      if (state.page > totalPages) state.page = totalPages;
+      if (state.page < 1) state.page = 1;
+
+      const startIdx = showAll ? 0 : (state.page - 1) * perPage;
+      const endIdx = showAll ? total : Math.min(total, startIdx + perPage);
+      const visibleRows = rows.slice(startIdx, endIdx);
+
       let html = `<thead class="sticky top-0 z-10 bg-[var(--bg)] border-b border-[var(--rule)]"><tr><th class="px-2.5 py-2 text-left text-[var(--muted)] border-r border-[var(--rule)] w-10">#</th>`;
       headers.forEach((h, ci) => {
         const mark = state.sortCol === ci ? (state.sortAsc ? ' ▲' : ' ▼') : '';
@@ -230,9 +273,8 @@
       });
       html += `</tr></thead><tbody>`;
 
-      const maxRender = Math.min(rows.length, 500);
-      for (let i = 0; i < maxRender; i++) {
-        const r = rows[i];
+      for (let i = 0; i < visibleRows.length; i++) {
+        const r = visibleRows[i];
         html += `<tr class="border-b border-[var(--rule)] hover:bg-[var(--bg)]/50"><td class="px-2.5 py-1.5 text-[var(--muted)] border-r border-[var(--rule)] font-mono">${r.origIdx}</td>`;
         r.cells.forEach((cell, ci) => {
           html += `<td contenteditable="true" data-r="${r.origIdx}" data-c="${ci}" class="sv-cell px-3 py-1.5 border-r border-[var(--rule)] outline-none focus:bg-[var(--accent)]/10 whitespace-nowrap max-w-[260px] overflow-hidden text-ellipsis">${escapeHtml(cell)}</td>`;
@@ -242,12 +284,26 @@
       html += `</tbody>`;
       tableEl.innerHTML = html;
 
+      if (pageInfoEl) {
+        pageInfoEl.textContent = total === 0
+          ? 'Showing 0 rows'
+          : `Showing ${startIdx + 1}–${endIdx} of ${total.toLocaleString()} rows`;
+      }
+      if (pageNumEl) {
+        pageNumEl.textContent = showAll ? 'All' : `Page ${state.page} / ${totalPages}`;
+      }
+      if (firstPgBtn) firstPgBtn.disabled = showAll || state.page <= 1;
+      if (prevPgBtn) prevPgBtn.disabled = showAll || state.page <= 1;
+      if (nextPgBtn) nextPgBtn.disabled = showAll || state.page >= totalPages;
+      if (lastPgBtn) lastPgBtn.disabled = showAll || state.page >= totalPages;
+
       tableEl.querySelectorAll('.sv-th').forEach((th) => {
         th.onclick = () => {
           const c = parseInt(th.dataset.col, 10);
           state.selectedCol = c;
           if (state.sortCol === c) state.sortAsc = !state.sortAsc;
           else { state.sortCol = c; state.sortAsc = true; }
+          state.page = 1;
           renderTable();
         };
       });
@@ -312,11 +368,35 @@
       }, 'sample-workbook');
     };
 
-    searchInp.oninput = () => { state.filter = searchInp.value; renderTable(); };
+    searchInp.oninput = () => { state.filter = searchInp.value; state.page = 1; renderTable(); };
+    if (pageSizeSel) {
+      pageSizeSel.onchange = () => {
+        state.pageSize = pageSizeSel.value === 'all' ? 'all' : parseInt(pageSizeSel.value, 10);
+        state.page = 1;
+        renderTable();
+      };
+    }
+    if (firstPgBtn) firstPgBtn.onclick = () => { state.page = 1; renderTable(); };
+    if (prevPgBtn) prevPgBtn.onclick = () => { if (state.page > 1) { state.page--; renderTable(); } };
+    if (nextPgBtn) nextPgBtn.onclick = () => { state.page++; renderTable(); };
+    if (lastPgBtn) {
+      lastPgBtn.onclick = () => {
+        const aoa = state.sheets[state.activeSheet] || [[]];
+        const q = state.filter.trim().toLowerCase();
+        const rawLen = aoa.slice(1).filter(r => !q || r.some(c => String(c ?? '').toLowerCase().includes(q))).length;
+        const perPage = state.pageSize === 'all' ? Math.max(1, rawLen) : Math.max(1, Number(state.pageSize) || 100);
+        state.page = Math.max(1, Math.ceil(rawLen / perPage));
+        renderTable();
+      };
+    }
     island.querySelector('#sv-add-row').onclick = () => {
       const aoa = state.sheets[state.activeSheet];
       if (!aoa || !aoa[0]) return;
       aoa.push(aoa[0].map(() => ''));
+      if (state.pageSize !== 'all') {
+        const perPage = Math.max(1, Number(state.pageSize) || 100);
+        state.page = Math.max(1, Math.ceil((aoa.length - 1) / perPage));
+      }
       renderTable();
     };
 

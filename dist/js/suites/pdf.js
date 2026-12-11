@@ -167,7 +167,8 @@
           const pdf = await PDFDocument.load(bytes);
           const count = pdf.getPageCount();
           const pages = pdf.getPages();
-          const dims = pages.slice(0, 5).map((p, i) => `Page ${i+1}: ${Math.round(p.getWidth())} × ${Math.round(p.getHeight())} pt (${p.getWidth() > p.getHeight() ? 'Landscape' : 'Portrait'})`).join('<br>');
+          const pageLines = pages.map((p, i) => `Page ${i + 1}: ${Math.round(p.getWidth())} × ${Math.round(p.getHeight())} pt (${p.getWidth() > p.getHeight() ? 'Landscape' : 'Portrait'})`);
+          const dims = pageLines.slice(0, 5).join('<br>');
 
           resultsContainer.innerHTML = `
             <div class="space-y-4">
@@ -190,11 +191,21 @@
                 </div>
               </div>
               <div class="text-xs text-[var(--muted)] bg-[var(--bg)] p-3 rounded-lg border border-[var(--rule)] font-mono leading-relaxed">
-                ${dims}
-                ${count > 5 ? `<br>...and ${count - 5} more pages` : ''}
+                <div id="pdf-dims-list" class="max-h-60 overflow-y-auto">${dims}</div>
+                ${count > 5 ? `<button type="button" id="pdf-dims-toggle" class="mt-2 font-sans text-xs font-semibold text-[var(--accent-deep)] hover:underline">Show all ${count} pages</button>` : ''}
               </div>
             </div>
           `;
+          if (count > 5) {
+            let expanded = false;
+            const toggleBtn = document.getElementById('pdf-dims-toggle');
+            const listEl = document.getElementById('pdf-dims-list');
+            toggleBtn.onclick = () => {
+              expanded = !expanded;
+              listEl.innerHTML = (expanded ? pageLines : pageLines.slice(0, 5)).join('<br>');
+              toggleBtn.textContent = expanded ? 'Show first 5 pages' : `Show all ${count} pages`;
+            };
+          }
           return;
         }
 
@@ -406,63 +417,14 @@
               <div id="pdf-rot-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 <!-- Dynamically populated page cards -->
               </div>
+              <div id="pdf-rot-pager" class="hidden flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--rule)] text-xs text-[var(--muted)]"></div>
             </div>
           `;
 
           const grid = document.getElementById('pdf-rot-grid');
-          const maxThumbnails = Math.min(count, 40);
-
-          for (let i = 0; i < maxThumbnails; i++) {
-            const pageNum = i + 1;
-            const pOrig = origPages[i];
-            const origRot = pOrig ? pOrig.getRotation().angle : 0;
-            const card = document.createElement('div');
-            card.className = 'rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-center space-y-2 shadow-xs transition-shadow hover:shadow-md';
-            card.innerHTML = `
-              <div class="flex items-center justify-between text-xs text-[var(--muted)] pb-1 border-b border-[var(--rule)]">
-                <span class="font-bold text-[var(--ink)]">Page ${pageNum}</span>
-                <span id="pdf-rot-deg-${i}" class="font-mono text-[11px] font-semibold text-[var(--accent-deep)]">${origRot}°</span>
-              </div>
-              <div class="relative w-full aspect-[3/4] rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center p-2">
-                <canvas id="pdf-rot-cv-${i}" class="max-w-full max-h-full transition-transform duration-200 pointer-events-none" style="transform: rotate(0deg);"></canvas>
-              </div>
-              <button type="button" data-idx="${i}" class="pdf-rot-single-btn w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors">
-                ↻ Rotate 90°
-              </button>
-            `;
-            grid.appendChild(card);
-
-            // Render thumbnail
-            (async (idx) => {
-              const cv = document.getElementById(`pdf-rot-cv-${idx}`);
-              if (!cv) return;
-              if (pdfJsDoc) {
-                try {
-                  const jsPage = await pdfJsDoc.getPage(idx + 1);
-                  const unscaled = jsPage.getViewport({ scale: 1.0 });
-                  const scale = 140 / unscaled.width;
-                  const viewport = jsPage.getViewport({ scale: Math.max(0.2, Math.min(1.0, scale)) });
-                  cv.width = Math.round(viewport.width);
-                  cv.height = Math.round(viewport.height);
-                  const ctx = cv.getContext('2d');
-                  await jsPage.render({ canvasContext: ctx, viewport }).promise;
-                  return;
-                } catch (_) {}
-              }
-              // Fallback
-              cv.width = 140;
-              cv.height = 190;
-              const ctx = cv.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, 140, 190);
-              ctx.strokeStyle = '#e2e8f0';
-              ctx.strokeRect(8, 8, 124, 174);
-              ctx.fillStyle = '#64748b';
-              ctx.font = '12px sans-serif';
-              ctx.textAlign = 'center';
-              ctx.fillText(`Page ${idx + 1}`, 70, 95);
-            })(i);
-          }
+          const pager = document.getElementById('pdf-rot-pager');
+          let rotPage = 1;
+          let rotPageSize = 20;
 
           function updateCardRotation(idx) {
             const cv = document.getElementById(`pdf-rot-cv-${idx}`);
@@ -474,13 +436,110 @@
             if (degLbl) degLbl.textContent = `${netRot}°`;
           }
 
-          grid.querySelectorAll('.pdf-rot-single-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const idx = parseInt(btn.dataset.idx, 10);
-              pageRotations[idx] = (pageRotations[idx] + 90) % 360;
-              updateCardRotation(idx);
+          function renderRotateGrid() {
+            const showAll = rotPageSize === 'all';
+            const per = showAll ? Math.max(1, count) : Math.max(1, Number(rotPageSize) || 20);
+            const totalPg = Math.max(1, Math.ceil(count / per));
+            if (rotPage > totalPg) rotPage = totalPg;
+            if (rotPage < 1) rotPage = 1;
+            const start = showAll ? 0 : (rotPage - 1) * per;
+            const end = showAll ? count : Math.min(count, start + per);
+
+            grid.innerHTML = '';
+            for (let i = start; i < end; i++) {
+              const pageNum = i + 1;
+              const pOrig = origPages[i];
+              const origRot = pOrig ? pOrig.getRotation().angle : 0;
+              const netRot = (origRot + pageRotations[i]) % 360;
+              const card = document.createElement('div');
+              card.className = 'rounded-xl border border-[var(--rule)] bg-[var(--card)] p-3 text-center space-y-2 shadow-xs transition-shadow hover:shadow-md';
+              card.innerHTML = `
+                <div class="flex items-center justify-between text-xs text-[var(--muted)] pb-1 border-b border-[var(--rule)]">
+                  <span class="font-bold text-[var(--ink)]">Page ${pageNum}</span>
+                  <span id="pdf-rot-deg-${i}" class="font-mono text-[11px] font-semibold text-[var(--accent-deep)]">${netRot}°</span>
+                </div>
+                <div class="relative w-full aspect-[3/4] rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center p-2">
+                  <canvas id="pdf-rot-cv-${i}" class="max-w-full max-h-full transition-transform duration-200 pointer-events-none" style="transform: rotate(${pageRotations[i]}deg);"></canvas>
+                </div>
+                <button type="button" data-idx="${i}" class="pdf-rot-single-btn w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] py-1.5 text-xs font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors">
+                  ↻ Rotate 90°
+                </button>
+              `;
+              grid.appendChild(card);
+
+              // Render thumbnail
+              (async (idx) => {
+                const cv = document.getElementById(`pdf-rot-cv-${idx}`);
+                if (!cv) return;
+                if (pdfJsDoc) {
+                  try {
+                    const jsPage = await pdfJsDoc.getPage(idx + 1);
+                    const unscaled = jsPage.getViewport({ scale: 1.0 });
+                    const scale = 140 / unscaled.width;
+                    const viewport = jsPage.getViewport({ scale: Math.max(0.2, Math.min(1.0, scale)) });
+                    cv.width = Math.round(viewport.width);
+                    cv.height = Math.round(viewport.height);
+                    const ctx = cv.getContext('2d');
+                    await jsPage.render({ canvasContext: ctx, viewport }).promise;
+                    return;
+                  } catch (_) {}
+                }
+                cv.width = 140;
+                cv.height = 190;
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 140, 190);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.strokeRect(8, 8, 124, 174);
+                ctx.fillStyle = '#64748b';
+                ctx.font = '12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Page ${idx + 1}`, 70, 95);
+              })(i);
+            }
+
+            grid.querySelectorAll('.pdf-rot-single-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.idx, 10);
+                pageRotations[idx] = (pageRotations[idx] + 90) % 360;
+                updateCardRotation(idx);
+              });
             });
-          });
+
+            if (count > 20) {
+              pager.classList.remove('hidden');
+              pager.classList.add('flex');
+              pager.innerHTML = `
+                <span class="font-mono">Showing pages ${start + 1}–${end} of ${count}</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="pdf-rot-psize" class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 text-xs font-semibold text-[var(--ink)]">
+                    <option value="20" ${rotPageSize === 20 ? 'selected' : ''}>20 / page</option>
+                    <option value="40" ${rotPageSize === 40 ? 'selected' : ''}>40 / page</option>
+                    <option value="all" ${rotPageSize === 'all' ? 'selected' : ''}>All (${count})</option>
+                  </select>
+                  ${!showAll && totalPg > 1 ? `
+                    <button id="pdf-rot-prev" type="button" ${rotPage <= 1 ? 'disabled' : ''} class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--ink)] disabled:opacity-40">‹ Prev</button>
+                    <span class="font-mono font-semibold text-[var(--ink)]">${rotPage} / ${totalPg}</span>
+                    <button id="pdf-rot-next" type="button" ${rotPage >= totalPg ? 'disabled' : ''} class="rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--ink)] disabled:opacity-40">Next ›</button>
+                  ` : ''}
+                </div>
+              `;
+              const psel = pager.querySelector('#pdf-rot-psize');
+              if (psel) psel.onchange = () => {
+                rotPageSize = psel.value === 'all' ? 'all' : parseInt(psel.value, 10);
+                rotPage = 1;
+                renderRotateGrid();
+              };
+              const pbtn = pager.querySelector('#pdf-rot-prev');
+              const nbtn = pager.querySelector('#pdf-rot-next');
+              if (pbtn) pbtn.onclick = () => { if (rotPage > 1) { rotPage--; renderRotateGrid(); } };
+              if (nbtn) nbtn.onclick = () => { if (rotPage < totalPg) { rotPage++; renderRotateGrid(); } };
+            } else {
+              pager.classList.add('hidden');
+            }
+          }
+
+          renderRotateGrid();
 
           document.getElementById('pdf-rot-all-cw').addEventListener('click', () => {
             for (let i = 0; i < count; i++) {

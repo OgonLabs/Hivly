@@ -583,7 +583,7 @@
         const tblInp = island.querySelector('input[type="text"], input:not([type="file"]):not([type="checkbox"])');
         const tableName = (tblInp?.value || filename.replace(/\.[^/.]+$/, '')).replace(/[^a-zA-Z0-9_]/g, '_') || 'imported_data';
         const cols = headers.map(h => `\`${String(h).trim().replace(/`/g, '')}\``).join(', ');
-        const inserts = dataRows.slice(0, 500).map(row => {
+        const inserts = dataRows.map(row => {
           const vals = headers.map((_, i) => {
             const val = row[i];
             if (val === undefined || val === null || val === '') return 'NULL';
@@ -597,7 +597,7 @@
 
       let xmlOutput = '';
       if (path.includes('csv-to-xml') || path.includes('xml')) {
-        const records = dataRows.slice(0, 500).map(row => {
+        const records = dataRows.map(row => {
           const fields = headers.map((h, i) => {
             const tag = String(h).trim().replace(/[^a-zA-Z0-9_]/g, '_') || `col_${i}`;
             const val = row[i] !== undefined && row[i] !== null ? String(row[i]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
@@ -613,25 +613,66 @@
         htmlTableOutput = XLSX.utils.sheet_to_html(ws);
       }
 
-      const previewRows = transformedAoa.slice(0, 6);
-      const tableHtml = `
-        <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] mt-4">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr class="bg-[var(--card)] border-b border-[var(--rule)]">
-                ${(previewRows[0] || []).map(h => `<th class="px-3 py-2 font-bold text-[var(--ink)] whitespace-nowrap">${escapeHtml(String(h))}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--rule)]">
-              ${previewRows.slice(1).map(r => `
-                <tr class="hover:bg-black/5">
-                  ${(previewRows[0] || []).map((_, i) => `<td class="px-3 py-2 text-[var(--ink)] whitespace-nowrap">${escapeHtml(String(r[i] !== undefined ? r[i] : ''))}</td>`).join('')}
+      let previewPage = 1;
+      let previewPageSize = 25;
+      const renderPreviewBlock = () => {
+        const showAll = previewPageSize === 'all';
+        const per = showAll ? Math.max(1, totalRows) : Math.max(1, Number(previewPageSize) || 25);
+        const totalPg = Math.max(1, Math.ceil(totalRows / per));
+        if (previewPage > totalPg) previewPage = totalPg;
+        if (previewPage < 1) previewPage = 1;
+        const start = showAll ? 0 : (previewPage - 1) * per;
+        const end = showAll ? totalRows : Math.min(totalRows, start + per);
+        const sliceRows = dataRows.slice(start, end);
+        const wrap = resultsContainer.querySelector('#excel-preview-wrap');
+        if (!wrap) return;
+        wrap.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1.5">
+            <span>Data Preview (${totalRows === 0 ? '0' : `${start + 1}–${end}`} of ${totalRows.toLocaleString()} rows)</span>
+            <div class="flex items-center gap-2 normal-case font-normal">
+              <select id="excel-pv-size" class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs font-semibold text-[var(--ink)]">
+                <option value="25" ${previewPageSize === 25 ? 'selected' : ''}>25 / page</option>
+                <option value="100" ${previewPageSize === 100 ? 'selected' : ''}>100 / page</option>
+                <option value="500" ${previewPageSize === 500 ? 'selected' : ''}>500 / page</option>
+                <option value="all" ${previewPageSize === 'all' ? 'selected' : ''}>All (${totalRows})</option>
+              </select>
+              ${totalPg > 1 && !showAll ? `
+                <button id="excel-pv-prev" type="button" ${previewPage <= 1 ? 'disabled' : ''} class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs font-semibold text-[var(--ink)] disabled:opacity-40">‹ Prev</button>
+                <span class="font-mono text-[11px] text-[var(--ink)]">${previewPage}/${totalPg}</span>
+                <button id="excel-pv-next" type="button" ${previewPage >= totalPg ? 'disabled' : ''} class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 text-xs font-semibold text-[var(--ink)] disabled:opacity-40">Next ›</button>
+              ` : ''}
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[420px] rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="sticky top-0 bg-[var(--card)]">
+                <tr class="border-b border-[var(--rule)]">
+                  <th class="px-2.5 py-2 text-[var(--muted)] font-mono border-r border-[var(--rule)]">#</th>
+                  ${headers.map(h => `<th class="px-3 py-2 font-bold text-[var(--ink)] whitespace-nowrap">${escapeHtml(String(h))}</th>`).join('')}
                 </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
+              </thead>
+              <tbody class="divide-y divide-[var(--rule)]">
+                ${sliceRows.map((r, ri) => `
+                  <tr class="hover:bg-black/5">
+                    <td class="px-2.5 py-2 text-[var(--muted)] font-mono border-r border-[var(--rule)]">${start + ri + 1}</td>
+                    ${headers.map((_, i) => `<td class="px-3 py-2 text-[var(--ink)] whitespace-nowrap">${escapeHtml(String(r[i] !== undefined ? r[i] : ''))}</td>`).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        const sizeSel = wrap.querySelector('#excel-pv-size');
+        if (sizeSel) sizeSel.onchange = () => {
+          previewPageSize = sizeSel.value === 'all' ? 'all' : parseInt(sizeSel.value, 10);
+          previewPage = 1;
+          renderPreviewBlock();
+        };
+        const pBtn = wrap.querySelector('#excel-pv-prev');
+        const nBtn = wrap.querySelector('#excel-pv-next');
+        if (pBtn) pBtn.onclick = () => { if (previewPage > 1) { previewPage--; renderPreviewBlock(); } };
+        if (nBtn) nBtn.onclick = () => { if (previewPage < totalPg) { previewPage++; renderPreviewBlock(); } };
+      };
 
       if (path.includes('extract-column')) {
         const topCopy = Array.from(island.querySelectorAll('button')).find(b => /copy csv/i.test(b.textContent || ''));
@@ -672,8 +713,10 @@
 
       if (path.includes('split-csv')) {
         const rowsInp = island.querySelector('input[inputmode="numeric"], input:not([type="file"])');
+        let splitPage = 1;
+        let splitShowAll = false;
         const renderSplit = (modeOverride) => {
-          const mode = modeOverride || wirePressedModeButtons((m) => renderSplit(m));
+          const mode = modeOverride || wirePressedModeButtons((m) => { splitPage = 1; renderSplit(m); });
           const byColumn = mode.includes('column');
           const chunkSize = Math.max(1, parseInt(rowsInp?.value, 10) || 100);
           const colSel = resultsContainer.querySelector('#sc-col-sel');
@@ -692,6 +735,12 @@
               parts.push({ name: `part-${parts.length + 1}.csv`, aoa: [headers, ...dataRows.slice(i, i + chunkSize)] });
             }
           }
+          const perPage = 12;
+          const totalPg = Math.max(1, Math.ceil(parts.length / perPage));
+          if (splitPage > totalPg) splitPage = totalPg;
+          const startIdx = splitShowAll ? 0 : (splitPage - 1) * perPage;
+          const endIdx = splitShowAll ? parts.length : Math.min(parts.length, startIdx + perPage);
+          const visibleParts = parts.slice(startIdx, endIdx);
           resultsContainer.innerHTML = `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] pb-3">
@@ -703,15 +752,29 @@
                 <button id="sc-zip-btn" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)]">Download All (ZIP)</button>
               </div>
               <div class="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                ${parts.slice(0, 12).map((p, idx) => `
+                ${visibleParts.map((p, idx) => `
                   <div class="flex items-center justify-between rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs">
                     <span class="font-mono font-semibold truncate">${escapeHtml(p.name)} (${p.aoa.length - 1} rows)</span>
-                    <button data-pidx="${idx}" type="button" class="sc-part-dl ml-2 rounded border border-[var(--rule)] px-2 py-1 font-bold hover:border-[var(--accent)]">DL</button>
+                    <button data-pidx="${startIdx + idx}" type="button" class="sc-part-dl ml-2 rounded border border-[var(--rule)] px-2 py-1 font-bold hover:border-[var(--accent)]">DL</button>
                   </div>`).join('')}
               </div>
+              ${parts.length > perPage ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-[var(--muted)]">
+                  <span>Showing ${startIdx + 1}–${endIdx} of ${parts.length} files</span>
+                  <div class="flex items-center gap-1.5">
+                    ${!splitShowAll ? `<button id="sc-prev-pg" type="button" ${splitPage <= 1 ? 'disabled' : ''} class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 font-semibold text-[var(--ink)] disabled:opacity-40">‹ Prev</button><span class="font-mono px-1">${splitPage}/${totalPg}</span><button id="sc-next-pg" type="button" ${splitPage >= totalPg ? 'disabled' : ''} class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2 py-1 font-semibold text-[var(--ink)] disabled:opacity-40">Next ›</button>` : ''}
+                    <button id="sc-toggle-all" type="button" class="rounded border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--ink)]">${splitShowAll ? 'Paginate (12)' : `Show All (${parts.length})`}</button>
+                  </div>
+                </div>` : ''}
             </div>`;
+          const scPrev = resultsContainer.querySelector('#sc-prev-pg');
+          const scNext = resultsContainer.querySelector('#sc-next-pg');
+          const scAll = resultsContainer.querySelector('#sc-toggle-all');
+          if (scPrev) scPrev.onclick = () => { if (splitPage > 1) { splitPage--; renderSplit(mode); } };
+          if (scNext) scNext.onclick = () => { if (splitPage < totalPg) { splitPage++; renderSplit(mode); } };
+          if (scAll) scAll.onclick = () => { splitShowAll = !splitShowAll; splitPage = 1; renderSplit(mode); };
           const newColSel = resultsContainer.querySelector('#sc-col-sel');
-          if (newColSel) newColSel.onchange = () => renderSplit('by a column');
+          if (newColSel) newColSel.onchange = () => { splitPage = 1; renderSplit('by a column'); };
           resultsContainer.querySelectorAll('.sc-part-dl').forEach(b => {
             b.onclick = () => {
               const p = parts[parseInt(b.dataset.pidx, 10)];
@@ -732,7 +795,7 @@
             downloadBlob(zipBlob, 'split-csv-files.zip');
           };
         };
-        if (rowsInp && !rowsInp.dataset.splitBound) { rowsInp.dataset.splitBound = 'true'; rowsInp.addEventListener('input', () => renderSplit()); }
+        if (rowsInp && !rowsInp.dataset.splitBound) { rowsInp.dataset.splitBound = 'true'; rowsInp.addEventListener('input', () => { splitPage = 1; renderSplit(); }); }
         renderSplit();
         return;
       }
@@ -789,13 +852,7 @@
             </div>
           </div>
 
-          <div>
-            <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1.5">
-              <span>Data Preview (${Math.min(5, totalRows)} of ${totalRows} rows)</span>
-              <span>100% Client-Side</span>
-            </div>
-            ${tableHtml}
-          </div>
+          <div id="excel-preview-wrap"></div>
 
           <div>
             <div class="flex items-center justify-between text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1.5">
@@ -806,6 +863,8 @@
           </div>
         </div>
       `;
+
+      renderPreviewBlock();
 
       document.getElementById('excel-dl-xlsx').addEventListener('click', () => {
         const outWb = XLSX.utils.book_new();

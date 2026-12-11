@@ -3337,18 +3337,44 @@
             outTa.value = res.text || '[No readable text detected in this image.]';
             statEl.textContent = `Extracted ${res.words.length} words · ${res.confidence}% mean confidence (${langSel.value}, 100% local)`;
             drawPreview(res);
-            linesEl.innerHTML = '';
-            (res.lines || []).slice(0, 30).forEach((ln) => {
-              const row = document.createElement('div');
-              row.className = 'flex items-center justify-between gap-2 rounded border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1';
-              row.innerHTML = `<span class="font-mono truncate">${escapeHtml(ln.text)}</span><span class="shrink-0 flex items-center gap-2 text-[var(--muted)]">${Math.round(ln.confidence)}% <button type="button" class="px-1.5 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] text-[var(--ink)] font-semibold">Copy</button></span>`;
-              row.querySelector('button').onclick = (ev) => {
-                navigator.clipboard?.writeText(ln.text);
-                ev.currentTarget.textContent = 'Copied';
-                setTimeout(() => { ev.currentTarget.textContent = 'Copy'; }, 900);
-              };
-              linesEl.appendChild(row);
-            });
+            const allLines = res.lines || [];
+            let ocrLinePage = 1;
+            const ocrPerPage = 30;
+            let ocrShowAll = false;
+            const renderOcrLines = () => {
+              linesEl.innerHTML = '';
+              const totalLines = allLines.length;
+              const totalPg = Math.max(1, Math.ceil(totalLines / ocrPerPage));
+              if (ocrLinePage > totalPg) ocrLinePage = totalPg;
+              const start = ocrShowAll ? 0 : (ocrLinePage - 1) * ocrPerPage;
+              const end = ocrShowAll ? totalLines : Math.min(totalLines, start + ocrPerPage);
+              allLines.slice(start, end).forEach((ln) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 rounded border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1';
+                row.innerHTML = `<span class="font-mono truncate">${escapeHtml(ln.text)}</span><span class="shrink-0 flex items-center gap-2 text-[var(--muted)]">${Math.round(ln.confidence)}% <button type="button" class="px-1.5 py-0.5 rounded border border-[var(--rule)] hover:border-[var(--accent)] text-[var(--ink)] font-semibold">Copy</button></span>`;
+                row.querySelector('button').onclick = (ev) => {
+                  navigator.clipboard?.writeText(ln.text);
+                  ev.currentTarget.textContent = 'Copied';
+                  setTimeout(() => { ev.currentTarget.textContent = 'Copy'; }, 900);
+                };
+                linesEl.appendChild(row);
+              });
+              if (totalLines > ocrPerPage) {
+                const bar = document.createElement('div');
+                bar.className = 'flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] text-[var(--muted)]';
+                bar.innerHTML = `
+                  <span class="font-mono">Lines ${start + 1}–${end} of ${totalLines}</span>
+                  <div class="flex items-center gap-1.5">
+                    ${!ocrShowAll ? `<button type="button" data-act="prev" ${ocrLinePage <= 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold disabled:opacity-40">‹ Prev</button><span class="font-mono">${ocrLinePage}/${totalPg}</span><button type="button" data-act="next" ${ocrLinePage >= totalPg ? 'disabled' : ''} class="px-2 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold disabled:opacity-40">Next ›</button>` : ''}
+                    <button type="button" data-act="all" class="px-2 py-0.5 rounded border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)] font-semibold">${ocrShowAll ? 'Paginate (30)' : `Show All (${totalLines})`}</button>
+                  </div>`;
+                bar.querySelector('[data-act="prev"]')?.addEventListener('click', () => { if (ocrLinePage > 1) { ocrLinePage--; renderOcrLines(); } });
+                bar.querySelector('[data-act="next"]')?.addEventListener('click', () => { if (ocrLinePage < totalPg) { ocrLinePage++; renderOcrLines(); } });
+                bar.querySelector('[data-act="all"]')?.addEventListener('click', () => { ocrShowAll = !ocrShowAll; ocrLinePage = 1; renderOcrLines(); });
+                linesEl.appendChild(bar);
+              }
+            };
+            renderOcrLines();
           } catch (err) {
             console.error('OCR failed:', err);
             statEl.textContent = 'OCR failed: ' + (err && err.message ? err.message : String(err));
