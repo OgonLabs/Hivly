@@ -30,7 +30,7 @@
 
   function setupExcelSuite(ctx) {
     const isExcel = ctx.category === 'excel' || ctx.path.includes('/excel/') || ctx.host.startsWith('excel.');
-    if (!isExcel) return;
+    if (!isExcel || ctx.path.includes('spreadsheet-viewer')) return;
 
     const island = document.querySelector('astro-island') || document.querySelector('main') || document.body;
     const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');

@@ -1957,7 +1957,7 @@
     "label": "QR + Logo",
     "sub": "QR code tools",
     "url": "/qr/qr-with-logo/",
-    "kw": "qr + logo qr drop center styled code"
+    "kw": "qr + logo qr drop center styled code custom with colored colorful custom shaped"
   },
   {
     "t": "tool",
@@ -2062,7 +2062,7 @@
     "label": "Calculate IBAN",
     "sub": "Finance calculators",
     "url": "/finance/calculate-iban/",
-    "kw": "calculate iban finance build valid country bank code account number"
+    "kw": "calculate iban finance build valid country bank code account number calculator create"
   },
   {
     "t": "tool",
@@ -2153,7 +2153,7 @@
     "label": "Investment Return",
     "sub": "Finance calculators",
     "url": "/finance/investment-return-calculator/",
-    "kw": "investment return finance roi gains"
+    "kw": "investment return finance roi gains on calculator calculate rate of percentage"
   },
   {
     "t": "tool",
@@ -2181,7 +2181,7 @@
     "label": "APR",
     "sub": "Finance calculators",
     "url": "/finance/apr-calculator/",
-    "kw": "apr finance annual percentage rate"
+    "kw": "apr finance annual percentage rate interest calculator how to calculate on loan monthly payment"
   },
   {
     "t": "tool",
@@ -2664,7 +2664,7 @@
     "label": "Metadata Remover",
     "sub": "File tools",
     "url": "/files/metadata-remover/",
-    "kw": "metadata remover files strip clean exif pdf docx author location privacy"
+    "kw": "metadata remover files strip clean exif pdf docx author location privacy erase delete"
   },
   {
     "t": "tool",
@@ -2734,14 +2734,14 @@
     "label": "Create ZIP",
     "sub": "File tools",
     "url": "/files/zip-creator/",
-    "kw": "create zip files bundle files single device"
+    "kw": "create zip files bundle files single device make folder online free website"
   },
   {
     "t": "tool",
     "label": "Unzip Files",
     "sub": "File tools",
     "url": "/files/zip-extractor/",
-    "kw": "unzip files files open browse contents download file"
+    "kw": "unzip files files open browse contents download file online free extract"
   },
   {
     "t": "tool",
@@ -3917,7 +3917,7 @@
     "label": "FPS Meter",
     "sub": "Device tests",
     "url": "/test/fps-test/",
-    "kw": "fps meter test watch frames second live graph averages"
+    "kw": "fps meter test watch frames second live graph averages rate framerate tester"
   },
   {
     "t": "tool",
@@ -4197,7 +4197,7 @@
     "label": "Roman Numerals",
     "sub": "Unit converters",
     "url": "/convert/roman-numeral-converter/",
-    "kw": "roman numerals convert roman numbers convert"
+    "kw": "roman numerals convert roman numbers convert translator converter"
   },
   {
     "t": "tool",
@@ -5492,7 +5492,7 @@
     "label": "Crossword Maker",
     "sub": "Browser games",
     "url": "/game/crossword-maker/",
-    "kw": "crossword maker games turn words clues printable"
+    "kw": "crossword maker games turn words clues printable puzzle crosswords free"
   },
   {
     "t": "tool",
@@ -6529,5 +6529,12 @@
     "sub": "PDF tools",
     "url": "/pdf/pdf-editor/",
     "kw": "pdf editor add text hyperlink brush pen draw highlight redact shapes stamp rotate pages"
+  },
+  {
+    "t": "tool",
+    "label": "CSV, Excel & Sheet Viewer",
+    "sub": "Excel tools",
+    "url": "/excel/spreadsheet-viewer/",
+    "kw": "csv viewer excel viewer google sheet viewer xlsx xls ods tsv json table sort filter stats"
   }
 ]

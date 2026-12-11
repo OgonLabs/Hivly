@@ -892,7 +892,7 @@ function withSecurityHeaders(response) {
   newHeaders.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
   newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
-  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://api.iconify.design https://tessdata.projectnaptha.com https://huggingface.co https://*.hf.co https://*.huggingface.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
+  newHeaders.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cloudflare-dns.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://api.iconify.design https://tessdata.projectnaptha.com https://huggingface.co https://*.hf.co https://*.huggingface.co https://docs.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -1551,6 +1551,14 @@ export default {
     if (pathname === '/csv-to-json' || pathname === '/csv-to-json/') {
       return Response.redirect('https://hivly.live/excel/csv-to-json/', 301);
     }
+    if (pathname === '/$' || pathname === '/&' || pathname === '/$/' || pathname === '/&/') {
+      return Response.redirect('https://hivly.live/', 301);
+    }
+    const nestedLocale = pathname.match(/^\/([a-z0-9-]+)\/(?:de|fr|es|pt|hi|ja|ko|zh)\/\1\/([a-z0-9-]+)\/?$/);
+    if (nestedLocale) {
+      const targetCat = TOOL_MAP[nestedLocale[2]] || nestedLocale[1];
+      return Response.redirect(`https://hivly.live/${targetCat}/${nestedLocale[2]}/`, 301);
+    }
     if (pathname === '/dti-calculator' || pathname === '/dti-calculator/' || pathname === '/finance/dti-calculator' || pathname === '/finance/dti-calculator/') {
       return Response.redirect('https://hivly.live/finance/debt-to-income-calculator/', 301);
     }
@@ -1600,6 +1608,23 @@ export default {
           }
         });
       }
+    }
+
+    // 5b. Canonical trailing-slash & root-slug 301 consolidation (prevents Cloudflare Assets 307)
+    const trimmedEarly = pathname.replace(/^\/+|\/+$/g, '');
+    if (trimmedEarly && !trimmedEarly.includes('/') && TOOL_MAP[trimmedEarly] && !pathname.startsWith('/_')) {
+      return Response.redirect(`https://hivly.live/${TOOL_MAP[trimmedEarly]}/${trimmedEarly}/${url.search}`, 301);
+    }
+    if (
+      pathname !== '/' &&
+      !pathname.endsWith('/') &&
+      !pathname.includes('.') &&
+      !pathname.startsWith('/api/') &&
+      !pathname.startsWith('/cdn-cgi/') &&
+      !pathname.startsWith('/_next/') &&
+      !pathname.startsWith('/_astro/')
+    ) {
+      return Response.redirect(`https://hivly.live${pathname}/${url.search}`, 301);
     }
 
     // 6. Default asset fetch (Single Domain: hivly.live)
