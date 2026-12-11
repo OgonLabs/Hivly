@@ -35,7 +35,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Image",
     "keywords": "photo jpg png webp compress resize crop convert background upscale",
-    "tools": 46,
+    "tools": 47,
     "href": "/image/"
   },
   {
@@ -45,7 +45,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "FileText",
     "keywords": "merge split sign unlock protect document pdf compress",
-    "tools": 21,
+    "tools": 23,
     "href": "/pdf/"
   },
   {
@@ -6908,6 +6908,27 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "File tools",
     "url": "/files/text-to-file/",
     "kw": "text to file txt md json csv html pdf rtf png zip download save text as file"
+  },
+  {
+    "t": "tool",
+    "label": "Base64 to Image",
+    "sub": "Image tools",
+    "url": "/image/base64-to-image/",
+    "kw": "base64 to image decode data uri png jpg webp bmp svg converter"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Image Extractor",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-image-extractor/",
+    "kw": "pdf image extractor grab embedded images from pdf download zip convert to new pdf"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Editor Pro",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-editor/",
+    "kw": "pdf editor add text hyperlink brush pen draw highlight redact shapes stamp rotate pages"
   }
 ];
 
@@ -6935,7 +6956,7 @@ export function getWorkspaceBySlug(slug: string): Workspace | undefined {
   return workspaces.find((w) => w.slug === slug);
 }
 
-export const wsCrossLinks: Record<string, string[]> = {"video":["/tools/webm-to-mp4/","/tools/audiogram-maker/"],"audio":["/tools/audio-converter/","/tools/audiogram-maker/"],"image":["/tools/image-format-converter/"],"dev":["/tools/data-format-converter/"],"css":["/dev/css-grid-generator/","/dev/css-flexbox-playground/","/dev/css-animation-keyframes/","/dev/box-shadow-generator/","/dev/glassmorphism-generator/","/dev/css-clip-path/","/dev/border-radius-generator/","/dev/css-gradient-generator/","/dev/css-minifier/","/dev/css-beautifier/","/dev/css-specificity/","/dev/css-triangle-generator/","/dev/css-loader-generator/","/dev/css-button-generator/","/dev/css-scrollbar-styler/","/dev/css-filter-generator/","/dev/css-units-converter/","/dev/css-reset-cheatsheet/"]};
+export const wsCrossLinks: Record<string, string[]> = {"video":["/tools/webm-to-mp4/","/tools/audiogram-maker/"],"audio":["/tools/audio-converter/","/tools/audiogram-maker/"],"image":["/tools/image-format-converter/"],"dev":["/tools/data-format-converter/"],"css":["/dev/css-grid-generator/","/dev/css-flexbox-generator/","/dev/css-keyframes-generator/","/dev/css-box-shadow-generator/","/dev/glassmorphism-css-generator/","/dev/css-clip-path-generator/","/dev/css-border-radius-generator/","/dev/css-gradient-generator/","/dev/css-text-shadow-generator/","/dev/css-triangle-generator/","/dev/css-loader-generator/","/dev/css-button-generator/","/dev/css-scrollbar-generator/","/dev/css-filter-generator/","/dev/css-toggle-switch-generator/","/dev/css-transform-generator/","/dev/css-generator/"]};
 
 export function getToolsByWorkspace(slug: string): ToolItem[] {
   const extra = wsCrossLinks[slug] || [];

@@ -6508,5 +6508,26 @@
     "sub": "File tools",
     "url": "/files/text-to-file/",
     "kw": "text to file txt md json csv html pdf rtf png zip download save text as file"
+  },
+  {
+    "t": "tool",
+    "label": "Base64 to Image",
+    "sub": "Image tools",
+    "url": "/image/base64-to-image/",
+    "kw": "base64 to image decode data uri png jpg webp bmp svg converter"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Image Extractor",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-image-extractor/",
+    "kw": "pdf image extractor grab embedded images from pdf download zip convert to new pdf"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Editor Pro",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-editor/",
+    "kw": "pdf editor add text hyperlink brush pen draw highlight redact shapes stamp rotate pages"
   }
 ]

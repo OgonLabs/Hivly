@@ -373,6 +373,7 @@
       path.includes('placeholder-image-generator') ||
       path.includes('youtube-thumbnail') ||
       path.includes('fake-tweet') ||
+      path.includes('base64-to-image') ||
       path.includes('protect-pdf') ||
       path.includes('unlock-pdf') ||
       path.includes('metadata-remover') ||

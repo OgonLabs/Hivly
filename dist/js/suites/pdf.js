@@ -31,8 +31,8 @@
   function setupPdfSuite(ctx) {
     const isPdf = ctx.category === 'pdf' || ctx.path.includes('/pdf/') || ctx.host.startsWith('pdf.');
     if (!isPdf) return;
-    // Let image-tools-engine.js handle PDF encryption/decryption exclusively without fallback overwrite
-    if (ctx.path.includes('protect-pdf') || ctx.path.includes('unlock-pdf')) return;
+    // Let image-tools-engine.js handle PDF encryption/decryption and pdf-editor.js handle the standalone PDF Editor
+    if (ctx.path.includes('protect-pdf') || ctx.path.includes('unlock-pdf') || ctx.path.includes('pdf-editor')) return;
 
     const island = document.querySelector('astro-island') || document;
     const dropZone = island.querySelector('div.border-dashed:not(a), div[class*="border-dashed"]:not(a)') || island.querySelector('.border-dashed');
@@ -3082,6 +3082,213 @@
           document.getElementById('pdf-txt-dl').onclick = () => downloadFile(ta.value, fileBase + '.txt', 'text/plain');
           await refreshNativeExtraction();
           return;
+        }
+
+        if (path.includes('pdf-image-extractor')) {
+          resultsContainer.innerHTML = `
+            <div class="space-y-5 text-left">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] pb-3">
+                <div>
+                  <h2 class="text-sm font-bold text-[var(--ink)]">PDF Page &amp; Image Extractor</h2>
+                  <p id="pie-status" class="text-xs text-[var(--muted)]">Loading ${escapeHtml(files[0].name)} pages...</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="pie-all" type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--bg)]">Select All</button>
+                  <button id="pie-none" type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--bg)]">Deselect All</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="flex-1 min-w-[220px] text-xs font-semibold text-[var(--muted)] block">
+                  Page Range (e.g. <code>3, 4, 5, 10</code> or <code>3-5, 10</code>):
+                  <input id="pie-range" type="text" placeholder="e.g. 1, 3-5, 10" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-3 py-2 text-xs font-mono outline-none focus:border-[var(--accent)]" />
+                </label>
+                <button id="pie-apply-range" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg)]">Apply Range</button>
+                <button id="pie-dl-imgs" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 disabled:opacity-40" disabled>Download Selected Images</button>
+                <button id="pie-to-pdf" type="button" class="rounded-lg border border-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent)] hover:bg-[var(--accent)]/10 disabled:opacity-40" disabled>Convert Selected to PDF</button>
+              </div>
+              <div id="pie-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 max-h-[540px] overflow-y-auto p-1"></div>
+            </div>
+          `;
+
+          const statusEl = resultsContainer.querySelector('#pie-status');
+          const gridEl = resultsContainer.querySelector('#pie-grid');
+          const rangeInp = resultsContainer.querySelector('#pie-range');
+          const dlImgsBtn = resultsContainer.querySelector('#pie-dl-imgs');
+          const toPdfBtn = resultsContainer.querySelector('#pie-to-pdf');
+          let pdfDoc = null;
+          const pagesState = [];
+
+          const updateButtons = () => {
+            const count = pagesState.filter(x => x.selected).length;
+            dlImgsBtn.disabled = count === 0;
+            toPdfBtn.disabled = count === 0;
+            dlImgsBtn.textContent = count > 1 ? `Download ${count} Pages (ZIP)` : 'Download Selected Image';
+            toPdfBtn.textContent = count > 0 ? `Convert ${count} Page${count > 1 ? 's' : ''} to PDF` : 'Convert Selected to PDF';
+          };
+
+          const parseRange = (str, maxPage) => {
+            const set = new Set();
+            String(str || '').split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
+              const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+              if (m) {
+                const a = Math.max(1, parseInt(m[1], 10));
+                const b = Math.min(maxPage, parseInt(m[2], 10));
+                for (let i = Math.min(a, b); i <= Math.max(a, b); i++) set.add(i);
+              } else if (/^\d+$/.test(part)) {
+                const n = parseInt(part, 10);
+                if (n >= 1 && n <= maxPage) set.add(n);
+              }
+            });
+            return set;
+          };
+
+          const syncRangeInput = () => {
+            const nums = pagesState.filter(x => x.selected).map(x => x.page);
+            rangeInp.value = nums.join(', ');
+          };
+
+          const renderGrid = () => {
+            gridEl.innerHTML = '';
+            pagesState.forEach((item) => {
+              const card = document.createElement('label');
+              card.dataset.page = String(item.page);
+              card.className = `flex flex-col gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors ${item.selected ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)]/60'}`;
+              card.innerHTML = `
+                <div class="flex items-center justify-between text-xs">
+                  <span class="inline-flex items-center gap-1.5 font-semibold">
+                    <input type="checkbox" ${item.selected ? 'checked' : ''} class="pie-cb rounded" />
+                    Page ${item.page}
+                  </span>
+                </div>
+                <div class="pie-thumb-wrap flex items-center justify-center rounded-lg bg-black/20 p-1.5 h-40 overflow-hidden">
+                  ${item.thumbUrl
+                    ? `<img src="${item.thumbUrl}" alt="Page ${item.page}" class="max-h-full max-w-full object-contain rounded" />`
+                    : `<span class="text-[11px] text-[var(--muted)]">Rendering p.${item.page}...</span>`}
+                </div>
+              `;
+              const cb = card.querySelector('.pie-cb');
+              cb.onchange = () => {
+                item.selected = cb.checked;
+                card.className = `flex flex-col gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors ${item.selected ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--rule)] bg-[var(--bg)] hover:border-[var(--accent)]/60'}`;
+                syncRangeInput();
+                updateButtons();
+              };
+              gridEl.appendChild(card);
+            });
+            updateButtons();
+          };
+
+          try {
+            statusEl.textContent = `Opening ${escapeHtml(files[0].name)}...`;
+            const pdfjs = await loadPdfJs();
+            const rawBytes = new Uint8Array(await files[0].arrayBuffer());
+            pdfDoc = await pdfjs.getDocument({ data: rawBytes }).promise;
+            for (let p = 1; p <= pdfDoc.numPages; p++) {
+              pagesState.push({ page: p, thumbUrl: '', selected: false });
+            }
+            statusEl.textContent = `Opened ${pdfDoc.numPages} page${pdfDoc.numPages === 1 ? '' : 's'} — enter a range or pick pages below while previews render...`;
+            renderGrid();
+
+            for (let p = 1; p <= pdfDoc.numPages; p++) {
+              try {
+                const pg = await pdfDoc.getPage(p);
+                const baseVp = pg.getViewport({ scale: 1 });
+                const scale = Math.min(0.4, 240 / Math.max(1, baseVp.width));
+                const vp = pg.getViewport({ scale });
+                const cv = document.createElement('canvas');
+                cv.width = Math.max(1, Math.floor(vp.width));
+                cv.height = Math.max(1, Math.floor(vp.height));
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cv.width, cv.height);
+                await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+                const url = cv.toDataURL('image/jpeg', 0.72);
+                pagesState[p - 1].thumbUrl = url;
+                const wrap = gridEl.querySelector(`label[data-page="${p}"] .pie-thumb-wrap`);
+                if (wrap) wrap.innerHTML = `<img src="${url}" alt="Page ${p}" class="max-h-full max-w-full object-contain rounded" />`;
+              } catch (_) {
+                const wrap = gridEl.querySelector(`label[data-page="${p}"] .pie-thumb-wrap`);
+                if (wrap) wrap.innerHTML = `<span class="text-[11px] text-[var(--muted)]">Page ${p} ready</span>`;
+              }
+              if (p === pdfDoc.numPages) {
+                statusEl.textContent = `Loaded ${pdfDoc.numPages} page${pdfDoc.numPages === 1 ? '' : 's'}. Click pages or enter a range (e.g. 3, 4, 5, 10) to extract.`;
+              } else if (p % 3 === 0 || p === 1) {
+                statusEl.textContent = `Rendering previews ${p}/${pdfDoc.numPages}... (you can select pages or apply a range now)`;
+              }
+            }
+          } catch (err) {
+            statusEl.textContent = `Failed to load PDF: ${err && err.message ? err.message : err}`;
+          }
+
+          resultsContainer.querySelector('#pie-all').onclick = () => { pagesState.forEach(x => { x.selected = true; }); syncRangeInput(); renderGrid(); };
+          resultsContainer.querySelector('#pie-none').onclick = () => { pagesState.forEach(x => { x.selected = false; }); syncRangeInput(); renderGrid(); };
+          resultsContainer.querySelector('#pie-apply-range').onclick = () => {
+            const set = parseRange(rangeInp.value, pagesState.length);
+            pagesState.forEach(x => { x.selected = set.has(x.page); });
+            renderGrid();
+          };
+
+          dlImgsBtn.onclick = async () => {
+            const picks = pagesState.filter(x => x.selected);
+            if (!picks.length || !pdfDoc) return;
+            dlImgsBtn.disabled = true;
+            dlImgsBtn.textContent = 'Rendering HD...';
+            try {
+              const renderPagePng = async (pNum) => {
+                const pg = await pdfDoc.getPage(pNum);
+                const vp = pg.getViewport({ scale: 2.0 });
+                const cv = document.createElement('canvas');
+                cv.width = Math.max(1, Math.floor(vp.width));
+                cv.height = Math.max(1, Math.floor(vp.height));
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cv.width, cv.height);
+                await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+                return cv.toDataURL('image/png');
+              };
+              if (picks.length === 1) {
+                const url = await renderPagePng(picks[0].page);
+                downloadBlob(await (await fetch(url)).blob(), `page-${picks[0].page}.png`);
+                return;
+              }
+              if (!window.JSZip) {
+                await new Promise((res, rej) => {
+                  const s = document.createElement('script');
+                  s.src = '/js/jszip.min.js';
+                  s.onload = res;
+                  s.onerror = rej;
+                  document.head.appendChild(s);
+                });
+              }
+              const zip = new window.JSZip();
+              for (const item of picks) {
+                const url = await renderPagePng(item.page);
+                zip.file(`page-${item.page}.png`, url.split(',')[1], { base64: true });
+              }
+              const blob = await zip.generateAsync({ type: 'blob' });
+              downloadBlob(blob, 'extracted-pages.zip');
+            } finally {
+              updateButtons();
+            }
+          };
+
+          toPdfBtn.onclick = async () => {
+            const picks = pagesState.filter(x => x.selected);
+            if (!picks.length) return;
+            toPdfBtn.disabled = true;
+            toPdfBtn.textContent = 'Building PDF...';
+            try {
+              const srcDoc = await PDFDocument.load(await files[0].arrayBuffer());
+              const outDoc = await PDFDocument.create();
+              const copied = await outDoc.copyPages(srcDoc, picks.map(p => p.page - 1));
+              copied.forEach(pg => outDoc.addPage(pg));
+              const pdfBytes = await outDoc.save();
+              downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'extracted-pages.pdf');
+            } finally {
+              updateButtons();
+            }
+          };
+          return true;
         }
 
         if (path.includes('pdf-to-image')) {

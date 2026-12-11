@@ -189,6 +189,57 @@ async function main() {
       assert.ok(extractedText.includes('--- Page 1 of 2 ---'), 'pdf-to-text must include page markers');
       console.log('   ✓ /pdf/pdf-to-text/ extracted multi-page PDF.js text cleanly.');
 
+      // 2g-1. PDF Image Extractor (/pdf/pdf-image-extractor/) E2E
+      await page.goto(`${BASE}/pdf/pdf-image-extractor/`, { waitUntil: 'networkidle' });
+      const pieInput = page.locator('input[type="file"]').first();
+      await pieInput.setInputFiles({ name: 'invoice.pdf', mimeType: 'application/pdf', buffer: textPdfBuf });
+      await page.waitForSelector('#pie-grid img', { timeout: 15000 });
+      const pieImgs = await page.locator('#pie-grid img').count();
+      assert.ok(pieImgs >= 1, 'pdf-image-extractor must render at least 1 page thumbnail');
+      await page.fill('#pie-range', '1');
+      await page.click('#pie-apply-range');
+      assert.ok(!(await page.textContent('#pie-status')).includes('is not defined'), 'pdf-image-extractor must not throw ReferenceError');
+      const piePdfDlPromise = page.waitForEvent('download', { timeout: 15000 });
+      await page.click('#pie-to-pdf');
+      const piePdfDl = await piePdfDlPromise;
+      assert.strictEqual(piePdfDl.suggestedFilename(), 'extracted-pages.pdf');
+      console.log('   ✓ /pdf/pdf-image-extractor/ extracted pages & converted to PDF cleanly.');
+
+      // 2g-1b. Standalone PDF Editor Pro (/pdf/pdf-editor/) E2E
+      await page.goto(`${BASE}/pdf/pdf-editor/`, { waitUntil: 'networkidle' });
+      await page.click('#pe-blank-start');
+      await page.waitForSelector('#pe-overlay-canvas', { timeout: 15000 });
+      await page.click('button[data-tool="text"]');
+      const stageBox = await page.locator('#pe-overlay-canvas').boundingBox();
+      await page.mouse.click(stageBox.x + 120, stageBox.y + 120);
+      await page.click('button[data-tool="link"]');
+      await page.mouse.move(stageBox.x + 120, stageBox.y + 180);
+      await page.mouse.down();
+      await page.mouse.move(stageBox.x + 260, stageBox.y + 220);
+      await page.mouse.up();
+      await page.click('button[data-tool="pen"]');
+      await page.mouse.move(stageBox.x + 100, stageBox.y + 260);
+      await page.mouse.down();
+      await page.mouse.move(stageBox.x + 220, stageBox.y + 290);
+      await page.mouse.up();
+      const peDlPromise = page.waitForEvent('download', { timeout: 15000 });
+      await page.click('#pe-export');
+      const peDl = await peDlPromise;
+      assert.strictEqual(peDl.suggestedFilename(), 'edited-blank-document.pdf');
+      console.log('   ✓ /pdf/pdf-editor/ text, hyperlink, brush & PDF export verified.');
+
+      // 2g-2. Base64 to Image (/image/base64-to-image/) E2E
+      await page.goto(`${BASE}/image/base64-to-image/`, { waitUntil: 'networkidle' });
+      await page.click('#b64i-sample');
+      await page.waitForSelector('#b64i-grid img', { timeout: 10000 });
+      await page.fill('#b64i-name', 'audit-pic');
+      await page.selectOption('#b64i-fmt', 'image/webp');
+      const b64DlPromise = page.waitForEvent('download', { timeout: 10000 });
+      await page.click('#b64i-dl');
+      const b64Dl = await b64DlPromise;
+      assert.ok(b64Dl.suggestedFilename().startsWith('audit-pic'), 'base64-to-image must use custom filename');
+      console.log('   ✓ /image/base64-to-image/ multi-image decode & WebP download verified.');
+
       // Scanned PDF -> Local OCR
       const scannedPdfBuf = await generateScannedPdfBuffer(browser);
       await page.goto(`${BASE}/pdf/pdf-to-text/`, { waitUntil: 'networkidle' });

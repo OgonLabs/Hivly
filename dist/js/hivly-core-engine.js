@@ -599,7 +599,7 @@
       modal.setAttribute('aria-labelledby', 'hivly-report-title');
       modal.className = 'fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity';
       modal.innerHTML = `
-        <div class="relative w-full max-w-lg rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 sm:p-6 shadow-2xl text-[var(--ink)] space-y-4 max-h-[90vh] overflow-y-auto">
+        <div style="max-height:calc(100vh - 96px);margin-top:56px;overflow-y:auto;" class="relative w-full max-w-lg rounded-2xl border border-[var(--rule)] bg-[var(--card)] p-5 sm:p-6 shadow-2xl text-[var(--ink)] space-y-4 max-h-[90vh] overflow-y-auto">
           <!-- Header -->
           <div class="flex items-start justify-between gap-4 border-b border-[var(--rule)] pb-3">
             <div>

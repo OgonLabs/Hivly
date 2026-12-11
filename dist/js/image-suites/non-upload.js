@@ -623,6 +623,198 @@
       return true;
     }
 
+    // D2. Base64 to Image & Format Converter (/image/base64-to-image/)
+    if (path.includes('base64-to-image')) {
+      island.innerHTML = `
+        <div class="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--card)] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--bg)] px-4 py-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Base64 to Image &amp; Format Converter</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="b64i-sample" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--card)]">Load Sample</button>
+              <button id="b64i-clear" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]">Clear</button>
+            </div>
+          </div>
+          <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="space-y-3">
+              <label class="block text-xs font-semibold text-[var(--muted)]">Paste Base64 String(s) or Data URL(s) — one per line for batch</label>
+              <textarea id="b64i-input" rows="8" placeholder="Paste raw Base64 or data:image/png;base64,... (one per line for multiple images)" class="w-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs outline-none focus:border-[var(--accent)]"></textarea>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="text-xs font-semibold text-[var(--muted)] block">File Name:
+                  <input id="b64i-name" type="text" value="hivly-decoded" placeholder="hivly-decoded" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-[var(--accent)]" />
+                </label>
+                <label class="text-xs font-semibold text-[var(--muted)] block">Output Format:
+                  <select id="b64i-fmt" class="mt-1 w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold">
+                    <option value="orig">Original Detected</option>
+                    <option value="image/png">PNG (.png)</option>
+                    <option value="image/jpeg">JPEG (.jpg)</option>
+                    <option value="image/webp">WebP (.webp)</option>
+                    <option value="image/bmp">BMP (.bmp)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <button id="b64i-dl" type="button" class="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90 disabled:opacity-40" disabled>Download Image</button>
+                <button id="b64i-copy" type="button" class="rounded-lg border border-[var(--rule)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg)] disabled:opacity-40" disabled>Copy Data URL</button>
+              </div>
+              <p id="b64i-status" class="text-xs text-[var(--muted)]">Waiting for Base64 input...</p>
+            </div>
+            <div id="b64i-preview-box" class="flex flex-col items-center justify-center rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 min-h-[260px] max-h-[380px] overflow-y-auto" style="background-image:linear-gradient(45deg,rgba(128,128,128,0.12) 25%,transparent 25%),linear-gradient(-45deg,rgba(128,128,128,0.12) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(128,128,128,0.12) 75%),linear-gradient(-45deg,transparent 75%,rgba(128,128,128,0.12) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;">
+              <div id="b64i-grid" class="grid grid-cols-1 gap-3 w-full place-items-center hidden"></div>
+              <span id="b64i-empty" class="text-xs text-[var(--muted)]">Decoded image preview(s) will appear here</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const inp = island.querySelector('#b64i-input');
+      const nameInp = island.querySelector('#b64i-name');
+      const fmtSel = island.querySelector('#b64i-fmt');
+      const dlBtn = island.querySelector('#b64i-dl');
+      const copyBtn = island.querySelector('#b64i-copy');
+      const statusEl = island.querySelector('#b64i-status');
+      const gridEl = island.querySelector('#b64i-grid');
+      const emptyEl = island.querySelector('#b64i-empty');
+
+      const detectMime = (raw) => {
+        if (raw.startsWith('iVBORw0KGgo')) return 'image/png';
+        if (raw.startsWith('/9j/')) return 'image/jpeg';
+        if (raw.startsWith('R0lGOD')) return 'image/gif';
+        if (raw.startsWith('UklGR')) return 'image/webp';
+        if (raw.startsWith('Qk')) return 'image/bmp';
+        if (raw.startsWith('PHN2Zy') || raw.startsWith('PD94bWw')) return 'image/svg+xml';
+        return 'image/png';
+      };
+
+      let decodedItems = [];
+
+      const loadImg = (src) => new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('Invalid Base64 image'));
+        im.src = src;
+      });
+
+      const decode = async () => {
+        const lines = (inp.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (!lines.length) {
+          decodedItems = [];
+          gridEl.innerHTML = '';
+          gridEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          dlBtn.disabled = true;
+          copyBtn.disabled = true;
+          dlBtn.textContent = 'Download Image';
+          statusEl.textContent = 'Waiting for Base64 input...';
+          return;
+        }
+        const results = [];
+        for (const line of lines) {
+          const m = line.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/);
+          const mime = m ? m[1] : detectMime(line.replace(/\s+/g, ''));
+          const b64 = (m ? m[2] : line).replace(/\s+/g, '');
+          const dataUrl = `data:${mime};base64,${b64}`;
+          try {
+            const img = await loadImg(dataUrl);
+            results.push({ img, dataUrl, mime, w: img.naturalWidth, h: img.naturalHeight });
+          } catch (_) {}
+        }
+        decodedItems = results;
+        if (!results.length) {
+          gridEl.innerHTML = '';
+          gridEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          dlBtn.disabled = true;
+          copyBtn.disabled = true;
+          statusEl.textContent = 'Invalid Base64 image data.';
+          return;
+        }
+        gridEl.innerHTML = '';
+        results.forEach((item, idx) => {
+          const card = document.createElement('div');
+          card.className = 'flex flex-col items-center gap-1 p-2 rounded-lg bg-[var(--card)]/80 border border-[var(--rule)]';
+          const im = document.createElement('img');
+          im.src = item.dataUrl;
+          im.alt = `Decoded ${idx + 1}`;
+          im.className = 'max-h-56 max-w-full rounded shadow';
+          const cap = document.createElement('span');
+          cap.className = 'text-[11px] text-[var(--muted)]';
+          cap.textContent = `#${idx + 1} · ${item.mime} · ${item.w}×${item.h}px`;
+          card.appendChild(im);
+          card.appendChild(cap);
+          gridEl.appendChild(card);
+        });
+        gridEl.className = `grid ${results.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-3 w-full place-items-center`;
+        emptyEl.classList.add('hidden');
+        dlBtn.disabled = false;
+        copyBtn.disabled = false;
+        dlBtn.textContent = results.length > 1 ? `Download All (${results.length})` : 'Download Image';
+        statusEl.textContent = `Decoded ${results.length} image${results.length > 1 ? 's' : ''} ready to download.`;
+      };
+
+      const renderToBlob = (item, targetFmt) => new Promise((resolve) => {
+        const target = targetFmt === 'orig' ? item.mime : targetFmt;
+        const ext = (target.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+        if (targetFmt === 'orig' || target === 'image/svg+xml') {
+          fetch(item.dataUrl).then(r => r.blob()).then(blob => resolve({ blob, ext }));
+          return;
+        }
+        const cv = document.createElement('canvas');
+        cv.width = item.w || 300;
+        cv.height = item.h || 300;
+        const ctx = cv.getContext('2d');
+        if (target === 'image/jpeg' || target === 'image/bmp') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, cv.width, cv.height);
+        }
+        ctx.drawImage(item.img, 0, 0);
+        cv.toBlob((blob) => resolve({ blob, ext }), target, 0.92);
+      });
+
+      const triggerDownload = (blob, filename) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+      };
+
+      inp.oninput = decode;
+      island.querySelector('#b64i-clear').onclick = () => { inp.value = ''; decode(); };
+      island.querySelector('#b64i-sample').onclick = () => {
+        const makeSample = (label, bg) => {
+          const c = document.createElement('canvas');
+          c.width = 320; c.height = 160;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, 320, 160);
+          ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(label, 68, 88);
+          return c.toDataURL('image/png');
+        };
+        inp.value = `${makeSample('Hivly Base64 #1', '#1c1917')}\n${makeSample('Hivly Base64 #2', '#0f172a')}`;
+        decode();
+      };
+      copyBtn.onclick = async () => {
+        if (!decodedItems.length) return;
+        await navigator.clipboard.writeText(decodedItems.map(d => d.dataUrl).join('\n')).catch(() => {});
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = 'Copy Data URL'; }, 1200);
+      };
+      dlBtn.onclick = async () => {
+        if (!decodedItems.length) return;
+        const baseName = (nameInp.value || 'hivly-decoded').trim().replace(/[^a-zA-Z0-9._-]+/g, '-') || 'hivly-decoded';
+        const fmt = fmtSel.value;
+        for (let i = 0; i < decodedItems.length; i++) {
+          const { blob, ext } = await renderToBlob(decodedItems[i], fmt);
+          if (!blob) continue;
+          const fname = decodedItems.length > 1 ? `${baseName}-${i + 1}.${ext}` : `${baseName}.${ext}`;
+          triggerDownload(blob, fname);
+        }
+      };
+      return true;
+    }
+
     // E. YouTube Thumbnail Maker (/image/youtube-thumbnail-maker/)
     if (path.includes('youtube-thumbnail-maker')) {
       island.innerHTML = `
