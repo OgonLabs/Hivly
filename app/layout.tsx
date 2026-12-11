@@ -71,6 +71,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <link rel="manifest" href="/manifest.webmanifest" />
         <link
           rel="search"
           type="application/opensearchdescription+xml"
@@ -125,6 +126,7 @@ export default function RootLayout({
             <Footer />
           </div>
         </SearchProvider>
+        <script src="/js/pwa-install.js" defer />
       </body>
     </html>
   );

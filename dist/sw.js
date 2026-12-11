@@ -1,10 +1,16 @@
-// Hivly Service Worker (PWA Offline Fallback v3 — Network-First for HTML/CSS/JS)
-const CACHE_NAME = 'hivly-v3';
+// Hivly Service Worker (PWA Offline Fallback v4 — Network-First for HTML/CSS/JS)
+const CACHE_NAME = 'hivly-v4';
 const PRECACHE_ASSETS = [
   '/',
+  '/tools/',
   '/favicon.ico',
   '/favicon-32.png',
-  '/manifest.webmanifest'
+  '/icon-192.png',
+  '/manifest.webmanifest',
+  '/js/hivly-core-engine.js?v=20261122',
+  '/js/pwa-install.js',
+  '/js/cmdk-index.json',
+  '/css/honeycomb-theme.css?v=20261122'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1554,14 +1554,23 @@
     update();
   }
 
+  function loadGlobalPwaPrompt() {
+    if (window.__hivlyPwaInit || document.querySelector('script[src^="/js/pwa-install.js"]')) return;
+    const s = document.createElement('script');
+    s.src = '/js/pwa-install.js';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
   // Self-execute on DOM load
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); initGlobalSearchModal(); initPromptPermutationEnhancer(); initTopScrollBar(); });
+    document.addEventListener('DOMContentLoaded', () => { init(); installGlobalArrowControls(); initGlobalSearchModal(); initPromptPermutationEnhancer(); initTopScrollBar(); loadGlobalPwaPrompt(); });
   } else {
     init();
     installGlobalArrowControls();
     initGlobalSearchModal();
     initPromptPermutationEnhancer();
     initTopScrollBar();
+    loadGlobalPwaPrompt();
   }
 })();
