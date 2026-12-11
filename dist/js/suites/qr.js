@@ -136,9 +136,9 @@
       const level = opts.level || 'M';
       const QRious = await ensureQRious();
 
-      if (QRious && (style === 'rounded' || style === 'dots' || fg2 !== fg)) {
+      if (QRious && (style === 'rounded' || style === 'dots' || style === 'circle-frame' || fg2 !== fg)) {
         const tmp = document.createElement('canvas');
-        const qr = new QRious({ element: tmp, value: text, size: 210, foreground: '#000000', background: '#ffffff', level, padding: 0 });
+        const qr = new QRious({ element: tmp, value: text, size: 210, foreground: '#000000', background: '#ffffff', level: style === 'circle-frame' ? 'H' : level, padding: 0 });
         const rawCtx = tmp.getContext('2d');
         // Detect module count from QRious internal or pixel grid
         let modCount = 21;
@@ -159,12 +159,42 @@
         c.fillStyle = bg;
         c.fillRect(0, 0, size, size);
 
-        const pad = Math.round(size * 0.06);
+        const isCircle = style === 'circle-frame';
+        const pad = Math.round(size * (isCircle ? 0.19 : 0.06));
         const drawSize = size - pad * 2;
         const mSize = drawSize / modCount;
         const grad = c.createLinearGradient(0, 0, size, size);
         grad.addColorStop(0, fg);
         grad.addColorStop(1, fg2);
+
+        if (isCircle) {
+          c.strokeStyle = grad;
+          c.lineWidth = Math.max(2, Math.round(size * 0.025));
+          c.beginPath();
+          c.arc(size / 2, size / 2, size * 0.465, 0, Math.PI * 2);
+          c.stroke();
+
+          // Decorative circular edge modules around the QR square within the outer ring
+          const cx = size / 2, cy = size / 2;
+          const innerHalf = drawSize / 2 + mSize * 0.55;
+          const outerLim = size * 0.435;
+          c.fillStyle = grad;
+          for (let gy = mSize * 0.5; gy < size; gy += mSize) {
+            for (let gx = mSize * 0.5; gx < size; gx += mSize) {
+              const dx = gx - cx, dy = gy - cy;
+              const dist = Math.hypot(dx, dy);
+              if (dist <= outerLim && (Math.abs(dx) > innerHalf || Math.abs(dy) > innerHalf)) {
+                const seed = (Math.abs(Math.round(gx) * 31 ^ Math.round(gy) * 17) + text.length) % 5;
+                if (seed < 2) {
+                  c.beginPath();
+                  c.arc(gx, gy, mSize * 0.34, 0, Math.PI * 2);
+                  c.fill();
+                }
+              }
+            }
+          }
+        }
+
         c.fillStyle = grad;
 
         for (let r = 0; r < modCount; r++) {
@@ -173,13 +203,13 @@
             const x = pad + col * mSize;
             const y = pad + r * mSize;
             const inFinder = (r < 7 && col < 7) || (r < 7 && col >= modCount - 7) || (r >= modCount - 7 && col < 7);
-            if (style === 'dots' && !inFinder) {
+            if ((style === 'dots' || isCircle) && !inFinder) {
               c.beginPath();
               c.arc(x + mSize / 2, y + mSize / 2, mSize * 0.42, 0, Math.PI * 2);
               c.fill();
             } else if (style === 'rounded' || inFinder) {
               c.beginPath();
-              c.roundRect(x + mSize * 0.05, y + mSize * 0.05, mSize * 0.9, mSize * 0.9, mSize * 0.32);
+              c.roundRect(x + mSize * 0.05, y + mSize * 0.05, mSize * 0.9, mSize * 0.9, isCircle && inFinder ? mSize * 0.45 : mSize * 0.32);
               c.fill();
             } else {
               c.fillRect(x, y, Math.ceil(mSize), Math.ceil(mSize));
@@ -409,7 +439,7 @@
             <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Color 1</label><input id="uqr-fg" type="color" value="#0f172a" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
             <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Gradient 2</label><input id="uqr-fg2" type="color" value="#0f172a" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
             <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Background</label><input id="uqr-bg" type="color" value="#ffffff" class="h-9 w-full rounded cursor-pointer bg-transparent"></div>
-            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Dot Style</label><select id="uqr-style" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold"><option value="square">Square</option><option value="rounded">Rounded (Telegram)</option><option value="dots">Circle Dots</option></select></div>
+            <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">Dot Style</label><select id="uqr-style" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold"><option value="square">Square</option><option value="rounded">Rounded (Telegram)</option><option value="dots">Circle Dots</option><option value="circle-frame">Circle QR Frame</option></select></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div><label class="block text-xs font-bold uppercase text-[var(--muted)] mb-1">${p.includes('logo') ? 'Center Badge' : 'Error Level'}</label>${p.includes('logo') ? '<input id="uqr-logo" type="text" maxlength="3" value="HV" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-bold">' : '<select id="uqr-ecc" class="w-full rounded-lg border border-[var(--rule)] bg-[var(--bg)] px-2.5 py-2 text-xs font-semibold"><option value="M">Medium (15%)</option><option value="H">High (30%)</option><option value="L">Low (7%)</option></select>'}</div>

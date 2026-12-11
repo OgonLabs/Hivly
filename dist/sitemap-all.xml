@@ -9354,4 +9354,14 @@
   <url><loc>https://hivly.live/pdf/pdf-image-extractor/</loc></url>
   <url><loc>https://hivly.live/pdf/pdf-editor/</loc></url>
   <url><loc>https://hivly.live/excel/spreadsheet-viewer/</loc></url>
+  <url>
+    <loc>https://hivly.live/files/log-viewer/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://hivly.live/test/charger-tester/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
