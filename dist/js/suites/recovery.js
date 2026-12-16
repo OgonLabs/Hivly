@@ -602,12 +602,18 @@
       }
 
       const repairedBlob = new Blob([cleaned], { type: 'application/pdf' });
+      const pdfUrl = URL.createObjectURL(repairedBlob);
       const dlBtn = document.createElement('a');
-      dlBtn.href = URL.createObjectURL(repairedBlob);
+      dlBtn.href = pdfUrl;
       dlBtn.download = file.name.replace(/\.pdf$/i, '') + '-recovered.pdf';
       dlBtn.className = 'rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--on-accent)] hover:opacity-90';
       dlBtn.textContent = 'Download Repaired PDF';
       actEl.appendChild(dlBtn);
+
+      const pdfFrame = document.createElement('div');
+      pdfFrame.className = 'col-span-full rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2';
+      pdfFrame.innerHTML = `<p class="text-xs font-semibold text-[var(--ink)]">Repaired PDF Preview</p><iframe src="${pdfUrl}" class="w-full h-[420px] rounded-lg bg-white border border-[var(--rule)]"></iframe>`;
+      prevEl.appendChild(pdfFrame);
 
       const jpegs = extractJpegs(bytes);
       if (jpegs.length) {

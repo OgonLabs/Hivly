@@ -47,6 +47,75 @@
       });
     }
 
+    const MIME_BY_EXT = {
+      mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo', ogv: 'video/ogg',
+      mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac', opus: 'audio/opus',
+      png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon',
+      pdf: 'application/pdf'
+    };
+    const TEXT_EXTS = new Set(['txt','md','json','csv','tsv','xml','html','htm','css','js','mjs','ts','tsx','jsx','py','log','yml','yaml','ini','env','sql','sh','toml','conf']);
+    let activePreviewUrl = null;
+
+    function clearStage(stageEl) {
+      if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
+      if (stageEl) { stageEl.innerHTML = ''; stageEl.classList.add('hidden'); }
+    }
+
+    async function renderFilePreview(stageEl, rawBlob, displayName, mimeHint) {
+      if (!stageEl || !rawBlob) return;
+      const cleanName = String(displayName || 'file').split('/').pop() || 'file';
+      const ext = (cleanName.split('.').pop() || '').toLowerCase();
+      const mime = mimeHint || MIME_BY_EXT[ext] || rawBlob.type || 'application/octet-stream';
+      const blob = rawBlob.type === mime ? rawBlob : new Blob([rawBlob], { type: mime });
+
+      if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
+      const url = URL.createObjectURL(blob);
+      activePreviewUrl = url;
+
+      let bodyHtml = '';
+      if (mime.startsWith('video/')) {
+        bodyHtml = `<video src="${url}" controls autoplay playsinline class="w-full max-h-[460px] rounded-lg bg-black"></video>`;
+      } else if (mime.startsWith('audio/')) {
+        bodyHtml = `<audio src="${url}" controls autoplay class="w-full"></audio>`;
+      } else if (mime.startsWith('image/')) {
+        bodyHtml = `<img src="${url}" alt="${escapeHtml(cleanName)}" class="max-h-[460px] max-w-full rounded-lg object-contain mx-auto bg-black/10" />`;
+      } else if (mime === 'application/pdf') {
+        bodyHtml = `<iframe src="${url}" title="${escapeHtml(cleanName)}" class="w-full h-[460px] rounded-lg border border-[var(--rule)] bg-white"></iframe>`;
+      } else if (TEXT_EXTS.has(ext) || mime.startsWith('text/')) {
+        const text = await blob.slice(0, 200 * 1024).text();
+        const truncated = blob.size > 200 * 1024 ? '\n\n... (preview truncated at 200 KB)' : '';
+        bodyHtml = `<pre class="max-h-[380px] overflow-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)] whitespace-pre-wrap break-words">${escapeHtml(text + truncated)}</pre>`;
+      } else {
+        const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
+        const hexLines = [];
+        for (let o = 0; o < head.length; o += 16) {
+          const row = Array.from(head.subarray(o, o + 16));
+          const hex = row.map(b => b.toString(16).padStart(2, '0')).join(' ').padEnd(47, ' ');
+          const asc = row.map(b => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '.')).join('');
+          hexLines.push(`${o.toString(16).padStart(4, '0')}  ${hex}  ${asc}`);
+        }
+        bodyHtml = `<pre class="max-h-[320px] overflow-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-[11px] text-[var(--muted)]">${escapeHtml(hexLines.join('\n') || 'Empty file (0 bytes)')}</pre>`;
+      }
+
+      stageEl.classList.remove('hidden');
+      stageEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] pb-2.5">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-[var(--ink)] truncate">${escapeHtml(displayName)}</p>
+            <p class="text-[11px] text-[var(--muted)]">${escapeHtml(mime)} · ${(blob.size / 1024).toFixed(1)} KB</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button data-prev-dl type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90">Download</button>
+            <button data-prev-close type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Close</button>
+          </div>
+        </div>
+        <div>${bodyHtml}</div>
+      `;
+      stageEl.querySelector('[data-prev-dl]').addEventListener('click', () => downloadBlob(blob, cleanName));
+      stageEl.querySelector('[data-prev-close]').addEventListener('click', () => clearStage(stageEl));
+      stageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
     function getResultsContainer() {
       let c = document.getElementById('files-results-container');
       if (!c) {
@@ -204,79 +273,15 @@
             </div>
           `;
 
-          const MIME_BY_EXT = {
-            mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo', ogv: 'video/ogg',
-            mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac', opus: 'audio/opus',
-            png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon',
-            pdf: 'application/pdf'
-          };
-          const TEXT_EXTS = new Set(['txt','md','json','csv','tsv','xml','html','htm','css','js','mjs','ts','tsx','jsx','py','log','yml','yaml','ini','env','sql','sh','toml','conf']);
-          let activePreviewUrl = null;
           const stageEl = c.querySelector('#unzip-preview-stage');
-
-          const closePreview = () => {
-            if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
-            stageEl.innerHTML = '';
-            stageEl.classList.add('hidden');
-          };
-
           const openEntryPreview = async (idx) => {
             const entry = entries[idx];
             if (!entry || entry.isDir) return;
-            const ext = (entry.path.split('.').pop() || '').toLowerCase();
-            const cleanName = entry.path.split('/').pop() || 'extracted-file';
             stageEl.classList.remove('hidden');
-            stageEl.innerHTML = `<p class="text-xs text-[var(--muted)]">Extracting preview for ${escapeHtml(cleanName)}...</p>`;
-
+            stageEl.innerHTML = `<p class="text-xs text-[var(--muted)]">Extracting preview for ${escapeHtml(entry.path)}...</p>`;
             try {
               const rawBlob = await entry.fileRef.async('blob');
-              const mime = MIME_BY_EXT[ext] || rawBlob.type || 'application/octet-stream';
-              const blob = new Blob([rawBlob], { type: mime });
-              if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
-              const url = URL.createObjectURL(blob);
-              activePreviewUrl = url;
-
-              let bodyHtml = '';
-              if (mime.startsWith('video/')) {
-                bodyHtml = `<video src="${url}" controls autoplay playsinline class="w-full max-h-[460px] rounded-lg bg-black"></video>`;
-              } else if (mime.startsWith('audio/')) {
-                bodyHtml = `<audio src="${url}" controls autoplay class="w-full"></audio>`;
-              } else if (mime.startsWith('image/')) {
-                bodyHtml = `<img src="${url}" alt="${escapeHtml(cleanName)}" class="max-h-[460px] max-w-full rounded-lg object-contain mx-auto bg-black/10" />`;
-              } else if (mime === 'application/pdf') {
-                bodyHtml = `<iframe src="${url}" title="${escapeHtml(cleanName)}" class="w-full h-[460px] rounded-lg border border-[var(--rule)] bg-white"></iframe>`;
-              } else if (TEXT_EXTS.has(ext)) {
-                const text = await blob.slice(0, 200 * 1024).text();
-                const truncated = blob.size > 200 * 1024 ? '\n\n... (preview truncated at 200 KB)' : '';
-                bodyHtml = `<pre class="max-h-[380px] overflow-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)] whitespace-pre-wrap break-words">${escapeHtml(text + truncated)}</pre>`;
-              } else {
-                const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
-                const hexLines = [];
-                for (let o = 0; o < head.length; o += 16) {
-                  const row = Array.from(head.subarray(o, o + 16));
-                  const hex = row.map(b => b.toString(16).padStart(2, '0')).join(' ').padEnd(47, ' ');
-                  const asc = row.map(b => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '.')).join('');
-                  hexLines.push(`${o.toString(16).padStart(4, '0')}  ${hex}  ${asc}`);
-                }
-                bodyHtml = `<pre class="max-h-[320px] overflow-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-[11px] text-[var(--muted)]">${escapeHtml(hexLines.join('\n') || 'Empty file (0 bytes)')}</pre>`;
-              }
-
-              stageEl.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] pb-2.5">
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-[var(--ink)] truncate">${escapeHtml(entry.path)}</p>
-                    <p class="text-[11px] text-[var(--muted)]">${escapeHtml(mime)} · ${(blob.size / 1024).toFixed(1)} KB</p>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <button id="unzip-prev-dl" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90">Download</button>
-                    <button id="unzip-prev-close" type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Close</button>
-                  </div>
-                </div>
-                <div>${bodyHtml}</div>
-              `;
-              stageEl.querySelector('#unzip-prev-dl').addEventListener('click', () => downloadBlob(blob, cleanName));
-              stageEl.querySelector('#unzip-prev-close').addEventListener('click', closePreview);
-              stageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              await renderFilePreview(stageEl, rawBlob, entry.path);
             } catch (err) {
               stageEl.innerHTML = `<p class="text-xs text-red-500">Preview failed: ${escapeHtml(err.message)}</p>`;
             }
@@ -453,19 +458,31 @@
               </div>
             </div>
 
+            <div id="zip-create-preview" class="hidden rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-3"></div>
+
+            <style>.zip-staged-row { transition: background-color 140ms ease; } .zip-staged-row:hover { background-color: var(--tint-amber, rgba(245, 158, 11, 0.14)); }</style>
             <div class="max-h-60 overflow-y-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] divide-y divide-[var(--rule)]">
               ${stagedFiles.map((f, i) => `
-                <div class="flex items-center justify-between p-2.5 text-xs">
+                <div class="zip-staged-row flex items-center justify-between p-2.5 text-xs">
                   <span class="font-mono text-[var(--ink)] truncate max-w-sm">📄 ${escapeHtml(f.webkitRelativePath || f.name)}</span>
-                  <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-2.5">
                     <span class="text-[var(--muted)] font-mono">${(f.size / 1024).toFixed(1)} KB</span>
-                    <button data-remove="${i}" class="text-red-500 hover:text-red-700 font-bold px-1">✕</button>
+                    <button data-preview="${i}" type="button" class="px-2 py-0.5 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] font-semibold text-[11px] text-[var(--ink)]">Preview</button>
+                    <button data-remove="${i}" type="button" class="text-red-500 hover:text-red-700 font-bold px-1">✕</button>
                   </div>
                 </div>
               `).join('')}
             </div>
           </div>
         `;
+
+        const zipPrevStage = c.querySelector('#zip-create-preview');
+        c.querySelectorAll('button[data-preview]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const f = stagedFiles[parseInt(btn.dataset.preview, 10)];
+            if (f) renderFilePreview(zipPrevStage, f, f.webkitRelativePath || f.name);
+          });
+        });
 
         c.querySelectorAll('button[data-remove]').forEach(btn => {
           btn.onclick = () => {
@@ -781,8 +798,10 @@
                 <p class="text-xs font-mono font-bold text-[var(--ink)] mt-1 break-all bg-[var(--card)] p-2 rounded border border-[var(--rule)]">${hex}</p>
               </div>
             </div>
+            <div id="ft-preview-stage" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-3"></div>
           </div>
         `;
+        renderFilePreview(c.querySelector('#ft-preview-stage'), file, file.name, detected.mime);
       }
       return;
     }
@@ -1332,7 +1351,7 @@
           const buf = await f.arrayBuffer();
           const hashBuf = await crypto.subtle.digest('SHA-256', buf);
           const hex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
-          scanned.push({ name: f.webkitRelativePath || f.name, size: f.size, hash: hex });
+          scanned.push({ name: f.webkitRelativePath || f.name, size: f.size, hash: hex, file: f });
         }
         if (clearBtn) clearBtn.disabled = false;
         const groups = new Map();
@@ -1352,15 +1371,24 @@
               </div>
               <button id="dff-export-btn" type="button" class="rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-ink)]">Export CSV Report</button>
             </div>
+            <div id="dff-preview-stage" class="hidden rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-4 space-y-3"></div>
+            <style>.dff-dup-row { transition: background-color 140ms ease; } .dff-dup-row:hover { background-color: var(--tint-amber, rgba(245, 158, 11, 0.14)); }</style>
             ${dupGroups.length ? dupGroups.map((g, gi) => `
-              <div class="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 space-y-1">
+              <div class="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 space-y-1.5">
                 <div class="flex justify-between text-xs font-bold text-[var(--ink)]">
                   <span>Duplicate Group #${gi + 1} (${g.length} copies · ${(g[0].size / 1024).toFixed(1)} KB each)</span>
                   <span class="font-mono text-[11px] text-[var(--muted)]">SHA-256: ${g[0].hash.slice(0, 16)}…</span>
                 </div>
-                ${g.map(f => `<div class="text-xs font-mono text-[var(--muted)]">• ${escapeHtml(f.name)}</div>`).join('')}
+                ${g.map((f, fi) => `<div class="dff-dup-row flex items-center justify-between rounded px-2 py-1 text-xs font-mono text-[var(--muted)]"><span>• ${escapeHtml(f.name)}</span><button type="button" data-dff-group="${gi}" data-dff-idx="${fi}" class="px-2 py-0.5 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] font-sans font-semibold text-[11px] text-[var(--ink)]">Preview</button></div>`).join('')}
               </div>`).join('') : '<p class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs font-semibold text-emerald-700">No identical duplicates found across ' + scanned.length + ' files — every file has a unique SHA-256 hash.</p>'}
           </div>`;
+        const dffStage = c.querySelector('#dff-preview-stage');
+        c.querySelectorAll('button[data-dff-group]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = dupGroups[parseInt(btn.dataset.dffGroup, 10)]?.[parseInt(btn.dataset.dffIdx, 10)];
+            if (item?.file) renderFilePreview(dffStage, item.file, item.name);
+          });
+        });
         c.querySelector('#dff-export-btn').onclick = () => {
           const csv = 'Group,Filename,Bytes,SHA256\n' + scanned.map(s => {
             const gCount = groups.get(s.hash).length;
@@ -1593,6 +1621,7 @@
         c.innerHTML = `
           <div class="space-y-3">
             <h3 class="font-bold text-base text-[var(--ink)]">${escapeHtml(file.name)} — Container & Stream Info</h3>
+            <div id="mi-preview-stage" class="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 space-y-2"></div>
             <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
               <table class="w-full text-left text-xs border-collapse">
                 <tbody class="divide-y divide-[var(--rule)]">
@@ -1601,6 +1630,7 @@
               </table>
             </div>
           </div>`;
+        renderFilePreview(c.querySelector('#mi-preview-stage'), file, file.name);
       }
       return;
     }
