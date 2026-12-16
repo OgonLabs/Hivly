@@ -325,4 +325,8 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://hivly.live/tools/audio-converter/</loc></url>
+  <url><loc>https://hivly.live/tools/data-format-converter/</loc></url>
+  <url><loc>https://hivly.live/tools/image-format-converter/</loc></url>
+  <url><loc>https://hivly.live/tools/webm-to-mp4/</loc></url>
 </urlset>

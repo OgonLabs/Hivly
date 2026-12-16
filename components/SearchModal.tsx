@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X, ArrowUpRight, Wrench, Sparkles, Folder } from "lucide-react";
-import { searchTools, type ToolItem, type Workspace } from "@/lib/catalog";
+import {  searchTools, type ToolItem, type Workspace , ALL_TOOLS } from "@/lib/catalog";
 import { HexIcon } from "./ui";
 import { cn } from "@/lib/cn";
 
@@ -104,7 +104,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search all 920+ tools, calculators, studios, or categories..."
+            placeholder={`Search all ${ALL_TOOLS.length}+ tools, calculators, studios, or categories...`}
             className="flex-1 bg-transparent px-3 text-base text-ink outline-hidden placeholder:text-stone-400 dark:text-white"
           />
           <button

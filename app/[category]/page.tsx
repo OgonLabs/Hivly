@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Search, ShieldCheck } from "lucide-react";
-import { workspaces, getWorkspaceBySlug, getToolsByWorkspace, type Workspace } from "@/lib/catalog";
+import {  workspaces, getWorkspaceBySlug, getToolsByWorkspace, type Workspace , ALL_TOOLS } from "@/lib/catalog";
 import { HexIcon, hueStyles } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
@@ -117,7 +117,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ cate
           href="/tools/"
           className="text-xs font-semibold text-honey-600 hover:text-honey-700 dark:text-honey-400 hover:underline"
         >
-          View all 920+ tools →
+          View all {ALL_TOOLS.length}+ tools →
         </Link>
       </div>
 

@@ -90,4 +90,7 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://hivly.live/files/local-file-vault/</loc></url>
+  <url><loc>https://hivly.live/files/pii-scrubber/</loc></url>
+  <url><loc>https://hivly.live/files/text-to-file/</loc></url>
 </urlset>

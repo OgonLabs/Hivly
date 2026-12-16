@@ -1,3 +1,4 @@
+import { ALL_TOOLS } from "@/lib/catalog";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
@@ -17,7 +18,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Hivly — A hive of small, sharp tools",
   description:
-    "920+ free, private tools across 36 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.",
+    `${ALL_TOOLS.length}+ free, private tools across 36 workspaces. Images, PDFs, code, color, calculators, video reels and more. Everything runs 100% in your browser.`,
   metadataBase: new URL("https://hivly.live"),
   keywords: [
     "utilities",
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Hivly — A hive of small, sharp tools",
     description:
-      "920+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.",
+      `${ALL_TOOLS.length}+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.`,
     url: "https://hivly.live",
     siteName: "Hivly",
     type: "website",
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
         url: "https://hivly.live/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Hivly — 920+ Free In-Browser Tools",
+        alt: `Hivly — ${ALL_TOOLS.length}+ Free In-Browser Tools`,
       },
     ],
   },
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Hivly — A hive of small, sharp tools",
     description:
-      "920+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.",
+      `${ALL_TOOLS.length}+ free, private tools across 36 workspaces. 100% client-side, zero files uploaded.`,
     images: ["https://hivly.live/og-image.png"],
   },
   icons: {
@@ -90,7 +91,7 @@ export default function RootLayout({
                   url: "https://hivly.live/",
                   name: "Hivly",
                   description:
-                    "920+ free, private in-browser tools across 36 workspaces. 100% client-side, zero files uploaded.",
+                    `${ALL_TOOLS.length}+ free, private in-browser tools across 36 workspaces. 100% client-side, zero files uploaded.`,
                   potentialAction: {
                     "@type": "SearchAction",
                     target: {

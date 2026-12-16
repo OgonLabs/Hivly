@@ -476,6 +476,10 @@
         </div>
       </div>`;
 
+    area.querySelectorAll('label').forEach(label => {
+      const control = label.nextElementSibling;
+      if (control?.matches('input[id], select[id]')) label.htmlFor = control.id;
+    });
     const canvas = area.querySelector('#uqr-canvas');
     const previewEl = area.querySelector('#uqr-payload-preview');
     const buildPayload = () => {
@@ -516,7 +520,12 @@
       });
     });
     area.querySelectorAll('input, select').forEach(el => { el.addEventListener('input', updateQr); el.addEventListener('change', updateQr); });
-    area.querySelector('#uqr-dl-btn').onclick = () => { const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'hivly-qrcode.png'; a.click(); };
+    area.querySelector('#uqr-dl-btn').onclick = () => {
+      canvas.toBlob(blob => {
+        if (blob) downloadBlob(blob, 'hivly-qrcode.png');
+        else previewEl.textContent = 'PNG export failed. Please try again.';
+      }, 'image/png');
+    };
     updateQr();
     };
     mountQrStudio();

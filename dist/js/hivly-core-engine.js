@@ -256,6 +256,9 @@
       case 'resume':
         add('career-3d');
         break;
+      case 'recovery':
+        add('recovery');
+        break;
       default:
         break;
     }
@@ -412,6 +415,11 @@
     runSuite('setupPhase4BAi', ctx);
 
     runSuite('setupPhase4CDevSuite', ctx);
+
+    if (runSuite('recovery', ctx)) {
+      if (engineReadyResolve) engineReadyResolve(bundles);
+      return;
+    }
 
     runSuite('setupTextSuite', ctx);
     runSuite('setupFontSuite', ctx);

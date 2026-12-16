@@ -1,0 +1,24 @@
+# Hivly (https://hivly.live)
+
+> Fast, privacy-first browser utilities. 939+ free client-side tools across 35 workspaces—100% in-browser with zero file uploads, zero accounts, and offline PWA support.
+
+## Core Pages
+- [Home](https://hivly.live/)
+- [All Tools Directory](https://hivly.live/tools/)
+- [About Hivly](https://hivly.live/about/)
+- [Privacy Policy](https://hivly.live/privacy/)
+- [Contact](https://hivly.live/contact/)
+
+## Key Workspaces
+- [File Recovery](https://hivly.live/recovery/): Corrupt Video Recoverer (MP4/MOV/MKV/WebM/AVI), Universal File Carver (.img/.dd/.raw), Corrupt Audio Recoverer (WAV/MP3/FLAC/OGG), Corrupt Image, PDF, ZIP & Data repair.
+- [PDF Tools](https://hivly.live/pdf/): Merge, split, compress, rotate, sign, watermark, OCR, and edit PDFs locally.
+- [Image Tools](https://hivly.live/image/): Upscale, remove background (ONNX), blur faces (MediaPipe), OCR, crop, resize, compress, and convert.
+- [Video & Audio](https://hivly.live/video/): Pro Video Editor, subtitle/audio muxer, trim, crop, loudness normalizer, and BPM tuner.
+- [Developer & Network](https://hivly.live/dev/): JSON, regex, JWT, SSL/CSR decoder, HAR/JSONL analyzer, Mermaid, and code diff.
+- [Files & Spreadsheets](https://hivly.live/files/): Log file viewer, CSV/Excel viewer, and format converters.
+- [Finance, Math, Date & Study](https://hivly.live/finance/): Calculators, converters, citations, GPA, and timers.
+
+## Sitemaps & Discovery
+- [Sitemap](https://hivly.live/sitemap.xml)
+- [Sitemap Index](https://hivly.live/sitemap-index.xml)
+- [Security Policy](https://hivly.live/.well-known/security.txt)

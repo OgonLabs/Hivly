@@ -115,7 +115,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "FolderSearch",
     "keywords": "exif metadata hash subtitles favicon duplicates split srt file",
-    "tools": 19,
+    "tools": 20,
     "href": "/files/"
   },
   {
@@ -125,7 +125,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "Sheet",
     "keywords": "spreadsheet csv xlsx formula merge sheet workbook",
-    "tools": 16,
+    "tools": 17,
     "href": "/excel/"
   },
   {
@@ -205,7 +205,7 @@ export const workspaces: Workspace[] = [
     "cat": "dev",
     "icon": "Webcam",
     "keywords": "webcam microphone speaker keyboard mouse pixel speed test audio latency",
-    "tools": 15,
+    "tools": 16,
     "href": "/test/"
   },
   {
@@ -385,7 +385,7 @@ export const workspaces: Workspace[] = [
     "cat": "docs",
     "icon": "ShieldCheck",
     "keywords": "recover repair corrupt pdf image jpeg png salvage xref eof",
-    "tools": 4,
+    "tools": 7,
     "href": "/recovery/"
   }
 ];
@@ -488,14 +488,14 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Text to Handwriting",
     "sub": "Hivly · All tools",
     "url": "/tools/text-to-handwriting/",
-    "kw": "text to handwriting turn typed text into a realistic handwritten note, with a paper style and ink colour you choose."
+    "kw": "text to handwriting turn typed text into a realistic handwritten note, with a paper style and ink colour you choose. pdf converter assignments change notes"
   },
   {
     "t": "tool",
     "label": "Browser Fingerprint Checker",
     "sub": "Hivly · All tools",
     "url": "/tools/browser-fingerprint-checker/",
-    "kw": "browser fingerprint checker see exactly what your browser reveals about your device, all checked locally with nothing sent anywhere."
+    "kw": "browser fingerprint checker see exactly what your browser reveals about your device, all checked locally with nothing sent anywhere. canvas webgl canvas noise anti detect privacy"
   },
   {
     "t": "tool",
@@ -866,14 +866,14 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Resize",
     "sub": "Image tools",
     "url": "/image/resize-image/",
-    "kw": "resize image scale dimensions pixels width height"
+    "kw": "resize image scale dimensions pixels width height aspect ratio resizer bulk multiple images batch percent zip"
   },
   {
     "t": "tool",
     "label": "Crop",
     "sub": "Image tools",
     "url": "/image/crop-image/",
-    "kw": "crop image trim cut aspect ratio"
+    "kw": "crop image trim cut aspect ratio resizer bulk preset 16:9 4:5 1:1 9:16 instagram"
   },
   {
     "t": "tool",
@@ -887,7 +887,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Remove BG",
     "sub": "Image tools",
     "url": "/image/remove-background/",
-    "kw": "remove bg image transparent cutout bg erase"
+    "kw": "remove bg image transparent cutout bg erase bulk background remover batch background removal png zip"
   },
   {
     "t": "tool",
@@ -950,7 +950,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Watermark",
     "sub": "Image tools",
     "url": "/image/watermark-image/",
-    "kw": "watermark image logo stamp brand overlay"
+    "kw": "watermark image logo stamp brand overlay images in bulk batch png zip text"
   },
   {
     "t": "tool",
@@ -1216,7 +1216,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Organize",
     "sub": "PDF tools",
     "url": "/pdf/organize-pdf/",
-    "kw": "organize pdf drag page thumbnails reorder drop pages don need"
+    "kw": "organize pdf drag page thumbnails reorder drop pages don need rearrange rotate delete"
   },
   {
     "t": "tool",
@@ -2350,14 +2350,14 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Custom QR",
     "sub": "QR code tools",
     "url": "/qr/custom-qr/",
-    "kw": "custom qr qr pick colors rounded modules download png svg"
+    "kw": "custom qr qr pick colors rounded modules download png svg circle code generator circular frame dots"
   },
   {
     "t": "tool",
     "label": "QR + Logo",
     "sub": "QR code tools",
     "url": "/qr/qr-with-logo/",
-    "kw": "qr + logo qr drop center styled code"
+    "kw": "qr + logo qr drop center styled code custom with colored colorful custom shaped circle generator in middle"
   },
   {
     "t": "tool",
@@ -2462,7 +2462,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Calculate IBAN",
     "sub": "Finance calculators",
     "url": "/finance/calculate-iban/",
-    "kw": "calculate iban finance build valid country bank code account number"
+    "kw": "calculate iban finance build valid country bank code account number calculator create"
   },
   {
     "t": "tool",
@@ -2553,7 +2553,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Investment Return",
     "sub": "Finance calculators",
     "url": "/finance/investment-return-calculator/",
-    "kw": "investment return finance roi gains"
+    "kw": "investment return finance roi gains on calculator calculate rate of percentage"
   },
   {
     "t": "tool",
@@ -2581,7 +2581,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "APR",
     "sub": "Finance calculators",
     "url": "/finance/apr-calculator/",
-    "kw": "apr finance annual percentage rate"
+    "kw": "apr finance annual percentage rate interest calculator how to calculate on loan monthly payment"
   },
   {
     "t": "tool",
@@ -3064,7 +3064,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Metadata Remover",
     "sub": "File tools",
     "url": "/files/metadata-remover/",
-    "kw": "metadata remover files strip clean exif pdf docx author location privacy"
+    "kw": "metadata remover files strip clean exif pdf docx author location privacy erase delete"
   },
   {
     "t": "tool",
@@ -3134,14 +3134,14 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Create ZIP",
     "sub": "File tools",
     "url": "/files/zip-creator/",
-    "kw": "create zip files bundle files single device"
+    "kw": "create zip files bundle files single device make folder online free website"
   },
   {
     "t": "tool",
     "label": "Unzip Files",
     "sub": "File tools",
     "url": "/files/zip-extractor/",
-    "kw": "unzip files files open browse contents download file"
+    "kw": "unzip files files open browse contents download file online free extract"
   },
   {
     "t": "tool",
@@ -3162,7 +3162,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Excel → CSV",
     "sub": "Excel tools",
     "url": "/excel/excel-to-csv/",
-    "kw": "excel → csv excel xlsx convert export delimiter"
+    "kw": "excel → csv excel xlsx convert export delimiter to spreadsheet trasformare in"
   },
   {
     "t": "tool",
@@ -3183,7 +3183,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "CSV → Excel",
     "sub": "Excel tools",
     "url": "/excel/csv-to-excel/",
-    "kw": "csv → excel excel xlsx convert import typed delimiter"
+    "kw": "csv → excel excel xlsx convert import typed delimiter to spreadsheet workbook converter"
   },
   {
     "t": "tool",
@@ -3295,7 +3295,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Text Repeater",
     "sub": "Text tools",
     "url": "/text/text-repeater/",
-    "kw": "text repeater text repeat duplicate string n times"
+    "kw": "text repeater text repeat duplicate string n times multiplier generator multiply lines words copy"
   },
   {
     "t": "tool",
@@ -3680,7 +3680,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Reverse Audio",
     "sub": "Audio tools",
     "url": "/audio/reverse-audio/",
-    "kw": "reverse audio audio flip clip plays backwards export"
+    "kw": "reverse audio audio flip clip plays backwards export m4a mp3 wav"
   },
   {
     "t": "tool",
@@ -4317,7 +4317,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "FPS Meter",
     "sub": "Device tests",
     "url": "/test/fps-test/",
-    "kw": "fps meter test watch frames second live graph averages"
+    "kw": "fps meter test watch frames second live graph averages rate framerate tester"
   },
   {
     "t": "tool",
@@ -4597,7 +4597,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Roman Numerals",
     "sub": "Unit converters",
     "url": "/convert/roman-numeral-converter/",
-    "kw": "roman numerals convert roman numbers convert"
+    "kw": "roman numerals convert roman numbers convert translator converter"
   },
   {
     "t": "tool",
@@ -5892,7 +5892,7 @@ export const ALL_TOOLS: ToolItem[] = [
     "label": "Crossword Maker",
     "sub": "Browser games",
     "url": "/game/crossword-maker/",
-    "kw": "crossword maker games turn words clues printable"
+    "kw": "crossword maker games turn words clues printable puzzle crosswords free"
   },
   {
     "t": "tool",
@@ -6929,6 +6929,48 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "PDF tools",
     "url": "/pdf/pdf-editor/",
     "kw": "pdf editor add text hyperlink brush pen draw highlight redact shapes stamp rotate pages"
+  },
+  {
+    "t": "tool",
+    "label": "CSV, Excel & Sheet Viewer",
+    "sub": "Excel tools",
+    "url": "/excel/spreadsheet-viewer/",
+    "kw": "csv viewer excel viewer google sheet viewer xlsx xls ods tsv json table sort filter stats"
+  },
+  {
+    "t": "tool",
+    "label": "Log File Viewer & Reader",
+    "sub": "Files",
+    "url": "/files/log-viewer/",
+    "kw": "log file viewer reader how to read a log syslog nginx apache jsonl error warn info parser regex filter export"
+  },
+  {
+    "t": "tool",
+    "label": "Charger & Charging Speed Tester",
+    "sub": "Hardware Tests",
+    "url": "/test/charger-tester/",
+    "kw": "charger tester online usb pd wattage fast charging speed test battery level ma amps volts"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt Video Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-video-recoverer/",
+    "kw": "repair corrupt video mp4 mov mkv webm avi atom recovery preview"
+  },
+  {
+    "t": "tool",
+    "label": "Universal File Carver & Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/file-carver-recoverer/",
+    "kw": "raw disk image img dd sd card file carver photorec recover video audio pdf zip preview"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt Audio Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-audio-recoverer/",
+    "kw": "repair corrupt audio mp3 wav flac ogg riff header recovery preview"
   }
 ];
 

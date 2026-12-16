@@ -39,13 +39,21 @@
       const modeBtns = Array.from(island.querySelectorAll('button')).filter(b => (b.textContent || '').includes('%'));
       const inputs = island.querySelectorAll('input:not([type="checkbox"]):not([type="radio"])');
       const resDisplay = island.querySelector('.text-3xl.font-bold, .text-4xl.font-bold, .tabular-nums');
-      const formulaDisplay = island.querySelector('.text-xs.text-\\[var\\(--muted\\)\\], p.text-sm');
+      const resultLabel = resDisplay?.previousElementSibling;
+      const formulaDisplay = resDisplay?.querySelector('.text-sm');
+      const labels = [['Percent (%)', 'of value'], ['Part', 'Whole'], ['Original value', 'New value']];
+      resDisplay?.setAttribute('aria-live', 'polite');
       let mode = 0;
 
       modeBtns.forEach((btn, idx) => {
         btn.addEventListener('click', () => {
           mode = idx;
+          inputs.forEach((input, i) => {
+            const label = input.closest('label')?.querySelector('span');
+            if (label) label.textContent = labels[mode][i];
+          });
           modeBtns.forEach(b => {
+            b.setAttribute('aria-pressed', String(b === btn));
             b.className = 'rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ' +
               (b === btn ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]');
           });
@@ -55,22 +63,38 @@
 
       function calcPercentage() {
         if (inputs.length < 2 || !resDisplay) return;
-        const v1 = parseFloat(inputs[0].value) || 0;
-        const v2 = parseFloat(inputs[1].value) || 0;
-        let res = 0, formula = '';
+        const [v1, v2] = Array.from(inputs, input => input.value.trim() ? Number(input.value) : NaN);
+        const valid = Number.isFinite(v1) && Number.isFinite(v2);
+        const questions = [`${v1}% of ${v2}`, `${v1} as a percentage of ${v2}`, `Change from ${v1} to ${v2}`];
+        if (resultLabel) resultLabel.textContent = valid ? questions[mode] : 'Enter two numbers';
 
-        if (mode === 0) {
-          res = (v1 / 100) * v2;
-          formula = `${v1}% × ${v2} = ${v1} ÷ 100 × ${v2} = ${res}`;
-        } else if (mode === 1) {
-          res = v2 !== 0 ? (v1 / v2) * 100 : 0;
-          formula = `${v1} ÷ ${v2} × 100 = ${res.toFixed(2)}%`;
-        } else {
-          res = v1 !== 0 ? ((v2 - v1) / v1) * 100 : 0;
-          formula = `(${v2} - ${v1}) ÷ ${v1} × 100 = ${res.toFixed(2)}%`;
+        const zeroBase = (mode === 1 && v2 === 0) || (mode === 2 && v1 === 0);
+        if (!valid || zeroBase) {
+          resDisplay.textContent = zeroBase ? 'Cannot divide by zero' : '—';
+          return;
         }
-        setSafeText(resDisplay, Number(res.toFixed(4)).toString());
-        if (formulaDisplay) formulaDisplay.textContent = formula;
+
+        let result, formula;
+        if (mode === 0) {
+          result = (v1 / 100) * v2;
+          formula = `${v1} ÷ 100 × ${v2}`;
+        } else if (mode === 1) {
+          result = (v1 / v2) * 100;
+          formula = `${v1} ÷ ${v2} × 100`;
+        } else {
+          result = ((v2 - v1) / v1) * 100;
+          formula = `(${v2} − ${v1}) ÷ ${v1} × 100`;
+        }
+        if (!Number.isFinite(result)) {
+          resDisplay.textContent = 'Result outside supported range';
+          return;
+        }
+        const answer = Number(result.toFixed(4)) + (mode === 0 ? '' : '%');
+        resDisplay.textContent = answer;
+        if (formulaDisplay) {
+          formulaDisplay.textContent = `${formula} = ${answer}`;
+          resDisplay.append(formulaDisplay);
+        }
       }
 
       inputs.forEach(i => i.addEventListener('input', calcPercentage));

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { faqs } from "@/lib/catalog";
+import {  faqs , ALL_TOOLS } from "@/lib/catalog";
 import { SectionHeading } from "./ui";
 import { useSearchModal } from "./SearchContext";
 
@@ -44,7 +44,7 @@ export function CTA({ onOpenSearch }: { onOpenSearch?: () => void }) {
             onClick={handleOpenSearch}
             className="rounded-full bg-honey-400 px-7 py-3.5 font-semibold text-ink transition hover:bg-honey-300 dark:bg-ink dark:text-white dark:hover:bg-stone-800"
           >
-            Search all 920+ tools
+            Search all {ALL_TOOLS.length}+ tools
           </button>
           <Link
             href="/tools/"

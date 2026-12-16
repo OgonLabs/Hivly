@@ -356,6 +356,9 @@
 
     const fromSel = selects[0];
     const toSel = selects[1];
+    inputVal.setAttribute('aria-label', 'Value to convert');
+    fromSel.setAttribute('aria-label', 'From unit');
+    toSel.setAttribute('aria-label', 'To unit');
 
     const toBox = island.querySelector('.bg-\\[var\\(--tint-amber\\)\\]');
     const toValSpan = toBox ? toBox.querySelector('span:first-child') : null;

@@ -80,4 +80,6 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://hivly.live/audio/audio-loudness-eq/</loc></url>
+  <url><loc>https://hivly.live/audio/bpm-key-tuner/</loc></url>
 </urlset>

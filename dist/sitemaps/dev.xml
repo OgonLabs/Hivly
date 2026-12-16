@@ -690,4 +690,22 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://hivly.live/dev/aes-encrypt-decrypt/</loc></url>
+  <url><loc>https://hivly.live/dev/bitwise-calculator/</loc></url>
+  <url><loc>https://hivly.live/dev/chmod-calculator/</loc></url>
+  <url><loc>https://hivly.live/dev/code-diff/</loc></url>
+  <url><loc>https://hivly.live/dev/env-to-json/</loc></url>
+  <url><loc>https://hivly.live/dev/gitignore-generator/</loc></url>
+  <url><loc>https://hivly.live/dev/har-jsonl-analyzer/</loc></url>
+  <url><loc>https://hivly.live/dev/http-status-codes/</loc></url>
+  <url><loc>https://hivly.live/dev/json-diff/</loc></url>
+  <url><loc>https://hivly.live/dev/jsonpath-tester/</loc></url>
+  <url><loc>https://hivly.live/dev/jwt-generator/</loc></url>
+  <url><loc>https://hivly.live/dev/password-strength-checker/</loc></url>
+  <url><loc>https://hivly.live/dev/px-to-rem-converter/</loc></url>
+  <url><loc>https://hivly.live/dev/semver-checker/</loc></url>
+  <url><loc>https://hivly.live/dev/ssh-key-generator/</loc></url>
+  <url><loc>https://hivly.live/dev/ssl-cert-decoder/</loc></url>
+  <url><loc>https://hivly.live/dev/string-escape-unescape/</loc></url>
+  <url><loc>https://hivly.live/dev/svg-to-css/</loc></url>
 </urlset>

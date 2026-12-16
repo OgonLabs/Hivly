@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DIST_DIR = '/root/hivly/dist';
+const DIST_DIR = path.resolve(import.meta.dirname, '..', 'dist');
 
 function walkHtmlFiles(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -60,6 +60,17 @@ console.log('1. robots.txt verified.');
 
 // 2. Sitemaps & URL Existence + Uniqueness
 const sitemaps = ['sitemap.xml', 'sitemap-all.xml', 'sitemap-index.xml'].filter(s => fs.existsSync(path.join(DIST_DIR, s)));
+function sitemapLocations(file) {
+  const xml = fs.readFileSync(path.join(DIST_DIR, file), 'utf8');
+  return Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1].trim());
+}
+
+const indexedPages = sitemapLocations('sitemap-index.xml').flatMap(url =>
+  sitemapLocations(new URL(url).pathname)
+);
+assert.deepEqual(new Set(indexedPages), new Set(sitemapLocations('sitemap.xml')),
+  'The sitemap index and flat sitemap must cover the same pages');
+
 const sitemapUrls = new Set();
 for (const sm of sitemaps) {
   const p = path.join(DIST_DIR, sm);
