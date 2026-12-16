@@ -155,6 +155,8 @@
                 </div>
               </div>
 
+              <div id="unzip-preview-stage" class="hidden rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3"></div>
+
               <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
                 <table class="w-full text-left text-xs border-collapse">
                   <thead>
@@ -168,7 +170,7 @@
                   <tbody class="divide-y divide-[var(--rule)]" id="unzip-table-body">
                     ${entries.map((entry, idx) => {
                       const ext = entry.isDir ? 'DIR' : (entry.path.split('.').pop() || 'FILE').toUpperCase();
-                      const icon = entry.isDir ? '📁' : '📄';
+                      const icon = entry.isDir ? '📁' : (/^(MP4|WEBM|MOV|M4V|MKV|AVI|OGV)$/i.test(ext) ? '🎬' : (/^(PNG|JPG|JPEG|GIF|WEBP|SVG|BMP|AVIF)$/i.test(ext) ? '🖼️' : (/^(MP3|WAV|OGG|FLAC|M4A|AAC|OPUS)$/i.test(ext) ? '🎵' : '📄')));
                       const dateStr = entry.date ? entry.date.toLocaleDateString() : '—';
                       return `
                         <tr class="hover:bg-black/5 transition-colors">
@@ -182,9 +184,14 @@
                           <td class="px-3 py-2 text-[var(--muted)]">${dateStr}</td>
                           <td class="px-3 py-2 text-right">
                             ${entry.isDir ? '' : `
-                              <button data-idx="${idx}" class="unzip-single-dl px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] font-semibold text-xs text-[var(--ink)]">
-                                Download
-                              </button>
+                              <div class="inline-flex items-center gap-1.5">
+                                <button data-idx="${idx}" type="button" class="unzip-single-prev px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] font-semibold text-xs text-[var(--ink)]">
+                                  Preview
+                                </button>
+                                <button data-idx="${idx}" type="button" class="unzip-single-dl px-2.5 py-1 rounded border border-[var(--rule)] bg-[var(--card)] hover:border-[var(--accent)] font-semibold text-xs text-[var(--ink)]">
+                                  Download
+                                </button>
+                              </div>
                             `}
                           </td>
                         </tr>
@@ -195,6 +202,88 @@
               </div>
             </div>
           `;
+
+          const MIME_BY_EXT = {
+            mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo', ogv: 'video/ogg',
+            mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac', opus: 'audio/opus',
+            png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon',
+            pdf: 'application/pdf'
+          };
+          const TEXT_EXTS = new Set(['txt','md','json','csv','tsv','xml','html','htm','css','js','mjs','ts','tsx','jsx','py','log','yml','yaml','ini','env','sql','sh','toml','conf']);
+          let activePreviewUrl = null;
+          const stageEl = c.querySelector('#unzip-preview-stage');
+
+          const closePreview = () => {
+            if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
+            stageEl.innerHTML = '';
+            stageEl.classList.add('hidden');
+          };
+
+          const openEntryPreview = async (idx) => {
+            const entry = entries[idx];
+            if (!entry || entry.isDir) return;
+            const ext = (entry.path.split('.').pop() || '').toLowerCase();
+            const cleanName = entry.path.split('/').pop() || 'extracted-file';
+            stageEl.classList.remove('hidden');
+            stageEl.innerHTML = `<p class="text-xs text-[var(--muted)]">Extracting preview for ${escapeHtml(cleanName)}...</p>`;
+
+            try {
+              const rawBlob = await entry.fileRef.async('blob');
+              const mime = MIME_BY_EXT[ext] || rawBlob.type || 'application/octet-stream';
+              const blob = new Blob([rawBlob], { type: mime });
+              if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
+              const url = URL.createObjectURL(blob);
+              activePreviewUrl = url;
+
+              let bodyHtml = '';
+              if (mime.startsWith('video/')) {
+                bodyHtml = `<video src="${url}" controls autoplay playsinline class="w-full max-h-[460px] rounded-lg bg-black"></video>`;
+              } else if (mime.startsWith('audio/')) {
+                bodyHtml = `<audio src="${url}" controls autoplay class="w-full"></audio>`;
+              } else if (mime.startsWith('image/')) {
+                bodyHtml = `<img src="${url}" alt="${escapeHtml(cleanName)}" class="max-h-[460px] max-w-full rounded-lg object-contain mx-auto bg-black/10" />`;
+              } else if (mime === 'application/pdf') {
+                bodyHtml = `<iframe src="${url}" title="${escapeHtml(cleanName)}" class="w-full h-[460px] rounded-lg border border-[var(--rule)] bg-white"></iframe>`;
+              } else if (TEXT_EXTS.has(ext)) {
+                const text = await blob.slice(0, 200 * 1024).text();
+                const truncated = blob.size > 200 * 1024 ? '\n\n... (preview truncated at 200 KB)' : '';
+                bodyHtml = `<pre class="max-h-[380px] overflow-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--ink)] whitespace-pre-wrap break-words">${escapeHtml(text + truncated)}</pre>`;
+              } else {
+                const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
+                const hexLines = [];
+                for (let o = 0; o < head.length; o += 16) {
+                  const row = Array.from(head.subarray(o, o + 16));
+                  const hex = row.map(b => b.toString(16).padStart(2, '0')).join(' ').padEnd(47, ' ');
+                  const asc = row.map(b => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '.')).join('');
+                  hexLines.push(`${o.toString(16).padStart(4, '0')}  ${hex}  ${asc}`);
+                }
+                bodyHtml = `<pre class="max-h-[320px] overflow-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)] p-3 font-mono text-[11px] text-[var(--muted)]">${escapeHtml(hexLines.join('\n') || 'Empty file (0 bytes)')}</pre>`;
+              }
+
+              stageEl.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] pb-2.5">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-[var(--ink)] truncate">${escapeHtml(entry.path)}</p>
+                    <p class="text-[11px] text-[var(--muted)]">${escapeHtml(mime)} · ${(blob.size / 1024).toFixed(1)} KB</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button id="unzip-prev-dl" type="button" class="rounded-lg bg-[var(--accent)] px-3 py-1 text-xs font-bold text-[var(--accent-ink)] hover:opacity-90">Download</button>
+                    <button id="unzip-prev-close" type="button" class="rounded-lg border border-[var(--rule)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)]">Close</button>
+                  </div>
+                </div>
+                <div>${bodyHtml}</div>
+              `;
+              stageEl.querySelector('#unzip-prev-dl').addEventListener('click', () => downloadBlob(blob, cleanName));
+              stageEl.querySelector('#unzip-prev-close').addEventListener('click', closePreview);
+              stageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (err) {
+              stageEl.innerHTML = `<p class="text-xs text-red-500">Preview failed: ${escapeHtml(err.message)}</p>`;
+            }
+          };
+
+          c.querySelectorAll('.unzip-single-prev').forEach(btn => {
+            btn.addEventListener('click', () => openEntryPreview(parseInt(btn.dataset.idx, 10)));
+          });
 
           c.querySelectorAll('.unzip-single-dl').forEach(btn => {
             btn.addEventListener('click', async () => {
