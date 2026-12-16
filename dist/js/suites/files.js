@@ -158,6 +158,7 @@
               <div id="unzip-preview-stage" class="hidden rounded-xl border border-[var(--rule)] bg-[var(--card)] p-4 space-y-3"></div>
 
               <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
+                <style>#unzip-table-body tr { transition: background-color 140ms ease; } #unzip-table-body tr:hover { background-color: var(--tint-amber, rgba(245, 158, 11, 0.14)); }</style>
                 <table class="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr class="bg-[var(--card)] border-b border-[var(--rule)] text-[var(--muted)] font-semibold uppercase tracking-wider">
@@ -1490,6 +1491,7 @@
                 </div>
               </div>
               <div class="overflow-x-auto rounded-lg border border-[var(--rule)] bg-[var(--bg)]">
+                <style>#unzip-table-body tr { transition: background-color 140ms ease; } #unzip-table-body tr:hover { background-color: var(--tint-amber, rgba(245, 158, 11, 0.14)); }</style>
                 <table class="w-full text-left text-xs border-collapse">
                   <tbody class="divide-y divide-[var(--rule)]">
                     ${rows.map(([k, v]) => `<tr><th class="w-44 px-3 py-2 font-bold text-[var(--muted)]">${escapeHtml(k)}</th><td class="px-3 py-2 font-mono text-[var(--ink)]">${escapeHtml(String(v))}</td></tr>`).join('')}
