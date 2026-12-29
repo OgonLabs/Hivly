@@ -62,6 +62,48 @@ export async function exportSingle(item, settings, logoImg, idx = 0) {
   return { name, bytes: blob.size, w: fullW, h: fullH };
 }
 
+export function isZipFile(file) {
+  const n = (file?.name || '').toLowerCase();
+  const t = (file?.type || '').toLowerCase();
+  return n.endsWith('.zip') || t === 'application/zip' || t === 'application/x-zip-compressed';
+}
+
+function guessMime(name) {
+  const ext = name.toLowerCase().split('.').pop();
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'avif') return 'image/avif';
+  if (ext === 'gif') return 'image/gif';
+  if (ext === 'bmp') return 'image/bmp';
+  if (ext === 'svg') return 'image/svg+xml';
+  if (ext === 'heic') return 'image/heic';
+  if (ext === 'heif') return 'image/heif';
+  if (ext === 'ico') return 'image/x-icon';
+  return 'image/png';
+}
+
+export async function extractImagesFromZip(file, isSupportedImage, opts = {}) {
+  const { maxFiles = 300, maxFileBytes = 50 * 1024 * 1024 } = opts;
+  const JSZip = await loadJSZip();
+  const zip = await JSZip.loadAsync(file);
+  const files = [];
+  let skipped = 0;
+
+  for (const [entryPath, entry] of Object.entries(zip.files)) {
+    if (entry.dir) continue;
+    if (entryPath.includes('__MACOSX/') || entryPath.endsWith('.DS_Store')) continue;
+    const base = entryPath.split('/').pop() || '';
+    if (!base || base.startsWith('._')) continue;
+    if (!isSupportedImage({ name: base, type: '' })) { skipped++; continue; }
+    if (files.length >= maxFiles) { skipped++; continue; }
+    const blob = await entry.async('blob');
+    if (blob.size > maxFileBytes) { skipped++; continue; }
+    const mime = guessMime(base);
+    files.push(new File([blob], base, { type: mime }));
+  }
+  return { files, skipped };
+}
+
 export async function exportBatchZip(items, settings, logoImg, opts = {}) {
   const { onProgress, signal } = opts;
   const JSZip = await loadJSZip();

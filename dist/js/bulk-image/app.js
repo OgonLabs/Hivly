@@ -1,6 +1,6 @@
 import { FILTER_PRESETS, createDefaultSettings, formatOutputName, loadStoredPreset, saveStoredPreset } from './presets.js';
 import { decodeImageFile, isSupportedImage, computeOutputDims, renderEditedCanvas, resolveOutputMime } from './pipeline.js';
-import { exportSingle, exportBatchZip, fmtBytes } from './export.js';
+import { exportSingle, exportBatchZip, extractImagesFromZip, isZipFile, fmtBytes } from './export.js?v=20261230';
 import { renderControlsHtml, escapeHtml } from './controls.js';
 
 const mount = document.getElementById('bie-mount');
@@ -18,7 +18,7 @@ function init(root) {
   let renderTimer = 0;
 
   root.innerHTML = `<div class="bie-shell" id="bie-shell">
-    <input id="bie-file-in" type="file" accept="image/*,.heic,.heif" multiple class="bie-hidden" />
+    <input id="bie-file-in" type="file" accept="image/*,.heic,.heif,.zip,application/zip" multiple class="bie-hidden" />
     <input id="bie-dir-in" type="file" webkitdirectory multiple class="bie-hidden" />
     <input id="bie-logo-in" type="file" accept="image/*" class="bie-hidden" />
     <div class="bie-alert bie-hidden" id="bie-status" role="status" aria-live="polite"></div>
@@ -31,7 +31,7 @@ function init(root) {
         <button type="button" class="bie-btn" id="bie-dir-btn">Choose folder</button>
         <button type="button" class="bie-btn" id="bie-demo-btn">Try sample batch</button>
       </div>
-      <div class="bie-pills"><span>JPG · PNG · WebP · AVIF · HEIC · GIF</span><span>Paste Ctrl/Cmd + V</span><span>Zero uploads</span></div>
+      <div class="bie-pills"><span>JPG · PNG · WebP · AVIF · HEIC · GIF · ZIP</span><span>Paste Ctrl/Cmd + V</span><span>Zero uploads</span></div>
     </div>
     <div class="bie-workspace bie-hidden" id="bie-ws">
       <div class="bie-card bie-queue-card">
@@ -163,8 +163,27 @@ function init(root) {
   }
 
   async function addFiles(fileList) {
-    const valid = [...fileList].filter(isSupportedImage);
-    if (!valid.length) { setStatus('No supported image files found.', 'err'); return; }
+    const incoming = [...fileList];
+    const zips = incoming.filter(isZipFile);
+    const valid = incoming.filter(f => !isZipFile(f) && isSupportedImage(f));
+    let skippedZipEntries = 0;
+    let badZips = 0;
+
+    for (const z of zips) {
+      setStatus(`Extracting ${z.name}…`);
+      try {
+        const res = await extractImagesFromZip(z, isSupportedImage);
+        valid.push(...res.files);
+        skippedZipEntries += res.skipped;
+      } catch {
+        badZips++;
+      }
+    }
+
+    if (!valid.length) {
+      setStatus(badZips ? 'Could not open ZIP archive (it may be corrupted or encrypted).' : 'No supported image files found.', 'err');
+      return;
+    }
     setStatus(`Loading ${valid.length} image${valid.length > 1 ? 's' : ''}…`);
     let ok = 0, failed = 0;
     for (const file of valid) {
@@ -175,7 +194,11 @@ function init(root) {
       } catch { failed++; }
     }
     renderGrid();
-    setStatus(failed ? `Loaded ${ok} image(s); ${failed} could not be read.` : `Loaded ${ok} image${ok > 1 ? 's' : ''}.`, failed ? 'err' : 'ok');
+    const notes = [];
+    if (failed) notes.push(`${failed} unreadable`);
+    if (badZips) notes.push(`${badZips} invalid ZIP`);
+    if (skippedZipEntries) notes.push(`${skippedZipEntries} non-image/skipped`);
+    setStatus(`Loaded ${ok} image${ok > 1 ? 's' : ''}${notes.length ? ` (${notes.join(', ')})` : ''}.`, (failed || badZips) ? 'err' : 'ok');
   }
 
   async function loadSampleBatch() {

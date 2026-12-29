@@ -745,6 +745,7 @@ for (const slug of ['tools', 'about', 'contact', 'proof', 'privacy', 'terms', 'u
   for (const mod of ['presets.js', 'pipeline.js', 'export.js', 'controls.js', 'app.js']) {
     assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/bulk-image', mod)), `Missing bulk-image module: ${mod}`);
   }
+  assert.ok(fs.readFileSync(path.join(DIST_DIR, 'js/bulk-image/export.js'), 'utf8').includes('extractImagesFromZip'), 'bulk-image export.js must support ZIP input extraction');
 }
 
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");
