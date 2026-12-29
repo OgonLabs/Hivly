@@ -82,4 +82,9 @@
   </url>
   <url><loc>https://hivly.live/audio/audio-loudness-eq/</loc></url>
   <url><loc>https://hivly.live/audio/bpm-key-tuner/</loc></url>
+  <url>
+    <loc>https://hivly.live/audio/audio-clipper/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
