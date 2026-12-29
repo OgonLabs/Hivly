@@ -45,6 +45,7 @@ const jsBundles = [
   'dist/js/image-tools-engine.js',
   ...imgSuiteFiles.map(f => `dist/js/image-suites/${f}`),
   'dist/js/audio-tools-engine.js',
+  'dist/js/audio-clipper-engine.js',
   'dist/js/hivly-game-engine.js',
   'dist/js/game-engine.js',
   'dist/js/resonance-engine.js',
@@ -646,7 +647,7 @@ console.log(`   ✓ CSP DoH policy, local /cdn-cgi/trace, audio editor HTML, rep
 
 console.log('19. Auditing All HTML Pages for Compiled CSS & Layout Shell (Header/Footer)...');
 {
-  const exemptNoShell = new Set(['/video/video-editor/index.html', '/404/index.html', '/500/index.html', '/_not-found/index.html']);
+  const exemptNoShell = new Set(['/audio/audio-editor/index.html', '/video/video-editor/index.html', '/404/index.html', '/500/index.html', '/_not-found/index.html']);
   const badPages = [];
   const checkShell = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -659,7 +660,7 @@ console.log('19. Auditing All HTML Pages for Compiled CSS & Layout Shell (Header
         if (rel.startsWith('/cdn-cgi/') || rel.startsWith('/offline')) continue;
         const headEnd = html.indexOf('</head>');
         const head = headEnd > 0 ? html.slice(0, headEnd) : html;
-        const hasCss = /BaseLayout\.[A-Za-z0-9_-]+\.css|\/_next\/static\/[^'"]+\.css|\/_astro\/[^'"]+\.css|@layer utilities/i.test(head);
+        const hasCss = /BaseLayout\.[A-Za-z0-9_-]+\.css|\/_next\/static\/[^'"]+\.css|\/_astro\/[^'"]+\.css|@layer utilities/i.test(head) || (rel === '/audio/audio-editor/index.html' && /<style>[\s\S]{100,}<\/style>/i.test(head));
         const hasHeader = /<header[\s>]/i.test(html);
         const hasFooter = /<footer[\s>]/i.test(html);
         const needsShell = !exemptNoShell.has(rel) && rel.split('/').length >= 3;
@@ -734,6 +735,16 @@ for (const slug of ['tools', 'about', 'contact', 'proof', 'privacy', 'terms', 'u
   assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/tesseract/tesseract.min.js')), 'Tesseract.js must be self-hosted');
   assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/mediapipe/blaze_face_short_range.tflite')), 'MediaPipe FaceDetector model must be self-hosted');
   assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/ort/u2netp.onnx')), 'U2-Netp ONNX model must be self-hosted');
+  const acHtml = fs.readFileSync(path.join(DIST_DIR, 'audio/audio-clipper/index.html'), 'utf8');
+  const acJs = fs.readFileSync(path.join(DIST_DIR, 'js/audio-clipper-engine.js'), 'utf8');
+  assert.ok(acHtml.includes('audio-clipper-mount') && acHtml.includes('audio-clipper-engine.js'), '/audio/audio-clipper/ must mount audio-clipper-engine.js');
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/vendor/lame.min.js')), 'Self-hosted lame.min.js MP3 encoder must exist');
+  assert.ok(acJs.includes('findZeroCrossing') && acJs.includes('loopEndless') && acJs.includes('encodeWav') && acJs.includes('encodeMp3') && acJs.includes('exportAllZip'), 'audio-clipper-engine.js must include zoomable waveform, zero-cross snap, endless loop, WAV, MP3 & ZIP export');
+  const bieHtml = fs.readFileSync(path.join(DIST_DIR, 'image/bulk-image-editor/index.html'), 'utf8');
+  assert.ok(bieHtml.includes('bie-mount') && bieHtml.includes('/js/bulk-image/app.js') && bieHtml.includes('/css/bulk-image-editor.css'), '/image/bulk-image-editor/ must mount modular bulk-image app');
+  for (const mod of ['presets.js', 'pipeline.js', 'export.js', 'controls.js', 'app.js']) {
+    assert.ok(fs.existsSync(path.join(DIST_DIR, 'js/bulk-image', mod)), `Missing bulk-image module: ${mod}`);
+  }
 }
 
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!\n");

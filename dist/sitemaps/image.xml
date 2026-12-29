@@ -217,4 +217,9 @@
   <url><loc>https://hivly.live/image/image-diff/</loc></url>
   <url><loc>https://hivly.live/image/photo-filter-studio/</loc></url>
   <url><loc>https://hivly.live/image/svg-optimizer-vectorizer/</loc></url>
+  <url>
+    <loc>https://hivly.live/image/bulk-image-editor/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

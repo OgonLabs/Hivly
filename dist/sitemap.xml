@@ -9316,6 +9316,11 @@
     <priority>0.8</priority>
   </url>
 <url>
+    <loc>https://hivly.live/audio/audio-clipper/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+<url>
     <loc>https://hivly.live/dev/ssl-cert-decoder/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9373,4 +9378,9 @@
   <url><loc>https://hivly.live/recovery/file-carver-recoverer/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://hivly.live/recovery/corrupt-audio-recoverer/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://hivly.live/guides/game/wordle/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url>
+    <loc>https://hivly.live/image/bulk-image-editor/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

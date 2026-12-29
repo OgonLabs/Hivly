@@ -1,6 +1,13 @@
 [
   {
     "t": "tool",
+    "label": "Pro Video Editor (NLE)",
+    "sub": "Video tools",
+    "url": "/video/video-editor/",
+    "kw": "video editor premiere nle multi-track lumetri color grading webcodecs 4k export"
+  },
+  {
+    "t": "tool",
     "label": "My Hive",
     "sub": "Hivly · All tools",
     "url": "/tools/my-hive/",
@@ -81,14 +88,14 @@
     "label": "Text to Handwriting",
     "sub": "Hivly · All tools",
     "url": "/tools/text-to-handwriting/",
-    "kw": "text to handwriting turn typed text into a realistic handwritten note, with a paper style and ink colour you choose."
+    "kw": "text to handwriting turn typed text into a realistic handwritten note, with a paper style and ink colour you choose. pdf converter assignments change notes"
   },
   {
     "t": "tool",
     "label": "Browser Fingerprint Checker",
     "sub": "Hivly · All tools",
     "url": "/tools/browser-fingerprint-checker/",
-    "kw": "browser fingerprint checker see exactly what your browser reveals about your device, all checked locally with nothing sent anywhere."
+    "kw": "browser fingerprint checker see exactly what your browser reveals about your device, all checked locally with nothing sent anywhere. canvas webgl canvas noise anti detect privacy"
   },
   {
     "t": "tool",
@@ -459,28 +466,28 @@
     "label": "Resize",
     "sub": "Image tools",
     "url": "/image/resize-image/",
-    "kw": "resize image scale dimensions pixels width height"
+    "kw": "resize image scale dimensions pixels width height aspect ratio resizer bulk multiple images batch percent zip"
   },
   {
     "t": "tool",
     "label": "Crop",
     "sub": "Image tools",
     "url": "/image/crop-image/",
-    "kw": "crop image trim cut aspect ratio"
+    "kw": "crop image trim cut aspect ratio resizer bulk preset 16:9 4:5 1:1 9:16 instagram"
   },
   {
     "t": "tool",
-    "label": "Convert",
+    "label": "Convert Image (PNG, JPG, WebP, AVIF)",
     "sub": "Image tools",
     "url": "/image/convert-image/",
-    "kw": "convert image png jpg webp avif heic format change"
+    "kw": "convert image png to jpg jpg to png png to jpeg jpeg to png webp to png png to webp avif heic file type converter image format converter change format"
   },
   {
     "t": "tool",
     "label": "Remove BG",
     "sub": "Image tools",
     "url": "/image/remove-background/",
-    "kw": "remove bg image transparent cutout bg erase"
+    "kw": "remove bg image transparent cutout bg erase bulk background remover batch background removal png zip"
   },
   {
     "t": "tool",
@@ -543,7 +550,7 @@
     "label": "Watermark",
     "sub": "Image tools",
     "url": "/image/watermark-image/",
-    "kw": "watermark image logo stamp brand overlay"
+    "kw": "watermark image logo stamp brand overlay images in bulk batch png zip text"
   },
   {
     "t": "tool",
@@ -809,7 +816,7 @@
     "label": "Organize",
     "sub": "PDF tools",
     "url": "/pdf/organize-pdf/",
-    "kw": "organize pdf drag page thumbnails reorder drop pages don need"
+    "kw": "organize pdf drag page thumbnails reorder drop pages don need rearrange rotate delete"
   },
   {
     "t": "tool",
@@ -1943,14 +1950,14 @@
     "label": "Custom QR",
     "sub": "QR code tools",
     "url": "/qr/custom-qr/",
-    "kw": "custom qr qr pick colors rounded modules download png svg"
+    "kw": "custom qr qr pick colors rounded modules download png svg circle code generator circular frame dots"
   },
   {
     "t": "tool",
     "label": "QR + Logo",
     "sub": "QR code tools",
     "url": "/qr/qr-with-logo/",
-    "kw": "qr + logo qr drop center styled code"
+    "kw": "qr + logo qr drop center styled code custom with colored colorful custom shaped circle generator in middle"
   },
   {
     "t": "tool",
@@ -2055,7 +2062,7 @@
     "label": "Calculate IBAN",
     "sub": "Finance calculators",
     "url": "/finance/calculate-iban/",
-    "kw": "calculate iban finance build valid country bank code account number"
+    "kw": "calculate iban finance build valid country bank code account number calculator create"
   },
   {
     "t": "tool",
@@ -2146,7 +2153,7 @@
     "label": "Investment Return",
     "sub": "Finance calculators",
     "url": "/finance/investment-return-calculator/",
-    "kw": "investment return finance roi gains"
+    "kw": "investment return finance roi gains on calculator calculate rate of percentage"
   },
   {
     "t": "tool",
@@ -2174,7 +2181,7 @@
     "label": "APR",
     "sub": "Finance calculators",
     "url": "/finance/apr-calculator/",
-    "kw": "apr finance annual percentage rate"
+    "kw": "apr finance annual percentage rate interest calculator how to calculate on loan monthly payment"
   },
   {
     "t": "tool",
@@ -2657,7 +2664,7 @@
     "label": "Metadata Remover",
     "sub": "File tools",
     "url": "/files/metadata-remover/",
-    "kw": "metadata remover files strip clean exif pdf docx author location privacy"
+    "kw": "metadata remover files strip clean exif pdf docx author location privacy erase delete"
   },
   {
     "t": "tool",
@@ -2727,14 +2734,14 @@
     "label": "Create ZIP",
     "sub": "File tools",
     "url": "/files/zip-creator/",
-    "kw": "create zip files bundle files single device"
+    "kw": "create zip files bundle files single device make folder online free website"
   },
   {
     "t": "tool",
     "label": "Unzip Files",
     "sub": "File tools",
     "url": "/files/zip-extractor/",
-    "kw": "unzip files files open browse contents download file"
+    "kw": "unzip files files open browse contents download file online free extract"
   },
   {
     "t": "tool",
@@ -2755,7 +2762,7 @@
     "label": "Excel → CSV",
     "sub": "Excel tools",
     "url": "/excel/excel-to-csv/",
-    "kw": "excel → csv excel xlsx convert export delimiter"
+    "kw": "excel → csv excel xlsx convert export delimiter to spreadsheet trasformare in"
   },
   {
     "t": "tool",
@@ -2776,7 +2783,7 @@
     "label": "CSV → Excel",
     "sub": "Excel tools",
     "url": "/excel/csv-to-excel/",
-    "kw": "csv → excel excel xlsx convert import typed delimiter"
+    "kw": "csv → excel excel xlsx convert import typed delimiter to spreadsheet workbook converter"
   },
   {
     "t": "tool",
@@ -2888,7 +2895,7 @@
     "label": "Text Repeater",
     "sub": "Text tools",
     "url": "/text/text-repeater/",
-    "kw": "text repeater text repeat duplicate string n times"
+    "kw": "text repeater text repeat duplicate string n times multiplier generator multiply lines words copy"
   },
   {
     "t": "tool",
@@ -3273,7 +3280,7 @@
     "label": "Reverse Audio",
     "sub": "Audio tools",
     "url": "/audio/reverse-audio/",
-    "kw": "reverse audio audio flip clip plays backwards export"
+    "kw": "reverse audio audio flip clip plays backwards export m4a mp3 wav"
   },
   {
     "t": "tool",
@@ -3524,7 +3531,7 @@
     "t": "tool",
     "label": "Fence drawing tool",
     "sub": "Fence tools",
-    "url": "/fence//",
+    "url": "/fence/",
     "kw": "fence drawing tool fence draw design fence planner layout diagram hoa permit no sign up free sketch yard"
   },
   {
@@ -3910,7 +3917,7 @@
     "label": "FPS Meter",
     "sub": "Device tests",
     "url": "/test/fps-test/",
-    "kw": "fps meter test watch frames second live graph averages"
+    "kw": "fps meter test watch frames second live graph averages rate framerate tester"
   },
   {
     "t": "tool",
@@ -4190,7 +4197,7 @@
     "label": "Roman Numerals",
     "sub": "Unit converters",
     "url": "/convert/roman-numeral-converter/",
-    "kw": "roman numerals convert roman numbers convert"
+    "kw": "roman numerals convert roman numbers convert translator converter"
   },
   {
     "t": "tool",
@@ -5485,7 +5492,7 @@
     "label": "Crossword Maker",
     "sub": "Browser games",
     "url": "/game/crossword-maker/",
-    "kw": "crossword maker games turn words clues printable"
+    "kw": "crossword maker games turn words clues printable puzzle crosswords free"
   },
   {
     "t": "tool",
@@ -5755,6 +5762,20 @@
   },
   {
     "t": "tool",
+    "label": "Flappy Bird",
+    "sub": "Browser games",
+    "url": "/game/flappy-bird/",
+    "kw": "flappy bird arcade flap fly dodge pipes score honeybee bee tap space"
+  },
+  {
+    "t": "tool",
+    "label": "Brick Breaker",
+    "sub": "Browser games",
+    "url": "/game/brick-breaker/",
+    "kw": "brick breaker breakout arcade paddle ball smash bounce blocks points"
+  },
+  {
+    "t": "tool",
     "label": "Chmod Calculator",
     "sub": "Developer & network",
     "url": "/dev/chmod-calculator/",
@@ -5850,5 +5871,719 @@
     "sub": "Developer & network",
     "url": "/dev/env-to-json/",
     "kw": "env to json dotenv converter environment variables"
+  },
+  {
+    "t": "tool",
+    "label": "Watermark Finder",
+    "sub": "Image tools",
+    "url": "/image/watermark-finder/",
+    "kw": "watermark finder detect hidden invisible steganography c2pa metadata inspector"
+  },
+  {
+    "t": "tool",
+    "label": "Dino Runner",
+    "sub": "Browser games",
+    "url": "/game/dino-runner/",
+    "kw": "dino runner endless jump obstacle arcade game"
+  },
+  {
+    "t": "tool",
+    "label": "Paddles Arcade",
+    "sub": "Browser games",
+    "url": "/game/paddles/",
+    "kw": "paddles pong arcade 2 player ball game"
+  },
+  {
+    "t": "tool",
+    "label": "Space Dodger",
+    "sub": "Browser games",
+    "url": "/game/space-dodger/",
+    "kw": "space dodger asteroid arcade ship game"
+  },
+  {
+    "t": "tool",
+    "label": "Color Flood",
+    "sub": "Browser games",
+    "url": "/game/color-flood/",
+    "kw": "color flood puzzle brain board game"
+  },
+  {
+    "t": "tool",
+    "label": "Lights Out",
+    "sub": "Browser games",
+    "url": "/game/lights-out/",
+    "kw": "lights out toggle grid puzzle brain game"
+  },
+  {
+    "t": "tool",
+    "label": "15 Sliding Puzzle",
+    "sub": "Browser games",
+    "url": "/game/sliding-puzzle/",
+    "kw": "15 sliding puzzle number tiles brain game"
+  },
+  {
+    "t": "tool",
+    "label": "Color Sequence",
+    "sub": "Browser games",
+    "url": "/game/color-sequence/",
+    "kw": "color sequence simon memory tone game"
+  },
+  {
+    "t": "tool",
+    "label": "Tower of Hanoi",
+    "sub": "Browser games",
+    "url": "/game/tower-of-hanoi/",
+    "kw": "tower of hanoi disks logic puzzle game"
+  },
+  {
+    "t": "tool",
+    "label": "Flip Grid",
+    "sub": "Browser games",
+    "url": "/game/flip-grid/",
+    "kw": "flip grid reversi othello strategy board game"
+  },
+  {
+    "t": "tool",
+    "label": "Target Tap",
+    "sub": "Browser games",
+    "url": "/game/target-tap/",
+    "kw": "target tap aim reflex speed grid game"
+  },
+  {
+    "t": "tool",
+    "label": "Brand Color System Builder",
+    "sub": "Brand name tools",
+    "url": "/brand/brand-color-palette-generator/",
+    "kw": "brand color system builder brand color palette generator generate wcag-checked 5-token brand palettes (primary, secondary, accent, surface, ink) with css & tail"
+  },
+  {
+    "t": "tool",
+    "label": "Brand Font Pairing Studio",
+    "sub": "Brand name tools",
+    "url": "/brand/brand-font-pairing-studio/",
+    "kw": "brand font pairing studio brand font pairing studio preview display + body + mono typography pairings on a live modular type scale and copy ready-to-use css."
+  },
+  {
+    "t": "tool",
+    "label": "Brand & Startup Name Generator",
+    "sub": "Brand name tools",
+    "url": "/brand/brand-name-generator/",
+    "kw": "brand & startup name generator brand name generator generate short, pronounceable, brandable company and product names from keywords and naming styles."
+  },
+  {
+    "t": "tool",
+    "label": "1-Page Brand Kit & Voice Guide",
+    "sub": "Brand name tools",
+    "url": "/brand/brand-voice-style-guide/",
+    "kw": "1-page brand kit & voice guide brand voice style guide compile a shareable markdown & html brand style guide with mission, voice pillars, palette tokens, and co"
+  },
+  {
+    "t": "tool",
+    "label": "Instant Domain Matrix Checker",
+    "sub": "Brand name tools",
+    "url": "/brand/domain-availability-checker/",
+    "kw": "instant domain matrix checker domain availability checker inspect .com, .io, .ai, .co, .dev, .app, and .live domain formats, length scores, and live dns status."
+  },
+  {
+    "t": "tool",
+    "label": "Minimal SVG Logo & Monogram Maker",
+    "sub": "Brand name tools",
+    "url": "/brand/minimal-logo-mark-maker/",
+    "kw": "minimal svg logo & monogram maker minimal logo mark maker design clean geometric brand marks and monograms in your browser and export crisp vector svg or png."
+  },
+  {
+    "t": "tool",
+    "label": "Social Handle Consistency Checker",
+    "sub": "Brand name tools",
+    "url": "/brand/social-handle-checker/",
+    "kw": "social handle consistency checker social handle checker check username rules, character limits, and direct profile urls across github, x, instagram, youtube, an"
+  },
+  {
+    "t": "tool",
+    "label": "Tagline & Value-Prop Generator",
+    "sub": "Brand name tools",
+    "url": "/brand/tagline-slogan-generator/",
+    "kw": "tagline & value-prop generator tagline slogan generator craft sharp 4–8 word taglines and hero subheadings tailored to your product category and tone."
+  },
+  {
+    "t": "tool",
+    "label": "CSV to JSON Converter",
+    "sub": "Excel tools",
+    "url": "/excel/csv-to-json/",
+    "kw": "csv to json converter csv to json convert csv or tsv spreadsheets into clean, typed json arrays locally in your browser."
+  },
+  {
+    "t": "tool",
+    "label": "Investment Growth Calculator",
+    "sub": "Finance calculators",
+    "url": "/finance/investment-calculator/",
+    "kw": "investment growth calculator investment calculator model long-term compound investment returns, monthly contributions, and inflation-adjusted purchasing power."
+  },
+  {
+    "t": "tool",
+    "label": "Wordle",
+    "sub": "Browser games",
+    "url": "/game/wordle/",
+    "kw": "wordle wordle"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt Image Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-image-recoverer/",
+    "kw": "repair corrupt jpeg png webp broken image header recovery"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt PDF Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-pdf-recoverer/",
+    "kw": "repair corrupt pdf salvage damaged pdf xref eof recovery"
+  },
+  {
+    "t": "tool",
+    "label": "174 Hz Low Grounding Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/174hz-solfeggio-tone/",
+    "kw": "174 hz low grounding tone 174hz solfeggio tone warm low-register 174.0 hz pure tone with zero loop seams or compression artifacts."
+  },
+  {
+    "t": "tool",
+    "label": "285 Hz Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/285hz-solfeggio-tone/",
+    "kw": "285 hz solfeggio tone 285hz solfeggio tone exact 285.0 hz continuous pure tone with adjustable low-pass softness and timer."
+  },
+  {
+    "t": "tool",
+    "label": "396 Hz Ut Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/396hz-solfeggio-tone/",
+    "kw": "396 hz ut solfeggio tone 396hz solfeggio tone rich 396.0 hz resonant sine wave generated mathematically in real time."
+  },
+  {
+    "t": "tool",
+    "label": "4-7-8 Sleep Breathing Pacer",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/4-7-8-breathing-timer/",
+    "kw": "4-7-8 sleep breathing pacer 4 7 8 breathing timer guided 4s inhale · 7s hold · 8s slow exhale visual pacer with soft harmonic cues."
+  },
+  {
+    "t": "tool",
+    "label": "417 Hz Re Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/417hz-solfeggio-tone/",
+    "kw": "417 hz re solfeggio tone 417hz solfeggio tone pure 417.0 hz continuous tone with live waveform visualizer and fade-out timer."
+  },
+  {
+    "t": "tool",
+    "label": "432 Hz Pure Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/432hz-tone-generator/",
+    "kw": "432 hz pure tone 432hz tone generator exact 432.0 hz verdi-pitch pure sine generator with optional fifth harmonic warmth."
+  },
+  {
+    "t": "tool",
+    "label": "440 Hz A4 Reference Tuning Fork",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/440hz-a4-tuning-fork/",
+    "kw": "440 hz a4 reference tuning fork 440hz a4 tuning fork concert pitch iso-16 a4 = 440.0 hz reference tone with musical pitch & cent offset readout."
+  },
+  {
+    "t": "tool",
+    "label": "528 Hz Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/528hz-tone-generator/",
+    "kw": "528 hz solfeggio tone 528hz tone generator crystal-clear 528.0 hz mi-tone synthesized directly in your browser"
+  },
+  {
+    "t": "tool",
+    "label": "639 Hz Fa Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/639hz-solfeggio-tone/",
+    "kw": "639 hz fa solfeggio tone 639hz solfeggio tone balanced mid-range 639.0 hz harmonic tone with optional triangle-wave overtones."
+  },
+  {
+    "t": "tool",
+    "label": "741 Hz Sol Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/741hz-solfeggio-tone/",
+    "kw": "741 hz sol solfeggio tone 741hz solfeggio tone bright, clear 741.0 hz pure tone synthesized locally with zero network buffering."
+  },
+  {
+    "t": "tool",
+    "label": "852 Hz La Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/852hz-solfeggio-tone/",
+    "kw": "852 hz la solfeggio tone 852hz solfeggio tone upper-register 852.0 hz pure sine wave with fine gain control for comfortable listening."
+  },
+  {
+    "t": "tool",
+    "label": "963 Hz Si Solfeggio Tone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/963hz-solfeggio-tone/",
+    "kw": "963 hz si solfeggio tone 963hz solfeggio tone luminous 963.0 hz pure tone generator with live oscilloscope and downloadable wav."
+  },
+  {
+    "t": "tool",
+    "label": "16 Hz Modulated Focus Bed",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/adhd-focus-modulation/",
+    "kw": "16 hz modulated focus bed adhd focus modulation gentle 16 hz lfo acoustic modulation designed to anchor attention during repetitive tasks."
+  },
+  {
+    "t": "tool",
+    "label": "Alpha Waves (10 Hz Calm Focus)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/alpha-waves-relaxation/",
+    "kw": "alpha waves (10 hz calm focus) alpha waves relaxation 10.0 hz alpha binaural beat associated with relaxed alertness and calm reading sessions."
+  },
+  {
+    "t": "tool",
+    "label": "Warm Fifth Ambient Drone",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/ambient-drone-pad/",
+    "kw": "warm fifth ambient drone ambient drone pad detuned root + perfect-fifth + octave analog-style pad for deep reading and coding."
+  },
+  {
+    "t": "tool",
+    "label": "Beta Waves (18 Hz Active Study)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/beta-waves-focus/",
+    "kw": "beta waves (18 hz active study) beta waves focus 18.0 hz beta binaural beat for analytical coding, writing, and sustained cognitive work."
+  },
+  {
+    "t": "tool",
+    "label": "Binaural Beats Studio",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/binaural-beats-generator/",
+    "kw": "binaural beats studio binaural beats generator custom left/right stereo carrier and delta-theta-alpha-beta-gamma beat offset generator."
+  },
+  {
+    "t": "tool",
+    "label": "Blue & Violet Noise",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/blue-violet-noise-generator/",
+    "kw": "blue & violet noise blue violet noise generator high-frequency +3 db/+6 db per octave hiss used for audio dithering and high-pitch tinnitus masking."
+  },
+  {
+    "t": "tool",
+    "label": "Box Breathing (4-4-4-4)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/box-breathing-4-4-4-4/",
+    "kw": "box breathing (4-4-4-4) box breathing 4 4 4 4 visual & audio-cued 4s inhale · 4s hold · 4s exhale · 4s hold navy seal calm cadence."
+  },
+  {
+    "t": "tool",
+    "label": "Brown Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/brown-noise-generator/",
+    "kw": "brown noise generator brown noise generator deep brownian 1/f² low-frequency rumble (-6 db/octave) ideal for deep focus and blocking traffic."
+  },
+  {
+    "t": "tool",
+    "label": "Quiet Cafe Background Hum",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/coffee-shop-murmur/",
+    "kw": "quiet cafe background hum coffee shop murmur formant-filtered vocal-band murmur for productive coffee-shop ambience at home."
+  },
+  {
+    "t": "tool",
+    "label": "Coherent Breathing (5.5 BPM)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/coherent-breathing-5-5/",
+    "kw": "coherent breathing (5.5 bpm) coherent breathing 5 5 balanced 5.5-second inhale and 5.5-second exhale resonance-frequency breath pacer."
+  },
+  {
+    "t": "tool",
+    "label": "Cozy Crackling Fireplace",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/crackling-fireplace-sound/",
+    "kw": "cozy crackling fireplace crackling fireplace sound warm low hearth rumble accented by gentle procedural wood-ember pops."
+  },
+  {
+    "t": "tool",
+    "label": "Delta Waves (2 Hz Sleep)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/delta-waves-sleep/",
+    "kw": "delta waves (2 hz sleep) delta waves sleep gentle 2.0 hz binaural beat over a warm 160 hz carrier designed for wind-down and deep rest."
+  },
+  {
+    "t": "tool",
+    "label": "20 Hz – 20 kHz Sine Sweep",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/frequency-sweep-chirp/",
+    "kw": "20 hz – 20 khz sine sweep frequency sweep chirp logarithmic acoustic frequency sweep for testing headphones, studio monitors, and room modes."
+  },
+  {
+    "t": "tool",
+    "label": "Gamma Waves (40 Hz Peak Alert)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/gamma-waves-cognition/",
+    "kw": "gamma waves (40 hz peak alert) gamma waves cognition crisp 40.0 hz gamma frequency offset studied in sensory binding and high-focus tasks."
+  },
+  {
+    "t": "tool",
+    "label": "Green Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/green-noise-generator/",
+    "kw": "green noise generator green noise generator mid-spectrum 500 hz band-sculpted ambient noise tuned to natural outdoor environments."
+  },
+  {
+    "t": "tool",
+    "label": "Grey Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/grey-noise-generator/",
+    "kw": "grey noise generator grey noise generator psychoacoustically equal-loudness shaped noise that sounds evenly balanced to human ears."
+  },
+  {
+    "t": "tool",
+    "label": "Isochronic Tones Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/isochronic-tones-generator/",
+    "kw": "isochronic tones generator isochronic tones generator rhythmic amplitude-modulated tone pulses that work on laptop speakers without headphones."
+  },
+  {
+    "t": "tool",
+    "label": "Monaural Beats Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/monaural-beats-generator/",
+    "kw": "monaural beats generator monaural beats generator pre-mixed dual-oscillator interference beats audible on both speakers and headphones."
+  },
+  {
+    "t": "tool",
+    "label": "Ocean Surf & Waves Loop",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/ocean-waves-generator/",
+    "kw": "ocean surf & waves loop ocean waves generator slow lfo-swept brownian surf swells that ebb and crest organically without ever repeating."
+  },
+  {
+    "t": "tool",
+    "label": "Pink Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/pink-noise-generator/",
+    "kw": "pink noise generator pink noise generator 1/f octave-balanced noise (-3 db/octave) modelled after steady rainfall and rustling leaves."
+  },
+  {
+    "t": "tool",
+    "label": "Pure Sine Tone Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/pure-tone-generator/",
+    "kw": "pure sine tone generator pure tone generator precision 20 hz – 20,000 hz web audio oscillator with 0.1 hz fine control and wav export."
+  },
+  {
+    "t": "tool",
+    "label": "Procedural Rain Soundscape",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/rain-sound-generator/",
+    "kw": "procedural rain soundscape rain sound generator continuous procedural rainfall synthesized from filtered pink noise and stochastic water droplets."
+  },
+  {
+    "t": "tool",
+    "label": "7.83 Hz Schumann Resonance",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/schumann-resonance-7-83hz/",
+    "kw": "7.83 hz schumann resonance schumann resonance 7 83hz exact 7.83 hz earth-ionosphere fundamental beat layered over a warm 180 hz sub-carrier."
+  },
+  {
+    "t": "tool",
+    "label": "Tibetan Singing Bowl Synth",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/singing-bowl-synthesizer/",
+    "kw": "tibetan singing bowl synth singing bowl synthesizer modal physical-modelling bell & singing bowl with long shimmering harmonic decay."
+  },
+  {
+    "t": "tool",
+    "label": "Theta Waves (6 Hz Meditation)",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/theta-waves-meditation/",
+    "kw": "theta waves (6 hz meditation) theta waves meditation 6.0 hz theta stereo offset for meditative breathwork, daydreaming, and creative stillness."
+  },
+  {
+    "t": "tool",
+    "label": "Distant Thunderstorm Sound",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/thunderstorm-ambience/",
+    "kw": "distant thunderstorm sound thunderstorm ambience steady rain bed paired with deep sub-bass rolling thunder envelopes."
+  },
+  {
+    "t": "tool",
+    "label": "White Noise Generator",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/white-noise-generator/",
+    "kw": "white noise generator white noise generator flat-spectrum equal-intensity noise across all audible frequencies to mask sudden room sounds."
+  },
+  {
+    "t": "tool",
+    "label": "Wind Through Pines",
+    "sub": "Tones & focus sounds",
+    "url": "/resonance/wind-trees-ambience/",
+    "kw": "wind through pines wind trees ambience resonant band-pass wind gusts drifting smoothly across stereo channels."
+  },
+  {
+    "t": "tool",
+    "label": "Audio Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/audio-converter/",
+    "kw": "audio converter mp3 wav ogg flac m4a aac client side"
+  },
+  {
+    "t": "tool",
+    "label": "Data & Docs Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/data-format-converter/",
+    "kw": "json to csv csv to json json to yaml xml markdown to html converter"
+  },
+  {
+    "t": "tool",
+    "label": "Image Format Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/image-format-converter/",
+    "kw": "heic to jpg heic to png avif webp svg png jpg image converter"
+  },
+  {
+    "t": "tool",
+    "label": "WebM to MP4 & Video Converter",
+    "sub": "Hivly · All tools",
+    "url": "/tools/webm-to-mp4/",
+    "kw": "webm to mp4 mp4 to webm mov mkv gif mp3 wav video converter gpu webcodecs ffmpeg"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Redactor (Permanent Blackout)",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-redactor/",
+    "kw": "pdf redactor redact pdf black out sensitive info permanent rasterize privacy"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Flatten, Grayscale & Metadata Editor",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-metadata-flatten-grayscale/",
+    "kw": "pdf flatten grayscale metadata editor stripper remove author properties bw pdf"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Visual Diff & Compare",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-visual-diff/",
+    "kw": "pdf visual diff compare two pdfs overlay changes contract revision diff"
+  },
+  {
+    "t": "tool",
+    "label": "PDF N-Up Sheet Imposition (2-Up / 4-Up)",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-nup-booklet/",
+    "kw": "pdf n-up 2-up 4-up booklet multiple pages per sheet print pdf layout"
+  },
+  {
+    "t": "tool",
+    "label": "Markdown & HTML to PDF",
+    "sub": "PDF tools",
+    "url": "/pdf/markdown-to-pdf/",
+    "kw": "markdown to pdf html to pdf md pdf converter print styled pdf"
+  },
+  {
+    "t": "tool",
+    "label": "Local PII & Secrets Scrubber",
+    "sub": "File tools",
+    "url": "/files/pii-scrubber/",
+    "kw": "pii scrubber redact secrets api keys email ssn mask anonymize chatgpt prompt"
+  },
+  {
+    "t": "tool",
+    "label": "Local File Vault (AES-256-GCM Encryptor)",
+    "sub": "File tools",
+    "url": "/files/local-file-vault/",
+    "kw": "encrypt file aes 256 gcm decrypt file local file vault password lock"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt ZIP Repairer & Salvager",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-zip-repairer/",
+    "kw": "repair corrupt zip recover broken zip archive salvage missing central directory"
+  },
+  {
+    "t": "tool",
+    "label": "Broken JSON / CSV / XML Repairer",
+    "sub": "File recovery",
+    "url": "/recovery/broken-data-repairer/",
+    "kw": "repair broken json fix malformed csv fix unclosed xml data recovery"
+  },
+  {
+    "t": "tool",
+    "label": "SVG Optimizer & Image Vectorizer",
+    "sub": "Image tools",
+    "url": "/image/svg-optimizer-vectorizer/",
+    "kw": "svg optimizer svgo png to svg jpg to svg image vectorizer trace svg"
+  },
+  {
+    "t": "tool",
+    "label": "Image Diff & Before/After Slider",
+    "sub": "Image tools",
+    "url": "/image/image-diff/",
+    "kw": "image diff before after slider compare two images pixel diff"
+  },
+  {
+    "t": "tool",
+    "label": "Photo Adjustments & Screenshot Beautifier",
+    "sub": "Image tools",
+    "url": "/image/photo-filter-studio/",
+    "kw": "photo editor filters brightness contrast rounded corners screenshot beautifier"
+  },
+  {
+    "t": "tool",
+    "label": "Burn SRT Subtitles & Audio Replacer",
+    "sub": "Video tools",
+    "url": "/video/subtitle-audio-muxer/",
+    "kw": "burn subtitles srt into video replace audio track video muxer"
+  },
+  {
+    "t": "tool",
+    "label": "Audio Loudness Normalizer & 3-Band EQ",
+    "sub": "Audio tools",
+    "url": "/audio/audio-loudness-eq/",
+    "kw": "audio loudness normalizer lufs eq bass boost podcast voice normalize"
+  },
+  {
+    "t": "tool",
+    "label": "BPM Detector & Chromatic Mic Tuner",
+    "sub": "Audio tools",
+    "url": "/audio/bpm-key-tuner/",
+    "kw": "bpm detector tap tempo chromatic tuner guitar pitch detector"
+  },
+  {
+    "t": "tool",
+    "label": "Audio Clipper",
+    "sub": "Audio tools",
+    "url": "/audio/audio-clipper/",
+    "kw": "audio clipper clip sound effect sfx mp4 video audio extract zoom waveform endless loop trim wav mp3 zip"
+  },
+  {
+    "t": "tool",
+    "label": "X.509 SSL Certificate & CSR Decoder",
+    "sub": "Developer & network",
+    "url": "/dev/ssl-cert-decoder/",
+    "kw": "ssl certificate decoder x509 csr pem asn1 der sha256 san parser"
+  },
+  {
+    "t": "tool",
+    "label": "HAR Trace & JSONL Log Analyzer",
+    "sub": "Developer & network",
+    "url": "/dev/har-jsonl-analyzer/",
+    "kw": "har file analyzer jsonl log viewer chrome network trace offline inspect"
+  },
+  {
+    "t": "tool",
+    "label": "Live JSONPath Query Tester",
+    "sub": "Developer & network",
+    "url": "/dev/jsonpath-tester/",
+    "kw": "jsonpath tester jq online query json evaluate filter"
+  },
+  {
+    "t": "tool",
+    "label": "Code Diff Viewer & Unified Patch",
+    "sub": "Developer & network",
+    "url": "/dev/code-diff/",
+    "kw": "code diff viewer compare text unified patch offline git diff"
+  },
+  {
+    "t": "tool",
+    "label": "OKLCH, OKLab, HSL & HEX Converter",
+    "sub": "Color tools",
+    "url": "/color/oklch-color-converter/",
+    "kw": "oklch color converter oklab css color 4 hex rgb hsl contrast"
+  },
+  {
+    "t": "tool",
+    "label": "Handwritten Signature Pad (PNG & SVG)",
+    "sub": "Email signatures",
+    "url": "/signature/handwritten-signature-pad/",
+    "kw": "handwritten signature pad draw signature transparent png svg maker"
+  },
+  {
+    "t": "tool",
+    "label": "3D STL Mesh Volume & Filament Calculator",
+    "sub": "3D model viewers",
+    "url": "/3d/stl-filament-calculator/",
+    "kw": "stl volume calculator 3d print filament weight cost pla petg abs"
+  },
+  {
+    "t": "tool",
+    "label": "Text to File Converter",
+    "sub": "File tools",
+    "url": "/files/text-to-file/",
+    "kw": "text to file txt md json csv html pdf rtf png zip download save text as file"
+  },
+  {
+    "t": "tool",
+    "label": "Base64 to Image",
+    "sub": "Image tools",
+    "url": "/image/base64-to-image/",
+    "kw": "base64 to image decode data uri png jpg webp bmp svg converter"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Image Extractor",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-image-extractor/",
+    "kw": "pdf image extractor grab embedded images from pdf download zip convert to new pdf"
+  },
+  {
+    "t": "tool",
+    "label": "PDF Editor Pro",
+    "sub": "PDF tools",
+    "url": "/pdf/pdf-editor/",
+    "kw": "pdf editor add text hyperlink brush pen draw highlight redact shapes stamp rotate pages"
+  },
+  {
+    "t": "tool",
+    "label": "CSV, Excel & Sheet Viewer",
+    "sub": "Excel tools",
+    "url": "/excel/spreadsheet-viewer/",
+    "kw": "csv viewer excel viewer google sheet viewer xlsx xls ods tsv json table sort filter stats"
+  },
+  {
+    "t": "tool",
+    "label": "Log File Viewer & Reader",
+    "sub": "Files",
+    "url": "/files/log-viewer/",
+    "kw": "log file viewer reader how to read a log syslog nginx apache jsonl error warn info parser regex filter export"
+  },
+  {
+    "t": "tool",
+    "label": "Charger & Charging Speed Tester",
+    "sub": "Hardware Tests",
+    "url": "/test/charger-tester/",
+    "kw": "charger tester online usb pd wattage fast charging speed test battery level ma amps volts"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt Video Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-video-recoverer/",
+    "kw": "repair corrupt video mp4 mov mkv webm avi atom recovery preview"
+  },
+  {
+    "t": "tool",
+    "label": "Universal File Carver & Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/file-carver-recoverer/",
+    "kw": "raw disk image img dd sd card file carver photorec recover video audio pdf zip preview"
+  },
+  {
+    "t": "tool",
+    "label": "Corrupt Audio Recoverer",
+    "sub": "File recovery",
+    "url": "/recovery/corrupt-audio-recoverer/",
+    "kw": "repair corrupt audio mp3 wav flac ogg riff header recovery preview"
+  },
+  {
+    "t": "tool",
+    "label": "Bulk Image Editor",
+    "sub": "Image tools",
+    "url": "/image/bulk-image-editor/",
+    "kw": "bulk image editor batch photo editor resize crop rotate flip color filters rounded corners frame watermark rename convert webp jpg png avif zip"
   }
 ]

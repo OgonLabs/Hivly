@@ -1,0 +1,190 @@
+.bie-shell { display: flex; flex-direction: column; gap: 1rem; padding-bottom: 3.5rem; }
+.bie-shell.is-drag .bie-drop,
+.bie-shell.is-drag .bie-queue-card { outline: 2px dashed var(--accent, #fbbf24); outline-offset: 3px; }
+
+.bie-card {
+  border: 1px solid var(--rule, rgba(255,255,255,0.1));
+  background: var(--card, #141218);
+  border-radius: 1rem;
+}
+
+.bie-drop {
+  border: 2px dashed var(--rule, rgba(255,255,255,0.16));
+  background: var(--card, #141218);
+  border-radius: 1rem;
+  padding: 2.75rem 1.25rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.bie-drop:hover { border-color: var(--accent, #fbbf24); }
+.bie-drop-icon {
+  width: 3.5rem; height: 3.5rem; margin: 0 auto 0.85rem; border-radius: 0.9rem;
+  display: grid; place-items: center;
+  background: rgba(251,191,36,0.14); color: var(--accent, #f59e0b);
+  border: 1px solid rgba(251,191,36,0.28);
+}
+.bie-drop h2 { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+.bie-drop p { max-width: 34rem; margin: 0.45rem auto 0; font-size: 0.9rem; color: var(--muted); }
+.bie-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; margin-top: 1.1rem; }
+.bie-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.9rem; }
+.bie-pills span {
+  font-size: 0.7rem; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 0.2rem 0.6rem; background: var(--bg);
+}
+
+.bie-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  border-radius: 0.6rem; border: 1px solid var(--rule); background: var(--bg);
+  color: var(--ink); font-size: 0.8rem; font-weight: 600; padding: 0.45rem 0.8rem;
+  cursor: pointer; transition: border-color 0.12s ease, opacity 0.12s ease, background 0.12s ease;
+}
+.bie-btn:hover:not(:disabled) { border-color: var(--accent, #fbbf24); }
+.bie-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.bie-btn-primary {
+  background: var(--accent, #fbbf24); color: var(--accent-ink, #17130f); border-color: transparent; font-weight: 700;
+}
+.bie-btn-primary:hover:not(:disabled) { opacity: 0.9; border-color: transparent; }
+.bie-btn-sm { font-size: 0.73rem; padding: 0.3rem 0.55rem; border-radius: 0.48rem; }
+.bie-btn-icon { width: 1.75rem; height: 1.75rem; padding: 0; font-size: 0.78rem; border-radius: 0.45rem; }
+.bie-btn-danger:hover:not(:disabled) { border-color: #ef4444; color: #f87171; }
+
+.bie-alert {
+  border-radius: 0.7rem; padding: 0.55rem 0.85rem; font-size: 0.8rem; font-weight: 600;
+  border: 1px solid rgba(251,191,36,0.3); background: rgba(251,191,36,0.1); color: var(--ink);
+}
+.bie-alert.is-err { border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.12); color: #f87171; }
+.bie-alert.is-ok { border-color: rgba(16,185,129,0.32); background: rgba(16,185,129,0.11); color: #34d399; }
+html:not(.dark) .bie-alert.is-err { color: #b91c1c; }
+html:not(.dark) .bie-alert.is-ok { color: #047857; }
+
+.bie-workspace { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 330px; align-items: start; }
+@media (max-width: 960px) { .bie-workspace { grid-template-columns: minmax(0, 1fr); } }
+
+.bie-queue-card { padding: 0.85rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.bie-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bie-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.bie-stat { font-size: 0.75rem; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+.bie-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.7rem; }
+.bie-item {
+  border: 1px solid var(--rule); background: var(--bg); border-radius: 0.75rem; overflow: hidden;
+  display: flex; flex-direction: column; transition: border-color 0.12s ease;
+}
+.bie-item.is-selected { border-color: rgba(251,191,36,0.5); }
+.bie-thumb-wrap {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden; cursor: zoom-in;
+  background-image: linear-gradient(45deg, rgba(128,128,128,0.14) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128,128,128,0.14) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.14) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.14) 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+  display: grid; place-items: center;
+}
+.bie-thumb-wrap img, .bie-thumb-wrap canvas { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.bie-pick {
+  position: absolute; top: 0.4rem; left: 0.4rem; width: 1.05rem; height: 1.05rem;
+  accent-color: var(--accent, #fbbf24); cursor: pointer;
+}
+.bie-badge {
+  position: absolute; top: 0.4rem; right: 0.4rem;
+  font-size: 0.63rem; font-weight: 700; font-family: "IBM Plex Mono", ui-monospace, monospace;
+  padding: 0.12rem 0.38rem; border-radius: 0.35rem;
+  background: rgba(15,12,18,0.78); color: #f5f5f4;
+}
+.bie-item-body { padding: 0.5rem 0.55rem 0.55rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.bie-item-name { font-size: 0.76rem; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bie-item-meta { font-size: 0.67rem; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.bie-item-btns { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; margin-top: 0.1rem; }
+
+.bie-panel { padding: 0.72rem; display: flex; flex-direction: column; gap: 0.55rem; position: sticky; top: 1rem; }
+@media (max-width: 960px) { .bie-panel { position: static; } }
+
+.bie-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
+.bie-tab {
+  border: 1px solid var(--rule); background: var(--bg); color: var(--muted);
+  border-radius: 0.5rem; font-size: 0.73rem; font-weight: 700; padding: 0.34rem 0.2rem;
+  cursor: pointer; text-align: center;
+}
+.bie-tab.is-active { background: var(--accent, #fbbf24); color: var(--accent-ink, #17130f); border-color: transparent; }
+
+.bie-sec { display: flex; flex-direction: column; gap: 0.48rem; }
+.bie-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.bie-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.bie-label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.72rem; font-weight: 600; color: var(--muted);
+}
+.bie-val { font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); font-size: 0.71rem; }
+.bie-input, .bie-select {
+  width: 100%; border: 1px solid var(--rule); background: var(--bg); color: var(--ink);
+  border-radius: 0.5rem; font-size: 0.8rem; padding: 0.38rem 0.55rem;
+}
+.bie-input[type="color"] { height: 2rem; padding: 0.12rem; cursor: pointer; }
+.bie-range { width: 100%; accent-color: var(--accent, #fbbf24); cursor: pointer; }
+.bie-check {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.78rem; color: var(--ink); cursor: pointer; user-select: none;
+}
+.bie-check input { accent-color: var(--accent, #fbbf24); cursor: pointer; }
+.bie-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.bie-chip {
+  font-size: 0.71rem; font-weight: 600; padding: 0.26rem 0.5rem; border-radius: 0.45rem;
+  border: 1px solid var(--rule); background: var(--bg); color: var(--muted); cursor: pointer;
+}
+.bie-chip.is-active { background: rgba(251,191,36,0.18); color: var(--accent-deep, #fbbf24); border-color: rgba(251,191,36,0.45); }
+
+.bie-anchor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.22rem; width: 6.2rem; }
+.bie-anchor button {
+  height: 1.55rem; border-radius: 0.32rem; border: 1px solid var(--rule); background: var(--bg); cursor: pointer;
+}
+.bie-anchor button.is-active { background: var(--accent, #fbbf24); border-color: transparent; }
+
+.bie-divider { border-top: 1px solid var(--rule); padding-top: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.bie-progress { height: 0.42rem; width: 100%; border-radius: 999px; background: var(--bg); overflow: hidden; border: 1px solid var(--rule); }
+.bie-progress > i { display: block; height: 100%; width: 0; background: var(--accent, #fbbf24); transition: width 0.12s linear; }
+
+.bie-modal {
+  position: fixed; inset: 0; z-index: 100; background: rgba(8,7,12,0.84);
+  display: grid; place-items: center; padding: 1rem;
+}
+.bie-modal-box {
+  width: min(960px, 100%); max-height: 92vh; overflow: auto;
+  border: 1px solid var(--rule); background: var(--card, #141218); border-radius: 1rem;
+  padding: 0.85rem; display: flex; flex-direction: column; gap: 0.7rem;
+}
+.bie-compare {
+  position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 62vh; margin: 0 auto;
+  overflow: hidden; border-radius: 0.7rem; border: 1px solid var(--rule); user-select: none; touch-action: none;
+  background-image: linear-gradient(45deg, rgba(128,128,128,0.16) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128,128,128,0.16) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.16) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.bie-compare img, .bie-compare canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+}
+.bie-compare-after {
+  position: absolute; inset: 0; overflow: hidden;
+  background-color: var(--card, #141218);
+  background-image: linear-gradient(45deg, rgba(128,128,128,0.16) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128,128,128,0.16) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.16) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.bie-compare-line {
+  position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent, #fbbf24);
+  pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.45);
+}
+.bie-compare-tag {
+  position: absolute; top: 0.5rem; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.5rem;
+  border-radius: 999px; background: rgba(10,9,14,0.78); color: #f5f5f4; pointer-events: none;
+}
+.bie-compare-tag.l { left: 0.5rem; }
+.bie-compare-tag.r { right: 0.5rem; }
+.bie-hidden { display: none !important; }

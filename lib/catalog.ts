@@ -35,7 +35,7 @@ export const workspaces: Workspace[] = [
     "cat": "media",
     "icon": "Image",
     "keywords": "photo jpg png webp compress resize crop convert background upscale",
-    "tools": 47,
+    "tools": 48,
     "href": "/image/"
   },
   {
@@ -6827,6 +6827,13 @@ export const ALL_TOOLS: ToolItem[] = [
   },
   {
     "t": "tool",
+    "label": "Bulk Image Editor",
+    "sub": "Image tools",
+    "url": "/image/bulk-image-editor/",
+    "kw": "bulk image editor batch photo editor resize crop rotate flip color filters rounded corners frame watermark rename convert webp jpg png avif zip"
+  },
+  {
+    "t": "tool",
     "label": "Photo Adjustments & Screenshot Beautifier",
     "sub": "Image tools",
     "url": "/image/photo-filter-studio/",
@@ -6852,6 +6859,13 @@ export const ALL_TOOLS: ToolItem[] = [
     "sub": "Audio tools",
     "url": "/audio/bpm-key-tuner/",
     "kw": "bpm detector tap tempo chromatic tuner guitar pitch detector"
+  },
+  {
+    "t": "tool",
+    "label": "Audio Clipper",
+    "sub": "Audio tools",
+    "url": "/audio/audio-clipper/",
+    "kw": "audio clipper clip sound effect sfx mp4 video audio extract zoom waveform endless loop trim wav mp3 zip"
   },
   {
     "t": "tool",

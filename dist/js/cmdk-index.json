@@ -477,10 +477,10 @@
   },
   {
     "t": "tool",
-    "label": "Convert",
+    "label": "Convert Image (PNG, JPG, WebP, AVIF)",
     "sub": "Image tools",
     "url": "/image/convert-image/",
-    "kw": "convert image png jpg webp avif heic format change"
+    "kw": "convert image png to jpg jpg to png png to jpeg jpeg to png webp to png png to webp avif heic file type converter image format converter change format"
   },
   {
     "t": "tool",
@@ -6455,6 +6455,13 @@
   },
   {
     "t": "tool",
+    "label": "Audio Clipper",
+    "sub": "Audio tools",
+    "url": "/audio/audio-clipper/",
+    "kw": "audio clipper clip sound effect sfx mp4 video audio extract zoom waveform endless loop trim wav mp3 zip"
+  },
+  {
+    "t": "tool",
     "label": "X.509 SSL Certificate & CSR Decoder",
     "sub": "Developer & network",
     "url": "/dev/ssl-cert-decoder/",
@@ -6571,5 +6578,12 @@
     "sub": "File recovery",
     "url": "/recovery/corrupt-audio-recoverer/",
     "kw": "repair corrupt audio mp3 wav flac ogg riff header recovery preview"
+  },
+  {
+    "t": "tool",
+    "label": "Bulk Image Editor",
+    "sub": "Image tools",
+    "url": "/image/bulk-image-editor/",
+    "kw": "bulk image editor batch photo editor resize crop rotate flip color filters rounded corners frame watermark rename convert webp jpg png avif zip"
   }
 ]
